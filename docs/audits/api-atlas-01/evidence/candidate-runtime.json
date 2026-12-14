@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T12:48:09.141Z",
+  "capturedAt": "2026-12-14T12:48:30.806Z",
   "source": {
-    "branch": "fix/chat-media-e2ee-server-1214",
-    "headAtCapture": "1206bf537261055f2bfcaa5cf9354fe8022ebc3e",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b1abd393a1b4e0fce9f69631d083ee2863f2c37ac6b05611a33683c2133c18a3"
+    "branch": "feature/signing-operator-profiles-20261214",
+    "headAtCapture": "03185d783deae97d16d1a0f8e550a3e5236d3823",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "3f43f2f921a232d155c2c12ecdaf3ce07dfc9002cfc93b7f6cc990d01618c8d2"
   },
   "runtimeRoutes": [
     {
@@ -25106,6 +25106,15 @@
       "method": "POST",
       "url": "/v1/admin/developer/accounts/lookup",
       "path": "/v1/admin/developer/accounts/lookup",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/accounts/:accountId/profile",
+      "path": "/v1/admin/developer/accounts/:accountId/profile",
       "prefix": "",
       "schema": null,
       "config": null,

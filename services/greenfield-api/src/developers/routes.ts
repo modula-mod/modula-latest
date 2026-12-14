@@ -55,6 +55,8 @@ export async function registerDeveloperRoutes(
   app.get('/v1/admin/developer/programme', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listProgrammeEnrolments(operatorAccountId, request.query ?? {})))
   app.post('/v1/admin/developer/accounts/lookup', routeConfig.writeConfig,
     action((operatorAccountId, request) => accountOverview.byHandle(operatorAccountId, request.body?.handle), false, true))
+  app.post('/v1/admin/developer/accounts/:accountId/profile', routeConfig.writeConfig,
+    action((operatorId, request) => accountOverview.createProfile(operatorId, String(request.params.accountId), request.body, request.id), true, true))
   app.get('/v1/admin/developer/organisations', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminOrganisations(operatorAccountId, request.query ?? {})))
   app.get('/v1/admin/developer/publishers', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminPublishers(operatorAccountId, request.query ?? {})))
   app.post('/v1/admin/developer/publishers/:publisherId/owners', routeConfig.writeConfig, action((operatorAccountId, request) => governance.linkPublisherOwner(operatorAccountId, String(request.params.publisherId), request.body ?? {}), true, true))

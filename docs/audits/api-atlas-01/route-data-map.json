@@ -871,6 +871,21 @@
       "services/greenfield-api/src/entitlements/service.ts#upsertQuota"
     ]
   },
+  "POST /v1/admin/developer/accounts/:accountId/profile": {
+    "reads": [
+      "greenfield_accounts"
+    ],
+    "writes": [
+      "greenfield_developer_profiles"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/admin-account-overview-service.ts#createProfile",
+      "services/greenfield-api/src/developers/admin-account-overview-service.ts#requireFounder"
+    ]
+  },
   "POST /v1/admin/developer/accounts/lookup": {
     "reads": [
       "greenfield_accounts",
@@ -893,7 +908,8 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/developers/admin-account-overview-service.ts#byHandle"
+      "services/greenfield-api/src/developers/admin-account-overview-service.ts#byHandle",
+      "services/greenfield-api/src/developers/admin-account-overview-service.ts#requireFounder"
     ]
   },
   "PUT /v1/admin/developer/build-services/:serviceId": {

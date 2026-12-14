@@ -1,23 +1,61 @@
+import {z} from 'zod'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {moduleError} from '../modules/module-errors.js'
 
-/** A bounded, step-up-only operator inventory. It never returns credentials, email, configuration or module data. */
+const exactHandle = z.string().trim().transform(value => value.replace(/^@/, '').toLowerCase())
+  .pipe(z.string().regex(/^[a-z0-9][a-z0-9._-]{1,63}$/))
+const profileAssignment = z.object({
+  handle: exactHandle,
+  displayName: z.string().trim().min(1).max(120).regex(/^[^\u0000-\u001f\u007f]+$/),
+  reason: z.string().trim().min(8).max(500).refine(value => !/PRIVATE KEY/i.test(value)),
+}).strict()
+
+/** Step-up-only operator actions. Never return credentials, email, configuration or module data. */
 export class AdminAccountOverviewService {
   constructor(private readonly db: ModulaDb, private readonly config: AppConfig) {}
 
+  private async requireFounder(operatorId: string, db: ModulaDb = this.db) {
+    if (operatorId !== this.config.releaseApproverFounderAccountId || !this.config.adminHandles.includes('modula.digital')) {
+      throw moduleError('FORBIDDEN', 'This action requires the configured founder account')
+    }
+    const operator = await db.selectFrom('greenfield_accounts').select('account_id')
+      .where('account_id', '=', operatorId).where('status', '=', 'active')
+      .where('primary_handle', '=', 'modula.digital').executeTakeFirst()
+    if (!operator) throw moduleError('FORBIDDEN', 'This action requires an active operator')
+  }
+
+  async createProfile(operatorId: string, targetId: string, body: unknown, requestId: string) {
+    return this.db.transaction().execute(async trx => {
+      await this.requireFounder(operatorId, trx)
+      if (operatorId === targetId) throw moduleError('FORBIDDEN', 'Create your own profile in My publishing')
+      const input = profileAssignment.safeParse(body)
+      if (!input.success) throw moduleError('VALIDATION_FAILED', 'Provide the exact handle, display name and an 8–500 character audit reason')
+      const {handle, displayName, reason} = input.data
+      // Bind the action to the account that was looked up, even if a handle moves.
+      const target = await trx.selectFrom('greenfield_accounts').select(['primary_handle', 'status'])
+        .where('account_id', '=', targetId).forShare().executeTakeFirst()
+      if (!target || target.status !== 'active' || target.primary_handle !== handle) {
+        throw moduleError('CONFLICT', 'The account changed or is inactive. Look up the handle again.')
+      }
+      const now = new Date()
+      const created = await trx.insertInto('greenfield_developer_profiles').values({
+        account_id: targetId, display_name: displayName, biography: '', website: null,
+        status: 'ACTIVE', created_at: now, updated_at: now,
+      }).onConflict(oc => oc.column('account_id').doNothing()).returning('account_id').executeTakeFirst()
+      if (!created) throw moduleError('CONFLICT', 'A developer profile already exists. Refresh the account.')
+      await new AuditRepository(trx).append('admin.developer.profile.created', {reason, handle},
+        {type: 'developerProfile', id: targetId, actorId: operatorId}, {accountId: operatorId, requestId})
+      return {accountId: targetId, displayName, status: 'ACTIVE', createdAt: now.toISOString()}
+    })
+  }
+
   async byHandle(operatorAccountId: string, rawHandle: unknown) {
-    const operator = await this.db.selectFrom('greenfield_accounts')
-      .select(['primary_handle', 'status']).where('account_id', '=', operatorAccountId).executeTakeFirst()
-    if (operator?.status !== 'active' || operator.primary_handle.toLowerCase() !== 'modula.digital'
-      || !this.config.adminHandles.includes('modula.digital')) {
-      throw moduleError('FORBIDDEN', 'Account access inventory requires an active operator')
-    }
-    const handle = typeof rawHandle === 'string' ? rawHandle.trim().replace(/^@/, '').toLowerCase() : ''
-    if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(handle)) {
-      throw moduleError('VALIDATION_FAILED', 'Enter one exact account handle')
-    }
+    await this.requireFounder(operatorAccountId)
+    const parsed = exactHandle.safeParse(rawHandle)
+    if (!parsed.success) throw moduleError('VALIDATION_FAILED', 'Enter one exact account handle')
+    const handle = parsed.data
     const account = await this.db.selectFrom('greenfield_accounts')
       .select(['account_id', 'primary_handle', 'status']).where('primary_handle', '=', handle).executeTakeFirst()
     if (!account || account.status === 'deleted') throw moduleError('NOT_FOUND', 'Account handle not found')

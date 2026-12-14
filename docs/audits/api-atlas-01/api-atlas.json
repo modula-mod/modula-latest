@@ -8,19 +8,19 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/chat-media-e2ee-server-1214",
-      "sourceSha256": "b1abd393a1b4e0fce9f69631d083ee2863f2c37ac6b05611a33683c2133c18a3",
-      "capturedAt": "2026-12-14T12:48:09.141Z",
-      "routeCount": 1821
+      "branch": "feature/signing-operator-profiles-20261214",
+      "sourceSha256": "3f43f2f921a232d155c2c12ecdaf3ce07dfc9002cfc93b7f6cc990d01618c8d2",
+      "capturedAt": "2026-12-14T12:48:30.806Z",
+      "routeCount": 1822
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1821,
-    "applicationRuntimeRoutes": 1298,
-    "mappedApplicationRoutes": 1298,
+    "runtimeMethodRoutes": 1822,
+    "applicationRuntimeRoutes": 1299,
+    "mappedApplicationRoutes": 1299,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1298,
+    "sourceRoutes": 1299,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 523,
     "frameworkRoutes": [
@@ -2641,7 +2641,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1821 = 1298 application + 523 framework-derived"
+    "equation": "1822 = 1299 application + 523 framework-derived"
   },
   "routes": [
     {
@@ -3772,7 +3772,6 @@
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -7065,7 +7064,6 @@
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -7534,7 +7532,6 @@
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -8786,6 +8783,111 @@
       "contract": null
     },
     {
+      "id": "POST /v1/admin/developer/accounts/:accountId/profile",
+      "domain": "Admin",
+      "method": "POST",
+      "effectiveRoute": "/v1/admin/developer/accounts/:accountId/profile",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/developer/accounts/:accountId/profile",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/developers/routes.ts",
+        "line": 58
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "accountOverview.createProfile"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_accounts"
+        ],
+        "writes": [
+          "greenfield_developer_profiles"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/developers/admin-account-overview-service.ts#createProfile",
+          "services/greenfield-api/src/developers/admin-account-overview-service.ts#requireFounder"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/signing-authorization-lifecycle.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "POST /v1/admin/developer/accounts/lookup",
       "domain": "Admin",
       "method": "POST",
@@ -8875,7 +8977,8 @@
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/developers/admin-account-overview-service.ts#byHandle"
+          "services/greenfield-api/src/developers/admin-account-overview-service.ts#byHandle",
+          "services/greenfield-api/src/developers/admin-account-overview-service.ts#requireFounder"
         ],
         "confidence": "method-level-static"
       },
@@ -8910,7 +9013,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 71
+        "line": 73
       },
       "handler": "inline",
       "controllerServices": [
@@ -9013,7 +9116,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 62
+        "line": 64
       },
       "handler": "inline",
       "controllerServices": [
@@ -9120,7 +9223,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 63
+        "line": 65
       },
       "handler": "inline",
       "controllerServices": [
@@ -9231,7 +9334,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 64
+        "line": 66
       },
       "handler": "inline",
       "controllerServices": [
@@ -9338,7 +9441,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 58
+        "line": 60
       },
       "handler": "inline",
       "controllerServices": [
@@ -9443,7 +9546,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 65
+        "line": 67
       },
       "handler": "inline",
       "controllerServices": [
@@ -9547,7 +9650,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 67
+        "line": 69
       },
       "handler": "inline",
       "controllerServices": [
@@ -9652,7 +9755,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 61
+        "line": 63
       },
       "handler": "inline",
       "controllerServices": [
@@ -9757,7 +9860,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 69
+        "line": 71
       },
       "handler": "inline",
       "controllerServices": [
@@ -10080,7 +10183,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 59
+        "line": 61
       },
       "handler": "inline",
       "controllerServices": [
@@ -10186,7 +10289,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 60
+        "line": 62
       },
       "handler": "inline",
       "controllerServices": [
@@ -10969,7 +11072,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 73
+        "line": 75
       },
       "handler": "inline",
       "controllerServices": [
@@ -27875,7 +27978,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 229
+        "line": 199
       },
       "handler": "inline",
       "controllerServices": [
@@ -27978,7 +28081,6 @@
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/attachments-octet-stream.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
@@ -28014,7 +28116,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 218
+        "line": 188
       },
       "handler": "inline",
       "controllerServices": [
@@ -28109,7 +28211,6 @@
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/attachments-octet-stream.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
@@ -28145,7 +28246,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 246
+        "line": 216
       },
       "handler": "inline",
       "controllerServices": [
@@ -28236,7 +28337,6 @@
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/attachments-octet-stream.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
@@ -28272,7 +28372,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 286
+        "line": 250
       },
       "handler": "inline",
       "controllerServices": [],
@@ -28354,7 +28454,6 @@
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/attachments-octet-stream.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
@@ -28390,7 +28489,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 285
+        "line": 249
       },
       "handler": "inline",
       "controllerServices": [],
@@ -28472,7 +28571,6 @@
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/attachments-octet-stream.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
@@ -28508,7 +28606,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 187
+        "line": 157
       },
       "handler": "inline",
       "controllerServices": [
@@ -28597,7 +28695,6 @@
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/attachments-octet-stream.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
@@ -28629,7 +28726,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 200
+        "line": 170
       },
       "handler": "inline",
       "controllerServices": [
@@ -28731,7 +28828,6 @@
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/attachments-octet-stream.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
@@ -48323,7 +48419,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 157
+        "line": 147
       },
       "handler": "inline",
       "controllerServices": [
@@ -48403,7 +48499,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -48439,7 +48534,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 178
+        "line": 168
       },
       "handler": "inline",
       "controllerServices": [
@@ -48520,7 +48615,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -48646,7 +48740,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -48682,7 +48775,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 373
+        "line": 363
       },
       "handler": "inline",
       "controllerServices": [
@@ -48766,7 +48859,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -48917,7 +49009,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -49037,7 +49128,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -49163,7 +49253,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -49291,7 +49380,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -49350,8 +49438,8 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "authenticated account id is passed into the service/repository scope",
-          "accountScoped": true,
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
           "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
@@ -49365,7 +49453,7 @@
         ],
         "query": [],
         "body": [
-          "never, {accountId: auth.accountId}), request.id))"
+          "never), request.id))"
         ],
         "explicitFastifySchema": false,
         "manualValidationObserved": false,
@@ -49396,24 +49484,19 @@
       ],
       "data": {
         "reads": [
-          "attachments",
           "blocks",
           "e2ee_envelopes",
-          "e2ee_tombstones",
           "greenfield_conversation_members",
-          "greenfield_conversations",
-          "the"
+          "greenfield_conversations"
         ],
         "writes": [
-          "attachments",
           "e2ee_envelopes",
           "e2ee_tombstones"
         ],
         "evidence": [
-          "services/greenfield-api/src/domains/e2ee/service.ts#boundAttachmentIds",
           "services/greenfield-api/src/domains/e2ee/service.ts#directConversation",
-          "services/greenfield-api/src/domains/e2ee/service.ts#sendEnvelope",
-          "services/greenfield-api/src/domains/e2ee/service.ts#sendEnvelopeOnce"
+          "services/greenfield-api/src/domains/e2ee/service.ts#getEnvelope",
+          "services/greenfield-api/src/domains/e2ee/service.ts#sendEnvelope"
         ],
         "confidence": "method-level-static"
       },
@@ -49428,7 +49511,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -49464,7 +49546,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 197
+        "line": 187
       },
       "handler": "inline",
       "controllerServices": [
@@ -49546,7 +49628,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -49582,7 +49663,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 209
+        "line": 199
       },
       "handler": "inline",
       "controllerServices": [
@@ -49668,7 +49749,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -49704,7 +49784,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 296
+        "line": 286
       },
       "handler": "inline",
       "controllerServices": [
@@ -49786,7 +49866,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -49822,7 +49901,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 283
+        "line": 273
       },
       "handler": "inline",
       "controllerServices": [
@@ -49904,7 +49983,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -50020,7 +50098,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -50143,7 +50220,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -50257,7 +50333,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -50371,7 +50446,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -50407,7 +50481,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 322
+        "line": 312
       },
       "handler": "inline",
       "controllerServices": [
@@ -50491,7 +50565,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -50527,7 +50600,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 554
+        "line": 533
       },
       "handler": "inline",
       "controllerServices": [
@@ -50607,7 +50680,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -50643,7 +50715,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 309
+        "line": 299
       },
       "handler": "inline",
       "controllerServices": [
@@ -50725,7 +50797,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -50761,7 +50832,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 565
+        "line": 544
       },
       "handler": "inline",
       "controllerServices": [
@@ -50841,7 +50912,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -50955,7 +51025,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -51069,7 +51138,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -51105,7 +51173,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 362
+        "line": 352
       },
       "handler": "inline",
       "controllerServices": [
@@ -51189,7 +51257,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -51310,7 +51377,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -51429,7 +51495,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -51545,7 +51610,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -51581,7 +51645,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 229
+        "line": 219
       },
       "handler": "inline",
       "controllerServices": [
@@ -51665,7 +51729,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -51781,7 +51844,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -51899,7 +51961,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -52017,7 +52078,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -52137,7 +52197,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -52256,7 +52315,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -52376,7 +52434,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -52412,7 +52469,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 351
+        "line": 341
       },
       "handler": "inline",
       "controllerServices": [
@@ -52492,7 +52549,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -52528,7 +52584,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 336
+        "line": 326
       },
       "handler": "inline",
       "controllerServices": [
@@ -52612,7 +52668,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -52648,7 +52703,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 250
+        "line": 240
       },
       "handler": "inline",
       "controllerServices": [
@@ -52731,7 +52786,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/focus-wiring.test.ts",
@@ -52767,7 +52821,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 168
+        "line": 158
       },
       "handler": "inline",
       "controllerServices": [
@@ -54504,7 +54558,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 72
+        "line": 74
       },
       "handler": "inline",
       "controllerServices": [
@@ -55243,7 +55297,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 82
+        "line": 84
       },
       "handler": "inline",
       "controllerServices": [
@@ -55344,7 +55398,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 74
+        "line": 76
       },
       "handler": "inline",
       "controllerServices": [
@@ -55448,7 +55502,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 75
+        "line": 77
       },
       "handler": "inline",
       "controllerServices": [
@@ -55561,7 +55615,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 76
+        "line": 78
       },
       "handler": "inline",
       "controllerServices": [
@@ -55671,7 +55725,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 77
+        "line": 79
       },
       "handler": "inline",
       "controllerServices": [
@@ -55780,7 +55834,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 84
+        "line": 86
       },
       "handler": "inline",
       "controllerServices": [
@@ -55891,7 +55945,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 90
+        "line": 92
       },
       "handler": "inline",
       "controllerServices": [
@@ -55998,7 +56052,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 89
+        "line": 91
       },
       "handler": "inline",
       "controllerServices": [
@@ -56108,7 +56162,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 92
+        "line": 94
       },
       "handler": "inline",
       "controllerServices": [
@@ -56219,7 +56273,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 79
+        "line": 81
       },
       "handler": "inline",
       "controllerServices": [
@@ -56323,7 +56377,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 91
+        "line": 93
       },
       "handler": "inline",
       "controllerServices": [
@@ -56431,7 +56485,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 85
+        "line": 87
       },
       "handler": "inline",
       "controllerServices": [
@@ -56544,7 +56598,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 87
+        "line": 89
       },
       "handler": "inline",
       "controllerServices": [
@@ -56657,7 +56711,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 88
+        "line": 90
       },
       "handler": "inline",
       "controllerServices": [
@@ -56771,7 +56825,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 78
+        "line": 80
       },
       "handler": "inline",
       "controllerServices": [
@@ -56880,7 +56934,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 86
+        "line": 88
       },
       "handler": "inline",
       "controllerServices": [
@@ -68703,7 +68757,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 463
+        "line": 442
       },
       "handler": "inline",
       "controllerServices": [
@@ -68781,7 +68835,6 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -68806,7 +68859,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 475
+        "line": 454
       },
       "handler": "inline",
       "controllerServices": [
@@ -68884,7 +68937,6 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -68909,7 +68961,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 486
+        "line": 465
       },
       "handler": "inline",
       "controllerServices": [
@@ -68991,7 +69043,6 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -69016,7 +69067,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 540
+        "line": 519
       },
       "handler": "inline",
       "controllerServices": [
@@ -69097,7 +69148,6 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -69122,7 +69172,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 499
+        "line": 478
       },
       "handler": "inline",
       "controllerServices": [
@@ -69203,7 +69253,6 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -69228,7 +69277,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 513
+        "line": 492
       },
       "handler": "inline",
       "controllerServices": [
@@ -69309,7 +69358,6 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -69334,7 +69382,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 527
+        "line": 506
       },
       "handler": "inline",
       "controllerServices": [
@@ -69414,7 +69462,6 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -73632,7 +73679,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 752
+        "line": 731
       },
       "handler": "inline",
       "controllerServices": [
@@ -73747,7 +73794,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 766
+        "line": 745
       },
       "handler": "inline",
       "controllerServices": [
@@ -73857,7 +73904,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 780
+        "line": 759
       },
       "handler": "inline",
       "controllerServices": [
@@ -73967,7 +74014,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 821
+        "line": 800
       },
       "handler": "inline",
       "controllerServices": [
@@ -74083,7 +74130,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 808
+        "line": 787
       },
       "handler": "inline",
       "controllerServices": [
@@ -74201,7 +74248,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 842
+        "line": 821
       },
       "handler": "inline",
       "controllerServices": [
@@ -74312,7 +74359,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 793
+        "line": 772
       },
       "handler": "inline",
       "controllerServices": [
@@ -74422,7 +74469,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 862
+        "line": 841
       },
       "handler": "inline",
       "controllerServices": [
@@ -74533,7 +74580,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 882
+        "line": 861
       },
       "handler": "inline",
       "controllerServices": [
@@ -74642,7 +74689,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 892
+        "line": 871
       },
       "handler": "inline",
       "controllerServices": [
@@ -74755,7 +74802,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 917
+        "line": 896
       },
       "handler": "inline",
       "controllerServices": [
@@ -74868,7 +74915,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 904
+        "line": 883
       },
       "handler": "inline",
       "controllerServices": [
@@ -81522,7 +81569,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 108
+        "line": 110
       },
       "handler": "inline",
       "controllerServices": [
@@ -81628,7 +81675,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 107
+        "line": 109
       },
       "handler": "inline",
       "controllerServices": [
@@ -103567,7 +103614,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 718
+        "line": 697
       },
       "handler": "inline",
       "controllerServices": [
@@ -103642,7 +103689,6 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
@@ -103669,7 +103715,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 728
+        "line": 707
       },
       "handler": "inline",
       "controllerServices": [
@@ -103748,7 +103794,6 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
@@ -103775,7 +103820,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 740
+        "line": 719
       },
       "handler": "inline",
       "controllerServices": [
@@ -103854,7 +103899,6 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
@@ -104079,7 +104123,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 576
+        "line": 555
       },
       "handler": "inline",
       "controllerServices": [
@@ -104177,12 +104221,10 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 398
+        "line": 388
       },
       "handler": "inline",
-      "controllerServices": [
-        "mediaDefinitions.map"
-      ],
+      "controllerServices": [],
       "authentication": "legacy or bridged bearer session",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -104242,7 +104284,7 @@
         "reads": [],
         "writes": [],
         "evidence": [],
-        "confidence": "unresolved"
+        "confidence": "method-level-static"
       },
       "storage": [
         "host bind mount: /var/lib/modula/greenfield-media"
@@ -104257,7 +104299,6 @@
         ],
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/e2ee-pqxdh-s1.test.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
@@ -104685,7 +104726,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 442
+        "line": 421
       },
       "handler": "inline",
       "controllerServices": [
@@ -104783,7 +104824,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 452
+        "line": 431
       },
       "handler": "inline",
       "controllerServices": [
@@ -105287,7 +105328,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 639
+        "line": 618
       },
       "handler": "inline",
       "controllerServices": [
@@ -131690,7 +131731,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 597
+        "line": 576
       },
       "handler": "inline",
       "controllerServices": [
@@ -131791,7 +131832,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 611
+        "line": 590
       },
       "handler": "inline",
       "controllerServices": [
@@ -131890,7 +131931,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 621
+        "line": 600
       },
       "handler": "inline",
       "controllerServices": [
@@ -131992,7 +132033,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 586
+        "line": 565
       },
       "handler": "inline",
       "controllerServices": [
@@ -147542,7 +147583,6 @@
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -147776,7 +147816,6 @@
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
-          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -158174,7 +158213,6 @@
         "services/greenfield-api/src/domains/discovery/repository.ts",
         "services/greenfield-api/src/domains/drafts/attachment-binding.ts",
         "services/greenfield-api/src/domains/drafts/service.ts",
-        "services/greenfield-api/src/domains/e2ee/service.ts",
         "services/greenfield-api/src/domains/finance/service.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/posts/articles.ts",
@@ -158184,7 +158222,6 @@
         "services/greenfield-api/src/domains/profiles/writes.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/modules/media-binding-service.ts",
-        "services/greenfield-worker/src/e2ee/sweep.ts",
         "services/greenfield-worker/src/media/cleanup.ts",
         "services/greenfield-worker/src/scheduled-posts/publish.ts"
       ],
@@ -158195,7 +158232,6 @@
         "services/greenfield-api/src/domains/comments/media.ts",
         "services/greenfield-api/src/domains/comments/service.ts",
         "services/greenfield-api/src/domains/communities/service.ts",
-        "services/greenfield-api/src/domains/e2ee/service.ts",
         "services/greenfield-api/src/domains/finance/service.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/posts/articles.ts",
@@ -158203,18 +158239,15 @@
         "services/greenfield-api/src/domains/profiles/writes.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/modules/media-binding-service.ts",
-        "services/greenfield-worker/src/e2ee/sweep.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/media/cleanup.ts",
         "services/greenfield-worker/src/scheduled-posts/publish.ts"
       ],
       "jobReads": [
-        "services/greenfield-worker/src/e2ee/sweep.ts",
         "services/greenfield-worker/src/media/cleanup.ts",
         "services/greenfield-worker/src/scheduled-posts/publish.ts"
       ],
       "jobWrites": [
-        "services/greenfield-worker/src/e2ee/sweep.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/media/cleanup.ts",
         "services/greenfield-worker/src/scheduled-posts/publish.ts"
@@ -158229,7 +158262,6 @@
         "PATCH /v1/communities/:communityId",
         "POST /v1/communities/:communityId/events",
         "PATCH /v1/communities/:communityId/events/:eventId",
-        "POST /v1/conversations/:id/e2ee/envelopes",
         "GET /v1/discover",
         "GET /v1/feed/home",
         "GET /v1/feed/profile/:profileId",
@@ -158277,7 +158309,6 @@
         "PATCH /v1/communities/:communityId",
         "POST /v1/communities/:communityId/events",
         "PATCH /v1/communities/:communityId/events/:eventId",
-        "POST /v1/conversations/:id/e2ee/envelopes",
         "DELETE /v1/me/finance/data",
         "POST /v1/me/finance/entries",
         "DELETE /v1/me/finance/entries/:entryId",
@@ -159056,16 +159087,13 @@
       "timestamps": [],
       "migrationIntroduced": "165_p14_e2e_dms.sql",
       "sourceReads": [
-        "services/greenfield-api/src/domains/e2ee/service.ts",
-        "services/greenfield-worker/src/e2ee/sweep.ts"
+        "services/greenfield-api/src/domains/e2ee/service.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/e2ee/service.ts",
         "services/greenfield-worker/src/e2ee/sweep.ts"
       ],
-      "jobReads": [
-        "services/greenfield-worker/src/e2ee/sweep.ts"
-      ],
+      "jobReads": [],
       "jobWrites": [
         "services/greenfield-worker/src/e2ee/sweep.ts"
       ],
@@ -159143,8 +159171,7 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
-        "GET /v1/conversations/:id/e2ee/envelopes",
-        "POST /v1/conversations/:id/e2ee/envelopes"
+        "GET /v1/conversations/:id/e2ee/envelopes"
       ],
       "routeWrites": [
         "POST /v1/conversations/:id/e2ee/envelopes"
@@ -160839,6 +160866,7 @@
         "POST /v1/accounts/reset-password",
         "POST /v1/accounts/verify-email",
         "POST /v1/admin/commerce/entitlements",
+        "POST /v1/admin/developer/accounts/:accountId/profile",
         "POST /v1/admin/developer/accounts/lookup",
         "PUT /v1/admin/developer/build-services/:serviceId",
         "GET /v1/admin/developer/codes",
@@ -170428,6 +170456,7 @@
       ],
       "sourceWrites": [
         "services/greenfield-api/src/account-data/service.ts",
+        "services/greenfield-api/src/developers/admin-account-overview-service.ts",
         "services/greenfield-api/src/developers/service.ts"
       ],
       "jobReads": [],
@@ -170439,6 +170468,7 @@
       ],
       "routeWrites": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "POST /v1/admin/developer/accounts/:accountId/profile",
         "PUT /v1/developer/profile"
       ],
       "orphanCandidate": false,
