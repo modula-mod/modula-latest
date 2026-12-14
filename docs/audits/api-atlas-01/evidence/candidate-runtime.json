@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T10:26:40.159Z",
+  "capturedAt": "2026-12-14T10:50:32.310Z",
   "source": {
-    "branch": "fix/page-communities-privacy-1214",
-    "headAtCapture": "e7f762225048bb588cee705ca51fa385646c93ba",
+    "branch": "fix/reels-media-range-1214",
+    "headAtCapture": "b8a0f338e9fc91c3de880d24b9f684bb564b8ed3",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b4a46e5fdc42942e1f15571c5167d624b2695a55cb6381f2854f5773fa62b86a"
+    "apiSourceSha256": "758017b198d16cb2b64c05fd43dcdc03d60b79236c219258c5b8df6354c0c10e"
   },
   "runtimeRoutes": [
     {
