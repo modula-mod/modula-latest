@@ -10,11 +10,20 @@ What exists in code today (this slice):
 
 - `services/greenfield-api/src/connectors/external-mail-policy.ts` — the v1
   custody constants, the exact least-privilege Gmail and Microsoft scope
-  profiles, and the guard that refuses server-side mail adapters.
-- Connector OAuth scopes are server-owned. The authorise route no longer
-  accepts client-supplied scopes at all (see "Authorisation boundary").
-- Google and Microsoft metadata stay `not-configured`, non-operational, and
-  no longer claim a trusted adapter that does not exist.
+  profiles, and the guard that refuses server-side mail adapters. Honest
+  status: the registry guard is the only production consumer. The custody
+  constants, named profiles, and exact scope-set assertion are uncalled
+  policy for a later device slice, exercised by tests only; they enforce
+  nothing at runtime today.
+- Connector OAuth scopes are server-owned. The authorise input type has no
+  scopes field, and the route loudly rejects scope-shaped client fields
+  (see "Authorisation boundary").
+- Google and Microsoft metadata stay `not-configured`, non-operational, no
+  longer claim a trusted adapter that does not exist, and no longer
+  advertise server email capabilities, draft actions, message sync, or a
+  Gmail webhook. `adapterTrusted` is a static fail-closed false, not derived
+  from the registry: registering a future reviewed adapter must deliberately
+  update the metadata too.
 
 Everything else in this document is the plan those constants encode, not a
 claim that it is built.
@@ -74,7 +83,11 @@ Rules that do not bend:
   contacts, storage, documents, or mailbox settings. If Modula wants those
   later, they are separate connections with their own consent.
 - **No permanent delete.** Delete means the provider's trash/deleted items,
-  with undo where the provider allows it.
+  with undo where the provider allows it. Gmail `gmail.modify` guarantees
+  this at the scope ceiling; Microsoft `Mail.ReadWrite` does permit the
+  Graph `permanentDelete` action, so for Microsoft this is a client
+  behaviour rule the device slice must enforce and test, not something the
+  scope guarantees.
 - TLS always, certificate validation always, no user-overridable "accept
   this certificate" path in v1. Generic IMAP/SMTP means implicit TLS or
   STARTTLS with a hard failure if the upgrade is not offered.
@@ -110,21 +123,33 @@ was registered, so it was not exploitable, but the boundary was wrong.
 Now:
 
 - `ConnectorAuthorisationUrlInput` has no scopes field at all.
-- An adapter declares `capabilities` and `oauthScopes` in reviewed server
-  code. Registration validates the declaration (unique, well-formed, no
-  wildcards), freezes it, and refuses email capabilities and mailbox scopes
-  outright, because external mail is device-direct.
+- An adapter declares its authorisation method, `capabilities`, and
+  `oauthScopes` in reviewed server code. Registration is allowlist-based:
+  capabilities must be known non-mail capabilities and OAuth scopes must be
+  on a reviewed non-mail allowlist, so an unlisted scope cannot register
+  however innocuous it looks and adding one is a reviewed policy change.
+  Mailbox-shaped declarations (case- and delimiter-insensitive, including
+  Microsoft `.default` static consent and Exchange/EWS access-as-user) are
+  refused as mail; joined, wildcard, and percent-encoded scope strings are
+  malformed, never parsed. Non-OAuth adapters (api-key, signed-webhook) and
+  scopeless OAuth providers declare an explicitly empty scope set instead of
+  inventing a fake scope. The validated declaration is registered as a
+  frozen copy, so later mutation of the original cannot widen it.
 - The route requires the adapter first (an unconfigured provider stays
-  `CAPABILITY_DISABLED`), then rejects any client `scopes`, `scope`, or
-  `oauthScopes` field with `VALIDATION_FAILED`, and only then creates OAuth
-  state. Rejection, not silent ignoring: a client that believes it chose
-  scopes must fail loudly.
+  `CAPABILITY_DISABLED`), then rejects scope-shaped client fields
+  (case- and separator-insensitive, nested and in arrays) with
+  `VALIDATION_FAILED`, and only then creates OAuth state. Rejection, not
+  silent ignoring: a client that believes it chose scopes must fail loudly.
+  There is no route-level test yet (the registry has no injection point), so
+  the ordering claim rests on code inspection plus helper and registry tests.
 - The existing OAuth state service is reused, not duplicated: random hashed
   state, ten-minute TTL, PKCE S256, encrypted verifier, replay detection.
 
-Honest limits: declaration validation is not a sandbox. Adapters are
-first-party reviewed code, and review must check the authorisation URL is
-built from the declared scopes. There is still no callback route; when one
+Honest limits: declaration validation is not a sandbox and cannot see what
+adapter code actually does. Adapters are first-party reviewed code, and
+review must check the authorisation URL is built from the declared scopes,
+and that a scopeless or non-OAuth adapter really requests no mail access at
+the provider. There is still no callback route; when one
 is built it must reject granted scopes outside the declaration before
 storing any credential, and the current account-only OAuth state needs
 actor/identity binding before a connection can belong to an identity rather

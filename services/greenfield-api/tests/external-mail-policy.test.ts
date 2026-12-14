@@ -13,6 +13,7 @@ import {
 function adapter(overrides: Partial<TrustedConnectorProviderAdapter> = {}): TrustedConnectorProviderAdapter {
   return {
     providerId: 'modula.github',
+    authorisationMethod: 'oauth2',
     capabilities: ['source-control.repositories.read'],
     oauthScopes: ['read:user'],
     getAuthorisationUrl: async () => ({authorisationUrl: 'https://example.invalid/authorise'}),
@@ -100,6 +101,27 @@ describe('external mail v1 policy', () => {
         'Mail.ReadWrite.Shared',
       ]),
     ).toThrow(/exactly/)
+    // Duplicate plus missing at the same length: length-and-membership alone
+    // allowed these; real set equality must not.
+    expect(() =>
+      assertExternalMailScopeSet('modula.microsoft', 'mail-read-only', ['offline_access', 'offline_access', 'User.Read']),
+    ).toThrow(/exactly/)
+    expect(() =>
+      assertExternalMailScopeSet('modula.microsoft', 'mail-full', ['offline_access', 'User.Read', 'Mail.ReadWrite', 'Mail.ReadWrite']),
+    ).toThrow(/exactly/)
+    expect(() =>
+      assertExternalMailScopeSet('modula.microsoft', 'mail-full', ['Mail.Send', 'Mail.Send', 'Mail.Send', 'Mail.Send']),
+    ).toThrow(/exactly/)
+    // Order does not matter; the exact set still passes.
+    expect(() =>
+      assertExternalMailScopeSet('modula.microsoft', 'mail-full', ['Mail.Send', 'offline_access', 'Mail.ReadWrite', 'User.Read']),
+    ).not.toThrow()
+    // Profiles are frozen copies: a caller cannot widen one for the process.
+    const readOnly = externalMailProfile('modula.microsoft', 'mail-read-only')
+    expect(Object.isFrozen(readOnly)).toBe(true)
+    expect(Object.isFrozen(readOnly.scopes)).toBe(true)
+    expect(() => (readOnly.scopes as string[]).push('Mail.Send')).toThrow()
+    expect(externalMailProfile('modula.microsoft', 'mail-read-only').scopes).not.toContain('Mail.Send')
   })
 
   it('carries no credential material in the policy', () => {
@@ -118,6 +140,17 @@ describe('connector authorisation scope boundary', () => {
     expect(() => assertNoClientSuppliedConnectorScopes({})).not.toThrow()
     expect(() => assertNoClientSuppliedConnectorScopes(null)).not.toThrow()
     expect(() => assertNoClientSuppliedConnectorScopes(undefined)).not.toThrow()
+    for (const body of [
+      {Scopes: ['Mail.Read']},
+      {oauth_scopes: 'Mail.Read'},
+      {'requested-scopes': []},
+      {options: {scopes: ['Mail.Read']}},
+      {nested: {deep: {SCOPE: 'x'}}},
+      [{scopes: ['Mail.Read']}],
+      {items: [{oauthScopes: []}]},
+    ]) {
+      expect(() => assertNoClientSuppliedConnectorScopes(body), JSON.stringify(body)).toThrow(/server-owned/)
+    }
   })
 
   it('refuses to register any server-side mail adapter, however it is labelled', () => {
@@ -146,13 +179,94 @@ describe('connector authorisation scope boundary', () => {
     }
   })
 
+  it('refuses every probed mailbox bypass spelling, case- and delimiter-insensitively', () => {
+    const mailScopes = [
+      // Microsoft static consent and Exchange: real permissions, plain sight.
+      'https://graph.microsoft.com/.default',
+      '.default',
+      'https://outlook.office365.com/EWS.AccessAsUser.All',
+      'EWS.AccessAsUser.All',
+      'https://outlook.office.com/IMAP.AccessAsUser.All',
+      // Colon and generic shapes.
+      'urn:ietf:params:oauth:scope:mail',
+      'imap:read',
+      'scope:imap',
+      'smtp:send',
+      'mail',
+      'mailbox.read',
+      'inbox.read',
+      'ZohoMail.messages.ALL',
+      'jmap:mail',
+      'pop3.read',
+      'webmail.read',
+      'exchange.read',
+      // Differently cased.
+      'mail.readwrite',
+      'MAIL.READWRITE',
+      'MaIl.SeNd',
+      'mailboxsettings.readwrite',
+      'https://outlook.office.com/mail.read',
+      'GMAIL.MODIFY',
+      'ews.accessasuser.all',
+    ]
+    for (const scope of mailScopes) {
+      const registry = new TrustedConnectorAdapterRegistry()
+      expect(
+        () => registry.register(adapter({providerId: 'modula.microsoft', capabilities: ['identity.profile.read'], oauthScopes: [scope]})),
+        scope,
+      ).toThrow(/device-direct/)
+      expect(registry.listProviderIds()).toEqual([])
+    }
+    // Joined or encoded scope strings are malformed, never parsed apart.
+    for (const scope of ['User.Read,Mail.ReadWrite', 'User.Read+Mail.Read', 'User.Read;Mail.Read', 'User.Read|Mail.Read', 'Mail%2ERead', 'User.Read Mail.Read', 'User.Read\tMail.Read', 'scope=Mail.Read', 'User.Read&Mail.Read', 'User.Read?Mail.Read', 'User.Read#Mail.Read']) {
+      const registry = new TrustedConnectorAdapterRegistry()
+      expect(
+        () => registry.register(adapter({providerId: 'modula.microsoft', capabilities: ['identity.profile.read'], oauthScopes: [scope]})),
+        scope,
+      ).toThrow(/invalid OAuth scope/)
+    }
+    // Mail capabilities however labelled, not just the literal email. prefix.
+    for (const capability of ['mail.messages.read', 'inbox.messages.read', 'external-mail.read', 'messages.mail.read', 'email.messages.read', 'mailbox.read']) {
+      const registry = new TrustedConnectorAdapterRegistry()
+      expect(() => registry.register(adapter({capabilities: [capability]})), capability).toThrow(/device-direct/)
+    }
+    // Unknown pattern-shaped capabilities and unlisted scopes fail closed:
+    // the allowlists, not the denylist, are the boundary.
+    expect(() => new TrustedConnectorAdapterRegistry().register(adapter({capabilities: ['things.stuff.read']}))).toThrow(/unknown capability/)
+    expect(() => new TrustedConnectorAdapterRegistry().register(adapter({oauthScopes: ['messages.read']}))).toThrow(/allowlist/)
+    expect(() => new TrustedConnectorAdapterRegistry().register(adapter({oauthScopes: ['Calendars.Read.Shared']}))).toThrow(/allowlist/)
+    expect(() => new TrustedConnectorAdapterRegistry().register(adapter({oauthScopes: ['https://www.googleapis.com/auth/drive']}))).toThrow(/allowlist/)
+    // Differently cased allowlist entries are not the reviewed scope.
+    expect(() => new TrustedConnectorAdapterRegistry().register(adapter({oauthScopes: ['USER.READ']}))).toThrow(/allowlist/)
+    expect(() => new TrustedConnectorAdapterRegistry().register(adapter({oauthScopes: ['EMAIL']}))).toThrow(/device-direct/)
+  })
+
+  it('registers scopeless non-mail adapters honestly, by authorisation method', () => {
+    const registry = new TrustedConnectorAdapterRegistry()
+    registry.register(adapter({providerId: 'modula.nextcloud', authorisationMethod: 'api-key', capabilities: ['storage.files.read'], oauthScopes: []}))
+    registry.register(adapter({providerId: 'modula.webhook', authorisationMethod: 'signed-webhook', capabilities: ['webhook.events.receive'], oauthScopes: []}))
+    registry.register(adapter({providerId: 'modula.generic-rest', authorisationMethod: 'api-key', capabilities: ['rest.request.execute.reviewed'], oauthScopes: []}))
+    // OAuth provider that configures access without a scope parameter.
+    registry.register(adapter({providerId: 'modula.notion', authorisationMethod: 'oauth2', capabilities: ['documents.pages.read'], oauthScopes: []}))
+    expect(registry.listProviderIds()).toEqual(['modula.generic-rest', 'modula.nextcloud', 'modula.notion', 'modula.webhook'])
+    // A non-OAuth adapter may not smuggle OAuth scopes, and scopeless never
+    // means mail capabilities pass.
+    expect(() =>
+      new TrustedConnectorAdapterRegistry().register(adapter({authorisationMethod: 'api-key', oauthScopes: ['read:user']})),
+    ).toThrow(/Only an oauth2/)
+    expect(() =>
+      new TrustedConnectorAdapterRegistry().register(
+        adapter({providerId: 'modula.nextcloud', authorisationMethod: 'api-key', capabilities: ['mail.messages.read'], oauthScopes: []}),
+      ),
+    ).toThrow(/device-direct/)
+  })
+
   it('rejects malformed adapter declarations', () => {
     const declarations: Array<Partial<TrustedConnectorProviderAdapter>> = [
       {capabilities: []},
       {capabilities: ['source-control.repositories.read', 'source-control.repositories.read']},
       {capabilities: ['source-control.*']},
       {capabilities: ['not a capability']},
-      {oauthScopes: []},
       {oauthScopes: ['read:user', 'read:user']},
       {oauthScopes: ['*']},
       {oauthScopes: ['read:user repo']},
@@ -170,9 +284,17 @@ describe('connector authorisation scope boundary', () => {
     const registry = new TrustedConnectorAdapterRegistry()
     const github = adapter()
     registry.register(github)
-    expect(registry.require('modula.github')).toBe(github)
-    expect(Object.isFrozen(github.capabilities)).toBe(true)
-    expect(Object.isFrozen(github.oauthScopes)).toBe(true)
+    const registered = registry.require('modula.github')
+    expect(registered.providerId).toBe('modula.github')
+    expect(Object.isFrozen(registered)).toBe(true)
+    expect(Object.isFrozen(registered.capabilities)).toBe(true)
+    expect(Object.isFrozen(registered.oauthScopes)).toBe(true)
+    // Mutating or replacing properties on the original afterwards cannot
+    // widen the registered declaration.
+    ;(github.capabilities as string[]).push('mail.messages.read')
+    ;(github as {oauthScopes: readonly string[]}).oauthScopes = ['Mail.ReadWrite']
+    expect(registry.require('modula.github').capabilities).toEqual(['source-control.repositories.read'])
+    expect(registry.require('modula.github').oauthScopes).toEqual(['read:user'])
     expect(() => registry.register(adapter())).toThrow(/already registered/)
 
     // Calendar-only Google and an OIDC identity claim are not mailbox access.
@@ -203,5 +325,17 @@ describe('connector authorisation scope boundary', () => {
     }
     expect(providers.find(provider => provider.providerId === 'modula.google')).toBeTruthy()
     expect(providers.find(provider => provider.providerId === 'modula.microsoft')).toBeTruthy()
+    // Server metadata never advertises external mail: no email kind,
+    // capability, draft action, message sync, or gmail webhook.
+    for (const provider of providers) {
+      expect(provider.connectorKinds, provider.providerId).not.toContain('email')
+      expect(provider.capabilities.join(' '), provider.providerId).not.toMatch(/email\.|mail/)
+      expect(provider.supportedActions.map(item => item.actionId).join(' '), provider.providerId).not.toMatch(/email\./)
+      expect(provider.webhook.eventTypes.join(' '), provider.providerId).not.toMatch(/gmail/)
+    }
+    for (const id of ['modula.google', 'modula.microsoft']) {
+      const provider = providers.find(item => item.providerId === id)!
+      expect(provider.sync.resourceKinds).not.toContain('message')
+    }
   })
 })
