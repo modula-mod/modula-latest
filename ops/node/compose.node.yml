@@ -3,18 +3,24 @@
 # sets the build context. API is published on loopback only; Postgres is
 # not published at all. No production peers, no signing services, no mail.
 # Redis is deliberately absent: no API/worker code uses Redis today.
+# Each service gets only its own env file (node-state.mjs owns the split):
+# Postgres holds no application secret, the API never sees the worker-only
+# mailbox key, the worker never sees the session pepper, migrate holds no
+# encryption keys. Image tags are per node project, so updating one node
+# on a host never changes what another node restarts into.
+# node_internal is a Docker internal network: Postgres, worker and migrate
+# have no egress at all. Only the API also joins node_edge, because a
+# published loopback port needs a non-internal network; it is configured
+# with no peers or external endpoints, but that part is configuration,
+# not network enforcement.
 name: ${NODE_PROJECT:-modula-node}
-
-x-node-env: &node-env
-  env_file:
-    - ${NODE_DIR:?run ./node.sh init first}/node.env
 
 services:
   postgres:
     image: postgres:16.9-alpine
     restart: unless-stopped
     env_file:
-      - ${NODE_DIR}/node.env
+      - ${NODE_DIR:?run ./node.sh init first}/postgres.env
     environment:
       POSTGRES_DB: modula
       POSTGRES_USER: modula
@@ -34,7 +40,7 @@ services:
       dockerfile: ops/docker/greenfield-api.Dockerfile
       additional_contexts:
         - modula-module-standard=${MODULA_MODULE_STANDARD_DIR:?set by node.sh}
-    image: modula-greenfield-node-api:local
+    image: ${NODE_PROJECT:-modula-node}-api:local
     user: root
     command: ['sh', '-ceu', 'mkdir -p /var/lib/modula/greenfield-media && chown -R modula:modula /var/lib/modula/greenfield-media']
     volumes:
@@ -43,9 +49,10 @@ services:
 
   migrate:
     build: *api-build
-    image: modula-greenfield-node-api:local
+    image: ${NODE_PROJECT:-modula-node}-api:local
     profiles: [tools]
-    <<: *node-env
+    env_file:
+      - ${NODE_DIR}/migrate.env
     command: ['node', 'dist/scripts/db-migrate.js']
     volumes:
       - media:/var/lib/modula/greenfield-media
@@ -57,11 +64,12 @@ services:
 
   api:
     build: *api-build
-    image: modula-greenfield-node-api:local
+    image: ${NODE_PROJECT:-modula-node}-api:local
     restart: unless-stopped
     init: true
     stop_grace_period: 45s
-    <<: *node-env
+    env_file:
+      - ${NODE_DIR}/api.env
     volumes:
       - media:/var/lib/modula/greenfield-media
       - ${NODE_DIR}/node-manifest.json:/var/lib/modula/node-manifest.json:ro
@@ -70,7 +78,7 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
       media-init: {condition: service_completed_successfully}
-    networks: [node_internal]
+    networks: [node_internal, node_edge]
     healthcheck:
       test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4020/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -85,11 +93,12 @@ services:
       dockerfile: ops/docker/greenfield-worker.Dockerfile
       additional_contexts:
         - modula-module-standard=${MODULA_MODULE_STANDARD_DIR:?set by node.sh}
-    image: modula-greenfield-node-worker:local
+    image: ${NODE_PROJECT:-modula-node}-worker:local
     restart: unless-stopped
     init: true
     stop_grace_period: 45s
-    <<: *node-env
+    env_file:
+      - ${NODE_DIR}/worker.env
     volumes:
       - media:/var/lib/modula/greenfield-media
     depends_on:
@@ -100,6 +109,9 @@ services:
 
 networks:
   node_internal:
+    driver: bridge
+    internal: true
+  node_edge:
     driver: bridge
 
 volumes:

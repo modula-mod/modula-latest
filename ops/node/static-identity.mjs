@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Static tier export: signed manifest + plain identity card for shared
 // hosting. This is NOT a node: no accounts, database, worker or federation.
-// Private keys and node.env are never copied.
+// Private keys and env files are never copied.
 import {mkdirSync, readFileSync, writeFileSync, copyFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 const [nodeDir, outDir] = process.argv.slice(2)

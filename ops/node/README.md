@@ -35,9 +35,26 @@ Options: `./node.sh init --name my-node` and `NODE_API_PORT=44020`
 (default). `NODE_DIR` and `NODE_PROJECT` run several isolated nodes on
 one host.
 
-Your node identity lives in `.node/` (keys, `node.env`, signed manifest).
-Backups deliberately exclude keys and env: back those up separately and
-encrypted, or the identity cannot be recovered. Never commit `.node/`.
+Your node identity lives in `.node/` (0700: keys, signed manifest, and a
+separate 0600 env file per service — Postgres holds only its password,
+the API never sees the worker-only mailbox key, the worker never sees the
+session pepper, migrate holds no encryption keys). A node initialised
+before that split has its shared `node.env` split automatically on the
+next command. Never commit `.node/`; the root `.dockerignore` also keeps
+it out of every build context.
+
+Backups stop the API and worker first, so the database dump and media tar
+are one consistent state, then restart whatever was running. The backup
+directory is 0700 and its files 0600 — a dump holds account hashes and
+private content. Backups deliberately exclude keys and env: back those up
+separately and encrypted, or the identity cannot be recovered. Restore
+checks the backup `node_id` (and its manifest) against this node and
+refuses another node's backup outright, with no override; production-like
+`NODE_PROJECT` names are refused by every command. Media is replaced,
+not merged, before the API starts again. Update re-pins
+`MODULA_EXPECTED_MIGRATION` only after the migration run succeeds, so a
+node never claims a migration its database does not have and readiness
+never compares against the init-time tip.
 
 ## Opening it up (your explicit decision, not a default)
 
@@ -68,11 +85,21 @@ honest shared-hosting offer is the static tier.
 - Single database role inside the node container network (testnet);
   restricted api/worker/migrator roles are a pre-public hardening step.
 - Development environment mode, because loopback HTTP and no mail are
-  refused outside it. Registration is closed.
+  refused outside it. Registration is closed and writes are explicitly
+  off (`MODULA_PREVIEW_WRITES_ENABLED=false` in `api.env`, which
+  development mode would otherwise leave implicitly on); turning writes
+  on for local testing is your deliberate edit, then `./node.sh up`.
+- Postgres, worker and migrate sit on a Docker internal network with no
+  egress. The API also joins a normal bridge because a published
+  loopback port needs one; it is configured with no peers or external
+  endpoints, but for the API that is configuration, not network
+  enforcement. Worker code defaults still name production mail hosts,
+  inert while transport and provisioner are disabled and egress is off.
 - Redis is absent because no API/worker code uses Redis today.
 - Manifests expire within 7 days and local-proof manifests are
   certification-ineligible; re-issue/registration belongs to the
-  directory runtime, which has no production tables yet.
+  directory runtime, which has no production tables yet. `./node.sh
+  health` says so distinctly (exit 2) instead of reporting a sick node.
 - No peers, principals, account migration, mailbox, calls, or signing
   services. See the migration audit and docs/protocol/10-reconciliation.md
   (D07 PR) for the order those arrive in.
