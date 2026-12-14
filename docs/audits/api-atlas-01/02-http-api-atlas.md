@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-14T20:19:43.759Z for branch `feat/inmail-external-mail-policy-1214`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-14T20:53:03.930Z for branch `feat/inmail-external-mail-policy-1214`; this does not claim deployment.
 
 - Runtime method routes: 1822
 - Application routes: 1299

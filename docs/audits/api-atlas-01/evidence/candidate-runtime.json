@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T20:19:43.759Z",
+  "capturedAt": "2026-12-14T20:53:03.930Z",
   "source": {
     "branch": "feat/inmail-external-mail-policy-1214",
-    "headAtCapture": "28e875a0840f17c148a1756cbc5bb13968a75680",
+    "headAtCapture": "c53f4ff3b3a75e1771db4b93aba3cd68831fa091",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "837925a86d80926998fa91d458566c576325a6d0a4d7aae8635d0606bb27dccb"
+    "apiSourceSha256": "2c7677db4f1ce64e9546c5298cb6018223b56051f8ac9b6b118db9c0f9bebe1c"
   },
   "runtimeRoutes": [
     {
