@@ -1,5 +1,5 @@
 /**
- * Forge deterministic codegen (Founder Alpha) — universal generator, v7.
+ * Forge deterministic codegen (Founder Alpha) — universal generator, v8.
  *
  * A Forge draft is JSON data, never code. Codegen is a pure function of the
  * draft + the pinned template: it emits the registry adapter manifest
@@ -43,6 +43,7 @@
 import {gzipSync} from 'node:zlib'
 import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import {generateForgePanel, validateGeneratedPanel} from './codegen-panel.js'
+import {parseModuleSurfaces, surfaceContributions, surfaceSurvivalFailures, type ForgeDraftBoardSurface, type ForgeDraftComposerPanel, type ForgeDraftProfileTab, type ForgeDraftWidget} from './codegen-surfaces.js'
 import {generateForgeGame, validateGeneratedGame} from './codegen-game.js'
 import {generateForgePlugin, validateGeneratedPlugin} from './codegen-plugin.js'
 import {generateForgeExtension, mv3MatchPattern, validateGeneratedExtension} from './codegen-extension.js'
@@ -157,6 +158,7 @@ export {
 } from './codegen-shared.js'
 export {ForgeCodegenError, listTarGzEntries, sha256Hex} from './codegen-shared.js'
 export type {ForgeContributionType} from './codegen-shared.js'
+export type {ForgeDraftBoardSurface, ForgeDraftComposerPanel, ForgeDraftComposerPanelItem, ForgeDraftProfileTab, ForgeDraftWidget} from './codegen-surfaces.js'
 
 export type ForgeDraftPermission = {permission: string; reason: string}
 export type ForgeDraftField = {
@@ -429,6 +431,11 @@ export type ForgeDraftInput = {
   browserExtensions?: ForgeDraftBrowserExtension[]
   /** Optional effects (P9 Stage 1): emitted as contributions.effects. Data only — see effects.ts. */
   effects?: ForgeDraftEffect[]
+  /** Optional surfaces (v8): emitted as contributions.profileTabs / widgets / boardSurfaces / composerPanels. See codegen-surfaces.ts for the contract and its honest limits. */
+  profileTabs?: ForgeDraftProfileTab[]
+  widgets?: ForgeDraftWidget[]
+  boardSurfaces?: ForgeDraftBoardSurface[]
+  composerPanels?: ForgeDraftComposerPanel[]
   /** Optional opening experience (grouped v1 shape): emitted as the typed `onboarding` section. Declared media is resolved against stored uploads at generate time (resolveForgeOpeningAssets). */
   opening?: ForgeDraftOpening
   /**
@@ -582,7 +589,7 @@ const SHARED_DRAFT_FIELDS = [
   'moduleId', 'version', 'name', 'description', 'permissions',
   'contributionType', 'template', 'family', 'bindings', 'grants', 'links', 'sourceRepository',
 ]
-const MODULE_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'sourceCommit', 'collections', 'functions', 'newsroom', 'browserExtensions', 'effects', 'opening', 'monetisation', 'dependencies', 'blocks', 'dashboard', 'scoring', 'extensionPoints']
+const MODULE_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'sourceCommit', 'collections', 'functions', 'newsroom', 'browserExtensions', 'effects', 'profileTabs', 'widgets', 'boardSurfaces', 'composerPanels', 'opening', 'monetisation', 'dependencies', 'blocks', 'dashboard', 'scoring', 'extensionPoints']
 const PANEL_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'surface', 'systemImage', 'frameHeightPt', 'items', 'glance', 'composer', 'utility']
 const GAME_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'game', 'orientation', 'touchControls', 'graphics', 'scoring']
 const PLUGIN_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'target', 'rules', 'hooks', 'keyFields', 'onDuplicate', 'audited', 'digest', 'archive']
@@ -1503,6 +1510,10 @@ function parseModuleFields(template: string, draft: Record<string, unknown>, mod
     }
     out.effects = effects
   }
+
+  // Surfaces (v8): profile tabs, widgets, board surfaces, composer
+  // panels. The strict parser lives in codegen-surfaces.ts.
+  Object.assign(out, parseModuleSurfaces(draft, permissions))
 
   // Opening experience (v5, unchanged).
   if (draft.opening !== undefined) {
@@ -3031,6 +3042,7 @@ export function generateForgeModule(
     })),
     contributions: {
       routes: [{id: `${moduleId}.route.home`, title: name, path: `/module/${moduleId}`, routeKind: 'module'}],
+      ...surfaceContributions(moduleId, input),
       ...(collections.length
         ? {
             schemas: collections.map(collection => ({
@@ -4174,6 +4186,7 @@ export function validateGeneratedModule(input: ForgeDraftInput, generated: Forge
     if ((generated.manifest.contributions?.effects?.length ?? 0) !== (input.effects?.length ?? 0)) {
       failures.push('Generated manifest effects group does not match the draft-declared effects')
     }
+    failures.push(...surfaceSurvivalFailures(input.moduleId, input, generated.manifest.contributions as Record<string, unknown> | undefined))
     // A draft-declared opening must survive generation unchanged: the same
     // elements in canonical order, as typed onboarding items with the
     // section versioned 2.1.0. A draft without opening emits no onboarding

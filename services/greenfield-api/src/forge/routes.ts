@@ -298,6 +298,13 @@ const DRAFT_BODY_SCHEMA = {
         },
       },
     },
+    // Module surfaces (v8). Coarse gate only - the parser
+    // (codegen-surfaces.ts) is the strict gate: ids, surfaces,
+    // capabilities, item shapes and the composer permission rule.
+    profileTabs: {type: 'array', maxItems: 8, items: {type: 'object', additionalProperties: true}},
+    widgets: {type: 'array', maxItems: 12, items: {type: 'object', additionalProperties: true}},
+    boardSurfaces: {type: 'array', maxItems: 8, items: {type: 'object', additionalProperties: true}},
+    composerPanels: {type: 'array', maxItems: 8, items: {type: 'object', additionalProperties: true}},
     blocks: {type: 'array', items: {type: 'object', additionalProperties: true}},
     dashboard: {type: 'object', additionalProperties: true},
     scoring: {type: 'object', additionalProperties: true},

@@ -976,8 +976,8 @@ describe('B5 AiBuildPlanV2 → draft mapping', () => {
 })
 
 describe('B6 template manifests agree with codegen', () => {
-  it('template pin is v7 (pinned to the template source commit)', () => {
-    expect(FORGE_TEMPLATE_PIN.startsWith('v7:')).toBe(true)
+  it('template pin is v8 (pinned to the template source commit)', () => {
+    expect(FORGE_TEMPLATE_PIN.startsWith('v8:')).toBe(true)
   })
   it('the three tool templates regenerate byte-for-byte from their drafts', () => {
     for (const [name, draft, surface] of [
