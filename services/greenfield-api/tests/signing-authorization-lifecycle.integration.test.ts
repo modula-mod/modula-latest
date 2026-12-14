@@ -238,6 +238,37 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     expect(audit).toBeTruthy()
   })
 
+  it('lets only the stepped-up founder create a missing profile once, without enrolment or a signing grant', async () => {
+    const target = `profile-${suffix}`
+    const handle = `profile${suffix}`
+    const now = new Date()
+    await admin.insertInto('greenfield_accounts').values({account_id: target, primary_handle: handle,
+      status: 'suspended', created_at: now, updated_at: now}).execute()
+    const input = {handle: `@${handle}`, displayName: 'New developer', reason: 'Builder requested a developer profile'}
+    const assign = (token: string, accountId = target, data: Record<string, unknown> = input) =>
+      app.inject({method: 'POST', url: `/v1/admin/developer/accounts/${accountId}/profile`,
+        headers: token ? {authorization: `Bearer ${token}`} : {}, payload: data})
+    for (const [token, expected] of [['', 401], ['andrei-stale', 401], ['builder', 403], ['muse', 403],
+      ['operator', 403]] as const) expect((await assign(token)).statusCode).toBe(expected)
+    expect((await assign('andrei', andreiId)).statusCode).toBe(403)
+    expect((await assign('andrei')).statusCode).toBe(409)
+    await admin.updateTable('greenfield_accounts').set({status: 'active'}).where('account_id', '=', target).execute()
+    expect((await assign('andrei', target, {...input, handle: 'other'})).statusCode).toBe(409)
+    for (const extra of [{reason: ''}, {displayName: ' '}, {state: 'ACTIVE'}, {firstPartyAuthorized: true}]) {
+      expect((await assign('andrei', target, {...input, ...extra})).statusCode).toBe(400)
+    }
+    const results = await Promise.all([assign('andrei'), assign('andrei')])
+    expect(results.map(r => r.statusCode).sort(), results.map(r => r.body).join(' ')).toEqual([201, 409])
+    expect((await assign('andrei', target, {...input, displayName: 'Replacement'})).statusCode).toBe(409)
+    const lookedUp = await app.inject({method: 'POST', url: '/v1/admin/developer/accounts/lookup',
+      headers: {authorization: 'Bearer andrei'}, payload: {handle}})
+    expect(lookedUp.json().data).toMatchObject({profile: {displayName: input.displayName, status: 'ACTIVE'},
+      programme: null, signingGrants: [], publisherOwnership: []})
+    const events = await admin.selectFrom('audit_events').select(['actor_id', 'metadata', 'request_id'])
+      .where('event_type', '=', 'admin.developer.profile.created').where('resource_id', '=', target).execute()
+    expect(events).toEqual([{actor_id: andreiId, metadata: {handle, reason: input.reason}, request_id: expect.any(String)}])
+  })
+
   it('refuses self-grant, half-onboarded builders, third-party elevation, cross-publisher grants, and unauthenticated callers', async () => {
     const approverSlots = await admin.selectFrom('greenfield_reserved_handles').select('handle')
       .where('reason', '=', 'signing-approver-slot:unassigned').orderBy('handle').execute()
