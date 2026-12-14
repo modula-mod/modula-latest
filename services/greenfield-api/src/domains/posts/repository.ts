@@ -6,6 +6,7 @@ import {sql} from 'kysely'
 import {decodeRankedCursor} from './ranked-cursor.js'
 import {TOPIC_LESS_DEMOTE, TOPIC_MORE_BOOST, type AlgorithmControlMap} from '../discovery/algorithm-controls.js'
 import {hashtagMatchPattern} from '../discovery/hashtag-utils.js'
+import {authorIsNotTestAccount} from '../discovery/test-accounts.js'
 import type {CustomFeedRule} from '../feeds/custom-feeds.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
@@ -424,6 +425,7 @@ export class PostRepository {
         .innerJoin('attachments as a', 'a.attachment_id', 'c.attachment_id')
         .select('c.content_id').whereRef('c.post_id', '=', 'posts.id')
         .where('c.content_type', 'in', ['image', 'video']).where('a.status', '=', 'ready')))
+      .where(authorIsNotTestAccount('posts.author_actor_id'))
       .orderBy(adjustedScoreSql(ref), 'desc')
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
