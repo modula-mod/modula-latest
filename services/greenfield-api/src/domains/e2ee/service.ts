@@ -470,19 +470,24 @@ export class E2eeService {
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${'e2ee-envelope:' + clientEnvelopeId}, 0))`.execute(trx)
         // A deleted id stays deleted: a delayed retry must not recreate
         // an envelope its sender deleted for everyone. The tombstone and
-        // the envelope delete commit together, so no window exists where
-        // neither is visible.
-        const tombstone = await trx
+        // the envelope delete commit together, but the reads below are
+        // separate READ COMMITTED statements, so a delete committing
+        // between them could leave neither visible to its own statement.
+        // Re-checking the tombstone when no envelope was found closes
+        // that window: an envelope read after the delete commits means
+        // the tombstone committed with it is visible too.
+        const readTombstone = () => trx
           .selectFrom('e2ee_tombstones')
           .select('envelope_id')
           .where('envelope_id', '=', clientEnvelopeId)
           .executeTakeFirst()
-        if (tombstone) fail('CONFLICT', 'clientEnvelopeId refers to a deleted envelope')
+        if (await readTombstone()) fail('CONFLICT', 'clientEnvelopeId refers to a deleted envelope')
         const existing = await trx
           .selectFrom('e2ee_envelopes')
           .selectAll()
           .where('envelope_id', '=', clientEnvelopeId)
           .executeTakeFirst()
+        if (!existing && await readTombstone()) fail('CONFLICT', 'clientEnvelopeId refers to a deleted envelope')
         if (existing) {
           const boundIds = await this.boundAttachmentIds(trx, clientEnvelopeId)
           const samePayload =
