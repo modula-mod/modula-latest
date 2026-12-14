@@ -39,12 +39,20 @@ import type {FederationEnvelope} from './envelope.js'
  *   un-apply. A head digest that disagrees with the local copy of that
  *   sequence is a fork.
  * - A tombstone is the final sequence of an aggregate. Anything after
- *   it, local or remote, violates it.
+ *   it, local or remote, violates it. A tombstone beyond the advertised
+ *   head is a self-contradictory advertisement (a final aggregate's
+ *   head IS its tombstone) and is rejected: repair never reaches for
+ *   sequences the head does not advertise.
  * - Otherwise repair is exact: the missing sequences up to the remote
  *   head, as ranges, bounded per request so a far-behind receiver
- *   cannot demand an unbounded transfer. Held envelopes are not
- *   missing; when nothing is missing but held work remains, the action
- *   is to drain held work in order, not to re-request it.
+ *   cannot demand an unbounded transfer. Planning work and memory
+ *   depend only on the observations supplied and that bound, never on
+ *   the magnitude of the head: the missing count and ranges are
+ *   computed arithmetically from the sorted observations, so an
+ *   extreme advertised head cannot hang or exhaust the planner. Held
+ *   envelopes are not missing; when nothing is missing but held work
+ *   remains, the action is to drain held work in order, not to
+ *   re-request it.
  */
 
 export const RECONCILIATION_DEFAULT_MAX_REPAIR_SEQUENCES = 500
@@ -163,6 +171,17 @@ function validate(input: AggregateReconciliationInput): ReconciliationIssue[] {
   if (input.remote.tombstoneSequence !== undefined && !isSafeInt(input.remote.tombstoneSequence, 1)) {
     bad('tombstoneSequence must be an integer >= 1')
   }
+  if (
+    input.remote.tombstoneSequence !== undefined &&
+    isSafeInt(input.remote.tombstoneSequence, 1) &&
+    isSafeInt(input.remote.headSequence, 0) &&
+    input.remote.tombstoneSequence > input.remote.headSequence
+  ) {
+    bad(
+      `tombstoneSequence ${input.remote.tombstoneSequence} is beyond headSequence ${input.remote.headSequence}; a tombstoned aggregate's head is its tombstone, and repair never reaches for sequences the head does not advertise`,
+      input.remote.tombstoneSequence,
+    )
+  }
   const max = input.maxRepairSequences ?? RECONCILIATION_DEFAULT_MAX_REPAIR_SEQUENCES
   if (!isSafeInt(max, 1) || max > RECONCILIATION_MAX_REPAIR_SEQUENCES) {
     bad(`maxRepairSequences must be an integer in 1..${RECONCILIATION_MAX_REPAIR_SEQUENCES}`)
@@ -266,6 +285,8 @@ export function planAggregateReconciliation(input: AggregateReconciliationInput)
     byEvent.set(o.eventId, merged)
   }
 
+  // Each step consumes a distinct observation, so this is bounded by
+  // the observations supplied, never by the advertised head.
   let appliedThrough = 0
   while (bySequence.get(appliedThrough + 1)?.status === 'applied') appliedThrough += 1
   for (const o of bySequence.values()) {
@@ -320,44 +341,84 @@ export function planAggregateReconciliation(input: AggregateReconciliationInput)
     }
   }
 
-  const heldSequences = [...bySequence.values()]
-    .filter((o) => o.status !== 'applied')
-    .map((o) => o.sequence)
-    .sort((a, b) => a - b)
+  // Relational comparator, not subtraction: exact at any safe integer.
+  const observedSequences = [...bySequence.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  const heldSequences = observedSequences.filter((s) => bySequence.get(s)?.status !== 'applied')
   const state = {...base, appliedThrough, nextSequence: appliedThrough + 1, heldSequences}
   if (issues.length > 0) {
     return {...state, status: 'conflict', action: 'quarantine_aggregate', issues}
   }
 
-  const missing: number[] = []
-  for (let s = 1; s <= remote.headSequence; s += 1) {
-    if (!bySequence.has(s)) missing.push(s)
-  }
+  // Arithmetic, never enumeration. Reaching here means no issues, so
+  // every observation lies in 1..headSequence and the missing count is
+  // a subtraction. The bounded ranges come from the gaps between
+  // sorted observations (plus the tail), stopping as soon as the
+  // repair bound is spent: time and memory scale with the observations
+  // supplied, so a head near Number.MAX_SAFE_INTEGER plans as fast as
+  // a head of 5.
+  const missingCount = remote.headSequence - bySequence.size
   const max = input.maxRepairSequences ?? RECONCILIATION_DEFAULT_MAX_REPAIR_SEQUENCES
-  const requested = missing.slice(0, max)
   const missingRanges: SequenceRange[] = []
-  for (const s of requested) {
-    const last = missingRanges[missingRanges.length - 1]
-    if (last && last.to === s - 1) last.to = s
-    else missingRanges.push({from: s, to: s})
+  let remaining = max
+  const addGap = (from: number, to: number) => {
+    if (remaining <= 0 || from > to) return
+    const take = Math.min(remaining, to - from + 1)
+    missingRanges.push({from, to: from + take - 1})
+    remaining -= take
   }
+  let previous = 0
+  for (const s of observedSequences) {
+    if (remaining <= 0) break
+    addGap(previous + 1, s - 1)
+    previous = s
+  }
+  if (remaining > 0) addGap(previous + 1, remote.headSequence)
   const plan = {
     ...state,
     missingRanges,
-    missingCount: missing.length,
-    repairTruncated: missing.length > requested.length,
+    missingCount,
+    repairTruncated: missingCount > max - remaining,
     issues,
   }
-  if (missing.length > 0) return {...plan, status: 'repair_needed', action: 'request_missing'}
+  if (missingCount > 0) return {...plan, status: 'repair_needed', action: 'request_missing'}
   if (heldSequences.length > 0) return {...plan, status: 'repair_needed', action: 'drain_held'}
   return {...plan, status: 'in_sync', action: 'none'}
 }
 
-/** Deterministic batch planning: one plan per aggregate, sorted by aggregateId. */
+/** Deterministic batch planning: one plan per aggregate, sorted by
+ * aggregateId. An aggregate supplied more than once is rejected as
+ * invalid rather than planned twice or resolved by input order: two
+ * heads for one aggregate are caller error or conflicting evidence,
+ * and picking either silently would hide that. Other aggregates in
+ * the batch still plan normally. */
 export function planReconciliation(
   inputs: readonly AggregateReconciliationInput[],
 ): AggregateReconciliationPlan[] {
-  return [...inputs]
-    .sort((a, b) => (a.aggregateId < b.aggregateId ? -1 : a.aggregateId > b.aggregateId ? 1 : 0))
-    .map(planAggregateReconciliation)
+  const byAggregate = new Map<string, AggregateReconciliationInput[]>()
+  for (const input of inputs) {
+    const group = byAggregate.get(input.aggregateId)
+    if (group) group.push(input)
+    else byAggregate.set(input.aggregateId, [input])
+  }
+  return [...byAggregate.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([aggregateId, group]) =>
+      group.length === 1
+        ? planAggregateReconciliation(group[0])
+        : {
+            aggregateId,
+            status: 'invalid' as const,
+            action: 'reject_input' as const,
+            appliedThrough: 0,
+            nextSequence: 1,
+            heldSequences: [],
+            missingRanges: [],
+            missingCount: 0,
+            repairTruncated: false,
+            issues: [{
+              reason: 'INVALID_INPUT' as const,
+              detail: `aggregate ${aggregateId} was supplied ${group.length} times in one batch; exactly one input per aggregate is required`,
+            }],
+          },
+    )
 }

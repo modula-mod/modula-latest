@@ -43,13 +43,26 @@ wire format ahead of that.
    a peer claim. A disagreeing head digest is a fork.
 4. **Tombstones are final.** The tombstone sequence is the last sequence
    of the aggregate. Local or remote sequences after it are conflicts.
-   Repair still fills gaps up to and including the tombstone, so a
-   receiver learns the deletion in order rather than by skipping.
-5. **Repair is exact and bounded.** Otherwise the plan is the missing
-   sequences up to the head, as ranges, at most 500 sequences per
-   request by default (hard cap 5000), with truncation stated. Held
-   envelopes are never re-requested; when nothing is missing, held work
-   drains in order (D03/D05 inbox behaviour).
+   A tombstone beyond the advertised head is a self-contradictory
+   advertisement — a final aggregate's head is its tombstone — and is
+   rejected as invalid input; repair never reaches for sequences the
+   head does not advertise. When head and tombstone agree, repair still
+   fills gaps up to and including the tombstone, so a receiver learns
+   the deletion in order rather than by skipping.
+5. **Repair is exact and bounded — including the planning itself.**
+   Otherwise the plan is the missing sequences up to the head, as
+   ranges, at most 500 sequences per request by default (hard cap
+   5000), with truncation stated. The missing count and ranges are
+   computed arithmetically from the sorted observations, never by
+   enumerating sequences up to the head, so planning time and memory
+   depend only on the observations supplied and the repair bound: a
+   faulty or hostile head near `Number.MAX_SAFE_INTEGER` plans as fast
+   as a head of 5. Held envelopes are never re-requested; when nothing
+   is missing, held work drains in order (D03/D05 inbox behaviour).
+   Batch planning yields exactly one plan per aggregate; an aggregate
+   supplied more than once is rejected as invalid rather than planned
+   twice or resolved by input order, while other aggregates plan
+   normally.
 
 ## What this does not do
 
@@ -66,4 +79,7 @@ Pure tests in `services/greenfield-api/tests/gf-d07-reconciliation.test.ts`
 run in the blanket API suite: in-sync, exact ranges, bounded repair,
 held drain, duplicate collapse, sequence/payload/event forks, applied
 gap, origin and head-digest mismatch, head regression, epoch gating,
-tombstone finality, invalid input, deterministic batch planning.
+tombstone finality and tombstone-beyond-head rejection, invalid input,
+deterministic batch planning with duplicate-aggregate rejection, and
+huge-head (`Number.MAX_SAFE_INTEGER`) planning that stays fast and
+bounded.

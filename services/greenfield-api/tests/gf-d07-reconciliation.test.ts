@@ -173,6 +173,69 @@ describe('GF-D07-01 reconciliation core', () => {
       .toMatchObject({status: 'invalid'})
   })
 
+  it('an extreme advertised head plans arithmetically, fast and bounded', () => {
+    const huge = Number.MAX_SAFE_INTEGER
+    const started = Date.now()
+    expect(planAggregateReconciliation(input({headSequence: huge}))).toMatchObject({
+      status: 'repair_needed',
+      action: 'request_missing',
+      missingRanges: [{from: 1, to: 500}],
+      missingCount: huge,
+      repairTruncated: true,
+    })
+    // Gaps around real observations, and a held envelope at the extreme
+    // head itself: ranges come from the gaps, not from enumeration.
+    expect(planAggregateReconciliation(input({
+      observations: [obs(1), obs(3, 'held')], headSequence: huge, maxRepairSequences: 3,
+    }))).toMatchObject({
+      missingRanges: [{from: 2, to: 2}, {from: 4, to: 5}],
+      missingCount: huge - 2,
+      repairTruncated: true,
+    })
+    expect(planAggregateReconciliation(input({
+      observations: [obs(1), obs(huge, 'held')], headSequence: huge, maxRepairSequences: 2,
+    }))).toMatchObject({
+      missingRanges: [{from: 2, to: 3}],
+      missingCount: huge - 2,
+      heldSequences: [huge],
+      repairTruncated: true,
+    })
+    // Generous ceiling: enumerating the head would hang or exhaust
+    // memory, arithmetic planning is milliseconds.
+    expect(Date.now() - started).toBeLessThan(1000)
+  })
+
+  it('a tombstone beyond the head is rejected, never repaired toward', () => {
+    const beyond = planAggregateReconciliation(input({headSequence: 5, tombstoneSequence: 10}))
+    expect(beyond).toMatchObject({
+      status: 'invalid', action: 'reject_input', missingCount: 0, missingRanges: [],
+    })
+    expect(beyond.issues.map((i) => i.reason)).toContain('INVALID_INPUT')
+    expect(planAggregateReconciliation(input({headSequence: 0, tombstoneSequence: 1})))
+      .toMatchObject({status: 'invalid', action: 'reject_input'})
+    // Head and tombstone in agreement: repair fills up to and including it.
+    expect(planAggregateReconciliation(input({
+      observations: [obs(1)], headSequence: 3, tombstoneSequence: 3,
+    }))).toMatchObject({
+      status: 'repair_needed', missingRanges: [{from: 2, to: 3}], missingCount: 2,
+    })
+  })
+
+  it('a duplicate aggregate in a batch is rejected once, others still plan', () => {
+    const plans = planReconciliation([
+      input({aggregateId: 'b'}),
+      input({aggregateId: 'a', headSequence: 1}),
+      input({aggregateId: 'a', headSequence: 2}),
+    ])
+    expect(plans.map((p) => p.aggregateId)).toEqual(['a', 'b'])
+    expect(plans[0]).toMatchObject({status: 'invalid', action: 'reject_input', missingCount: 0})
+    expect(plans[0]?.issues.map((i) => i.reason)).toEqual(['INVALID_INPUT'])
+    expect(plans[1]).toMatchObject({status: 'in_sync'})
+    // Identical duplicates are still two inputs for one aggregate.
+    expect(planReconciliation([input({aggregateId: 'a'}), input({aggregateId: 'a'})]))
+      .toHaveLength(1)
+  })
+
   it('batch planning is deterministic and envelope observations round-trip', () => {
     const plans = planReconciliation([
       input({aggregateId: 'b'}),
