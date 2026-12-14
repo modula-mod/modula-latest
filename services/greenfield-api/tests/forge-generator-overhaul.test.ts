@@ -11,6 +11,7 @@
  * stopwatch counts up, scratchpad fields are saved, and accessibility is
  * in the generated source rather than promised in a comment.
  */
+import {createContext, runInContext} from 'node:vm'
 import {describe, expect, it} from 'vitest'
 import {
   FORGE_TEMPLATE_PIN,
@@ -73,7 +74,7 @@ describe('v8 module surfaces', () => {
     expect(contributions.profileTabs).toEqual([{
       id: 'digital.modula.test-surfaces.profile-tab.notes', title: 'Notes',
       description: 'Notes on your identity', platforms: ['ios', 'web'],
-      ownerOnly: false, disabledByDefault: true,
+      enabledByDefault: false, ownerOnly: false, disabledByDefault: true,
     }])
     expect(contributions.widgets?.[0]).toMatchObject({id: 'digital.modula.test-surfaces.widget.latest', widgetId: 'latest', surface: 'board'})
     expect(contributions.boardSurfaces?.[0]).toMatchObject({id: 'digital.modula.test-surfaces.board.summary', surface: 'summary'})
@@ -99,6 +100,25 @@ describe('v8 module surfaces', () => {
     const {input, generated} = roundTrip(moduleDraft(SURFACES))
     const reparsed = parseForgeDraftInput(JSON.parse(JSON.stringify(input)))
     expect(generateForgeContribution(reparsed).packageSha256).toBe(generated.packageSha256)
+  })
+
+  it('a tab declared off is served off: enabledByDefault is the negation, contradictions refused', () => {
+    // The contributions list reads enabledByDefault (defaulting true) for
+    // a tab with no stored preference, so the manifest must carry it,
+    // reconciled with disabledByDefault — in both directions.
+    const {generated} = roundTrip(moduleDraft({profileTabs: [
+      {tabId: 'off', title: 'Off', ownerOnly: false, disabledByDefault: true},
+      {tabId: 'on', title: 'On', ownerOnly: true, disabledByDefault: false},
+      {tabId: 'spelt-out', title: 'Spelt out', ownerOnly: false, disabledByDefault: true, enabledByDefault: false},
+    ]}))
+    const tabs = (generated.manifest.contributions as Record<string, Array<Record<string, unknown>>>).profileTabs!
+    expect(tabs.map(tab => [tab.disabledByDefault, tab.enabledByDefault]))
+      .toEqual([[true, false], [false, true], [true, false]])
+    for (const both of [true, false]) {
+      expect(refusal(moduleDraft({profileTabs: [
+        {tabId: 'a', title: 'A', ownerOnly: false, disabledByDefault: both, enabledByDefault: both},
+      ]}))).toContain('a tab starts on or off, not both')
+    }
   })
 
   it('refuses in words a person can act on', () => {
@@ -162,6 +182,17 @@ const panelDraft = (extra: Record<string, unknown>): Record<string, unknown> => 
 const sourceOf = (draft: Record<string, unknown>): string =>
   roundTrip(draft).generated.files.find(file => file.path === 'src/index.ts')!.bytes.toString('utf8')
 
+/** Run the formatter exactly as generated (types stripped from its one
+ * signature), so the extremes below prove the shipped source, not a twin. */
+function showNumberOf(source: string): (value: number, digits?: number) => string {
+  const start = source.indexOf('function showNumber(')
+  expect(start).toBeGreaterThanOrEqual(0)
+  const end = source.indexOf('\n}\n', start)
+  const js = source.slice(start, end + 2)
+    .replace('function showNumber(value: number, digits = 10): string', 'function showNumber(value, digits = 10)')
+  return runInContext(`${js}\nshowNumber`, createContext({})) as (value: number, digits?: number) => string
+}
+
 describe('v8 panel fixes', () => {
   it('the calculator parses, never evaluates text as code, and honours its operations', () => {
     const source = sourceOf(panelDraft({
@@ -196,6 +227,43 @@ describe('v8 panel fixes', () => {
     expect(source).not.toContain('unsupported conversion')
   })
 
+  it('extreme conversions keep their significant digits — never a real answer shown as 0', () => {
+    const source = sourceOf(panelDraft({utility: {kind: 'converter', spec: {units: [
+      {category: 'data', from: 'b', to: 'tb'},
+      {category: 'mass', from: 'mg', to: 't'},
+      {category: 'time', from: 'ms', to: 'day'},
+      {category: 'data', from: 'tb', to: 'b'},
+    ]}}}))
+    const show = showNumberOf(source)
+    const convert = (category: string, from: string, to: string): number =>
+      FORGE_CONVERTER_BASE_FACTORS[category]![from]! / FORGE_CONVERTER_BASE_FACTORS[category]![to]!
+    expect(show(convert('data', 'b', 'tb'))).toBe('1e-12')
+    expect(show(convert('mass', 'mg', 't'))).toBe('1e-9')
+    expect(show(convert('time', 'ms', 'day'))).toBe('1.157407407e-8')
+    expect(show(convert('data', 'tb', 'b'))).toBe('1,000,000,000,000')
+    expect(show(-1e-12)).toBe('-1e-12')
+    expect(show(1.5e15)).toBe('1.5e+15')
+    expect(show(0.000123456789)).toBe('0.000123456789')
+    expect(show(1234.5)).toBe('1,234.5')
+    expect(show(2.5)).toBe('2.5')
+    expect(show(0)).toBe('0')
+    expect(show(Number.POSITIVE_INFINITY)).toBe('too large to show')
+    expect(source).not.toContain('maximumFractionDigits')
+  })
+
+  it('the calculator shows small answers with significant digits too', () => {
+    const source = sourceOf(panelDraft({
+      utility: {kind: 'calculator', spec: {operations: ['divide', 'power']}},
+    }))
+    expect(source).toContain('showNumber(evaluateCalculator(expression, OPERATIONS), 12)')
+    const show = showNumberOf(source)
+    expect(show(1e-12, 12)).toBe('1e-12')
+    expect(show(1 / 3, 12)).toBe('0.333333333333')
+    expect(show(-2.5e-13, 12)).toBe('-2.5e-13')
+    expect(show(4, 12)).toBe('4')
+    expect(source).not.toContain('maximumFractionDigits')
+  })
+
   it('a stopwatch counts up with laps; a countdown keeps its presets', () => {
     const stopwatch = sourceOf(panelDraft({utility: {kind: 'timer', spec: {presetsMinutes: [5], stopwatch: true}}}))
     expect(stopwatch).toContain('value + 1')
@@ -228,6 +296,26 @@ describe('v8 panel fixes', () => {
       expect(source).toContain('accessibilityRole="header"')
       expect(source).toContain('accessibilityRole="button"')
       expect(source).toContain('minHeight: 44')
+    }
+  })
+
+  it('every generated TextInput carries an accessibility label, quick-add fields included', () => {
+    const sources = [
+      sourceOf({
+        ...panelDraft({}), template: 'composer',
+        bindings: [{collection: 'digital.modula.crm.tasks', mode: 'write', via: 'function', functionId: 'create-task', capabilities: ['records.write']}],
+        composer: {collection: 'digital.modula.crm.tasks', functionId: 'create-task', fields: ['title', 'due']},
+      }),
+      sourceOf({...panelDraft({}), template: 'scratchpad', items: {fields: [{name: 'body', type: 'string'}]}}),
+      sourceOf(panelDraft({utility: {kind: 'calculator', spec: {operations: ['add']}}})),
+      sourceOf(panelDraft({utility: {kind: 'converter', spec: {units: [{category: 'length', from: 'm', to: 'km'}]}}})),
+    ]
+    expect(sources[0]).toContain('accessibilityLabel={"title"}')
+    expect(sources[0]).toContain('accessibilityLabel={"due"}')
+    for (const source of sources) {
+      const inputs = source.split('\n').filter(line => line.includes('<TextInput'))
+      expect(inputs.length).toBeGreaterThan(0)
+      for (const input of inputs) expect(input).toContain('accessibilityLabel')
     }
   })
 })

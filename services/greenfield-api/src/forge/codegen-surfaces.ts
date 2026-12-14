@@ -184,9 +184,18 @@ export function parseModuleSurfaces(
     if (typeof entry.disabledByDefault !== 'boolean') {
       fail('FORGE_UNGENERATABLE', `${what}.disabledByDefault must be true or false`)
     }
+    // One fact, two spellings: the manifest contract carries
+    // disabledByDefault, but the contributions list reads enabledByDefault
+    // (and defaults it to true) to decide a tab's state with no stored
+    // preference. Refuse a draft where they disagree, and always carry
+    // both, reconciled — otherwise a tab declared off is served on.
+    if (typeof entry.enabledByDefault === 'boolean' && entry.enabledByDefault === entry.disabledByDefault) {
+      fail('FORGE_UNGENERATABLE', `${what} says enabledByDefault and disabledByDefault are both ${entry.disabledByDefault} — a tab starts on or off, not both; set disabledByDefault and let Forge carry the other`)
+    }
     return {
       tabId: localId(entry.tabId, `${what}.tabId`),
       ...base(entry, what),
+      enabledByDefault: !(entry.disabledByDefault as boolean),
       ownerOnly: entry.ownerOnly as boolean,
       disabledByDefault: entry.disabledByDefault as boolean,
     }
@@ -306,6 +315,10 @@ export function surfaceContributions(moduleId: string, surfaces: ForgeDraftSurfa
       profileTabs: surfaces.profileTabs.map(tab => ({
         id: `${moduleId}.profile-tab.${tab.tabId}`,
         ...emittedBase(tab),
+        // Derived, never copied: the server reads this field, so it must
+        // be the negation of the declaration even for a caller that built
+        // the surfaces without the parser.
+        enabledByDefault: !tab.disabledByDefault,
         ownerOnly: tab.ownerOnly,
         disabledByDefault: tab.disabledByDefault,
       })),

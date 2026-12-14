@@ -99,7 +99,7 @@ function blockToRn(block: ForgeDraftBlock, indent: string): string {
     case 'list':
       return `${indent}<FlatList data={items} keyExtractor={(item) => item.id} renderItem={({item}) => (\n${indent}  <Text style={styles.text}>{String(item.title ?? item.id)}</Text>\n${indent})} />`
     case 'form':
-      return `${indent}<View style={styles.form}>\n${indent}  <TextInput style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\n${indent}</View>`
+      return `${indent}<View style={styles.form}>\n${indent}  <TextInput accessibilityLabel={${JSON.stringify(label || 'Form field')}} style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\n${indent}</View>`
     case 'button':
       return `${indent}<Pressable accessibilityRole="button" style={styles.button} onPress={onPrimaryAction}>\n${indent}  <Text style={styles.buttonText}>${escapeJsx(label || props.action || 'Continue')}</Text>\n${indent}</Pressable>`
     default:
@@ -247,7 +247,7 @@ function renderPanelSource(input: ForgeDraftInput): string {
     lines.push(`      <Text accessibilityRole="header" style={styles.heading}>${escapeJsx(name)}</Text>`)
     for (const field of fields) {
       lines.push(`      <Text style={styles.label}>${escapeJsx(field)}</Text>`)
-      lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)
+      lines.push(`      <TextInput accessibilityLabel={${JSON.stringify(field)}} style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)
     }
     lines.push(`      <Pressable accessibilityRole="button" style={styles.button} onPress={submit} disabled={saving}>`)
     lines.push(`        <Text style={styles.buttonText}>{saving ? 'Saving…' : 'Add'}</Text>`)
@@ -259,9 +259,9 @@ function renderPanelSource(input: ForgeDraftInput): string {
   } else {
     // utility: calculator / timer / converter — self-contained, no bindings.
     const utility = input.utility!
-    if (utility.kind === 'calculator') lines.push(...CALCULATOR_SOURCE, '')
+    if (utility.kind === 'calculator') lines.push(...SHOW_NUMBER_SOURCE, '', ...CALCULATOR_SOURCE, '')
     if (utility.kind === 'converter') {
-      lines.push(`const BASE_FACTORS: Record<string, Record<string, number>> = ${JSON.stringify(FORGE_CONVERTER_BASE_FACTORS)}`, '', ...CONVERTER_SOURCE, '')
+      lines.push(`const BASE_FACTORS: Record<string, Record<string, number>> = ${JSON.stringify(FORGE_CONVERTER_BASE_FACTORS)}`, '', ...CONVERTER_SOURCE, '', ...SHOW_NUMBER_SOURCE, '')
     }
     lines.push(`export default function ${panelComponentName(input)}() {`)
     if (utility.kind === 'calculator') {
@@ -273,7 +273,7 @@ function renderPanelSource(input: ForgeDraftInput): string {
       if (memory) lines.push(`  const [remembered, setRemembered] = useState<number | null>(null)`)
       lines.push(`  const evaluate = useCallback(() => {`)
       lines.push(`    try {`)
-      lines.push(`      setResult(Number(evaluateCalculator(expression, OPERATIONS).toPrecision(12)).toLocaleString('en-GB', {maximumFractionDigits: 10}))`)
+      lines.push(`      setResult(showNumber(evaluateCalculator(expression, OPERATIONS), 12))`)
       lines.push(`      setProblem(null)`)
       lines.push(`    } catch (err) {`)
       lines.push(`      setResult(null)`)
@@ -475,6 +475,27 @@ export const FORGE_CONVERTER_BASE_FACTORS: Record<string, Record<string, number>
   data: {b: 1, kb: 1000, mb: 1000000, gb: 1000000000, tb: 1000000000000},
 }
 
+/**
+ * Honest numbers for the generated calculator and converter. Fixed
+ * fraction digits render real answers as 0 (1 b = 0 tb, 1e-12 = 0), so
+ * formatting keeps significant digits instead: ordinary magnitudes in
+ * en-GB locale form, extremes in exponent form with the same significant
+ * digits. Zero is the only value that shows as 0.
+ */
+const SHOW_NUMBER_SOURCE = [
+  'function showNumber(value: number, digits = 10): string {',
+  "  if (!Number.isFinite(value)) return 'too large to show'",
+  '  const rounded = Number(value.toPrecision(digits))',
+  "  if (rounded === 0) return '0'",
+  '  const magnitude = Math.abs(rounded)',
+  '  if (magnitude < 0.0001 || magnitude >= 1e15) {',
+  "    const [mantissa, exponent] = rounded.toExponential(digits - 1).split('e')",
+  "    return (mantissa ?? '').replace(/\\.?0+$/, '') + 'e' + (exponent ?? '')",
+  '  }',
+  "  return rounded.toLocaleString('en-GB', {maximumSignificantDigits: digits})",
+  '}',
+]
+
 const CONVERTER_SOURCE = [
   'function convertUnit(value: number, category: string, from: string, to: string): number {',
   "  if (category === 'temperature') {",
@@ -483,10 +504,6 @@ const CONVERTER_SOURCE = [
   '  }',
   '  const factors = BASE_FACTORS[category]!',
   '  return value * factors[from]! / factors[to]!',
-  '}',
-  '',
-  "function showNumber(value: number): string {",
-  "  return Number(value.toPrecision(10)).toLocaleString('en-GB', {maximumFractionDigits: 6})",
   '}',
 ]
 
