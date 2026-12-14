@@ -1,0 +1,6 @@
+# Narrow on purpose: this file must not change what any existing build
+# copies. It only keeps GreenField Child node state (ops/node: keys,
+# per-service env files, backups) out of Docker build contexts. No
+# Dockerfile copies it into an image; it should not be sent either.
+ops/node/.node/
+.node/
