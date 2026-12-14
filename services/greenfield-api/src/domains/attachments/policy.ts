@@ -67,7 +67,9 @@ export class AttachmentPolicy {
 
   static safeFilename(value: string): string {
     const leaf = value.replace(/\\/g, '/').split('/').pop()?.trim() ?? ''
-    const cleaned = leaf.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 240)
+    // Code points, not UTF-16 units, and no lone surrogates, so a long
+    // name can never be stored as half a surrogate pair.
+    const cleaned = [...leaf.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')].slice(0, 240).join('')
     if (!cleaned || cleaned === '.' || cleaned === '..') throw domainError('Valid filename required', 'VALIDATION_FAILED')
     return cleaned
   }

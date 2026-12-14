@@ -28,9 +28,12 @@ function sendError(reply: any, code: any, message: string, requestId: string) {
  */
 function attachmentDisposition(filename: string): string {
   const leaf = filename.replace(/\\/g, '/').split('/').pop() ?? ''
-  const cleaned = leaf.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 240) || 'file'
+  // Truncate by code point, never UTF-16 unit, and drop lone surrogates:
+  // half a surrogate pair makes encodeURIComponent throw. The asterisk is
+  // encoded too -- it is not an RFC 5987 attr-char.
+  const cleaned = [...leaf.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '').trim()].slice(0, 240).join('') || 'file'
   const ascii = cleaned.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_').trim() || 'file'
-  const encoded = encodeURIComponent(cleaned).replace(/['()]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`)
+  const encoded = encodeURIComponent(cleaned).replace(/['()*]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`)
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`
 }
 
@@ -62,6 +65,10 @@ export async function registerAttachmentRoutes(
   // One viewer check for the original and both derivatives: a URL alone
   // never grants access to a private attachment.
   const canViewAttachment = async (request: any, attachmentId: string, ownerAccountId: string): Promise<boolean> => {
+    // A bound encrypted blob whose envelope is deleted, expired or
+    // malformed is denied to everyone at once, the owner included, before
+    // any ordinary owner or binding check can allow it.
+    if ((await e2ee.boundE2eeBlobIsLive(attachmentId)) === false) return false
     let allowed = request.auth?.accountId === ownerAccountId
     if (!allowed) {
       const profileBinding = await db.selectFrom('profile_media as media')

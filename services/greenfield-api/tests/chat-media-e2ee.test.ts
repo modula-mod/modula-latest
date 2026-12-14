@@ -3,6 +3,7 @@ import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
+import {sql} from 'kysely'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
@@ -207,6 +208,17 @@ describeIfDb('Chat photo, video, file and E2EE media', () => {
     // The opaque blob kind is never plaintext chat media.
     const blobId = await upload(a, 'blob.bin', 'application/octet-stream', BLOB)
     expect((await authed(a, 'POST', `/v1/conversations/${conversationId}/messages`, {kind: 'media', attachments: [{attachmentId: blobId}]})).statusCode).toBe(400)
+
+    // Crafted download names: the asterisk is encoded in the RFC 5987
+    // form, and a name truncated right at a surrogate pair still answers
+    // instead of throwing in encodeURIComponent.
+    const starId = await upload(a, 'star*name.pdf', 'application/pdf', PDF)
+    expect((await authed(a, 'GET', `/v1/attachments/${starId}/content`)).headers['content-disposition'])
+      .toContain("filename*=UTF-8''star%2Aname.pdf")
+    const longId = await upload(a, `${'a'.repeat(239)}\u{1F600}.pdf`, 'application/pdf', PDF)
+    const longDownload = await authed(a, 'GET', `/v1/attachments/${longId}/content`)
+    expect(longDownload.statusCode).toBe(200)
+    expect(longDownload.headers['content-disposition']).toContain('%F0%9F%98%80')
   })
 
   it('holds pending downloads until accept, and respects group and direct blocks', async () => {
@@ -311,9 +323,90 @@ describeIfDb('Chat photo, video, file and E2EE media', () => {
       expect(await db.selectFrom('e2ee_envelopes').select('envelope_id').where('envelope_id', '=', envelopeId).executeTakeFirst()).toBeUndefined()
     }
     const goodRow = await db.selectFrom('attachments').select(['attached_at', 'original_filename']).where('attachment_id', '=', goodBlob).executeTakeFirstOrThrow()
-    expect(goodRow).toMatchObject({attached_at: null, original_filename: 'second.bin'})
+    expect(goodRow).toMatchObject({attached_at: null, original_filename: 'blob.bin'})
     expect((await sendEnvelope(a, conversationId, {ciphertext: fixtureCiphertext('media-2'), attachmentIds: [goodBlob]})).statusCode).toBe(201)
     expect((await authed(b, 'GET', `/v1/attachments/${goodBlob}/content`)).statusCode).toBe(200)
+  })
+
+
+  // Fire sends that provably overlap in flight. An external transaction
+  // holds the blob row lock, so the first send blocks on the row (holding
+  // the clientEnvelopeId advisory lock) and the second blocks behind it;
+  // the holder is only released once Postgres shows both backends waiting
+  // on a lock. Before the advisory lock both sends passed the idempotency
+  // read and queued on the row, which is exactly the review B1 race.
+  async function concurrentSends(blobId: string, fire: () => Promise<any>[]): Promise<any[]> {
+    let release!: () => void
+    let locked!: () => void
+    const released = new Promise<void>(resolve => { release = resolve })
+    const isLocked = new Promise<void>(resolve => { locked = resolve })
+    const holder = db.transaction().execute(async trx => {
+      await trx.selectFrom('attachments').select('attachment_id')
+        .where('attachment_id', '=', blobId).forUpdate().executeTakeFirstOrThrow()
+      locked()
+      await released
+    })
+    await isLocked
+    const pending = fire()
+    try {
+      const deadline = Date.now() + 10_000
+      for (;;) {
+        const waiting = await sql<{n: number}>`
+          select count(*)::int as n from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock' and pid <> pg_backend_pid()
+            and (query ilike '%pg_advisory_xact_lock%'
+              or (query ilike '%attachments%' and query ilike '%for update%'))`.execute(db)
+        if ((waiting.rows[0]?.n ?? 0) >= 2) break
+        if (Date.now() > deadline) throw new Error('concurrent sends never overlapped on a lock')
+        await new Promise(resolve => setTimeout(resolve, 25))
+      }
+    } finally {
+      release()
+      await holder
+    }
+    return Promise.all(pending)
+  }
+
+  it('returns the winner to a concurrent identical media retry, and 409 to a concurrent different payload', async () => {
+    const [a, b] = [await user('cfa'), await user('cfb')]
+    const conversationId = await e2eeConversation(a, b)
+
+    const blobId = await upload(a, 'secret-photo.jpg', 'application/octet-stream', BLOB)
+    // The client name is gone from the row before any claim.
+    const unclaimed = await db.selectFrom('attachments').select('original_filename').where('attachment_id', '=', blobId).executeTakeFirstOrThrow()
+    expect(unclaimed.original_filename).toBe('blob.bin')
+    const clientEnvelopeId = randomUUID()
+    const payload = {ciphertext: fixtureCiphertext('concurrent-media'), attachmentIds: [blobId], clientEnvelopeId}
+    const [one, two] = await concurrentSends(blobId, () => [
+      sendEnvelope(a, conversationId, payload),
+      sendEnvelope(a, conversationId, payload),
+    ])
+    expect(one.statusCode, one.body).toBe(201)
+    expect(two.statusCode, two.body).toBe(201)
+    expect(one.json().data.envelopeId).toBe(clientEnvelopeId)
+    expect(two.json().data.envelopeId).toBe(clientEnvelopeId)
+    expect(two.json().data.createdAt).toBe(one.json().data.createdAt)
+    expect(await db.selectFrom('e2ee_envelopes').select('envelope_id').where('envelope_id', '=', clientEnvelopeId).execute()).toHaveLength(1)
+    expect((await authed(b, 'GET', `/v1/attachments/${blobId}/content`)).statusCode).toBe(200)
+
+    // Same id, same blob, different ciphertext, overlapping the same way:
+    // exactly one wins and the other still gets the different-payload 409.
+    const contestedBlob = await upload(a, 'blob.bin', 'application/octet-stream', BLOB)
+    const contestedId = randomUUID()
+    const contested = await concurrentSends(contestedBlob, () => [
+      sendEnvelope(a, conversationId, {ciphertext: fixtureCiphertext('contested-1'), attachmentIds: [contestedBlob], clientEnvelopeId: contestedId}),
+      sendEnvelope(a, conversationId, {ciphertext: fixtureCiphertext('contested-2'), attachmentIds: [contestedBlob], clientEnvelopeId: contestedId}),
+    ])
+    expect(contested.map(res => res.statusCode).sort()).toEqual([201, 409])
+    expect(await db.selectFrom('e2ee_envelopes').select('envelope_id').where('envelope_id', '=', contestedId).execute()).toHaveLength(1)
+
+    // Text-only retries ride the same lock.
+    const textId = randomUUID()
+    const textPayload = {ciphertext: fixtureCiphertext('concurrent-text'), clientEnvelopeId: textId}
+    const texts = await Promise.all([sendEnvelope(a, conversationId, textPayload), sendEnvelope(a, conversationId, textPayload)])
+    expect(texts.map(res => res.statusCode)).toEqual([201, 201])
+    expect(texts[1].json().data.createdAt).toBe(texts[0].json().data.createdAt)
+    expect(await db.selectFrom('e2ee_envelopes').select('envelope_id').where('envelope_id', '=', textId).execute()).toHaveLength(1)
   })
 
   it('denies encrypted blobs when pending, blocked, expired or deleted', async () => {
@@ -340,6 +433,8 @@ describeIfDb('Chat photo, video, file and E2EE media', () => {
     await db.updateTable('e2ee_envelopes').set({expires_at: new Date(Date.now() - 1000)})
       .where('envelope_id', '=', envelopeId).execute()
     expect((await authed(b, 'GET', `/v1/attachments/${blobId}/content`)).statusCode).toBe(403)
+    // Expiry cuts the sender too, not only the recipient.
+    expect((await authed(a, 'GET', `/v1/attachments/${blobId}/content`)).statusCode).toBe(403)
 
     const deletedBlob = await upload(a, 'blob.bin', 'application/octet-stream', BLOB)
     const deletedEnvelope = randomUUID()
@@ -350,5 +445,16 @@ describeIfDb('Chat photo, video, file and E2EE media', () => {
     })
     expect(deletion.statusCode, deletion.body).toBe(201)
     expect((await authed(b, 'GET', `/v1/attachments/${deletedBlob}/content`)).statusCode).toBe(403)
+    expect((await authed(a, 'GET', `/v1/attachments/${deletedBlob}/content`)).statusCode).toBe(403)
+
+    // A delayed text-only retry of a deleted id must not recreate it.
+    const textId = randomUUID()
+    const textPayload = {ciphertext: fixtureCiphertext('deleted-text'), clientEnvelopeId: textId}
+    expect((await sendEnvelope(a, conversationId, textPayload)).statusCode).toBe(201)
+    expect((await authed(a, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+      senderDeviceId: 'device-1', contentType: 'delete', ciphertext: fixtureCiphertext('delete-text'), targetEnvelopeId: textId,
+    })).statusCode).toBe(201)
+    expect((await sendEnvelope(a, conversationId, textPayload)).statusCode).toBe(409)
+    expect(await db.selectFrom('e2ee_envelopes').select('envelope_id').where('envelope_id', '=', textId).executeTakeFirst()).toBeUndefined()
   })
 })

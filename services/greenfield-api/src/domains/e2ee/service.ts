@@ -64,7 +64,7 @@ function parseAttachmentIds(raw: unknown): string[] {
   if (!Array.isArray(raw) || raw.length > E2EE_MEDIA_MAX_ATTACHMENTS) fail('VALIDATION_FAILED', 'Invalid attachmentIds')
   const ids = (raw as unknown[]).map(item => {
     if (typeof item !== 'string' || !UUID_RE.test(item)) fail('VALIDATION_FAILED', 'Invalid attachmentIds')
-    return item as string
+    return (item as string).toLowerCase()
   })
   if (new Set(ids).size !== ids.length) fail('VALIDATION_FAILED', 'Duplicate attachment')
   return ids
@@ -73,7 +73,7 @@ function parseAttachmentIds(raw: unknown): string[] {
 function parseClientEnvelopeId(raw: unknown): string | null {
   if (raw === undefined || raw === null) return null
   if (typeof raw !== 'string' || !UUID_RE.test(raw)) fail('VALIDATION_FAILED', 'Invalid clientEnvelopeId')
-  return raw
+  return raw.toLowerCase()
 }
 
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/
@@ -389,9 +389,11 @@ export class E2eeService {
     try {
       return await this.sendEnvelopeOnce(actorId, conversationId, input, context)
     } catch (error: any) {
-      // Concurrent retry with the same clientEnvelopeId: the loser hits the
-      // envelope primary key, then the idempotency read sees the winner and
-      // either returns it or refuses a different payload with 409.
+      // Sends with a clientEnvelopeId serialise on an advisory lock inside
+      // the transaction (below), so this is only a backstop for an envelope
+      // inserted by a path that does not take that lock: the loser hits the
+      // primary key, then the idempotency read sees the winner and either
+      // returns it or refuses a different payload with 409.
       if (input?.clientEnvelopeId && error?.code === '23505') {
         return this.sendEnvelopeOnce(actorId, conversationId, input, context)
       }
@@ -451,6 +453,31 @@ export class E2eeService {
       if (blocked) fail('FORBIDDEN', 'Messages cannot be delivered to this conversation')
 
       if (clientEnvelopeId) {
+        // Serialise every send carrying this id before the idempotency
+        // read. Without this, two overlapping media retries both see no
+        // envelope, the attachment row lock serialises them instead, and
+        // the loser fails with Attachment is already used for a message
+        // that was in fact delivered (review B1) -- it never reaches the
+        // envelope primary key, so the 23505 retry above cannot save it.
+        // Holding the advisory lock for the whole transaction means the
+        // second send only reads once the first has committed or rolled
+        // back, so an identical retry returns the winner (text or media)
+        // and a different payload still gets its 409 from the comparison
+        // below. The key is the id alone because the primary key is
+        // global; conversation and block reads above take no locks, and
+        // attachment rows are locked in id order below, so lock ordering
+        // stays consistent.
+        await sql`SELECT pg_advisory_xact_lock(hashtextextended(${'e2ee-envelope:' + clientEnvelopeId}, 0))`.execute(trx)
+        // A deleted id stays deleted: a delayed retry must not recreate
+        // an envelope its sender deleted for everyone. The tombstone and
+        // the envelope delete commit together, so no window exists where
+        // neither is visible.
+        const tombstone = await trx
+          .selectFrom('e2ee_tombstones')
+          .select('envelope_id')
+          .where('envelope_id', '=', clientEnvelopeId)
+          .executeTakeFirst()
+        if (tombstone) fail('CONFLICT', 'clientEnvelopeId refers to a deleted envelope')
         const existing = await trx
           .selectFrom('e2ee_envelopes')
           .selectAll()
@@ -515,6 +542,7 @@ export class E2eeService {
           .selectFrom('attachments')
           .select(['attachment_id', 'owner_account_id', 'kind', 'mime_type', 'byte_size', 'status', 'attached_at'])
           .where('attachment_id', 'in', attachmentIds)
+          .orderBy('attachment_id', 'asc')
           .forUpdate()
           .execute()
         for (const attachmentId of attachmentIds) {
@@ -592,9 +620,38 @@ export class E2eeService {
   }
 
   /**
+   * Is this attachment a bound encrypted blob, and if so is its envelope
+   * still live? Null means not a bound blob, so ordinary attachment rules
+   * apply. False denies everyone, the sender included: the disappearing
+   * and delete-for-everyone promise cuts the owner at once too, not only
+   * the recipient, instead of leaving their own ciphertext downloadable
+   * until the worker sweep. A malformed binding fails closed the same way.
+   */
+  async boundE2eeBlobIsLive(attachmentId: string): Promise<boolean | null> {
+    const attachment = await this.db
+      .selectFrom('attachments')
+      .select(['kind', 'mime_type', 'attached_at', 'metadata'])
+      .where('attachment_id', '=', attachmentId)
+      .executeTakeFirst()
+    if (!attachment || attachment.kind !== 'unknown' || attachment.mime_type !== 'application/octet-stream') return null
+    if (!attachment.attached_at) return null
+    const metadata = attachment.metadata
+    if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata) || !('e2eeAttachment' in metadata)) return null
+    const binding = e2eeAttachmentBinding(metadata)
+    if (!binding) return false
+    const envelope = await this.db
+      .selectFrom('e2ee_envelopes')
+      .select(['conversation_id', 'content_type', 'expires_at'])
+      .where('envelope_id', '=', binding.envelopeId)
+      .executeTakeFirst()
+    if (!envelope || envelope.conversation_id !== binding.conversationId || envelope.content_type !== 'message') return false
+    return !envelope.expires_at || new Date(envelope.expires_at) > new Date()
+  }
+
+  /**
    * Download gate for an encrypted blob (see register-attachment-routes).
-   * The sender reaches their own blob through the ordinary owner check;
-   * this branch is for the recipient only and fails closed on every other
+   * The sender reaches their own live blob through the ordinary owner
+   * check; this branch is for the recipient only and fails closed on every other
    * state: no or malformed binding, a missing, deleted or expired
    * envelope, a conversation that is not the bound encrypted direct chat,
    * inactive membership, or a block either way.
