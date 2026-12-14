@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T10:50:32.310Z",
+  "capturedAt": "2026-12-14T12:48:30.806Z",
   "source": {
-    "branch": "fix/reels-media-range-1214",
-    "headAtCapture": "b8a0f338e9fc91c3de880d24b9f684bb564b8ed3",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "758017b198d16cb2b64c05fd43dcdc03d60b79236c219258c5b8df6354c0c10e"
+    "branch": "feature/signing-operator-profiles-20261214",
+    "headAtCapture": "03185d783deae97d16d1a0f8e550a3e5236d3823",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "3f43f2f921a232d155c2c12ecdaf3ce07dfc9002cfc93b7f6cc990d01618c8d2"
   },
   "runtimeRoutes": [
     {
@@ -25106,6 +25106,15 @@
       "method": "POST",
       "url": "/v1/admin/developer/accounts/lookup",
       "path": "/v1/admin/developer/accounts/lookup",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/accounts/:accountId/profile",
+      "path": "/v1/admin/developer/accounts/:accountId/profile",
       "prefix": "",
       "schema": null,
       "config": null,
