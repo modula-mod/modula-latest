@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T18:15:41.572Z",
+  "capturedAt": "2026-12-14T19:32:53.294Z",
   "source": {
-    "branch": "fix/channels-acting-media-1214",
-    "headAtCapture": "6b963919c8bd09d0be96eb3fd9b5eddbe1b5facc",
+    "branch": "fix/chat-media-e2ee-server-1214",
+    "headAtCapture": "c27d5afb1af3873b5b576aba96d9d9673cfaa80e",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9fca6248f489da0467bcda4185ece16a9c40cc1e0c793519eba2f5d006f16ce7"
+    "apiSourceSha256": "b379be21e58929c1238b6d5a872982c0c521a15b605fb8b55349bfe38a9af8fd"
   },
   "runtimeRoutes": [
     {
