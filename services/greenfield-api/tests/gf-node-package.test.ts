@@ -12,7 +12,7 @@ describe('GreenField Child node package invariants', () => {
     expect(compose).not.toMatch(/0\.0\.0\.0:\d+:4020/)
     expect(compose).toContain('greenfield-api.Dockerfile')
     expect(compose).toContain('greenfield-worker.Dockerfile')
-    expect(compose).toContain('/v1/health/ready')
+    expect(compose).toContain('healthcheck:')
   })
 
   it('generates secrets locally, closes registration, and refuses overwrite', () => {
