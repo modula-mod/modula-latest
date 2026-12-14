@@ -40,7 +40,9 @@ gaps between them and any runtime:
   under the D04 chain (including the hash chain when
   `node-manifest.previous.json` exists), cross-checks `node.json`,
   refuses `local_proof` unless `MODULA_FEDERATION_ALLOW_LOCAL_PROOF=true`,
-  refuses group/world-readable key files, and proves the private key is
+  refuses group/world-accessible or oversized key files, refuses a
+  manifest advertising a frame cap above a hard local ceiling (16 MiB;
+  the protocol default stays 1 MiB), and proves the private key is
   exactly the ACTIVE `NODE_IDENTITY` key the manifest advertises.
   Callers receive an ack-signer closure, never the key.
 - **Pinned directory** (`loadDirectorySnapshot`): operator-provided
@@ -48,18 +50,57 @@ gaps between them and any runtime:
   of band, never fetched or defaulted) plus one Master-signed directory
   document and the manifests it names
   (`greenfield-directory-snapshot/1.0`). Bad Master signature rejects
-  the whole snapshot; duplicate records, unnamed manifests, future
-  documents and unknown fields all refuse.
+  the whole snapshot; duplicate records and unnamed manifests refuse.
+  Unknown fields refuse in the snapshot and roots envelopes only —
+  fields inside the signed document and its records are covered by the
+  Master signature, not exact-field checked. A future document refuses
+  with zero clock-skew allowance, so node clocks must be synchronised.
+- **Own-identity binding** (`assertOwnIdentityInSnapshot`, applied by
+  `loadFederationNodeState` and again at handler construction): this
+  node must be present exactly once in its own snapshot, certified in
+  status and trust level, with the record naming the digest of the
+  manifest loaded from disk and still current at load. A node absent
+  from, suspended in or superseded in its own directory loads nothing,
+  applies no frame and signs no ack. `local_proof` waives none of this:
+  a real directory must never certify a local-proof manifest (D04), so
+  a certified local-proof record can only legitimately exist in a
+  disposable test trust domain — test roots pinned by the operator, a
+  test-signed directory, and the explicit local-proof allowance on the
+  participating test nodes.
 - **Inbox adapter** (`createFederationInboxHandler`): size cap from
   this node's own verified manifest before parsing; the claimed origin
-  is only a lookup hint; the nonce header must equal the frame nonce;
-  the peer is resolved through the signed snapshot, so the store
-  verifies signatures against the directory's keys, never keys the
-  request supplied; self-delivery and unallowed local-proof peers
-  refuse. Stale-snapshot and suspension failures are retryable 503s so
-  a good envelope is never dead-lettered for this node's staleness;
-  unknown/revoked/retired/untrusted origins are terminal 403s; store
-  error text never reaches a peer.
+  is only a lookup hint; the transport nonce must be the frame's exact
+  22-character base64url format, with the header equal to it, before
+  the store can durably record anything; the peer is resolved through
+  the signed snapshot, so the store verifies signatures against the
+  directory's keys, never keys the request supplied; self-delivery and
+  unallowed local-proof peers refuse. Wire reasons follow the delivery
+  engine's own classification (the real `retry.ts` predicates first,
+  then its unknown-4xx rule; the tests classify handler output that
+  way, never by status alone), where a known reason wins over the
+  HTTP status: this node's stale, incomplete or
+  inconsistent snapshot — an expired document, record or peer
+  manifest, a certified record whose manifest the snapshot does not
+  carry, a manifest the record contradicts — returns a distinct
+  retryable 503 (`DIRECTORY_STALE` / `DIRECTORY_UNAVAILABLE` /
+  `DIRECTORY_INCONSISTENT`) and never reuses an envelope-terminal
+  reason such as `EXPIRED` or `BAD_SIGNATURE`, so a good envelope is
+  never dead-lettered for this node's staleness. One bad peer entry
+  refuses that peer per request rather than taking the snapshot down
+  at load. Suspension is a retryable 503; unknown, uncertified,
+  revoked and retired origins stay terminal 403s, read from the signed
+  record before any manifest is wanted. Directory free text
+  (suspension and revocation reasons included) and store error text
+  never reach an unauthenticated caller.
+
+Notes deliberately not fixed in this slice: pinned roots are compared
+as written, so non-canonical base64 could pin one key twice, and any
+pinned root may verify a document (`keyId` is not yet bound); the key
+file's owner, directory permissions and symlink/TOCTOU state are not
+checked beyond the target's mode and size; a previous manifest file is
+ignored when `previous_manifest_hash` is null; peer-resolution crypto
+runs per request before any quota, which is why edge rate limiting
+stays a mount blocker below.
 
 ## Blockers before anything mounts (honest list)
 
@@ -87,8 +128,9 @@ gaps between them and any runtime:
    limit in front of the adapter's bounded parse; per-peer quota inside
    the store only starts once the peer is resolved.
 7. **A real peer.** No second certified node exists. The first mount
-   should be between test nodes on a host Andrei chooses, with
-   `local_proof` explicitly allowed there and nowhere else.
+   should be between test nodes on a host Andrei chooses, in the test
+   trust domain above, with `local_proof` explicitly allowed there and
+   nowhere else.
 
 Nothing in this slice changes the audit's verdict: one node runs in
 production, nobody can migrate yet, and no account has a principal.

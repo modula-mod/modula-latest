@@ -4,8 +4,12 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, describe, expect, it} from 'vitest'
 import {
+  FEDERATION_NODE_MAX_ENVELOPE_BYTES,
+  NODE_IDENTITY_KEY_FILE_MAX_BYTES,
   createFederationInboxHandler,
   generateTransportNonce,
+  isRetryableRejectionReason,
+  isTerminalRejectionReason,
   loadDirectorySnapshot,
   loadFederationNodeState,
   loadNodeIdentity,
@@ -17,6 +21,7 @@ import {
   type DirectoryDocument,
   type DirectoryRecord,
   type FederationInboxReceiver,
+  type FederationInboxResponse,
   type MasterTrustRoot,
   type NodeManifest,
 } from '@modula/greenfield-federation-delivery'
@@ -181,6 +186,31 @@ function writeNodeDir(
   return dir
 }
 
+/**
+ * Classify a handler rejection exactly as the delivery engine non-200
+ * branch does, through the real retry.ts predicates: a known terminal
+ * reason dead-letters before the status is looked at, a known retryable
+ * reason retries, an unknown 4xx is terminal, anything else retries.
+ * A 503 alone would prove nothing.
+ */
+function rejectionOf(response: FederationInboxResponse) {
+  const body = response.body as {reason: string; detail: string}
+  const terminalReason = isTerminalRejectionReason(body.reason)
+  return {
+    status: response.status,
+    reason: body.reason,
+    detail: body.detail,
+    terminalReason,
+    classification: terminalReason
+      ? 'terminal'
+      : isRetryableRejectionReason(body.reason)
+        ? 'retryable'
+        : response.status >= 400 && response.status < 500
+          ? 'terminal'
+          : 'retryable',
+  }
+}
+
 describe('federation node config', () => {
   it('is off by default and reads nothing', () => {
     expect(parseFederationNodeConfig({})).toEqual({enabled: false})
@@ -270,6 +300,20 @@ describe('node identity loading', () => {
       /MANIFEST_INVALID.*EXPIRED/,
     )
   })
+
+  it('bounds the key file read and the frame cap an own manifest may advertise', () => {
+    const key = makeKey('node-identity-01')
+    const manifest = buildManifest(mintNodeId(), key)
+    const dir = writeNodeDir(manifest, key)
+    const keyPath = join(dir, 'keys', 'node-identity.pem')
+    writeFileSync(keyPath, 'x'.repeat(NODE_IDENTITY_KEY_FILE_MAX_BYTES + 1))
+    chmodSync(keyPath, 0o600)
+    expect(() => loadNodeIdentity({nodeDir: dir, allowLocalProof: false, now: NOW})).toThrow(/KEY_FILE_UNSAFE/)
+    const oversized = buildManifest(mintNodeId(), key, {maxEnvelopeBytes: FEDERATION_NODE_MAX_ENVELOPE_BYTES + 1})
+    expect(() => loadNodeIdentity({nodeDir: writeNodeDir(oversized, key), allowLocalProof: false, now: NOW})).toThrow(
+      /MANIFEST_INVALID.*max_envelope_bytes/,
+    )
+  })
 })
 
 describe('directory snapshot and pinned roots', () => {
@@ -357,10 +401,92 @@ describe('directory snapshot and pinned roots', () => {
   })
 })
 
+describe('own identity binding to the snapshot', () => {
+  function writeState(
+    options: {ownOverrides?: Partial<DirectoryRecord>; includeOwn?: boolean; localProof?: boolean} = {},
+  ) {
+    const master = makeKey('master-01')
+    const ownKey = makeKey('node-identity-01')
+    const own = buildManifest(mintNodeId(), ownKey, {localProof: options.localProof ?? false})
+    const peer = buildManifest(mintNodeId(), makeKey('peer-key'))
+    const includeOwn = options.includeOwn ?? true
+    const dir = mkdtempSync(join(tmpdir(), 'gf-node-state-'))
+    tempDirs.push(dir)
+    const directorySnapshotPath = join(dir, 'snapshot.json')
+    const trustRootsPath = join(dir, 'roots.json')
+    writeFileSync(
+      directorySnapshotPath,
+      JSON.stringify(
+        snapshotOf(
+          includeOwn ? [own, peer] : [peer],
+          master,
+          includeOwn ? [buildRecord(own, options.ownOverrides), buildRecord(peer)] : [buildRecord(peer)],
+        ),
+      ),
+    )
+    writeFileSync(
+      trustRootsPath,
+      JSON.stringify({protocol_version: 'greenfield-pinned-trust-roots/1.0', roots: rootsOf(master)}),
+    )
+    return {
+      own,
+      peer,
+      config: {
+        enabled: true as const,
+        nodeDir: writeNodeDir(own, ownKey),
+        directorySnapshotPath,
+        trustRootsPath,
+        allowLocalProof: options.localProof ?? false,
+      },
+    }
+  }
+
+  it('loads identity and snapshot as one coherent state', () => {
+    const {own, config} = writeState()
+    const state = loadFederationNodeState(config, NOW)
+    expect(state?.identity.nodeId).toBe(own.node_id)
+    expect(state?.snapshot.manifests.size).toBe(2)
+  })
+
+  it('refuses a node absent, uncertified, superseded or expired in its own directory', () => {
+    const cases = [
+      {includeOwn: false},
+      {ownOverrides: {status: 'suspended' as const, suspended_at: NOW.toISOString()}},
+      {ownOverrides: {status: 'revoked' as const, revoked_at: NOW.toISOString()}},
+      {ownOverrides: {status: 'pending' as const, trust_level: 'unverified' as const}},
+      {ownOverrides: {manifest_digest: `sha256:${'0'.repeat(64)}`}},
+      {ownOverrides: {api_base_url: 'https://other.test.modula'}},
+      {ownOverrides: {record_expires_at: new Date(NOW.getTime() - HOUR).toISOString()}},
+    ]
+    for (const options of cases) {
+      expect(() => loadFederationNodeState(writeState(options).config, NOW)).toThrow(/OWN_IDENTITY_UNBOUND/)
+    }
+  })
+
+  it('local proof waives no binding: only a certified test-directory record loads', () => {
+    const {own, config} = writeState({localProof: true})
+    expect(loadFederationNodeState(config, NOW)?.identity.nodeId).toBe(own.node_id)
+    expect(() =>
+      loadFederationNodeState(
+        writeState({localProof: true, ownOverrides: {status: 'pending', trust_level: 'unverified'}}).config,
+        NOW,
+      ),
+    ).toThrow(/OWN_IDENTITY_UNBOUND/)
+    expect(() => loadFederationNodeState(writeState({localProof: true, includeOwn: false}).config, NOW)).toThrow(
+      /OWN_IDENTITY_UNBOUND/,
+    )
+  })
+})
+
 describe('unmounted inbox handler adapter', () => {
   function setup(options: {
     peerOverrides?: Partial<DirectoryRecord>
     peerLocalProof?: boolean
+    peerExpiresAt?: Date
+    peerProtocolVersions?: string[]
+    tamperPeerManifest?: boolean
+    omitPeerManifest?: boolean
+    includeOwn?: boolean
     allowLocalProof?: boolean
     receiver?: FederationInboxReceiver
     now?: () => Date
@@ -369,10 +495,22 @@ describe('unmounted inbox handler adapter', () => {
     const ownKey = makeKey('node-identity-01')
     const own = buildManifest(mintNodeId(), ownKey)
     const peerKey = makeKey('peer-key')
-    const peer = buildManifest(mintNodeId(), peerKey, {localProof: options.peerLocalProof ?? false})
+    let peer = buildManifest(mintNodeId(), peerKey, {
+      localProof: options.peerLocalProof ?? false,
+      expiresAt: options.peerExpiresAt,
+      protocolVersions: options.peerProtocolVersions,
+    })
+    // Record is built from the tampered manifest, so its digest and URL
+    // agree and only the manifest signature itself fails.
+    if (options.tamperPeerManifest) peer = {...peer, short_name: 'tampered-peer'}
+    const includeOwn = options.includeOwn ?? true
     const identity = loadNodeIdentity({nodeDir: writeNodeDir(own, ownKey), allowLocalProof: false, now: NOW})
     const snapshot = parseDirectorySnapshot(
-      snapshotOf([peer], master, [buildRecord(peer, options.peerOverrides)]),
+      snapshotOf(
+        [...(includeOwn ? [own] : []), ...(options.omitPeerManifest ? [] : [peer])],
+        master,
+        [...(includeOwn ? [buildRecord(own)] : []), buildRecord(peer, options.peerOverrides)],
+      ),
       rootsOf(master),
       NOW,
     )
@@ -435,30 +573,142 @@ describe('unmounted inbox handler adapter', () => {
       body: {reason: 'MALFORMED'},
     })
     expect(await handler({...frameFor(peer.node_id), transportNonceHeader: undefined})).toMatchObject({status: 400})
+    // Nonce format is enforced before the store can durably record it.
+    for (const nonce of ['short', 'a'.repeat(23), `${'a'.repeat(21)}!`]) {
+      expect(await handler(frameFor(peer.node_id, nonce))).toMatchObject({status: 400, body: {reason: 'MALFORMED'}})
+    }
     expect(calls).toEqual([])
   })
 
-  it('refuses self-delivery and unknown or revoked origins terminally', async () => {
+  it('refuses to construct a handler for a node its snapshot does not name', () => {
+    expect(() => setup({includeOwn: false})).toThrow(/OWN_IDENTITY_UNBOUND/)
+  })
+
+  it('keeps genuinely terminal origins terminal under the delivery engine classification', async () => {
     const {handler, own, calls} = setup()
-    expect(await handler(frameFor(own.node_id))).toMatchObject({status: 400, body: {reason: 'NODE_MISMATCH'}})
-    expect(await handler(frameFor(mintNodeId()))).toMatchObject({status: 403, body: {reason: 'UNKNOWN_PEER'}})
-    expect(calls).toEqual([])
-    const revoked = setup({peerOverrides: {status: 'revoked', revoked_at: NOW.toISOString()}})
-    expect(await revoked.handler(frameFor(revoked.peer.node_id))).toMatchObject({
+    expect(rejectionOf(await handler(frameFor(own.node_id)))).toMatchObject({
+      status: 400,
+      reason: 'NODE_MISMATCH',
+      terminalReason: true,
+      classification: 'terminal',
+    })
+    // UNKNOWN_PEER is not an envelope-terminal reason; the engine still
+    // dead-letters it through the unknown-4xx rule.
+    expect(rejectionOf(await handler(frameFor(mintNodeId())))).toMatchObject({
       status: 403,
-      body: {reason: 'PEER_REVOKED'},
+      reason: 'UNKNOWN_PEER',
+      terminalReason: false,
+      classification: 'terminal',
+    })
+    expect(calls).toEqual([])
+    const terminalPeers = [
+      {
+        overrides: {status: 'revoked', revoked_at: NOW.toISOString(), revocation_reason: 'secret-revocation-detail'},
+        reason: 'PEER_REVOKED',
+      },
+      {overrides: {status: 'retired', retired_at: NOW.toISOString()}, reason: 'PEER_RETIRED'},
+      {overrides: {status: 'pending', trust_level: 'unverified'}, reason: 'PEER_NOT_TRUSTED'},
+    ] as const
+    for (const {overrides, reason} of terminalPeers) {
+      const peerSetup = setup({peerOverrides: {...overrides}})
+      const response = await peerSetup.handler(frameFor(peerSetup.peer.node_id))
+      expect(rejectionOf(response)).toMatchObject({status: 403, reason, classification: 'terminal'})
+      expect(JSON.stringify(response)).not.toContain('secret-revocation-detail')
+      expect(peerSetup.calls).toEqual([])
+    }
+    const unsupported = setup({peerProtocolVersions: ['gf-fed-0.9']})
+    expect(rejectionOf(await unsupported.handler(frameFor(unsupported.peer.node_id)))).toMatchObject({
+      status: 400,
+      reason: 'UNSUPPORTED_VERSION',
+      terminalReason: true,
+      classification: 'terminal',
     })
   })
 
   it('keeps suspension and a stale snapshot retryable instead of dead-lettering good envelopes', async () => {
-    const suspended = setup({peerOverrides: {status: 'suspended', suspended_at: NOW.toISOString()}})
-    expect(await suspended.handler(frameFor(suspended.peer.node_id))).toMatchObject({
-      status: 503,
-      body: {reason: 'PEER_SUSPENDED'},
+    const suspended = setup({
+      peerOverrides: {status: 'suspended', suspended_at: NOW.toISOString(), suspension_reason: 'secret-suspension-detail'},
     })
+    const suspendedResponse = await suspended.handler(frameFor(suspended.peer.node_id))
+    expect(rejectionOf(suspendedResponse)).toMatchObject({
+      status: 503,
+      reason: 'PEER_SUSPENDED',
+      terminalReason: false,
+      classification: 'retryable',
+    })
+    expect(JSON.stringify(suspendedResponse)).not.toContain('secret-suspension-detail')
     const stale = setup({now: () => new Date(NOW.getTime() + 25 * HOUR)})
-    expect(await stale.handler(frameFor(stale.peer.node_id))).toMatchObject({status: 503, body: {reason: 'EXPIRED'}})
+    expect(rejectionOf(await stale.handler(frameFor(stale.peer.node_id)))).toMatchObject({
+      status: 503,
+      reason: 'DIRECTORY_STALE',
+      terminalReason: false,
+      classification: 'retryable',
+    })
     expect(stale.calls).toEqual([])
+  })
+
+  it('never reuses an envelope-terminal reason for this node snapshot failures', async () => {
+    // Each internal code below is, or sits next to, a reason the engine
+    // dead-letters on sight when it is about the envelope. About this
+    // node snapshot it must travel as a distinct retryable reason.
+    const expiredManifest = setup({
+      peerExpiresAt: new Date(NOW.getTime() + 2 * HOUR),
+      now: () => new Date(NOW.getTime() + 3 * HOUR),
+    })
+    const expired = rejectionOf(await expiredManifest.handler(frameFor(expiredManifest.peer.node_id)))
+    expect(expired).toMatchObject({status: 503, reason: 'DIRECTORY_STALE', terminalReason: false, classification: 'retryable'})
+    expect(expired.detail).toContain('(EXPIRED)')
+    expect(expiredManifest.calls).toEqual([])
+
+    const expiredRecord = setup({
+      peerOverrides: {record_expires_at: new Date(NOW.getTime() + HOUR).toISOString()},
+      now: () => new Date(NOW.getTime() + 2 * HOUR),
+    })
+    const record = rejectionOf(await expiredRecord.handler(frameFor(expiredRecord.peer.node_id)))
+    expect(record).toMatchObject({status: 503, reason: 'DIRECTORY_STALE', terminalReason: false, classification: 'retryable'})
+    expect(record.detail).toContain('(DIRECTORY_RECORD_EXPIRED)')
+
+    const tampered = setup({tamperPeerManifest: true})
+    const badSignature = rejectionOf(await tampered.handler(frameFor(tampered.peer.node_id)))
+    expect(badSignature).toMatchObject({
+      status: 503,
+      reason: 'DIRECTORY_INCONSISTENT',
+      terminalReason: false,
+      classification: 'retryable',
+    })
+    expect(badSignature.detail).toContain('(BAD_SIGNATURE)')
+    expect(tampered.calls).toEqual([])
+
+    const superseded = setup({peerOverrides: {manifest_digest: `sha256:${'0'.repeat(64)}`}})
+    const mismatch = rejectionOf(await superseded.handler(frameFor(superseded.peer.node_id)))
+    expect(mismatch).toMatchObject({
+      status: 503,
+      reason: 'DIRECTORY_INCONSISTENT',
+      terminalReason: false,
+      classification: 'retryable',
+    })
+    expect(mismatch.detail).toContain('(MANIFEST_DIGEST_MISMATCH)')
+  })
+
+  it('treats a certified record with no snapshot manifest as unavailable, not unknown', async () => {
+    const missing = setup({omitPeerManifest: true})
+    const unavailable = rejectionOf(await missing.handler(frameFor(missing.peer.node_id)))
+    expect(unavailable).toMatchObject({
+      status: 503,
+      reason: 'DIRECTORY_UNAVAILABLE',
+      terminalReason: false,
+      classification: 'retryable',
+    })
+    expect(unavailable.detail).toContain('(PEER_MANIFEST_MISSING)')
+    expect(missing.calls).toEqual([])
+    // Standing refusals are read from the signed record first, so a
+    // missing manifest never softens a revoked peer into a retry.
+    const revoked = setup({omitPeerManifest: true, peerOverrides: {status: 'revoked', revoked_at: NOW.toISOString()}})
+    expect(rejectionOf(await revoked.handler(frameFor(revoked.peer.node_id)))).toMatchObject({
+      status: 403,
+      reason: 'PEER_REVOKED',
+      classification: 'terminal',
+    })
   })
 
   it('refuses local-proof peers unless the operator allowed them', async () => {
@@ -493,9 +743,11 @@ describe('unmounted inbox handler adapter', () => {
 
   it('refuses delivery once this node manifest expires', async () => {
     const {handler, peer} = setup({now: () => new Date(NOW.getTime() + 7 * 24 * HOUR)})
-    expect(await handler(frameFor(peer.node_id))).toMatchObject({
+    expect(rejectionOf(await handler(frameFor(peer.node_id)))).toMatchObject({
       status: 503,
-      body: {reason: 'NODE_IDENTITY_EXPIRED'},
+      reason: 'NODE_IDENTITY_EXPIRED',
+      terminalReason: false,
+      classification: 'retryable',
     })
   })
 })

@@ -64,6 +64,7 @@ export type FederationConfigReason =
   | 'KEY_FILE_UNSAFE'
   | 'KEY_MISMATCH'
   | 'UNSUPPORTED_VERSION'
+  | 'OWN_IDENTITY_UNBOUND'
 
 export class FederationNodeConfigError extends Error {
   constructor(
@@ -84,6 +85,20 @@ const ALL_VARS = [ENABLED, NODE_DIR, SNAPSHOT, TRUST_ROOTS, ALLOW_LOCAL_PROOF] a
 
 /** Manifests and node.json are small documents; anything bigger is not one. */
 export const NODE_IDENTITY_FILE_MAX_BYTES = 256 * 1024
+
+/** An Ed25519 private key PEM is a few hundred bytes; bound the read anyway. */
+export const NODE_IDENTITY_KEY_FILE_MAX_BYTES = 16 * 1024
+
+/**
+ * Hard local ceiling on the frame cap an own manifest may advertise. The
+ * protocol default is 1 MiB (FEDERATION_DEFAULT_MAX_ENVELOPE_BYTES); this
+ * is not a protocol change, it stops one operator manifest turning the
+ * adapter's pre-parse bound into an unbounded buffer. A manifest above
+ * it is refused rather than silently clamped, so this node never
+ * advertises a cap it will not honour. A mounted route still needs its
+ * own independent edge limit.
+ */
+export const FEDERATION_NODE_MAX_ENVELOPE_BYTES = 16 * 1024 * 1024
 
 function parseStrictBoolean(env: Record<string, string | undefined>, name: string): boolean | null {
   const value = env[name]
@@ -243,6 +258,12 @@ export function loadNodeIdentity(input: {
       `node manifest does not advertise ${FEDERATION_PROTOCOL_VERSION}`,
     )
   }
+  if (manifest.capabilities.max_envelope_bytes > FEDERATION_NODE_MAX_ENVELOPE_BYTES) {
+    throw new FederationNodeConfigError(
+      'MANIFEST_INVALID',
+      `node manifest advertises max_envelope_bytes ${manifest.capabilities.max_envelope_bytes}; the local maximum is ${FEDERATION_NODE_MAX_ENVELOPE_BYTES}`,
+    )
+  }
   const keyDescriptor = manifest.key_directory.keys.find(key => key.keyId === manifest.key_id)
   if (!keyDescriptor || !keyMaySignFederationEnvelope(keyDescriptor)) {
     throw new FederationNodeConfigError(
@@ -257,10 +278,16 @@ export function loadNodeIdentity(input: {
     if (!stat.isFile()) {
       throw new FederationNodeConfigError('KEY_FILE_UNSAFE', `node identity key at ${keyPath} is not a regular file`)
     }
+    if (stat.size > NODE_IDENTITY_KEY_FILE_MAX_BYTES) {
+      throw new FederationNodeConfigError(
+        'KEY_FILE_UNSAFE',
+        `node identity key at ${keyPath} is ${stat.size} bytes; the maximum is ${NODE_IDENTITY_KEY_FILE_MAX_BYTES}`,
+      )
+    }
     if (process.platform !== 'win32' && (stat.mode & 0o077) !== 0) {
       throw new FederationNodeConfigError(
         'KEY_FILE_UNSAFE',
-        `node identity key at ${keyPath} is group/world accessible; it must be 0600`,
+        `node identity key at ${keyPath} is group/world accessible; it must be 0600 or stricter`,
       )
     }
     keyBytes = readFileSync(keyPath)
