@@ -61,6 +61,7 @@ describeIfDb('Broadcast channels P4', () => {
   type User = {accountId: string; actorId: string; profileId: string; handle: string; accessToken: string}
 
   async function createVerifiedUser(handle: string, displayName: string): Promise<User> {
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
     const password = 'secure-pass-word-1'
     const email = `${handle}@example.com`
     const register = await app.inject({
@@ -87,13 +88,33 @@ describeIfDb('Broadcast channels P4', () => {
     return {accountId, actorId: profile.actor_id, profileId: profile.profile_id, handle, accessToken}
   }
 
-  const authed = (user: User, method: string, url: string, payload?: unknown) =>
+  const authed = (user: User, method: string, url: string, payload?: unknown, headers: Record<string, string> = {}) =>
     app.inject({
       method: method as never,
       url,
-      headers: {authorization: `Bearer ${user.accessToken}`},
+      headers: {authorization: `Bearer ${user.accessToken}`, ...headers},
       ...(payload === undefined ? {} : {payload}),
     })
+
+  const acting = (actorId: string) => ({'x-acting-actor': actorId})
+
+  async function createPageIdentity(user: User, handle: string) {
+    const identity = await authed(user, 'POST', '/v1/me/identities', {kind: 'organisation', handle, displayName: `Identity ${handle}`})
+    expect(identity.statusCode, identity.body).toBe(201)
+    const org = identity.json().data as {actorId: string; handle: string}
+    const page = await authed(user, 'POST', `/v1/me/identities/${org.actorId}/page`, {category: 'company'})
+    expect(page.statusCode, page.body).toBe(201)
+    return org
+  }
+
+  async function grantPageRole(owner: User, pageActorId: string, person: User, role: 'admin' | 'editor') {
+    // Admin grants need a strong recent authentication (company-pages).
+    await db.updateTable('greenfield_sessions')
+      .set({authentication_strength: 'strong' as never, recent_authentication_at: new Date()})
+      .where('account_id', '=', owner.accountId).execute()
+    const granted = await authed(owner, 'POST', `/v1/pages/${pageActorId}/roles`, {personHandle: person.handle, role})
+    expect(granted.statusCode, granted.body).toBe(201)
+  }
 
   const anon = (method: string, url: string, payload?: unknown) =>
     app.inject({method: method as never, url, ...(payload === undefined ? {} : {payload})})
@@ -517,5 +538,144 @@ describeIfDb('Broadcast channels P4', () => {
     expect(reply.statusCode).toBe(404)
     const comments = await authed(follower, 'POST', `/v1/channels/${channelId}/messages/${messageId}/comments`, {text: 'Or comment?'})
     expect(comments.statusCode).toBe(404)
+  })
+  // Acting identity (no migration): 143 keys owner/author/creator on
+  // actors(id) and a page is a real actor, so X-Acting-Actor works over
+  // the shipped tables. Content = owner/Admin/Editor, channel
+  // management = owner/Admin, channel delete = owning account only,
+  // engagement = primary only and refused, never silently primary.
+  it('acting as an owned page: channel, message and poll carry the page actor and handle', async () => {
+    const owner = await createVerifiedUser(`chan-act-owner-${suffix}`, 'Acting Channel Owner')
+    const org = await createPageIdentity(owner, `chan-act-page-${suffix}`)
+
+    const created = await authed(owner, 'POST', '/v1/channels', {title: 'Page news'}, acting(org.actorId))
+    expect(created.statusCode, created.body).toBe(201)
+    const channel = created.json().data
+    expect(channel.ownerActorId).toBe(org.actorId)
+    expect(channel.ownerHandle).toBe(`chan-act-page-${suffix}`)
+    expect(channel.owned).toBe(true)
+    const row = await db.selectFrom('greenfield_broadcast_channels').selectAll().where('channel_id', '=', channel.id).executeTakeFirstOrThrow()
+    expect(row.owner_actor_id).toBe(org.actorId)
+    expect(row.owner_account_id).toBe(owner.accountId)
+
+    // Reads describe the acting identity; without the header the same
+    // account sees its primary view, exactly as before.
+    const ownedAsPage = await authed(owner, 'GET', '/v1/channels?filter=owned', undefined, acting(org.actorId))
+    expect(ownedAsPage.json().data.items.map((c: any) => c.id)).toContain(channel.id)
+    const ownedAsPrimary = await authed(owner, 'GET', '/v1/channels?filter=owned')
+    expect(ownedAsPrimary.json().data.items.map((c: any) => c.id)).not.toContain(channel.id)
+    expect((await authed(owner, 'GET', `/v1/channels/${channel.id}`)).json().data.owned).toBe(false)
+    expect((await authed(owner, 'GET', `/v1/channels/${channel.id}`, undefined, acting(org.actorId))).json().data.owned).toBe(true)
+
+    // A body field can never reattribute the write.
+    const message = await authed(owner, 'POST', `/v1/channels/${channel.id}/messages`, {kind: 'text', text: 'From the page', authorActorId: owner.actorId}, acting(org.actorId))
+    expect(message.statusCode, message.body).toBe(201)
+    expect(message.json().data.authorActorId).toBe(org.actorId)
+    const poll = await authed(owner, 'POST', `/v1/channels/${channel.id}/messages/${message.json().data.id}/poll`, pollBody(), acting(org.actorId))
+    expect(poll.statusCode, poll.body).toBe(201)
+    expect(poll.json().data.creatorActorId).toBe(org.actorId)
+
+    // The primary alone still cannot post to the page channel.
+    const asPrimary = await authed(owner, 'POST', `/v1/channels/${channel.id}/messages`, {kind: 'text', text: 'Nope'})
+    expect(asPrimary.statusCode).toBe(403)
+
+    // The owning account can delete its page channel acting as the page.
+    const deleted = await authed(owner, 'DELETE', `/v1/channels/${channel.id}`, undefined, acting(org.actorId))
+    expect(deleted.statusCode, deleted.body).toBe(200)
+  })
+
+  it('page roles: Editor writes content only, Admin manages, neither deletes or owns the channel', async () => {
+    const owner = await createVerifiedUser(`chan-role-owner-${suffix}`, 'Role Channel Owner')
+    const admin = await createVerifiedUser(`chan-role-admin-${suffix}`, 'Role Channel Admin')
+    const editor = await createVerifiedUser(`chan-role-editor-${suffix}`, 'Role Channel Editor')
+    const org = await createPageIdentity(owner, `chan-role-page-${suffix}`)
+    await grantPageRole(owner, org.actorId, admin, 'admin')
+    await grantPageRole(owner, org.actorId, editor, 'editor')
+
+    // Editor cannot create the asset; Admin can, and the channel still
+    // belongs to the page owner account, not the Admin who created it.
+    expect((await authed(editor, 'POST', '/v1/channels', {title: 'Editor channel'}, acting(org.actorId))).statusCode).toBe(403)
+    const created = await authed(admin, 'POST', '/v1/channels', {title: 'Admin made'}, acting(org.actorId))
+    expect(created.statusCode, created.body).toBe(201)
+    const channel = created.json().data
+    expect(channel.ownerActorId).toBe(org.actorId)
+    const row = await db.selectFrom('greenfield_broadcast_channels').selectAll().where('channel_id', '=', channel.id).executeTakeFirstOrThrow()
+    expect(row.owner_account_id).toBe(owner.accountId)
+    expect(row.owner_account_id).not.toBe(admin.accountId)
+
+    // Metadata is the manager line: Editor refused, Admin allowed.
+    expect((await authed(editor, 'PATCH', `/v1/channels/${channel.id}`, {title: 'Hijack', expectedVersion: 1}, acting(org.actorId))).statusCode).toBe(403)
+    const renamed = await authed(admin, 'PATCH', `/v1/channels/${channel.id}`, {title: 'Admin renamed', expectedVersion: 1}, acting(org.actorId))
+    expect(renamed.statusCode, renamed.body).toBe(200)
+    expect(renamed.json().data.title).toBe('Admin renamed')
+
+    // Content is any live role: the Editor posts, polls, cancels and
+    // deletes as the page, and the audit keeps the caller traceable.
+    const message = await authed(editor, 'POST', `/v1/channels/${channel.id}/messages`, {kind: 'text', text: 'Editor announcement'}, acting(org.actorId))
+    expect(message.statusCode, message.body).toBe(201)
+    expect(message.json().data.authorActorId).toBe(org.actorId)
+    const audit = await db.selectFrom('audit_events').selectAll()
+      .where('event_type', '=', 'channel.message-created').where('resource_id', '=', message.json().data.id).executeTakeFirstOrThrow()
+    expect(audit.actor_id).toBe(org.actorId)
+    expect(audit.account_id).toBe(editor.accountId)
+    const poll = await authed(editor, 'POST', `/v1/channels/${channel.id}/messages/${message.json().data.id}/poll`, pollBody(), acting(org.actorId))
+    expect(poll.statusCode, poll.body).toBe(201)
+    expect(poll.json().data.creatorActorId).toBe(org.actorId)
+    const cancelled = await authed(editor, 'PATCH', `/v1/channels/${channel.id}/messages/${message.json().data.id}/poll`, {status: 'cancelled', expectedVersion: 1}, acting(org.actorId))
+    expect(cancelled.statusCode, cancelled.body).toBe(200)
+    const spare = await authed(editor, 'POST', `/v1/channels/${channel.id}/messages`, {kind: 'text', text: 'Spare'}, acting(org.actorId))
+    expect(spare.statusCode).toBe(201)
+    expect((await authed(editor, 'DELETE', `/v1/channels/${channel.id}/messages/${spare.json().data.id}`, undefined, acting(org.actorId))).statusCode).toBe(200)
+
+    // Neither role deletes the channel itself; it is still there after.
+    expect((await authed(editor, 'DELETE', `/v1/channels/${channel.id}`, undefined, acting(org.actorId))).statusCode).toBe(403)
+    expect((await authed(admin, 'DELETE', `/v1/channels/${channel.id}`, undefined, acting(org.actorId))).statusCode).toBe(403)
+    expect((await authed(owner, 'GET', `/v1/channels/${channel.id}`)).statusCode).toBe(200)
+
+    // Revocation fails closed on the very next content write and read.
+    const revoked = await authed(owner, 'DELETE', `/v1/pages/${org.actorId}/roles/${editor.actorId}`)
+    expect(revoked.statusCode, revoked.body).toBeLessThan(300)
+    expect((await authed(editor, 'POST', `/v1/channels/${channel.id}/messages`, {kind: 'text', text: 'Stale'}, acting(org.actorId))).statusCode).toBe(403)
+    expect((await authed(editor, 'GET', '/v1/channels?filter=owned', undefined, acting(org.actorId))).statusCode).toBe(403)
+  })
+
+  it('acting fails closed for strangers and anonymous, and engagement is refused not misattributed', async () => {
+    const owner = await createVerifiedUser(`chan-fc-owner-${suffix}`, 'Fail Closed Owner')
+    const stranger = await createVerifiedUser(`chan-fc-stranger-${suffix}`, 'Fail Closed Stranger')
+    const org = await createPageIdentity(owner, `chan-fc-page-${suffix}`)
+    const created = await authed(owner, 'POST', '/v1/channels', {title: 'Closed lines'}, acting(org.actorId))
+    expect(created.statusCode, created.body).toBe(201)
+    const channelId = created.json().data.id as string
+    const message = await authed(owner, 'POST', `/v1/channels/${channelId}/messages`, {kind: 'text', text: 'Question'}, acting(org.actorId))
+    const messageId = message.json().data.id as string
+    const poll = await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${messageId}/poll`, pollBody(), acting(org.actorId))
+    expect(poll.statusCode, poll.body).toBe(201)
+
+    // A stranger naming the page gets nothing: create, post, owned read.
+    expect((await authed(stranger, 'POST', '/v1/channels', {title: 'No'}, acting(org.actorId))).statusCode).toBe(403)
+    expect((await authed(stranger, 'POST', `/v1/channels/${channelId}/messages`, {kind: 'text', text: 'No'}, acting(org.actorId))).statusCode).toBe(403)
+    expect((await authed(stranger, 'GET', '/v1/channels?filter=owned', undefined, acting(org.actorId))).statusCode).toBe(403)
+    // Acting as another person, and acting with no session at all.
+    expect((await authed(stranger, 'POST', '/v1/channels', {title: 'No'}, acting(owner.actorId))).statusCode).toBe(403)
+    const anonymous = await app.inject({method: 'GET', url: '/v1/channels?filter=owned', headers: acting(org.actorId)})
+    expect(anonymous.statusCode).toBe(401)
+    // Public reads without a header are unchanged.
+    expect((await anon('GET', `/v1/channels/${channelId}`)).statusCode).toBe(200)
+
+    // Engagement with a non-primary header is a 403 with no row written
+    // as anyone — not a silent primary follow/reaction/vote.
+    const follow = await authed(owner, 'POST', `/v1/channels/${channelId}/follow`, undefined, acting(org.actorId))
+    expect(follow.statusCode).toBe(403)
+    expect(follow.json().error.code).toBe('FORBIDDEN')
+    expect((await authed(stranger, 'POST', `/v1/channels/${channelId}/follow`)).statusCode).toBe(200)
+    expect((await authed(stranger, 'POST', `/v1/channels/${channelId}/messages/${messageId}/react`, {type: 'like'}, acting(org.actorId))).statusCode).toBe(403)
+    expect((await authed(stranger, 'POST', `/v1/channels/${channelId}/messages/${messageId}/poll/vote`, {optionId: poll.json().data.options[0].id}, acting(org.actorId))).statusCode).toBe(403)
+    expect(await db.selectFrom('greenfield_broadcast_channel_message_reactions').selectAll().where('message_id', '=', messageId).execute()).toHaveLength(0)
+    expect(await db.selectFrom('greenfield_broadcast_channel_poll_votes').selectAll().where('poll_id', '=', poll.json().data.id).execute()).toHaveLength(0)
+    const follows = await db.selectFrom('greenfield_broadcast_channel_follows').selectAll().where('channel_id', '=', channelId).execute()
+    expect(follows.map(f => f.actor_id)).toEqual([stranger.actorId])
+
+    // The header naming your own primary is the primary, and works.
+    expect((await authed(stranger, 'POST', `/v1/channels/${channelId}/messages/${messageId}/react`, {type: 'like'}, acting(stranger.actorId))).statusCode).toBe(200)
   })
 })
