@@ -126,7 +126,7 @@ import {registerAdsRoutes} from '../domains/ads/routes.js'
 import {registerPremiumRoutes} from '../premium/routes.js'
 import type {PremiumAppleVerifier} from '../premium/apple-verifier.js'
 import {setPublicIdentityProjectionEnabled} from '../premium/badges.js'
-import {sendBrowserVisibleMedia} from './media-response.js'
+import {MEDIA_CONTENT_RATE_LIMIT, sendBrowserVisibleMedia} from './media-response.js'
 import {registerBackendFabricRoutes} from '../backend-fabric/routes.js'
 import {registerDeveloperRoutes} from '../developers/routes.js'
 import {registerPublisherConsoleRoutes, type PublisherConsoleTestOptions} from '../publisher/routes.js'
@@ -377,6 +377,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
 
   const healthConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 120, timeWindow: '1 minute'}}} : {}
   const feedConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 60, timeWindow: '1 minute'}}} : {}
+  // Media bytes (attachment content/derivatives, post media) are not feed
+  // reads: one reel is many range requests. See MEDIA_CONTENT_RATE_LIMIT.
+  const mediaContentConfig = config.rateLimitEnabled ? {config: {rateLimit: {...MEDIA_CONTENT_RATE_LIMIT}}} : {}
   const profileConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 120, timeWindow: '1 minute'}}} : {}
   const writeConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 30, timeWindow: '1 minute'}}} : {}
   // Handles check + watchlist PUT: the DURABLE limits in the service
@@ -405,7 +408,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   }
 
   const mutationsAllowed = config.mutationsEnabled
-  await registerAttachmentRoutes(app, db, config, {writeConfig, feedConfig, mutationsAllowed})
+  await registerAttachmentRoutes(app, db, config, {writeConfig, feedConfig, mediaContentConfig, mutationsAllowed})
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
@@ -3322,7 +3325,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
-  app.get('/v1/media/:mediaFile', feedConfig, async (request, reply) => {
+  app.get('/v1/media/:mediaFile', mediaContentConfig, async (request, reply) => {
     const params = request.params as {mediaFile?: string}
     const mediaFile = params.mediaFile ?? ''
     const match = /^([0-9a-f-]{36})\.(jpg|png|webp)$/i.exec(mediaFile)

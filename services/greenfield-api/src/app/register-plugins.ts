@@ -24,7 +24,10 @@ export async function registerPlugins(app: FastifyInstance, config: AppConfig): 
       cb(null, config.allowedOrigins.includes(origin))
     },
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Accept', 'Authorization', 'Content-Type', 'X-Request-Id', 'X-Modula-Request-Id', 'X-Attachment-Checksum'],
+    // Range/If-Range/If-None-Match so a browser player on an allowed origin
+    // can seek; the exposed headers are the ones a player reads back.
+    allowedHeaders: ['Accept', 'Authorization', 'Content-Type', 'X-Request-Id', 'X-Modula-Request-Id', 'X-Attachment-Checksum', 'Range', 'If-Range', 'If-None-Match'],
+    exposedHeaders: ['Accept-Ranges', 'Content-Range', 'Content-Length', 'ETag'],
     credentials: false,
   })
 

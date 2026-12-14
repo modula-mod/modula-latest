@@ -11,7 +11,7 @@ import {StorySocialService} from '../domains/stories/social.js'
 import {socialFeatures} from '../config/env.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
-import {applyBrowserVisibleMediaHeaders} from './media-response.js'
+import {sendStoredMediaFile} from './media-response.js'
 import {collectionPermission, GreenfieldModuleRuntimeAccessService, mediaPermission} from '../modules/runtime-access.js'
 
 function sendError(reply: any, code: any, message: string, requestId: string) {
@@ -30,7 +30,7 @@ export async function registerAttachmentRoutes(
   app: FastifyInstance,
   db: ModulaDb,
   config: AppConfig,
-  options: {writeConfig: Record<string, unknown>; feedConfig: Record<string, unknown>; mutationsAllowed: boolean},
+  options: {writeConfig: Record<string, unknown>; feedConfig: Record<string, unknown>; mediaContentConfig: Record<string, unknown>; mutationsAllowed: boolean},
 ) {
   const attachments = new AttachmentService(db, config)
   const posts = new PostRepository(db, config.publicApiUrl)
@@ -40,7 +40,7 @@ export async function registerAttachmentRoutes(
   const highlightsEnabled = socialFeatures(config).storyHighlights
   const messaging = new MessagingService(db, {publicApiUrl: config.publicApiUrl})
   const moduleAccess = new GreenfieldModuleRuntimeAccessService(db, config)
-  const {writeConfig, feedConfig, mutationsAllowed} = options
+  const {writeConfig, feedConfig, mediaContentConfig, mutationsAllowed} = options
 
   // One viewer check for the original and both derivatives: a URL alone
   // never grants access to a private attachment.
@@ -209,7 +209,11 @@ export async function registerAttachmentRoutes(
     }
   })
 
-  app.get('/v1/attachments/:attachmentId/content', feedConfig, async (request, reply) => {
+  // Media bytes get the playback rate limit, not the feed's, and full byte
+  // ranges: a player that cannot read the tail of a phone MP4 (moov atom at
+  // the end) cannot play it at all. Authorisation runs before the file is
+  // statted, so a private attachment reveals no size, ETag or range answer.
+  app.get('/v1/attachments/:attachmentId/content', mediaContentConfig, async (request, reply) => {
     const {attachmentId} = request.params as {attachmentId: string}
     const row = await db.selectFrom('attachments').select(['owner_account_id', 'status'])
       .where('attachment_id', '=', attachmentId).executeTakeFirst()
@@ -219,7 +223,7 @@ export async function registerAttachmentRoutes(
     }
     const stored = await attachments.openStored(attachmentId)
     if (!stored) return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
-    return applyBrowserVisibleMediaHeaders(reply).type(stored.contentType).send(stored.stream)
+    return sendStoredMediaFile(request, reply, stored)
   })
 
   // Generated derivatives share /content's authorization exactly. A
@@ -238,10 +242,10 @@ export async function registerAttachmentRoutes(
     }
     const stored = await attachments.openDerivative(attachmentId, kind)
     if (!stored) return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
-    return applyBrowserVisibleMediaHeaders(reply).type(stored.contentType).send(stored.stream)
+    return sendStoredMediaFile(request, reply, stored)
   }
   // Both paths are literal so the API Atlas static route scan can match
   // them; a loop over a template string left them runtime-only.
-  app.get('/v1/attachments/:attachmentId/thumbnail', feedConfig, async (request, reply) => serveDerivative('thumbnail', request, reply))
-  app.get('/v1/attachments/:attachmentId/preview', feedConfig, async (request, reply) => serveDerivative('preview', request, reply))
+  app.get('/v1/attachments/:attachmentId/thumbnail', mediaContentConfig, async (request, reply) => serveDerivative('thumbnail', request, reply))
+  app.get('/v1/attachments/:attachmentId/preview', mediaContentConfig, async (request, reply) => serveDerivative('preview', request, reply))
 }
