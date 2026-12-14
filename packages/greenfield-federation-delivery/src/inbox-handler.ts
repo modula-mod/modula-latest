@@ -14,7 +14,7 @@ import {PeerResolutionError, resolvePeer, type PeerResolutionReason} from './pee
  * 2026-12-14).
  *
  * The D05 inbox store is real, but its `receive()` takes the peer node id
- * and key directory as inputs — in the proof a test hardcoded them. No code
+ * and key directory as inputs — in the proof a test fixture supplied them. No code
  * turned an unauthenticated HTTP body into those inputs, which is exactly
  * the step where a naive route would trust the body's claimed origin.
  * This adapter is that step, framework-free:

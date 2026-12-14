@@ -20,7 +20,7 @@ import {verifyManifest, type NodeManifest} from './peer.js'
  * the manifest verifies under the D04 chain (peer.ts), node.json names the
  * same node, and the private key on disk is exactly the ACTIVE
  * NODE_IDENTITY key the manifest advertises. Before this, the API had no
- * federation config at all and the D05 proof hardcoded its peer and key.
+ * federation config at all and the D05 proof supplied its peer and key from a fixture.
  *
  * Fail-closed rules, all deliberate:
  * - Federation is OFF unless MODULA_FEDERATION_ENABLED is exactly `true`.

@@ -23,7 +23,7 @@ gaps between them and any runtime:
 2. D05 peer resolution could verify Master root → directory document →
    manifest, but only a test fixture could supply those inputs.
 3. The D05 inbox store takes the peer node id and key directory as
-   inputs — hardcoded in the proof. Turning an unauthenticated body
+   inputs — supplied by a test fixture in the proof. Turning an unauthenticated body
    into those inputs is exactly where a naive route would trust the
    body's claimed origin.
 
