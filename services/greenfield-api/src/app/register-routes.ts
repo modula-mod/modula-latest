@@ -2307,6 +2307,65 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   // Reads are public; reacting and voting require following the channel.
   // Channel polls reuse the P6 post-poll machinery (same validation,
   // one vote per actor, advisory-locked voting).
+  //
+  // Acting identity (no migration): 143 keys owner/author/creator on
+  // actors(id) and a Company/Page identity is a real actor, so the same
+  // X-Acting-Actor resolver the post/comment writes use authorises
+  // channel writes here. The role lines mirror the established page
+  // ones, not a new policy:
+  //   content (post/delete a message, create/cancel a poll) — the owner
+  //     or any live Admin/Editor, exactly like post create/delete;
+  //   manage (create a channel, edit its title/description/icon) — the
+  //     owner or an Admin, the requireManager line updatePage uses;
+  //   delete the channel itself — the owning account only, like
+  //     deletePage. An identity the caller owns outright (their own
+  //     organisation/team/secondary identity) is the owner at every line.
+  // Reads resolve the header too, so owned/followed and the owned flag
+  // describe the acting identity; channels are public either way, and
+  // blocks/mutes apply to the acting actor as they do to any viewer.
+  // Following, reacting and voting stay primary-identity actions (the
+  // post-engagement precedent): acting there would let one account
+  // vote once per identity it can act as. A non-primary header on those
+  // routes is refused outright rather than silently written as the
+  // primary. An absent header is the old primary behaviour.
+  const channelActingHeader = (request: any): string | null => {
+    const raw = request.headers['x-acting-actor']
+    if (raw === undefined || raw === null) return null
+    const value = String(raw).trim()
+    return value ? value : null
+  }
+  const channelError = (code: string, message: string) => Object.assign(new Error(message), {code})
+  const channelActingActor = async (
+    request: any,
+    accountId: string,
+    callerActorId: string,
+    line: 'content' | 'manage' | 'own',
+  ): Promise<string> => {
+    const actingActorId = await resolveActingActor(db, accountId, request.headers['x-acting-actor'], callerActorId)
+    if (actingActorId === callerActorId || line === 'content') return actingActorId
+    // resolveActingActor has already proved the caller owns this actor
+    // or holds a live role on it as a page; this only separates the
+    // owner from Admin from Editor for the manage/own lines.
+    const actor = await db.selectFrom('actors').select('account_id')
+      .where('id', '=', actingActorId).where('deleted_at', 'is', null).executeTakeFirst()
+    if (actor?.account_id === accountId) return actingActorId
+    if (line === 'own') throw channelError('FORBIDDEN', 'Only the identity owner can delete its channel')
+    const role = await db.selectFrom('greenfield_page_roles').select('role')
+      .where('page_actor_id', '=', actingActorId).where('person_actor_id', '=', callerActorId).executeTakeFirst()
+    if (role?.role !== 'admin') throw channelError('FORBIDDEN', 'Only the page owner or an Admin can do this')
+    return actingActorId
+  }
+  const channelViewerActor = async (request: any): Promise<string | null> => {
+    if (!channelActingHeader(request)) return request.auth?.actorId ?? null
+    if (!request.auth) throw channelError('UNAUTHENTICATED', 'Authentication required to act as an identity')
+    return resolveActingActor(db, request.auth.accountId, request.headers['x-acting-actor'], request.auth.actorId)
+  }
+  const refuseActingEngagement = (request: any, callerActorId: string): void => {
+    const header = channelActingHeader(request)
+    if (header && header !== callerActorId) {
+      throw channelError('FORBIDDEN', 'Following, reacting and voting are primary-identity actions')
+    }
+  }
   app.post('/v1/channels', writeConfig, async (request, reply) => {
     if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
     const auth = await requireGreenfieldAuth(request, reply)
@@ -2314,7 +2373,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     try {
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const created = await channels.createChannel(auth.accountId, actorId, request.body as never, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const created = await channels.createChannel(auth.accountId, actingActorId, request.body as never, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2333,7 +2394,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       }
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const page = await channels.listChannels(request.auth?.actorId ?? null, filter, limit, cursor)
+      const page = await channels.listChannels(await channelViewerActor(request), filter, limit, cursor)
       return reply.send(successEnvelope(page, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channels')
@@ -2343,7 +2404,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/channels/:channelId', feedConfig, async (request, reply) => {
     try {
       const {channelId} = request.params as {channelId: string}
-      const channel = await channels.getChannel(channelId, request.auth?.actorId ?? null)
+      const channel = await channels.getChannel(channelId, await channelViewerActor(request))
       return reply.send(successEnvelope(channel, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channel')
@@ -2358,7 +2419,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const updated = await channels.updateChannel(actorId, channelId, request.body as never, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const updated = await channels.updateChannel(actingActorId, channelId, request.body as never, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2376,7 +2439,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const deleted = await channels.deleteChannel(actorId, channelId, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'own')
+      const deleted = await channels.deleteChannel(actingActorId, channelId, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2394,6 +2459,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
       const followed = await channels.followChannel(auth.accountId, actorId, channelId, {
         requestId: request.id,
         correlationId: request.id,
@@ -2412,6 +2478,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
       const unfollowed = await channels.unfollowChannel(auth.accountId, actorId, channelId, {
         requestId: request.id,
         correlationId: request.id,
@@ -2428,7 +2495,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const page = await channels.listMessages(channelId, request.auth?.actorId ?? null, limit, cursor)
+      const page = await channels.listMessages(channelId, await channelViewerActor(request), limit, cursor)
       return reply.send(successEnvelope(page, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channel messages')
@@ -2443,7 +2510,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const created = await channels.postMessage(actorId, channelId, request.body as ChannelMessageCreateInput, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'content')
+      const created = await channels.postMessage(actingActorId, channelId, request.body as ChannelMessageCreateInput, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2461,7 +2530,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const deleted = await channels.deleteMessage(actorId, channelId, messageId, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'content')
+      const deleted = await channels.deleteMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2479,6 +2550,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
       const body = (request.body ?? {}) as {type?: BroadcastChannelReactionType | null}
       if (!('type' in body)) return sendError(reply, 'VALIDATION_FAILED', 'type is required', request.id)
       const reacted = await channels.setReaction(actorId, channelId, messageId, body.type ?? null, {
@@ -2494,7 +2566,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/channels/:channelId/messages/:messageId/reactions', feedConfig, async (request, reply) => {
     try {
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
-      const reactions = await channels.getReactions(channelId, messageId, request.auth?.actorId ?? null)
+      const reactions = await channels.getReactions(channelId, messageId, await channelViewerActor(request))
       return reply.send(successEnvelope(reactions, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channel message reactions')
@@ -2509,7 +2581,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const created = await channels.createPoll(actorId, channelId, messageId, request.body as ChannelPollCreateInput, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'content')
+      const created = await channels.createPoll(actingActorId, channelId, messageId, request.body as ChannelPollCreateInput, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2522,7 +2596,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/channels/:channelId/messages/:messageId/poll', feedConfig, async (request, reply) => {
     try {
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
-      const poll = await channels.getPoll(channelId, messageId, request.auth?.actorId ?? null)
+      const poll = await channels.getPoll(channelId, messageId, await channelViewerActor(request))
       return reply.send(successEnvelope(poll, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channel poll')
@@ -2537,6 +2611,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
       const body = (request.body ?? {}) as {optionId?: string}
       if (typeof body.optionId !== 'string' || !body.optionId) return sendError(reply, 'VALIDATION_FAILED', 'optionId is required', request.id)
       const voted = await channels.votePoll(actorId, channelId, messageId, body.optionId, {
@@ -2557,7 +2632,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const updated = await channels.cancelPoll(actorId, channelId, messageId, request.body as ChannelPollPatchInput, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'content')
+      const updated = await channels.cancelPoll(actingActorId, channelId, messageId, request.body as ChannelPollPatchInput, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
