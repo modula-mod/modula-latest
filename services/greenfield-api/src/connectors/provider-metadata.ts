@@ -256,7 +256,10 @@ function provider(input: ConnectorMetadataInput): GreenfieldConnectorDefinition 
     configuredStatus: 'not-configured',
     availabilityStatus: 'available',
     health: {status: 'not-checked'},
-    adapterTrusted: true,
+    // Metadata only: no server adapter is registered for any of these
+    // providers, so none may claim a trusted adapter. A provider becomes
+    // trusted only when a reviewed adapter is actually registered.
+    adapterTrusted: false,
     operational: false,
     rateLimit: DEFAULT_RATE_LIMIT,
     ...input,
