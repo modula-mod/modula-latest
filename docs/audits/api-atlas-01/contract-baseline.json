@@ -61353,21 +61353,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "not evident in the route handler; inspect downstream service",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -61390,7 +61390,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "fc3eebd77690d4e53dd719995164a4e3307594e5f6153b041a952ab175bf5579"
+      "sourceContractSha256": "663ce76bfa200408e1eba8df60c24de0e3a86c63470ca168fe30ca23d35bae52"
     },
     {
       "id": "POST /v1/pages/:actorId/roles",
