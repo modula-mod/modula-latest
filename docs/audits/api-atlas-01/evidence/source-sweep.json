@@ -706,60 +706,123 @@
       "line": 102,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n${indent}</View>`"
+      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput accessibilityLabel={${JSON.stringify(label || 'Form field')}} style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n$"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 179,
+      "line": 187,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"New note\" value={draft} onChangeText={setDraft} multiline />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel=\"New note\" style={styles.input} placeholder=\"New note\" value={draft} onChangeText={setDraft} multiline />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 183,
+      "line": 191,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field.name)}} keyboardType={${JSON.stringify(fieldTypeToInput(field))}} />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel={${JSON.stringify(field.name)}} style={styles.input} placeholder={${JSON.stringify(field.name)}} keyboardType={${JSON.stringify(fieldTypeToInput(field))}} value={fieldValues[${JSON.stringify(f"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 242,
+      "line": 250,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel={${JSON.stringify(field)}} style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 268,
+      "line": 286,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"2 + 2\" value={expression} onChangeText={setExpression} />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel=\"Sum\" style={styles.input} placeholder=\"2 + 2\" value={expression} onChangeText={setExpression} />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 319,
+      "line": 348,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"Amount\" value={amount} onChangeText={setAmount} keyboardType=\"numeric\" />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel=\"Amount\" style={styles.input} placeholder=\"Amount\" value={amount} onChangeText={setAmount} keyboardType=\"numeric\" />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 356,
+      "line": 394,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"    if (!match) throw new Error('Use numbers, brackets and + - * / % ^ only')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 410,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "'    if (operation && !operations.includes(operation)) throw new Error(token.value + \\' is not one of this calculator\\\\u2019s operations\\')',"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 417,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"      if (value < 0) throw new Error('There is no square root of a negative number here')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 422,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"      if (!takeOp(')')) throw new Error('A bracket is not closed')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 427,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"    if (!token || token.kind !== 'number') throw new Error('Expected a number')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 441,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"      if ((op === '/' || op === '%') && next === 0) throw new Error('Dividing by zero has no answer')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 453,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"  if (tokens.length === 0) throw new Error('Type a sum first, for example 2 + 2')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 455,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"  if (position !== tokens.length) throw new Error('That sum does not read cleanly — check it and try again')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 456,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"  if (!Number.isFinite(value)) throw new Error('That answer is too large to show')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 523,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Panels declare no permissions')"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 201,
+      "line": 212,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* Context values are `{placeholder}` templates bound at runtime, never"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 231,
+      "line": 242,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"
@@ -773,63 +836,63 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 567,
+      "line": 574,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 813,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 807,
+      "line": 814,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 808,
+      "line": 815,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3564,
+      "line": 3576,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3565,
+      "line": 3577,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3601,
+      "line": 3613,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 575,
+      "line": 582,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 582,
+      "line": 589,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
@@ -4747,60 +4810,123 @@
       "line": 102,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n${indent}</View>`"
+      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput accessibilityLabel={${JSON.stringify(label || 'Form field')}} style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n$"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 179,
+      "line": 187,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"New note\" value={draft} onChangeText={setDraft} multiline />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel=\"New note\" style={styles.input} placeholder=\"New note\" value={draft} onChangeText={setDraft} multiline />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 183,
+      "line": 191,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field.name)}} keyboardType={${JSON.stringify(fieldTypeToInput(field))}} />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel={${JSON.stringify(field.name)}} style={styles.input} placeholder={${JSON.stringify(field.name)}} keyboardType={${JSON.stringify(fieldTypeToInput(field))}} value={fieldValues[${JSON.stringify(f"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 242,
+      "line": 250,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel={${JSON.stringify(field)}} style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 268,
+      "line": 286,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"2 + 2\" value={expression} onChangeText={setExpression} />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel=\"Sum\" style={styles.input} placeholder=\"2 + 2\" value={expression} onChangeText={setExpression} />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 319,
+      "line": 348,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"Amount\" value={amount} onChangeText={setAmount} keyboardType=\"numeric\" />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel=\"Amount\" style={styles.input} placeholder=\"Amount\" value={amount} onChangeText={setAmount} keyboardType=\"numeric\" />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 356,
+      "line": 394,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"    if (!match) throw new Error('Use numbers, brackets and + - * / % ^ only')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 410,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "'    if (operation && !operations.includes(operation)) throw new Error(token.value + \\' is not one of this calculator\\\\u2019s operations\\')',"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 417,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"      if (value < 0) throw new Error('There is no square root of a negative number here')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 422,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"      if (!takeOp(')')) throw new Error('A bracket is not closed')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 427,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"    if (!token || token.kind !== 'number') throw new Error('Expected a number')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 441,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"      if ((op === '/' || op === '%') && next === 0) throw new Error('Dividing by zero has no answer')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 453,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"  if (tokens.length === 0) throw new Error('Type a sum first, for example 2 + 2')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 455,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"  if (position !== tokens.length) throw new Error('That sum does not read cleanly — check it and try again')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 456,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "\"  if (!Number.isFinite(value)) throw new Error('That answer is too large to show')\","
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 523,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Panels declare no permissions')"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 201,
+      "line": 212,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* Context values are `{placeholder}` templates bound at runtime, never"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 231,
+      "line": 242,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"
@@ -4814,63 +4940,63 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 567,
+      "line": 574,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 813,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 807,
+      "line": 814,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 808,
+      "line": 815,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3564,
+      "line": 3576,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3565,
+      "line": 3577,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3601,
+      "line": 3613,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 575,
+      "line": 582,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 582,
+      "line": 589,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"

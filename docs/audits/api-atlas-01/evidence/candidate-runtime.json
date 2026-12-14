@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T19:32:53.294Z",
+  "capturedAt": "2026-12-14T23:54:32.917Z",
   "source": {
-    "branch": "fix/chat-media-e2ee-server-1214",
-    "headAtCapture": "c27d5afb1af3873b5b576aba96d9d9673cfaa80e",
+    "branch": "feat/forge-generator-overhaul-1214",
+    "headAtCapture": "478c1711fcc42fa5095fb60eea5cdaa159d5e88a",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b379be21e58929c1238b6d5a872982c0c521a15b605fb8b55349bfe38a9af8fd"
+    "apiSourceSha256": "5f3e12a016dcf404eec0864b8c40a8995f70ef94aae5ebbaf01c3413cd6048cf"
   },
   "runtimeRoutes": [
     {
@@ -26491,6 +26491,38 @@
                 }
               }
             },
+            "profileTabs": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "widgets": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "boardSurfaces": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "composerPanels": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
             "blocks": {
               "type": "array",
               "items": {
@@ -27723,6 +27755,38 @@
                     }
                   }
                 }
+              }
+            },
+            "profileTabs": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "widgets": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "boardSurfaces": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "composerPanels": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
               }
             },
             "blocks": {

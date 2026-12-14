@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/chat-media-e2ee-server-1214",
-      "sourceSha256": "b379be21e58929c1238b6d5a872982c0c521a15b605fb8b55349bfe38a9af8fd",
-      "capturedAt": "2026-12-14T19:32:53.294Z",
+      "branch": "feat/forge-generator-overhaul-1214",
+      "sourceSha256": "5f3e12a016dcf404eec0864b8c40a8995f70ef94aae5ebbaf01c3413cd6048cf",
+      "capturedAt": "2026-12-14T23:54:32.917Z",
       "routeCount": 1822
     },
     "status": "PASS"
@@ -10719,7 +10719,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 635
+        "line": 642
       },
       "handler": "inline",
       "controllerServices": [
@@ -10827,7 +10827,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 645
+        "line": 652
       },
       "handler": "inline",
       "controllerServices": [
@@ -10952,7 +10952,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 655
+        "line": 662
       },
       "handler": "inline",
       "controllerServices": [
@@ -66242,7 +66242,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 529
+        "line": 536
       },
       "handler": "inline",
       "controllerServices": [
@@ -66350,7 +66350,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 517
+        "line": 524
       },
       "handler": "inline",
       "controllerServices": [
@@ -66465,7 +66465,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 539
+        "line": 546
       },
       "handler": "inline",
       "controllerServices": [
@@ -66576,7 +66576,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 549
+        "line": 556
       },
       "handler": "inline",
       "controllerServices": [
@@ -66694,7 +66694,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 559
+        "line": 566
       },
       "handler": "inline",
       "controllerServices": [
@@ -67044,7 +67044,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 605
+        "line": 612
       },
       "handler": "inline",
       "controllerServices": [
@@ -67166,7 +67166,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 665
+        "line": 672
       },
       "handler": "inline",
       "controllerServices": [
@@ -67297,7 +67297,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 704
+        "line": 711
       },
       "handler": "inline",
       "controllerServices": [
@@ -67408,7 +67408,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 625
+        "line": 632
       },
       "handler": "inline",
       "controllerServices": [
@@ -67531,7 +67531,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 675
+        "line": 682
       },
       "handler": "inline",
       "controllerServices": [
@@ -67657,7 +67657,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 615
+        "line": 622
       },
       "handler": "inline",
       "controllerServices": [
@@ -67781,7 +67781,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 694
+        "line": 701
       },
       "handler": "inline",
       "controllerServices": [

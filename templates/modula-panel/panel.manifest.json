@@ -13,8 +13,8 @@
   "entryPoint": "src/index.ts",
   "contributionType": "panel",
   "integrity": {
-    "manifestSha256": "01a56a66c3a8ec33188f98796f4197f30ba16fb81d7c25b12929d8e0d5bf2ff6",
-    "releaseSha256": "83dd06844cc43a561b5dc52c27ea796f5898c1716f9f4502fe73273f12cbd044"
+    "manifestSha256": "fc0813f0c70f839111e3eec9cff876b915433d4d27544e89f9c3bb310fca6fd2",
+    "releaseSha256": "0fc3e7279316928ce7fa97ec9f1d8f1da0dc133ed49e833564d2d82356116978"
   },
   "panel": {
     "surface": "composer.media-panel",

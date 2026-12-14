@@ -2,7 +2,7 @@
  * Generated plugin: com.example.modula-plugin (auto-tag).
  *
  * Server-side TypeScript. Forge codegen output — do not hand-edit.
- * The plugin is a pure function of the draft + template pin v6:09eafbc14f7fda8143e6e38eca01ba3a16f76b24.
+ * The plugin is a pure function of the draft + template pin v8:09eafbc14f7fda8143e6e38eca01ba3a16f76b24.
  *
  * Bindings ship as declared / declared-unproven: inter-module
  * action dispatch end-to-end is unproven in the server, so this
