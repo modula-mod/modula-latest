@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T12:48:30.806Z",
+  "capturedAt": "2026-12-14T16:52:12.556Z",
   "source": {
-    "branch": "feature/signing-operator-profiles-20261214",
-    "headAtCapture": "03185d783deae97d16d1a0f8e550a3e5236d3823",
+    "branch": "gf-principals-m1-1214",
+    "headAtCapture": "f6b3c33e7e5223777bbd7ddc11208633078819d3",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "3f43f2f921a232d155c2c12ecdaf3ce07dfc9002cfc93b7f6cc990d01618c8d2"
+    "apiSourceSha256": "475502e3aff4d68ae3bc59d56207bab0e1ee98e745ce653074f340129081ce48"
   },
   "runtimeRoutes": [
     {

@@ -9,6 +9,34 @@
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
     },
     {
+      "file": "services/greenfield-api/src/accounts/principals.ts",
+      "line": 114,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('batchSize must be an integer between 1 and 10000')"
+    },
+    {
+      "file": "services/greenfield-api/src/accounts/principals.ts",
+      "line": 144,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isPrincipalId(candidate)) throw new Error('minted principal does not match the frozen gf-principal:<uuidv7> format')"
+    },
+    {
+      "file": "services/greenfield-api/src/accounts/principals.ts",
+      "line": 153,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (principalId === null) throw new Error('could not mint an unused principal after 16 attempts')"
+    },
+    {
+      "file": "services/greenfield-api/src/accounts/principals.ts",
+      "line": 180,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (lockedWaits > 400) throw new Error('principal backfill: rows stayed locked by another writer')"
+    },
+    {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
       "line": 84,
       "marker": "throw new Error",
@@ -4048,6 +4076,34 @@
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
+    },
+    {
+      "file": "services/greenfield-api/src/accounts/principals.ts",
+      "line": 114,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('batchSize must be an integer between 1 and 10000')"
+    },
+    {
+      "file": "services/greenfield-api/src/accounts/principals.ts",
+      "line": 144,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isPrincipalId(candidate)) throw new Error('minted principal does not match the frozen gf-principal:<uuidv7> format')"
+    },
+    {
+      "file": "services/greenfield-api/src/accounts/principals.ts",
+      "line": 153,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (principalId === null) throw new Error('could not mint an unused principal after 16 attempts')"
+    },
+    {
+      "file": "services/greenfield-api/src/accounts/principals.ts",
+      "line": 180,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (lockedWaits > 400) throw new Error('principal backfill: rows stayed locked by another writer')"
     },
     {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",

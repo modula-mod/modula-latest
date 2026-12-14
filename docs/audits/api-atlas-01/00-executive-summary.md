@@ -7,7 +7,7 @@ Worker service: `modula-production-greenfield-worker-1` (DB heartbeat fresh; no 
 Database: PostgreSQL 16.9
 Public API base: `https://api.modula.digital`
 HTTP routes discovered: 1299 application / 1822 runtime method routes
-Route evidence: local-candidate-runtime for feature branch feature/signing-operator-profiles-20261214; not deployed
+Route evidence: local-candidate-runtime for feature branch gf-principals-m1-1214; not deployed
 Public routes: 178
 Authenticated routes: 934
 Admin/internal routes: 187
