@@ -3746,7 +3746,8 @@
   "PUT /v1/attachments/uploads/:uploadId/content": {
     "reads": [
       "attachment_upload_sessions",
-      "attachments"
+      "attachments",
+      "the"
     ],
     "writes": [
       "attachment_upload_sessions",

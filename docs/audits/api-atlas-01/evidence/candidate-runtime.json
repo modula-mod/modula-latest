@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T23:36:42.517Z",
+  "capturedAt": "2026-12-14T10:46:15.013Z",
   "source": {
-    "branch": "fix/profile-handle-stepup-1213",
-    "headAtCapture": "c0d3d73926f4f66cec4f69736a774c312199fce3",
+    "branch": "fix/reels-media-range-1214",
+    "headAtCapture": "b971552d719ecc557b476511f2fe29f102b4616d",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "71338968dad89873861bbde8e135a0c42f4f91610268a379b3f597a47e2becde"
+    "apiSourceSha256": "6d0cbf747f41cb4a7085933c1d7876342eb24cff60e24bea4456e696f7a6bca5"
   },
   "runtimeRoutes": [
     {
