@@ -1070,7 +1070,7 @@ This matrix distinguishes transport reachability from application authorization.
 | DELETE | `/v1/notifications/priority-rules/:ruleId` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-routes.ts:3199` |
 | POST | `/v1/notifications/read-all` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-routes.ts:3165` |
 | POST | `/v1/pages/:actorId/affiliations` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-company-pages-routes.ts:118` |
-| GET | `/v1/pages/:actorId/communities` | no | yes | no | no | no | social:read | no | no | no | `services/greenfield-api/src/app/register-company-pages-routes.ts:115` |
+| GET | `/v1/pages/:actorId/communities` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-company-pages-routes.ts:115` |
 | POST | `/v1/pages/:actorId/roles` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-company-pages-routes.ts:97` |
 | DELETE | `/v1/pages/:actorId/roles/:personActorId` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-company-pages-routes.ts:110` |
 | GET | `/v1/pages/:actorId/team` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-company-pages-routes.ts:113` |

@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/profile-handle-stepup-1213",
-      "sourceSha256": "71338968dad89873861bbde8e135a0c42f4f91610268a379b3f597a47e2becde",
-      "capturedAt": "2026-12-13T23:36:42.517Z",
+      "branch": "fix/page-communities-privacy-1214",
+      "sourceSha256": "b4a46e5fdc42942e1f15571c5167d624b2695a55cb6381f2854f5773fa62b86a",
+      "capturedAt": "2026-12-14T10:26:40.159Z",
       "routeCount": 1821
     },
     "status": "PASS"
@@ -40874,18 +40874,15 @@
       ],
       "data": {
         "reads": [
-          "blocks",
           "greenfield_broadcast_channel_follows",
           "greenfield_broadcast_channel_messages",
           "greenfield_broadcast_channels",
-          "mutes",
           "profiles"
         ],
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/channels/service.ts#channelCounts",
           "services/greenfield-api/src/domains/channels/service.ts#channelDtos",
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#listChannels"
         ],
         "confidence": "method-level-static"
@@ -41203,18 +41200,15 @@
       ],
       "data": {
         "reads": [
-          "blocks",
           "greenfield_broadcast_channel_follows",
           "greenfield_broadcast_channel_messages",
           "greenfield_broadcast_channels",
-          "mutes",
           "profiles"
         ],
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/channels/service.ts#channelCounts",
           "services/greenfield-api/src/domains/channels/service.ts#channelDtos",
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#getChannel",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel"
         ],
@@ -41318,11 +41312,9 @@
       "data": {
         "reads": [
           "actors",
-          "blocks",
           "greenfield_broadcast_channel_follows",
           "greenfield_broadcast_channel_messages",
           "greenfield_broadcast_channels",
-          "mutes",
           "profiles"
         ],
         "writes": [
@@ -41333,7 +41325,6 @@
           "services/greenfield-api/src/domains/channels/service.ts#accountIdForActor",
           "services/greenfield-api/src/domains/channels/service.ts#channelCounts",
           "services/greenfield-api/src/domains/channels/service.ts#channelDtos",
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#getChannel",
           "services/greenfield-api/src/domains/channels/service.ts#loadOwnedChannel",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
@@ -41437,18 +41428,15 @@
       ],
       "data": {
         "reads": [
-          "blocks",
           "greenfield_broadcast_channel_follows",
           "greenfield_broadcast_channel_messages",
-          "greenfield_broadcast_channels",
-          "mutes"
+          "greenfield_broadcast_channels"
         ],
         "writes": [
           "greenfield_broadcast_channel_follows"
         ],
         "evidence": [
           "services/greenfield-api/src/domains/channels/service.ts#channelCounts",
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#followState",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
           "services/greenfield-api/src/domains/channels/service.ts#publish",
@@ -41551,18 +41539,15 @@
       ],
       "data": {
         "reads": [
-          "blocks",
           "greenfield_broadcast_channel_follows",
           "greenfield_broadcast_channel_messages",
-          "greenfield_broadcast_channels",
-          "mutes"
+          "greenfield_broadcast_channels"
         ],
         "writes": [
           "greenfield_broadcast_channel_follows"
         ],
         "evidence": [
           "services/greenfield-api/src/domains/channels/service.ts#channelCounts",
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#followChannel",
           "services/greenfield-api/src/domains/channels/service.ts#followState",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
@@ -41664,18 +41649,15 @@
       ],
       "data": {
         "reads": [
-          "blocks",
           "greenfield_broadcast_channel_message_reactions",
           "greenfield_broadcast_channel_messages",
           "greenfield_broadcast_channel_poll_options",
           "greenfield_broadcast_channel_poll_votes",
           "greenfield_broadcast_channel_polls",
-          "greenfield_broadcast_channels",
-          "mutes"
+          "greenfield_broadcast_channels"
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#listMessages",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
           "services/greenfield-api/src/domains/channels/service.ts#messageDtos",
@@ -42007,17 +41989,14 @@
       ],
       "data": {
         "reads": [
-          "blocks",
           "greenfield_broadcast_channel_messages",
           "greenfield_broadcast_channel_poll_options",
           "greenfield_broadcast_channel_poll_votes",
           "greenfield_broadcast_channel_polls",
-          "greenfield_broadcast_channels",
-          "mutes"
+          "greenfield_broadcast_channels"
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#getPoll",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleMessage",
@@ -42123,13 +42102,11 @@
       "data": {
         "reads": [
           "actors",
-          "blocks",
           "greenfield_broadcast_channel_messages",
           "greenfield_broadcast_channel_poll_options",
           "greenfield_broadcast_channel_poll_votes",
           "greenfield_broadcast_channel_polls",
-          "greenfield_broadcast_channels",
-          "mutes"
+          "greenfield_broadcast_channels"
         ],
         "writes": [
           "greenfield_broadcast_channel_polls"
@@ -42137,7 +42114,6 @@
         "evidence": [
           "services/greenfield-api/src/domains/channels/service.ts#accountIdForActor",
           "services/greenfield-api/src/domains/channels/service.ts#cancelPoll",
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#getPoll",
           "services/greenfield-api/src/domains/channels/service.ts#loadOwnedChannel",
           "services/greenfield-api/src/domains/channels/service.ts#loadOwnedMessage",
@@ -42246,13 +42222,11 @@
       "data": {
         "reads": [
           "actors",
-          "blocks",
           "greenfield_broadcast_channel_messages",
           "greenfield_broadcast_channel_poll_options",
           "greenfield_broadcast_channel_poll_votes",
           "greenfield_broadcast_channel_polls",
-          "greenfield_broadcast_channels",
-          "mutes"
+          "greenfield_broadcast_channels"
         ],
         "writes": [
           "greenfield_broadcast_channel_poll_options",
@@ -42261,7 +42235,6 @@
         "evidence": [
           "services/greenfield-api/src/domains/channels/service.ts#accountIdForActor",
           "services/greenfield-api/src/domains/channels/service.ts#createPoll",
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#getPoll",
           "services/greenfield-api/src/domains/channels/service.ts#loadOwnedChannel",
           "services/greenfield-api/src/domains/channels/service.ts#loadOwnedMessage",
@@ -42368,21 +42341,18 @@
       "data": {
         "reads": [
           "actors",
-          "blocks",
           "greenfield_broadcast_channel_follows",
           "greenfield_broadcast_channel_messages",
           "greenfield_broadcast_channel_poll_options",
           "greenfield_broadcast_channel_poll_votes",
           "greenfield_broadcast_channel_polls",
-          "greenfield_broadcast_channels",
-          "mutes"
+          "greenfield_broadcast_channels"
         ],
         "writes": [
           "greenfield_broadcast_channel_poll_votes"
         ],
         "evidence": [
           "services/greenfield-api/src/domains/channels/service.ts#accountIdForActor",
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#getPoll",
           "services/greenfield-api/src/domains/channels/service.ts#isFollowing",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
@@ -42489,22 +42459,19 @@
       "data": {
         "reads": [
           "actors",
-          "blocks",
           "greenfield_broadcast_channel_follows",
           "greenfield_broadcast_channel_message_reactions",
           "greenfield_broadcast_channel_messages",
           "greenfield_broadcast_channel_poll_options",
           "greenfield_broadcast_channel_poll_votes",
           "greenfield_broadcast_channel_polls",
-          "greenfield_broadcast_channels",
-          "mutes"
+          "greenfield_broadcast_channels"
         ],
         "writes": [
           "greenfield_broadcast_channel_message_reactions"
         ],
         "evidence": [
           "services/greenfield-api/src/domains/channels/service.ts#accountIdForActor",
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#isFollowing",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleMessage",
@@ -42609,15 +42576,12 @@
       ],
       "data": {
         "reads": [
-          "blocks",
           "greenfield_broadcast_channel_message_reactions",
           "greenfield_broadcast_channel_messages",
-          "greenfield_broadcast_channels",
-          "mutes"
+          "greenfield_broadcast_channels"
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/domains/channels/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/channels/service.ts#getReactions",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
           "services/greenfield-api/src/domains/channels/service.ts#loadVisibleMessage",
@@ -125948,12 +125912,12 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -125988,13 +125952,18 @@
       ],
       "data": {
         "reads": [
+          "actors",
           "greenfield_broadcast_channels",
           "greenfield_communities",
+          "greenfield_community_memberships",
+          "greenfield_page_roles",
           "greenfield_pages"
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/domains/company-pages/service.ts#listPageCommunities"
+          "services/greenfield-api/src/domains/company-pages/service.ts#listPageCommunities",
+          "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+          "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
         ],
         "confidence": "method-level-static"
       },
@@ -154818,6 +154787,7 @@
         "POST /v1/monetisation/webhooks/stripe",
         "POST /v1/newsroom/release-notes/:editionId/send",
         "POST /v1/pages/:actorId/affiliations",
+        "GET /v1/pages/:actorId/communities",
         "POST /v1/pages/:actorId/roles",
         "DELETE /v1/pages/:actorId/roles/:personActorId",
         "GET /v1/pages/:actorId/team",
@@ -158817,7 +158787,7 @@
         "services/greenfield-api/src/domains/account-export/service.ts",
         "services/greenfield-api/src/domains/audio-rooms/service.ts",
         "services/greenfield-api/src/domains/calls/service.ts",
-        "services/greenfield-api/src/domains/channels/service.ts",
+        "services/greenfield-api/src/domains/channels/visibility.ts",
         "services/greenfield-api/src/domains/comments/live.ts",
         "services/greenfield-api/src/domains/comments/service.ts",
         "services/greenfield-api/src/domains/e2ee/service.ts",
@@ -158863,18 +158833,6 @@
         "POST /v1/calls/:callId/signalling-ticket",
         "GET /v1/calls/ids/:code",
         "POST /v1/calls/ids/:code/calls",
-        "GET /v1/channels",
-        "GET /v1/channels/:channelId",
-        "PATCH /v1/channels/:channelId",
-        "DELETE /v1/channels/:channelId/follow",
-        "POST /v1/channels/:channelId/follow",
-        "GET /v1/channels/:channelId/messages",
-        "GET /v1/channels/:channelId/messages/:messageId/poll",
-        "PATCH /v1/channels/:channelId/messages/:messageId/poll",
-        "POST /v1/channels/:channelId/messages/:messageId/poll",
-        "POST /v1/channels/:channelId/messages/:messageId/poll/vote",
-        "POST /v1/channels/:channelId/messages/:messageId/react",
-        "GET /v1/channels/:channelId/messages/:messageId/reactions",
         "GET /v1/comments/:commentId/replies",
         "DELETE /v1/connections/:connectionId",
         "POST /v1/connections/:connectionId/refresh",
@@ -165966,6 +165924,7 @@
       "sourceReads": [
         "services/greenfield-api/src/app/register-attachment-routes.ts",
         "services/greenfield-api/src/domains/communities/service.ts",
+        "services/greenfield-api/src/domains/company-pages/service.ts",
         "services/greenfield-api/src/domains/policy/engine.ts",
         "services/greenfield-api/src/domains/posts/writes.ts"
       ],
@@ -165998,6 +165957,7 @@
         "PATCH /v1/communities/:communityId/settings",
         "DELETE /v1/connections/:connectionId",
         "POST /v1/connections/:connectionId/refresh",
+        "GET /v1/pages/:actorId/communities",
         "POST /v1/posts",
         "PATCH /v1/posts/:postId"
       ],
@@ -190299,6 +190259,7 @@
         "PATCH /v1/me/identities/:actorId/page",
         "GET /v1/me/pages",
         "POST /v1/pages/:actorId/affiliations",
+        "GET /v1/pages/:actorId/communities",
         "POST /v1/pages/:actorId/roles",
         "DELETE /v1/pages/:actorId/roles/:personActorId",
         "GET /v1/pages/:actorId/team"
@@ -203517,7 +203478,7 @@
       "migrationIntroduced": "002_phase6_social_atproto.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/account-export/service.ts",
-        "services/greenfield-api/src/domains/channels/service.ts",
+        "services/greenfield-api/src/domains/channels/visibility.ts",
         "services/greenfield-api/src/domains/comments/live.ts",
         "services/greenfield-api/src/domains/comments/service.ts",
         "services/greenfield-api/src/domains/discovery/repository.ts",
@@ -203534,18 +203495,6 @@
       "routeReads": [
         "GET /v1/accounts/me/mutes",
         "GET /v1/activity",
-        "GET /v1/channels",
-        "GET /v1/channels/:channelId",
-        "PATCH /v1/channels/:channelId",
-        "DELETE /v1/channels/:channelId/follow",
-        "POST /v1/channels/:channelId/follow",
-        "GET /v1/channels/:channelId/messages",
-        "GET /v1/channels/:channelId/messages/:messageId/poll",
-        "PATCH /v1/channels/:channelId/messages/:messageId/poll",
-        "POST /v1/channels/:channelId/messages/:messageId/poll",
-        "POST /v1/channels/:channelId/messages/:messageId/poll/vote",
-        "POST /v1/channels/:channelId/messages/:messageId/react",
-        "GET /v1/channels/:channelId/messages/:messageId/reactions",
         "GET /v1/comments/:commentId/replies",
         "GET /v1/discover",
         "GET /v1/feed/home",
