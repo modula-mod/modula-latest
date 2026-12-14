@@ -1,0 +1,107 @@
+# GreenField Child node (testnet/private by default).
+# Start through ./node.sh, which generates local keys/secrets first and
+# sets the build context. API is published on loopback only; Postgres is
+# not published at all. No production peers, no signing services, no mail.
+# Redis is deliberately absent: no API/worker code uses Redis today.
+name: ${NODE_PROJECT:-modula-node}
+
+x-node-env: &node-env
+  env_file:
+    - ${NODE_DIR:?run ./node.sh init first}/node.env
+
+services:
+  postgres:
+    image: postgres:16.9-alpine
+    restart: unless-stopped
+    env_file:
+      - ${NODE_DIR}/node.env
+    environment:
+      POSTGRES_DB: modula
+      POSTGRES_USER: modula
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks: [node_internal]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U modula -d modula']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    security_opt: [no-new-privileges:true]
+
+  media-init:
+    build: &api-build
+      context: ../..
+      dockerfile: ops/docker/greenfield-api.Dockerfile
+      additional_contexts:
+        - modula-module-standard=${MODULA_MODULE_STANDARD_DIR:?set by node.sh}
+    image: modula-greenfield-node-api:local
+    user: root
+    command: ['sh', '-ceu', 'mkdir -p /var/lib/modula/greenfield-media && chown -R modula:modula /var/lib/modula/greenfield-media']
+    volumes:
+      - media:/var/lib/modula/greenfield-media
+    networks: [node_internal]
+
+  migrate:
+    build: *api-build
+    image: modula-greenfield-node-api:local
+    profiles: [tools]
+    <<: *node-env
+    command: ['node', 'dist/scripts/db-migrate.js']
+    volumes:
+      - media:/var/lib/modula/greenfield-media
+    depends_on:
+      postgres: {condition: service_healthy}
+      media-init: {condition: service_completed_successfully}
+    networks: [node_internal]
+    security_opt: [no-new-privileges:true]
+
+  api:
+    build: *api-build
+    image: modula-greenfield-node-api:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    <<: *node-env
+    volumes:
+      - media:/var/lib/modula/greenfield-media
+      - ${NODE_DIR}/node-manifest.json:/var/lib/modula/node-manifest.json:ro
+    ports:
+      - '127.0.0.1:${NODE_API_PORT:-44020}:4020'
+    depends_on:
+      postgres: {condition: service_healthy}
+      media-init: {condition: service_completed_successfully}
+    networks: [node_internal]
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4020/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+    security_opt: [no-new-privileges:true]
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: ops/docker/greenfield-worker.Dockerfile
+      additional_contexts:
+        - modula-module-standard=${MODULA_MODULE_STANDARD_DIR:?set by node.sh}
+    image: modula-greenfield-node-worker:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    <<: *node-env
+    volumes:
+      - media:/var/lib/modula/greenfield-media
+    depends_on:
+      postgres: {condition: service_healthy}
+      api: {condition: service_healthy}
+    networks: [node_internal]
+    security_opt: [no-new-privileges:true]
+
+networks:
+  node_internal:
+    driver: bridge
+
+volumes:
+  pg_data:
+  media:
