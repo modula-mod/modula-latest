@@ -26,6 +26,8 @@ describeIf('MODULE-PLATFORM-02 generic Tasks records', () => {
   let otherToken = ''
   let alpha: ModuleFixture
   let beta: ModuleFixture
+  let temporal: ModuleFixture
+  let fixtureSuffix = ''
   let alphaRecordId = ''
   let alphaSecondRecordId = ''
   let betaRecordId = ''
@@ -56,6 +58,7 @@ describeIf('MODULE-PLATFORM-02 generic Tasks records', () => {
     await authorizeFirstPartyPublisherFixture(db, 'audit', 'Audit Fixtures', 'audit.module')
 
     const suffix = Date.now().toString(36)
+    fixtureSuffix = suffix
     alphaRecordId = `alpha-${suffix}`
     alphaSecondRecordId = `alpha-second-${suffix}`
     betaRecordId = `beta-${suffix}`
@@ -64,9 +67,11 @@ describeIf('MODULE-PLATFORM-02 generic Tasks records', () => {
     accountId = account.accountId
     alpha = await seedModule(db, accountId, `audit.module.tasks-${suffix}`, alphaCollection())
     beta = await seedModule(db, accountId, `audit.module.beta-${suffix}`, betaCollection())
+    temporal = await seedModule(db, accountId, `audit.module.temporal-${suffix}`, temporalCollection())
     const other = await registerAccount(`mp02-other-${suffix}@example.com`, `mp02o${suffix}`.slice(0, 20))
     otherToken = other.token
     await installModuleForAccount(db, other.accountId, alpha)
+    await installModuleForAccount(db, other.accountId, temporal)
   })
 
   afterAll(async () => {
@@ -279,6 +284,181 @@ describeIf('MODULE-PLATFORM-02 generic Tasks records', () => {
     const invalidCursor = await request('GET', `/v1/modules/${beta.moduleId}/records/sync?after=${encodeURIComponent(cursor)}`)
     expect(invalidCursor.statusCode).toBe(400)
     expect(invalidCursor.json().error.code).toBe('INVALID_CURSOR')
+  })
+
+  it('enforces canonical typed dates and a fail-closed range window with deterministic pagination', async () => {
+    const base = `/v1/modules/${temporal.moduleId}/records/entries`
+    const id = (name: string) => `cal-${name}-${fixtureSuffix}`
+    const createEntry = (name: string, data: Record<string, unknown>, authToken = token) =>
+      requestAs(authToken, 'POST', base, {mutationId: `cal-create-${name}`, recordId: id(name), data})
+    const list = (params: Record<string, string>, authToken = token) =>
+      requestAs(authToken, 'GET', `${base}?${new URLSearchParams(params).toString()}`)
+    const idsOf = (response: {json: () => any}) => response.json().data.items.map((item: {record_id: string}) => item.record_id)
+
+    // Malformed writes are refused whole: no record, no revision row.
+    const malformed: Array<[string, Record<string, unknown>]> = [
+      ['bad-leap', {title: 'x', day: '2026-02-29'}],
+      ['bad-day', {title: 'x', day: '2026-02-30'}],
+      ['bad-padding', {title: 'x', day: '2026-2-3'}],
+      ['bad-day-zone', {title: 'x', day: '2026-12-13Z'}],
+      ['bad-offset', {title: 'x', startsAt: '2030-01-01T12:00:00.000+01:00'}],
+      ['bad-naive', {title: 'x', startsAt: '2030-01-01T12:00:00.000'}],
+      ['bad-millis', {title: 'x', startsAt: '2030-01-01T12:00:00Z'}],
+      ['bad-24h', {title: 'x', startsAt: '2030-01-01T24:00:00.000Z'}],
+      ['bad-leap-second', {title: 'x', startsAt: '2030-01-01T23:59:60.000Z'}],
+      ['bad-empty', {title: 'x', startsAt: ''}],
+      ['bad-empty-day', {title: 'x', day: ''}],
+      ['bad-number', {title: 'x', startsAt: 1893456000000}],
+    ]
+    for (const [name, data] of malformed) {
+      const refused = await createEntry(name, data)
+      expect(refused.statusCode, name).toBe(400)
+      expect(refused.json().error.code, name).toBe('VALIDATION_FAILED')
+      expect((await request('GET', `${base}/${id(name)}`)).statusCode, name).toBe(404)
+      const revisions = await db.selectFrom('greenfield_module_record_revisions')
+        .select(({fn}) => fn.countAll<number>().as('count')).where('record_id', '=', id(name)).executeTakeFirstOrThrow()
+      expect(Number(revisions.count), name).toBe(0)
+    }
+
+    // Window [2030-03-10, 2030-03-12). d is created before c so equal-start
+    // order can only come from the record_id tie-break.
+    const entries: Array<[string, Record<string, unknown>]> = [
+      ['d-inside', {title: 'D', startsAt: '2030-03-10T09:00:00.000Z', endsAt: '2030-03-10T11:00:00.000Z'}],
+      ['a-spanning', {title: 'A', startsAt: '2030-03-09T00:00:00.000Z', endsAt: '2030-03-13T00:00:00.000Z'}],
+      ['c-inside', {title: 'C', startsAt: '2030-03-10T09:00:00.000Z', endsAt: '2030-03-10T10:00:00.000Z'}],
+      ['b-started-before', {title: 'B', startsAt: '2030-03-09T12:00:00.000Z', endsAt: '2030-03-10T12:00:00.000Z'}],
+      ['e-ends-at-start', {title: 'E', startsAt: '2030-03-09T08:00:00.000Z', endsAt: '2030-03-10T00:00:00.000Z'}],
+      ['f-starts-at-end', {title: 'F', startsAt: '2030-03-12T00:00:00.000Z', endsAt: '2030-03-12T01:00:00.000Z'}],
+      ['g-outside', {title: 'G', startsAt: '2030-03-20T09:00:00.000Z', endsAt: '2030-03-20T10:00:00.000Z'}],
+      ['h-unset', {title: 'H', startsAt: null, day: null}],
+      ['i-deleted', {title: 'I', startsAt: '2030-03-11T09:00:00.000Z', endsAt: '2030-03-11T10:00:00.000Z'}],
+      ['j-day', {title: 'J', day: '2030-01-31'}],
+      ['k-day', {title: 'K', day: '2030-02-01'}],
+      ['l-day', {title: 'L', day: '2030-02-02'}],
+    ]
+    for (const [name, data] of entries) {
+      const created = await createEntry(name, data)
+      expect(created.statusCode, `${name} ${created.body}`).toBe(201)
+    }
+    const deleted = await request('DELETE', `${base}/${id('i-deleted')}`, {mutationId: 'cal-delete-i', expectedRevision: 1})
+    expect(deleted.statusCode).toBe(200)
+    // Another account's overlapping record must never appear in this window.
+    const foreign = await createEntry('z-foreign', {title: 'Z', startsAt: '2030-03-10T09:30:00.000Z', endsAt: '2030-03-10T10:30:00.000Z'}, otherToken)
+    expect(foreign.statusCode).toBe(201)
+
+    // An update touching only another field on a canonical record still passes.
+    const renamed = await request('PATCH', `${base}/${id('a-spanning')}`, {
+      mutationId: 'cal-update-a', expectedRevision: 1, data: {title: 'A renamed'},
+    })
+    expect(renamed.statusCode).toBe(200)
+    expect(renamed.json().data.data.startsAt).toBe('2030-03-09T00:00:00.000Z')
+    const badUpdate = await request('PATCH', `${base}/${id('a-spanning')}`, {
+      mutationId: 'cal-update-bad', expectedRevision: 2, data: {startsAt: '2030-03-09T00:00:00Z'},
+    })
+    expect(badUpdate.statusCode).toBe(400)
+    expect(badUpdate.json().error.code).toBe('VALIDATION_FAILED')
+
+    const window = {
+      'range.startsAt.lt': '2030-03-12T00:00:00.000Z',
+      'range.endsAt.gt': '2030-03-10T00:00:00.000Z',
+      sort: 'startsAt', direction: 'asc',
+    }
+    const overlap = await list(window)
+    expect(overlap.statusCode, overlap.body).toBe(200)
+    expect(idsOf(overlap)).toEqual([id('a-spanning'), id('b-started-before'), id('c-inside'), id('d-inside')])
+    expect(idsOf(await list(window, otherToken))).toEqual([id('z-foreign')])
+    expect(idsOf(await list({...window, recordState: 'deleted'}))).toEqual([id('i-deleted')])
+
+    // Pagination over a window larger than the limit: each record exactly once.
+    const paged: string[] = []
+    let cursor: string | null = null
+    do {
+      const page: any = await list({...window, limit: '2', ...(cursor ? {cursor} : {})})
+      expect(page.statusCode).toBe(200)
+      paged.push(...idsOf(page))
+      cursor = page.json().data.nextCursor
+    } while (cursor !== null)
+    expect(paged).toEqual([id('a-spanning'), id('b-started-before'), id('c-inside'), id('d-inside')])
+
+    // All-day window across a month boundary; equal inclusive bounds cohere.
+    expect(idsOf(await list({'range.day.gte': '2030-01-31', 'range.day.lt': '2030-02-02', sort: 'day', direction: 'asc'})))
+      .toEqual([id('j-day'), id('k-day')])
+    expect(idsOf(await list({
+      'range.startsAt.gte': '2030-03-10T09:00:00.000Z', 'range.startsAt.lte': '2030-03-10T09:00:00.000Z',
+      sort: 'startsAt', direction: 'asc',
+    }))).toEqual([id('c-inside'), id('d-inside')])
+
+    const refusals: Array<[string, Record<string, string>]> = [
+      ['text field', {'range.note.gt': 'a'}],
+      ['non-filterable date', {'range.hiddenAt.gt': '2030-01-01T00:00:00.000Z'}],
+      ['unknown field', {'range.nope.gt': '2030-01-01T00:00:00.000Z'}],
+      ['unknown op', {'range.startsAt.between': '2030-01-01T00:00:00.000Z'}],
+      ['missing op', {'range.startsAt': '2030-01-01T00:00:00.000Z'}],
+      ['non-canonical bound', {'range.startsAt.gt': '2030-01-01'}],
+      ['date bound with time', {'range.day.gt': '2030-01-01T00:00:00.000Z'}],
+      ['incoherent', {'range.startsAt.gte': '2030-03-12T00:00:00.000Z', 'range.startsAt.lt': '2030-03-10T00:00:00.000Z'}],
+      ['equal exclusive', {'range.startsAt.gt': '2030-03-10T00:00:00.000Z', 'range.startsAt.lte': '2030-03-10T00:00:00.000Z'}],
+      ['gt+gte', {'range.startsAt.gt': '2030-03-10T00:00:00.000Z', 'range.startsAt.gte': '2030-03-10T00:00:00.000Z'}],
+      ['lt+lte', {'range.startsAt.lt': '2030-03-10T00:00:00.000Z', 'range.startsAt.lte': '2030-03-10T00:00:00.000Z'}],
+      ['five fields', {
+        'range.startsAt.gt': '2030-01-01T00:00:00.000Z', 'range.endsAt.gt': '2030-01-01T00:00:00.000Z',
+        'range.remindAt.gt': '2030-01-01T00:00:00.000Z', 'range.day.gt': '2030-01-01', 'range.dayEnd.gt': '2030-01-01',
+      }],
+    ]
+    for (const [name, params] of refusals) {
+      const refused = await list(params)
+      expect(refused.statusCode, name).toBe(400)
+      expect(refused.json().error.code, name).toBe('VALIDATION_FAILED')
+    }
+
+    // Prototype-shaped field names fail closed on every query surface and
+    // pollute nothing. The attacker-chosen gt sits after the lt-only window
+    // below, so a bound inherited from a polluted Object.prototype would
+    // make that window incoherent (400); it must return the exact lt-only
+    // result instead. filter.__proto__=null is included because a plain
+    // object would take it as a prototype write, not a filter.
+    const prototypeAttacks: Array<[string, Record<string, string>]> = [
+      ['range __proto__', {'range.__proto__.gt': '2030-03-11T00:00:00.000Z'}],
+      ['range constructor', {'range.constructor.gt': '2030-03-11T00:00:00.000Z'}],
+      ['range toString', {'range.toString.gt': '2030-03-11T00:00:00.000Z'}],
+      ['filter __proto__', {'filter.__proto__': '"polluted"'}],
+      ['filter __proto__ null', {'filter.__proto__': 'null'}],
+      ['filter constructor', {'filter.constructor': '"polluted"'}],
+      ['filter toString', {'filter.toString': '"polluted"'}],
+      ['contains __proto__', {'contains.__proto__': '"polluted"'}],
+      ['contains constructor', {'contains.constructor': '"polluted"'}],
+      ['contains toString', {'contains.toString': '"polluted"'}],
+      ['bare __proto__', {['__proto__']: 'polluted'}],
+    ]
+    for (const [name, params] of prototypeAttacks) {
+      const refused = await list(params)
+      expect(refused.statusCode, name).toBe(400)
+      expect(refused.json().error.code, name).toBe('VALIDATION_FAILED')
+    }
+    expect(({} as Record<string, unknown>).gt).toBeUndefined()
+    expect(Object.prototype).not.toHaveProperty('gt')
+    expect(typeof ({} as Record<string, unknown>).toString).toBe('function')
+
+    // A repeated range param arrives as an array and is refused, never
+    // merged or last-one-wins.
+    const repeatedParams = new URLSearchParams()
+    repeatedParams.append('range.startsAt.lt', '2030-03-10T00:00:00.000Z')
+    repeatedParams.append('range.startsAt.lt', '2030-03-12T00:00:00.000Z')
+    const repeated = await request('GET', `${base}?${repeatedParams.toString()}`)
+    expect(repeated.statusCode).toBe(400)
+    expect(repeated.json().error.code).toBe('VALIDATION_FAILED')
+
+    // The lt-only window after the attacks is unaffected: no inherited gt.
+    const ltOnly = await list({'range.startsAt.lt': '2030-03-10T00:00:00.000Z', sort: 'startsAt', direction: 'asc'})
+    expect(ltOnly.statusCode, ltOnly.body).toBe(200)
+    expect(idsOf(ltOnly)).toEqual([id('a-spanning'), id('e-ends-at-start'), id('b-started-before')])
+
+    // Export carries the typed strings unchanged.
+    const exported = await request('POST', `/v1/modules/${temporal.moduleId}/export`, {format: 'json'})
+    expect(exported.statusCode, exported.body).toBe(200)
+    const body = exported.json().data.body as string
+    expect(body).toContain('"startsAt": "2030-03-09T00:00:00.000Z"')
+    expect(body).toContain('"day": "2030-01-31"')
   })
 
   async function registerAccount(email: string, handle: string) {
@@ -546,6 +726,29 @@ function betaCollection(): GreenfieldModuleCollectionDefinition {
     searchableFields: ['title'],
     filterableFields: [],
     sortableFields: ['createdAt', 'updatedAt', 'title'],
+    referenceFields: [],
+    retentionPolicy: 'keepOnUninstall',
+  }
+}
+
+function temporalCollection(): GreenfieldModuleCollectionDefinition {
+  return {
+    collection: 'entries',
+    schemaRef: 'schemas/audit-temporal-entries.v1.schema.json',
+    defaultVisibility: 'private',
+    fields: [
+      {fieldId: 'title', name: 'title', type: 'text', label: 'Title', required: true},
+      {fieldId: 'note', name: 'note', type: 'text', label: 'Note', required: false},
+      {fieldId: 'startsAt', name: 'startsAt', type: 'dateTime', label: 'Starts at', required: false},
+      {fieldId: 'endsAt', name: 'endsAt', type: 'dateTime', label: 'Ends at', required: false},
+      {fieldId: 'remindAt', name: 'remindAt', type: 'dateTime', label: 'Remind at', required: false},
+      {fieldId: 'hiddenAt', name: 'hiddenAt', type: 'dateTime', label: 'Hidden at', required: false},
+      {fieldId: 'day', name: 'day', type: 'date', label: 'Day', required: false},
+      {fieldId: 'dayEnd', name: 'dayEnd', type: 'date', label: 'Day end', required: false},
+    ],
+    searchableFields: ['title'],
+    filterableFields: ['note', 'startsAt', 'endsAt', 'remindAt', 'day', 'dayEnd'],
+    sortableFields: ['createdAt', 'updatedAt', 'title', 'startsAt', 'day'],
     referenceFields: [],
     retentionPolicy: 'keepOnUninstall',
   }

@@ -6,16 +6,35 @@ import {AttachmentService} from '../domains/attachments/service.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {ProfileRepository} from '../domains/profiles/repository.js'
 import {MessagingService} from '../domains/messaging/service.js'
+import {E2eeService} from '../domains/e2ee/service.js'
 import {StoryService, storyItemLiveCutoff} from '../domains/stories/service.js'
 import {StorySocialService} from '../domains/stories/social.js'
 import {socialFeatures} from '../config/env.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
-import {applyBrowserVisibleMediaHeaders} from './media-response.js'
+import {sendStoredMediaFile} from './media-response.js'
 import {collectionPermission, GreenfieldModuleRuntimeAccessService, mediaPermission} from '../modules/runtime-access.js'
 
 function sendError(reply: any, code: any, message: string, requestId: string) {
   return reply.code(statusForError(code)).send(failureEnvelope(code, message, requestId))
+}
+
+/**
+ * Download disposition for file kinds. The stored name was already reduced
+ * to a leaf at upload, but a header gets its own sanitising: no path, no
+ * controls, no quote or backslash that could break out of the quoted form,
+ * with the real name carried in the RFC 5987 form. Encrypted blobs arrive
+ * here already scrubbed to blob.bin by the envelope binding.
+ */
+function attachmentDisposition(filename: string): string {
+  const leaf = filename.replace(/\\/g, '/').split('/').pop() ?? ''
+  // Truncate by code point, never UTF-16 unit, and drop lone surrogates:
+  // half a surrogate pair makes encodeURIComponent throw. The asterisk is
+  // encoded too -- it is not an RFC 5987 attr-char.
+  const cleaned = [...leaf.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '').trim()].slice(0, 240).join('') || 'file'
+  const ascii = cleaned.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_').trim() || 'file'
+  const encoded = encodeURIComponent(cleaned).replace(/['()*]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`)
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`
 }
 
 function mapError(reply: any, error: any, requestId: string, fallback: string) {
@@ -30,7 +49,7 @@ export async function registerAttachmentRoutes(
   app: FastifyInstance,
   db: ModulaDb,
   config: AppConfig,
-  options: {writeConfig: Record<string, unknown>; feedConfig: Record<string, unknown>; mutationsAllowed: boolean},
+  options: {writeConfig: Record<string, unknown>; feedConfig: Record<string, unknown>; mediaContentConfig: Record<string, unknown>; mutationsAllowed: boolean},
 ) {
   const attachments = new AttachmentService(db, config)
   const posts = new PostRepository(db, config.publicApiUrl)
@@ -39,12 +58,17 @@ export async function registerAttachmentRoutes(
   const storySocial = new StorySocialService(db, stories, config.publicApiUrl)
   const highlightsEnabled = socialFeatures(config).storyHighlights
   const messaging = new MessagingService(db, {publicApiUrl: config.publicApiUrl})
+  const e2ee = new E2eeService(db)
   const moduleAccess = new GreenfieldModuleRuntimeAccessService(db, config)
-  const {writeConfig, feedConfig, mutationsAllowed} = options
+  const {writeConfig, feedConfig, mediaContentConfig, mutationsAllowed} = options
 
   // One viewer check for the original and both derivatives: a URL alone
   // never grants access to a private attachment.
   const canViewAttachment = async (request: any, attachmentId: string, ownerAccountId: string): Promise<boolean> => {
+    // A bound encrypted blob whose envelope is deleted, expired or
+    // malformed is denied to everyone at once, the owner included, before
+    // any ordinary owner or binding check can allow it.
+    if ((await e2ee.boundE2eeBlobIsLive(attachmentId)) === false) return false
     let allowed = request.auth?.accountId === ownerAccountId
     if (!allowed) {
       const profileBinding = await db.selectFrom('profile_media as media')
@@ -101,6 +125,12 @@ export async function registerAttachmentRoutes(
       // members of the conversation, never for unsent messages, and never
       // across a block inside a group.
       allowed = await messaging.canViewMessageAttachment(request.auth.actorId, attachmentId)
+    }
+    if (!allowed && request.auth?.actorId) {
+      // Encrypted media: the recipient of the live bound envelope only,
+      // with active membership and no block either way. The blob URL is
+      // never public and a known id grants nothing.
+      allowed = await e2ee.canViewE2eeAttachment(request.auth.actorId, attachmentId)
     }
     if (!allowed) {
       // Story media follows the story group's visibility and block policy. An
@@ -209,9 +239,13 @@ export async function registerAttachmentRoutes(
     }
   })
 
-  app.get('/v1/attachments/:attachmentId/content', feedConfig, async (request, reply) => {
+  // Media bytes get the playback rate limit, not the feed's, and full byte
+  // ranges: a player that cannot read the tail of a phone MP4 (moov atom at
+  // the end) cannot play it at all. Authorisation runs before the file is
+  // statted, so a private attachment reveals no size, ETag or range answer.
+  app.get('/v1/attachments/:attachmentId/content', mediaContentConfig, async (request, reply) => {
     const {attachmentId} = request.params as {attachmentId: string}
-    const row = await db.selectFrom('attachments').select(['owner_account_id', 'status'])
+    const row = await db.selectFrom('attachments').select(['owner_account_id', 'status', 'kind', 'original_filename'])
       .where('attachment_id', '=', attachmentId).executeTakeFirst()
     if (!row || row.status !== 'ready') return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
     if (!(await canViewAttachment(request, attachmentId, row.owner_account_id))) {
@@ -219,7 +253,13 @@ export async function registerAttachmentRoutes(
     }
     const stored = await attachments.openStored(attachmentId)
     if (!stored) return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
-    return applyBrowserVisibleMediaHeaders(reply).type(stored.contentType).send(stored.stream)
+    // Files download, they do not render in our origin: pdf, document and
+    // opaque blobs get an attachment disposition (nosniff rides every media
+    // answer). Photo, video and audio keep inline playback with ranges.
+    if (row.kind === 'pdf' || row.kind === 'document' || row.kind === 'unknown') {
+      reply.header('Content-Disposition', attachmentDisposition(row.original_filename))
+    }
+    return sendStoredMediaFile(request, reply, stored)
   })
 
   // Generated derivatives share /content's authorization exactly. A
@@ -238,10 +278,10 @@ export async function registerAttachmentRoutes(
     }
     const stored = await attachments.openDerivative(attachmentId, kind)
     if (!stored) return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
-    return applyBrowserVisibleMediaHeaders(reply).type(stored.contentType).send(stored.stream)
+    return sendStoredMediaFile(request, reply, stored)
   }
   // Both paths are literal so the API Atlas static route scan can match
   // them; a loop over a template string left them runtime-only.
-  app.get('/v1/attachments/:attachmentId/thumbnail', feedConfig, async (request, reply) => serveDerivative('thumbnail', request, reply))
-  app.get('/v1/attachments/:attachmentId/preview', feedConfig, async (request, reply) => serveDerivative('preview', request, reply))
+  app.get('/v1/attachments/:attachmentId/thumbnail', mediaContentConfig, async (request, reply) => serveDerivative('thumbnail', request, reply))
+  app.get('/v1/attachments/:attachmentId/preview', mediaContentConfig, async (request, reply) => serveDerivative('preview', request, reply))
 }

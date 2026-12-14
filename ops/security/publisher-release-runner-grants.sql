@@ -240,6 +240,12 @@ REVOKE CREATE ON SCHEMA public FROM :"publisher_trust_authority_role";
 GRANT USAGE ON SCHEMA public TO :"publisher_trust_authority_role";
 GRANT EXECUTE ON FUNCTION greenfield_publisher_trust_authority_set(TEXT, TEXT, TEXT, TEXT)
   TO :"publisher_trust_authority_role";
+GRANT EXECUTE ON FUNCTION greenfield_programme_authority_set(TEXT, TEXT, TEXT, TEXT),
+  greenfield_publisher_owner_authority_link(TEXT, TEXT, TEXT, TEXT),
+  greenfield_namespace_authority_verify(TEXT, TEXT, TEXT),
+  greenfield_product_governance_decide(TEXT, TEXT, BOOLEAN, TEXT),
+  greenfield_source_authority_verify(TEXT, TEXT, JSONB, TEXT)
+  TO :"publisher_trust_authority_role";
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM :"signing_identity_authority_role";
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM :"signing_identity_authority_role";
@@ -287,11 +293,23 @@ INSERT INTO greenfield_publisher_release_authority_principals (
   (:'signing_identity_authority_role', 'SIGNING_IDENTITY_AUTHORITY', :'signing_identity_authority_account_id', TRUE, pg_catalog.clock_timestamp(), NULL),
   (:'quarantine_authority_role', 'QUARANTINE_AUTHORITY', :'quarantine_authority_account_id', TRUE, pg_catalog.clock_timestamp(), NULL),
   (:'revocation_authority_role', 'REVOCATION_AUTHORITY', :'revocation_authority_account_id', TRUE, pg_catalog.clock_timestamp(), NULL)
-ON CONFLICT (database_role, authority) DO UPDATE
-SET account_id = EXCLUDED.account_id,
-    active = TRUE,
-    granted_at = pg_catalog.clock_timestamp(),
-    revoked_at = NULL;
+ON CONFLICT (database_role, authority) DO NOTHING;
+
+-- Re-running provisioning cannot restore a revoked principal or silently
+-- switch the account behind an existing authority login.
+SELECT 1 / (SELECT CASE WHEN pg_catalog.count(*) = 8 THEN 1 ELSE 0 END
+  FROM public.greenfield_publisher_release_authority_principals
+  WHERE active AND revoked_at IS NULL
+    AND (database_role, authority, coalesce(account_id, '')) IN (
+      (:'runner_role', 'SIGNING_RUNNER', ''),
+      (:'approver_role', 'RELEASE_APPROVER', :'approver_account_id'),
+      (:'trust_verifier_role', 'TRUST_VERIFIER', ''),
+      (:'publication_authority_role', 'PUBLICATION_AUTHORITY', :'publication_authority_account_id'),
+      (:'publisher_trust_authority_role', 'PUBLISHER_TRUST_AUTHORITY', :'publisher_trust_authority_account_id'),
+      (:'signing_identity_authority_role', 'SIGNING_IDENTITY_AUTHORITY', :'signing_identity_authority_account_id'),
+      (:'quarantine_authority_role', 'QUARANTINE_AUTHORITY', :'quarantine_authority_account_id'),
+      (:'revocation_authority_role', 'REVOCATION_AUTHORITY', :'revocation_authority_account_id')
+    )) AS release_principal_assertion;
 
 -- Future objects created by the applying owner do not silently broaden any
 -- boundary login. Migration 092 explicitly grants only its fixed functions.

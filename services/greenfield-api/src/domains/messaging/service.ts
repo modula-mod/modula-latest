@@ -61,7 +61,7 @@ export type MessageDto = {
   createdAt: string
   isOwn: boolean
   delivery: 'sent' | 'read'
-  /** `text` (default), `voice` (voice note) or `media` (photo/video, capability-gated). */
+  /** `text` (default), `voice` (voice note) or `media` (photo/video/audio/file, capability-gated). */
   kind?: MessageKind
   attachments?: MessageAttachmentDto[]
   mentions?: MentionDto[]
@@ -162,10 +162,15 @@ export type ReplyPreviewDto = {id: string; senderId: string | null; senderName: 
 export type MessageKind = 'text' | 'voice' | 'media'
 export type MessageAttachmentDto = {
   id: string
-  kind: 'audio' | 'image' | 'video'
+  kind: 'audio' | 'image' | 'video' | 'pdf' | 'document'
   mimeType: string
+  filename: string
   byteSize: number
+  /** SHA-256 hex of the stored bytes, null only for legacy rows without one. */
+  checksum: string | null
   durationMs: number | null
+  /** Server-probed duration for video/audio, when inspection found one. */
+  durationSeconds: number | null
   waveform: number[] | null
   width: number | null
   height: number | null
@@ -242,6 +247,22 @@ export const GROUP_TITLE_MAX = 80
 export const GROUP_DESCRIPTION_MAX = 500
 export const MESSAGE_ATTACHMENTS_MAX = 4
 export const VOICE_NOTE_MAX_MS = 5 * 60 * 1000
+/** DB bound on greenfield_message_attachments.duration_ms (migration 089). Media duration is not a voice note, so it gets the full DB range. */
+export const MEDIA_DURATION_MAX_MS = 900_000
+export const MESSAGE_MEDIA_ATTACHMENT_KINDS = ['image', 'video', 'audio', 'pdf', 'document'] as const
+
+/**
+ * Captionless media preview. A single attachment family keeps its name;
+ * audio, pdf, document and any mix read as File. Never blank, and never a
+ * filename: list, request and push previews must not leak what the file
+ * is called to a lock screen or a pending request row.
+ */
+export function mediaAttachmentPreview(kinds: readonly string[]): string {
+  const unique = [...new Set(kinds)]
+  if (unique.length === 1 && unique[0] === 'image') return 'Photo'
+  if (unique.length === 1 && unique[0] === 'video') return 'Video'
+  return 'File'
+}
 export const MENTIONS_MAX = 20
 const INACTIVE_MEMBER_STATES = ['declined', 'left', 'removed'] as const
 
@@ -751,7 +772,7 @@ export class MessagingService {
   }
 
   private async latestMessages(conversationIds: string[], hiddenSenders: string[] = []) {
-    const map = new Map<string, {message_id: string; body: string; created_at: Date; sender_actor_id: string | null; sender_mail_address: string | null; send_status: 'queued' | 'sending' | 'sent' | 'failed' | null; send_error: string | null; deleted_at: Date | null; message_kind: MessageKind}>()
+    const map = new Map<string, {message_id: string; body: string; preview: string; created_at: Date; sender_actor_id: string | null; sender_mail_address: string | null; send_status: 'queued' | 'sending' | 'sent' | 'failed' | null; send_error: string | null; deleted_at: Date | null; message_kind: MessageKind}>()
     if (conversationIds.length === 0) return map
     let query = this.db
       .selectFrom('greenfield_conversation_messages')
@@ -767,7 +788,37 @@ export class MessagingService {
       .orderBy('created_at', 'desc')
       .orderBy('message_id', 'desc')
       .execute()
-    for (const row of rows) map.set(row.conversation_id, row)
+    // Captionless media and voice notes have an empty body; their preview
+    // comes from the attachment kinds so list and request rows are never
+    // blank. Deleted messages stay blank whatever they carried.
+    const captionless = rows.filter(row => !row.deleted_at && !row.body && row.message_kind === 'media')
+    const kindsByMessage = new Map<string, string[]>()
+    if (captionless.length > 0) {
+      const files = await this.db
+        .selectFrom('greenfield_message_attachments as ma')
+        .innerJoin('attachments as a', 'a.attachment_id', 'ma.attachment_id')
+        .select(['ma.message_id', 'a.kind'])
+        .where('ma.message_id', 'in', captionless.map(row => row.message_id))
+        .orderBy('ma.position')
+        .execute()
+      for (const file of files) {
+        const list = kindsByMessage.get(file.message_id) ?? []
+        list.push(String(file.kind))
+        kindsByMessage.set(file.message_id, list)
+      }
+    }
+    for (const row of rows) {
+      const preview = row.deleted_at
+        ? ''
+        : row.body
+          ? row.body
+          : row.message_kind === 'voice'
+            ? 'Voice message'
+            : row.message_kind === 'media'
+              ? mediaAttachmentPreview(kindsByMessage.get(row.message_id) ?? [])
+              : row.body
+      map.set(row.conversation_id, {...row, preview})
+    }
     return map
   }
 
@@ -1079,7 +1130,7 @@ export class MessagingService {
         participants: (others.get(row.conversation_id) ?? []).map(id => people.get(id)!),
         group: isGroup ? {title: row.title ?? 'Group', description: row.description ?? null, memberCount: counts.get(row.conversation_id) ?? 1, myRole: row.role} : null,
         lastMessage: lastRow
-          ? {id: lastRow.message_id, body: lastRow.deleted_at ? '' : lastRow.body, sentAt: lastRow.created_at.toISOString(), senderId: lastRow.sender_actor_id, kind: lastRow.message_kind}
+          ? {id: lastRow.message_id, body: lastRow.preview, sentAt: lastRow.created_at.toISOString(), senderId: lastRow.sender_actor_id, kind: lastRow.message_kind}
           : null,
         unreadCount: unread.get(row.conversation_id) ?? 0,
         updatedAt: row.last_message_at.toISOString(),
@@ -1235,7 +1286,7 @@ export class MessagingService {
       participants: (others.get(conversationId) ?? []).map(id => people.get(id)!),
       group: isGroup ? {title: member.title ?? 'Group', description: member.description ?? null, memberCount: counts.get(conversationId) ?? 1, myRole: member.role} : null,
       lastMessage: lastRow
-        ? {id: lastRow.message_id, body: lastRow.body, sentAt: lastRow.created_at.toISOString(), senderId: lastRow.sender_actor_id}
+        ? {id: lastRow.message_id, body: lastRow.preview, sentAt: lastRow.created_at.toISOString(), senderId: lastRow.sender_actor_id, kind: lastRow.message_kind}
         : null,
       unreadCount: unread.get(conversationId) ?? 0,
       updatedAt: member.last_message_at.toISOString(),
@@ -1470,7 +1521,8 @@ export class MessagingService {
 
   /**
    * Send a message. Text, a voice note (`kind: 'voice'` with one ready audio
-   * attachment) or, when the media capability is on, photos/videos. A
+   * attachment) or, when the media capability is on, photos, videos,
+   * audio files and documents (all still kind media). A
    * `clientMessageId` makes retries (e.g. reply-from-notification) idempotent.
    */
   async send(
@@ -1493,7 +1545,7 @@ export class MessagingService {
     if (member.state !== 'active') fail('FORBIDDEN', 'Accept this request before replying')
     const conversationKind = member.kind === 'group' ? 'group' as const : 'direct' as const
     const kind: MessageKind = input.kind === undefined || input.kind === 'text' ? 'text' : input.kind === 'voice' ? 'voice' : input.kind === 'media' ? 'media' : fail('VALIDATION_FAILED', 'Unsupported message kind')
-    if (kind === 'media' && !context.mediaEnabled) fail('FORBIDDEN', 'Photo and video messages are not enabled')
+    if (kind === 'media' && !context.mediaEnabled) fail('FORBIDDEN', 'Photo, video and file messages are not enabled')
     const text = kind === 'text'
       ? cleanText(input.text, MESSAGE_MAX, 'Message')
       : input.text === undefined || input.text === null || input.text === '' ? '' : cleanText(input.text, MESSAGE_MAX, 'Caption')
@@ -1574,9 +1626,14 @@ export class MessagingService {
       const record = asRecord(item)
       const attachmentId = typeof record.attachmentId === 'string' && record.attachmentId.length <= 64 ? record.attachmentId : fail('VALIDATION_FAILED', 'attachmentId is required')
       const durationMs = record.durationMs === undefined || record.durationMs === null ? null : Number(record.durationMs)
-      if (durationMs !== null && (!Number.isInteger(durationMs) || durationMs < 1 || durationMs > VOICE_NOTE_MAX_MS)) fail('VALIDATION_FAILED', 'Invalid duration')
+      // The five-minute cap is a voice-note rule. A video or audio file
+      // may carry an optional duration up to the DB bound; capping it at
+      // the voice limit rejected ordinary long videos.
+      const maxDurationMs = kind === 'voice' ? VOICE_NOTE_MAX_MS : MEDIA_DURATION_MAX_MS
+      if (durationMs !== null && (!Number.isInteger(durationMs) || durationMs < 1 || durationMs > maxDurationMs)) fail('VALIDATION_FAILED', 'Invalid duration')
       let waveform: number[] | null = null
       if (record.waveform !== undefined && record.waveform !== null) {
+        if (kind !== 'voice') fail('VALIDATION_FAILED', 'Waveform is only for voice messages')
         if (!Array.isArray(record.waveform) || record.waveform.length > 128 || !record.waveform.every(v => typeof v === 'number' && v >= 0 && v <= 1)) {
           fail('VALIDATION_FAILED', 'Waveform must be up to 128 numbers between 0 and 1')
         }
@@ -1596,9 +1653,12 @@ export class MessagingService {
       if (!row || row.owner_account_id !== context.accountId) fail('NOT_FOUND', 'Attachment not found')
       if (row!.status !== 'ready') fail('CONFLICT', 'Attachment is not ready')
       if (row!.attached_at) fail('CONFLICT', 'Attachment is already used')
-      const allowed = kind === 'voice' ? ['audio'] : ['image', 'video']
+      const allowed: readonly string[] = kind === 'voice' ? ['audio'] : MESSAGE_MEDIA_ATTACHMENT_KINDS
       if (!allowed.includes(String(row!.kind))) fail('VALIDATION_FAILED', kind === 'voice' ? 'Voice messages need an audio attachment' : 'Unsupported attachment kind')
       if (kind === 'voice' && item.durationMs === null) fail('VALIDATION_FAILED', 'Voice messages need durationMs')
+      if (kind === 'media' && item.durationMs !== null && row!.kind !== 'video' && row!.kind !== 'audio') {
+        fail('VALIDATION_FAILED', 'durationMs is only for video and audio attachments')
+      }
     }
     return parsed
   }
@@ -1677,7 +1737,7 @@ export class MessagingService {
       const files = await this.db
         .selectFrom('greenfield_message_attachments as ma')
         .innerJoin('attachments as a', 'a.attachment_id', 'ma.attachment_id')
-        .select(['ma.message_id', 'ma.attachment_id', 'ma.position', 'ma.duration_ms', 'ma.waveform', 'a.kind', 'a.mime_type', 'a.byte_size', 'a.width', 'a.height', 'a.thumbnail_key', 'a.preview_key'])
+        .select(['ma.message_id', 'ma.attachment_id', 'ma.position', 'ma.duration_ms', 'ma.waveform', 'a.kind', 'a.mime_type', 'a.original_filename', 'a.byte_size', 'a.checksum', 'a.duration_seconds', 'a.width', 'a.height', 'a.thumbnail_key', 'a.preview_key'])
         .where('ma.message_id', 'in', ids)
         .orderBy('ma.position')
         .execute()
@@ -1687,8 +1747,11 @@ export class MessagingService {
           id: f.attachment_id,
           kind: f.kind as MessageAttachmentDto['kind'],
           mimeType: f.mime_type,
+          filename: f.original_filename,
           byteSize: Number(f.byte_size),
+          checksum: f.checksum,
           durationMs: f.duration_ms,
+          durationSeconds: f.duration_seconds,
           waveform: Array.isArray(f.waveform) ? f.waveform as number[] : null,
           width: f.width,
           height: f.height,
@@ -2198,9 +2261,22 @@ export class MessagingService {
   // ---- full history search ---------------------------------------------
 
   /**
-   * Search every direct and group conversation the viewer is an active
-   * member of. Unsent messages, declined requests, left groups and group
-   * content from blocked actors never match.
+   * Search every plaintext direct and group conversation the viewer is
+   * an active member of. Unsent messages, declined requests, left groups
+   * and group content from blocked actors never match.
+   *
+   * Find 181a: encrypted conversations never match, outright. An e2ee
+   * conversation can still hold plaintext rows from before encryption
+   * was turned on (or from a mixed-mode violation), and the native
+   * thread guard deliberately refuses to show those words; search
+   * returning them as snippets would surface exactly what the guard
+   * hides, in the in-chat list and the global inbox search alike (both
+   * are this one endpoint). The predicate is plaintext-only rather than
+   * not-e2ee, so any future encryption state is excluded by default
+   * until search is designed for it. A conversation-scoped search of an
+   * encrypted chat the viewer belongs to returns an empty page, not an
+   * error: membership is still re-checked first, so this discloses
+   * nothing the viewer does not already know about their own chat.
    */
   async searchMessages(viewer: string, query: {q?: unknown; conversationId?: unknown; cursor?: unknown; limit?: unknown}): Promise<Page<SearchHitDto>> {
     const q = typeof query.q === 'string' ? query.q.trim() : ''
@@ -2219,6 +2295,8 @@ export class MessagingService {
       .select(['msg.message_id', 'msg.conversation_id', 'msg.sender_actor_id', 'msg.body', 'msg.created_at', 'msg.message_kind', 'c.kind', 'c.title'])
       .where('m.state', '=', 'active')
       .where('c.kind', 'in', ['direct', 'group'])
+      // Find 181a: plaintext only — see the doc comment above.
+      .where('c.encryption', '=', 'plaintext')
       .where('msg.deleted_at', 'is', null)
       .where(eb => eb.or([eb('msg.expires_at', 'is', null), eb('msg.expires_at', '>', new Date())]))
       .where(eb => eb.or([
@@ -2470,7 +2548,7 @@ export class MessagingService {
     const groupTitle = convo.title ?? 'Group'
     const text = message.kind === 'voice'
       ? 'Voice message'
-      : message.kind === 'media' ? 'Photo or video' : message.body.trim().replace(/\s+/g, ' ').slice(0, 160) || 'sent you a message'
+      : message.kind === 'media' ? mediaAttachmentPreview((message.attachments ?? []).map(item => item.kind)) : message.body.trim().replace(/\s+/g, ' ').slice(0, 160) || 'sent you a message'
     const plan: PushPlanItem[] = []
     for (const m of eligible) {
       const isMention = mentioned.has(m.actor_id) && m.state === 'active'
@@ -2523,7 +2601,7 @@ export class MessagingService {
         kind: isGroup ? 'group' as const : 'direct' as const,
         group: isGroup ? {title: row.title ?? 'Group', description: row.description ?? null, memberCount: counts.get(row.conversation_id) ?? 1, myRole: row.role} : null,
         sender: people.get(senderId) ?? {id: senderId, handle: '', displayName: 'Member', avatarUrl: null},
-        preview: isGroup ? `Invited you to ${row.title ?? 'a group'}` : latest.get(row.conversation_id)?.body ?? 'Wants to send you a message.',
+        preview: isGroup ? `Invited you to ${row.title ?? 'a group'}` : latest.get(row.conversation_id)?.preview || 'Wants to send you a message.',
         createdAt: row.created_at.toISOString(),
       }
     })

@@ -49,6 +49,13 @@ export function resolvePackageClosure(request: PackageResolutionRequest): Packag
     const candidates = all.filter(release => ranges.get(pending)!.every(range => satisfiesSemverRange(release.version, range)))
     if (!candidates.length) { lastFailure = new PackageResolutionError('DEPENDENCY_CONFLICT', `No version of ${pending} satisfies ${ranges.get(pending)!.join(', ')}`); return null }
     for (const release of candidates) {
+      // A panel or theme is only ever the thing asked for, never a
+      // dependency another package pulls in behind a permission review.
+      if ((release.category === 'panel' || release.category === 'theme') &&
+          !request.requested.some(item => item.packageId === release.packageId)) {
+        lastFailure = new PackageResolutionError('PACKAGE_METADATA_INVALID', `${release.category} ${release.packageId} cannot be a dependency`)
+        continue
+      }
       const invalid = incompatible(release, request)
       if (invalid) { lastFailure = invalid; continue }
       const nextChosen = new Map(chosen).set(pending, release)
@@ -104,7 +111,7 @@ function addConstraint(ranges: Map<string, string[]>, id: string, range: string)
 
 function validateRelease(release: PackageReleaseDescriptor): void {
   if (release.schemaVersion !== 'modula.package.1' || !release.packageId || !release.publisherId || !isSemver(release.version) ||
-      !['module', 'web-runtime', 'game-content', 'model-data', 'asset-pack'].includes(release.category) ||
+      !['module', 'panel', 'theme', 'web-runtime', 'game-content', 'model-data', 'asset-pack'].includes(release.category) ||
       !['public-immutable', 'account-private'].includes(release.sharing) ||
       !['retain-while-owned', 'remove-when-unused'].includes(release.cachePolicy) ||
       !/^[a-f0-9]{64}$/.test(release.artifact.sha256) || !Number.isSafeInteger(release.artifact.compressedSizeBytes) ||
@@ -117,6 +124,20 @@ function validateRelease(release: PackageReleaseDescriptor): void {
   }
   if (release.category === 'web-runtime' && release.sharing !== 'public-immutable') {
     throw new PackageResolutionError('PACKAGE_METADATA_INVALID', `Web runtime ${release.packageId} must be public immutable content`)
+  }
+  // Panels and themes are root-only declarative content (2026-12-13):
+  // a panel is one Product UI frontend archive, a theme is one
+  // theme.json. Neither carries a dependency graph or an execution
+  // provider, both ride the existing gzip blob storage (category is
+  // the dispatch key, as it already is for modules), and a theme
+  // requests no host capability at all. Anything else is a shape no
+  // native verifier has reviewed, so it never enters a lock.
+  if ((release.category === 'panel' || release.category === 'theme') &&
+      (release.dependencies.length || release.executionProvider || release.artifact.mediaType !== 'application/gzip')) {
+    throw new PackageResolutionError('PACKAGE_METADATA_INVALID', `${release.category} ${release.packageId} must be a root-only gzip content package`)
+  }
+  if (release.category === 'theme' && release.requiredCapabilities.length) {
+    throw new PackageResolutionError('PACKAGE_METADATA_INVALID', `Theme ${release.packageId} must not require host capabilities`)
   }
   if (release.category === 'model-data' && !release.executionProvider) {
     throw new PackageResolutionError('PACKAGE_METADATA_INVALID', `Model ${release.packageId} lacks an execution provider`)

@@ -1,6 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto'
 import {createReadStream} from 'node:fs'
-import {access, mkdir, open, rename, rm} from 'node:fs/promises'
+import {mkdir, open, rename, rm, stat} from 'node:fs/promises'
 import {join} from 'node:path'
 import {Readable} from 'node:stream'
 import type {AttachmentDto} from '@modula/api-contracts'
@@ -8,8 +8,23 @@ import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import {derivativeKey, derivativeUrl, generateImageDerivatives, generateVideoPoster, type DerivativeKind} from './derivatives.js'
 import {AttachmentPolicy, domainError} from './policy.js'
+import {probeVideoMetadata} from './video-probe.js'
 
 type UploadBody = Buffer | Uint8Array | AsyncIterable<Buffer | Uint8Array>
+
+/**
+ * A stored original or derivative, statted and ready to serve with byte
+ * ranges. The filesystem path stays inside this service: callers get the
+ * exact size, a stable validator and a stream factory for the whole file or
+ * one inclusive range, never a path they could widen.
+ */
+export type StoredAttachmentFile = {
+  contentType: string
+  size: number
+  /** Strong ETag, or null when no reliable validator exists. */
+  etag: string | null
+  openStream: (range?: {start: number; end: number}) => ReturnType<typeof createReadStream>
+}
 
 export class AttachmentService {
   constructor(private readonly db: ModulaDb, private readonly config: AppConfig) {}
@@ -25,6 +40,10 @@ export class AttachmentService {
     const definition = AttachmentPolicy.definition(typeof input?.mimeType === 'string' ? input.mimeType : '')
     const size = typeof input?.size === 'number' ? input.size : Number.NaN
     AttachmentPolicy.validateSize(definition, size)
+    // An opaque blob never carries a client name server-side, not even
+    // between upload and claim: the real name exists only inside the
+    // ciphertext, and an abandoned blob keeps nothing to leak.
+    const storedFilename = definition.kind === 'unknown' ? 'blob.bin' : filename
     const checksum = normalizeChecksum(input?.checksum)
     const now = new Date()
     const attachmentId = randomUUID()
@@ -36,7 +55,7 @@ export class AttachmentService {
         owner_account_id: accountId,
         kind: definition.kind,
         mime_type: definition.mimeType,
-        original_filename: filename,
+        original_filename: storedFilename,
         byte_size: String(size),
         checksum,
         storage_key: null,
@@ -152,6 +171,22 @@ export class AttachmentService {
         throw domainError('Image dimensions are missing or outside policy', 'VALIDATION_FAILED')
       }
       await rename(tempPath, finalPath)
+      // Canonical video metadata comes from the stored bytes (bounded
+      // ffprobe: container duration, display dimensions with rotation),
+      // never from the client hints recorded at session creation. A failed
+      // probe is logged and leaves the columns null for the backfill script;
+      // like a missing derivative tool it must not fail an upload whose
+      // bytes passed signature and size policy.
+      const video = definition.kind === 'video'
+        ? await probeVideoMetadata(finalPath)
+        : null
+      if (video && !video.ok) {
+        console.warn(JSON.stringify({
+          level: 'warn', msg: 'attachment video probe failed; canonical metadata left unset',
+          attachmentId: attachment.attachment_id, reason: video.reason,
+        }))
+      }
+      const canonical = video?.ok ? video.metadata : null
       const completedAt = new Date()
       await this.db.transaction().execute(async trx => {
         const completed = await trx.updateTable('attachment_upload_sessions').set({
@@ -160,7 +195,10 @@ export class AttachmentService {
         if (completed.numUpdatedRows !== 1n) throw domainError('Upload session expired during transfer', 'CONFLICT')
         await trx.updateTable('attachments').set({
           byte_size: String(bytes), checksum: digest, storage_key: finalKey, status: 'ready',
-          width: dimensions?.width ?? null, height: dimensions?.height ?? null, updated_at: completedAt,
+          width: canonical?.width ?? dimensions?.width ?? null,
+          height: canonical?.height ?? dimensions?.height ?? null,
+          duration_seconds: canonical?.durationSeconds ?? null,
+          updated_at: completedAt,
         }).where('attachment_id', '=', attachment.attachment_id).execute()
       })
       // Derivatives are best-effort: a missing tool or a corrupt frame must
@@ -180,17 +218,23 @@ export class AttachmentService {
     return this.requireDto(accountId, attachmentId)
   }
 
-  async openStored(attachmentId: string): Promise<{stream: ReturnType<typeof createReadStream>; contentType: string} | null> {
+  /**
+   * Stat a ready original for range serving. Authorisation is the route's
+   * job and must happen before this is called, so size and ETag never leak
+   * for a private attachment. The size is the file's, not the row's: the
+   * bytes on disk are what a range is answered from. The ETag is the SHA-256
+   * digest verified at upload completion, so it is stable for exactly these
+   * bytes; a row without a well-formed digest gets no validator rather than
+   * an invented one.
+   */
+  async openStored(attachmentId: string): Promise<StoredAttachmentFile | null> {
     const row = await this.db.selectFrom('attachments').selectAll().where('attachment_id', '=', attachmentId)
       .where('status', '=', 'ready').executeTakeFirst()
     if (!row?.storage_key || !/^[0-9a-f-]{36}\.[a-z0-9]+$/i.test(row.storage_key)) return null
-    try {
-      const storedPath = join(this.config.mediaRoot, 'attachments', row.storage_key)
-      await access(storedPath)
-      return {stream: createReadStream(storedPath), contentType: row.mime_type}
-    } catch {
-      return null
-    }
+    const etag = row.checksum && /^[a-f0-9]{64}$/i.test(row.checksum)
+      ? `"sha256-${row.checksum.toLowerCase()}"`
+      : null
+    return storedFile(join(this.config.mediaRoot, 'attachments', row.storage_key), row.mime_type, etag)
   }
 
   /**
@@ -199,19 +243,15 @@ export class AttachmentService {
    * else is treated as absent so a tampered row can never escape the
    * attachments directory.
    */
-  async openDerivative(attachmentId: string, kind: DerivativeKind): Promise<{stream: ReturnType<typeof createReadStream>; contentType: string} | null> {
+  async openDerivative(attachmentId: string, kind: DerivativeKind): Promise<StoredAttachmentFile | null> {
     const row = await this.db.selectFrom('attachments').select(['status', 'thumbnail_key', 'preview_key'])
       .where('attachment_id', '=', attachmentId).executeTakeFirst()
     if (!row || row.status !== 'ready') return null
     const key = kind === 'thumbnail' ? row.thumbnail_key : row.preview_key
     if (!key || key !== derivativeKey(attachmentId, kind)) return null
-    try {
-      const storedPath = join(this.config.mediaRoot, 'attachments', key)
-      await access(storedPath)
-      return {stream: createReadStream(storedPath), contentType: 'image/jpeg'}
-    } catch {
-      return null
-    }
+    // No digest is stored for a derivative, so its validator is the usual
+    // size-and-mtime pair, derived inside storedFile from the same stat.
+    return storedFile(join(this.config.mediaRoot, 'attachments', key), 'image/jpeg', undefined)
   }
 
   async removeOrphan(accountId: string, attachmentId: string): Promise<void> {
@@ -334,6 +374,33 @@ export async function derivativeUrlsForAttachments(
     if (entry.thumbnailURL || entry.previewURL) urls.set(row.attachment_id, entry)
   }
   return urls
+}
+
+/**
+ * Stat one stored file. `etag` is the caller's reliable validator, null for
+ * none, or undefined to derive a size-and-mtime validator from the stat.
+ * A missing path, or anything that is not a regular file, is absent.
+ */
+async function storedFile(
+  path: string,
+  contentType: string,
+  etag: string | null | undefined,
+): Promise<StoredAttachmentFile | null> {
+  let info: Awaited<ReturnType<typeof stat>>
+  try {
+    info = await stat(path)
+  } catch {
+    return null
+  }
+  if (!info.isFile()) return null
+  return {
+    contentType,
+    size: info.size,
+    etag: etag === undefined ? `"${info.size}-${Math.trunc(info.mtimeMs)}"` : etag,
+    openStream: range => range
+      ? createReadStream(path, {start: range.start, end: range.end})
+      : createReadStream(path),
+  }
 }
 
 async function readPrefix(path: string, byteCount = 32): Promise<Buffer> {

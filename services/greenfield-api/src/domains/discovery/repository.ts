@@ -3,6 +3,7 @@ import type {ModulaDb} from '../../database/client.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {PostRepository} from '../posts/repository.js'
 import {publicIdentitiesForActors} from '../../premium/badges.js'
+import {authorIsNotTestAccount} from './test-accounts.js'
 
 export class DiscoveryRepository {
   private readonly profiles: ProfileRepository
@@ -40,6 +41,7 @@ export class DiscoveryRepository {
       .where('post_media.deleted_at', 'is', null)
       .where('posts.deleted_at', 'is', null)
       .where('posts.audience', '=', 'public')
+      .where(authorIsNotTestAccount('posts.author_actor_id'))
       .orderBy('posts.created_at', 'desc')
       .limit(24)
     if (excluded.length) mediaQuery = mediaQuery.where('posts.author_actor_id', 'not in', excluded)
@@ -92,6 +94,7 @@ export class DiscoveryRepository {
       .select(['p.id', 'p.author_actor_id', 'p.created_at'])
       .where('p.deleted_at', 'is', null)
       .where('p.audience', '=', 'public')
+      .where(authorIsNotTestAccount('p.author_actor_id'))
       .where(({exists, selectFrom}) => exists(selectFrom('post_content as c')
         .innerJoin('attachments as a', 'a.attachment_id', 'c.attachment_id')
         .select('c.content_id').whereRef('c.post_id', '=', 'p.id')
@@ -162,6 +165,7 @@ export class DiscoveryRepository {
       .where('p.id', '=', reelId)
       .where('p.deleted_at', 'is', null)
       .where('p.audience', '=', 'public')
+      .where(authorIsNotTestAccount('p.author_actor_id'))
       .where(({exists, selectFrom}) => exists(selectFrom('post_content as c')
         .innerJoin('attachments as a', 'a.attachment_id', 'c.attachment_id')
         .select('c.content_id').whereRef('c.post_id', '=', 'p.id')

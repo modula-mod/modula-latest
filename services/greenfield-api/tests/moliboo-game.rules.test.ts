@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {applyBuff, friendshipBonusPct, friendshipLevel, GameRuleError, periodKey, pickSurprise, setCompletion, validateLoadout, type BuffDefinition, type CatalogueItem} from '../src/domains/moliboo-game/rules.js'
+import {applyBuff, friendshipBonusPct, friendshipLevel, GameRuleError, chosenRewardItem, periodKey, setCompletion, validateLoadout, type BuffDefinition, type CatalogueItem} from '../src/domains/moliboo-game/rules.js'
 
 const defs = new Map<string, BuffDefinition>([
   ['fed', {buffId: 'fed', durationSeconds: 3600, stackRule: 'refresh', maxStacks: 1, exclusiveGroup: null, effects: {friendshipXpBonusPct: 10}}],
@@ -38,12 +38,16 @@ describe('Moliboo game rules', () => {
     expect(friendshipLevel(260).level).toBe(3)
   })
 
-  it('picks disclosed surprises deterministically and never an owned item', () => {
+  it('pool rewards need the exact chosen piece: no RNG, no fallback pick', () => {
     const pool = ['a', 'b', 'c']
-    const first = pickSurprise(pool, new Set(), 'acct|q|w')
-    expect(pickSurprise(pool, new Set(), 'acct|q|w')).toBe(first)
-    expect(pickSurprise(pool, new Set(['a', 'b']), 'x')).toBe('c')
-    expect(pickSurprise(pool, new Set(pool), 'x')).toBeNull()
+    expect(chosenRewardItem(pool, new Set(), 'b')).toBe('b')
+    expect(() => chosenRewardItem(pool, new Set(), undefined)).toThrow(/Choose the exact item/)
+    expect(() => chosenRewardItem(pool, new Set(['b']), 'b')).toThrow(/Choose the exact item/)
+    expect(() => chosenRewardItem(pool, new Set(), 'outside')).toThrow(/Choose the exact item/)
+    try { chosenRewardItem(pool, new Set(['a']), undefined) } catch (e: any) {
+      expect(e.detail).toEqual({requiresChoice: true, choices: ['b', 'c']})
+    }
+    expect(chosenRewardItem(pool, new Set(pool), undefined)).toBeNull()
   })
 
   it('validates loadouts: one per slot, ownership for non-free, premium hidden when disabled', () => {

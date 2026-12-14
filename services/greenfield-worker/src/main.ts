@@ -17,6 +17,7 @@ import {publishDueScheduledPosts} from './scheduled-posts/publish.js'
 import {runE2eeEnvelopeSweepPass} from './e2ee/sweep.js'
 import {startPeriodic} from './timers/periodic.js'
 import {DIGEST_PASS_INTERVAL_MS, runDigestPass} from './digests/digests.js'
+import {runNotificationDigestPass} from './digests/notification-digest.js'
 import {infrastructureBackoffMs} from './jobs/retry.js'
 import {metrics} from './observability/metrics.js'
 import {runAttachmentCleanup} from './media/cleanup.js'
@@ -222,10 +223,10 @@ async function main() {
   const e2eeSweep = startPeriodic(
     async () => {
       try {
-        const result = await runE2eeEnvelopeSweepPass(db)
+        const result = await runE2eeEnvelopeSweepPass(db, {mediaRoot: config.mediaRoot})
         metrics.increment('e2eeSweepRuns')
         metrics.increment('e2eeSweepDeleted', result.deleted)
-        if (result.deleted > 0) {
+        if (result.deleted > 0 || result.deletedBlobs > 0) {
           log.info({operation: 'e2ee.sweep', ...result}, 'e2ee envelope sweep pass')
         }
       } catch (error) {
@@ -340,6 +341,8 @@ async function main() {
         try {
           const result = await runDigestPass(db)
           if (result.queued > 0) log.info(result, 'digest pass queued mail')
+          const notificationDigest = await runNotificationDigestPass(db)
+          if (notificationDigest.digestsQueued > 0) log.info(notificationDigest, 'notification digest pass queued summaries')
         } catch (error) {
           log.error({error}, 'digest pass failed')
         }

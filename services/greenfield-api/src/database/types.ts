@@ -46,7 +46,7 @@ export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'messa
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 export type DeveloperProgrammeState = 'NOT_ENROLLED' | 'PENDING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'TERMINATED'
-export type DeveloperProductKind = 'module' | 'addon' | 'plugin' | 'function' | 'tool' | 'widget' | 'connector' | 'backend-service' | 'backend-engine' | 'game-module' | 'service' | 'engine' | 'game' | 'integration' | 'theme'
+export type DeveloperProductKind = 'module' | 'addon' | 'plugin' | 'function' | 'tool' | 'widget' | 'connector' | 'backend-service' | 'backend-engine' | 'game-module' | 'service' | 'engine' | 'game' | 'integration' | 'theme' | 'panel' | 'extension'
 export type DeveloperProductVisibility = 'PRIVATE' | 'INTERNAL' | 'UNLISTED' | 'BETA' | 'PUBLIC'
 export type DeveloperReleaseChannel = 'DEVELOPMENT' | 'INTERNAL' | 'ALPHA' | 'BETA' | 'RC' | 'STABLE'
 export type DeveloperReviewState = 'DRAFT' | 'SUBMITTED' | 'AUTOMATED_REVIEW' | 'MANUAL_REVIEW' | 'CHANGES_REQUIRED' | 'APPROVED' | 'REJECTED' | 'PUBLISHED' | 'SUSPENDED' | 'REMOVED'
@@ -74,6 +74,7 @@ export type PolicyDecisionCode =
   | 'CONNECTION_NOT_HEALTHY'
   | 'REAUTHENTICATION_REQUIRED'
   | 'TRANSACTION_CONFIRMATION_REQUIRED'
+  | 'DIMON_INACTIVE'
   | 'ADMIN_ROLE_REQUIRED'
   | 'FORBIDDEN'
 export type NotificationCategory = 'social' | 'module' | 'AI' | 'connector' | 'automation' | 'security' | 'system' | 'DIMON' | 'marketplace'
@@ -817,6 +818,11 @@ export interface Database {
     updated_at: Date
     deleted_at: Date | null
     version: number
+    priority_tier: 'always_interrupt' | 'interrupt' | 'standard' | 'digest' | 'held' | null
+    priority_reason: string | null
+    priority_scope: string | null
+    digest_due_at: Date | null
+    digest_bundled_at: Date | null
   }
   push_device_tokens: {
     id: string
@@ -1281,7 +1287,9 @@ export interface Database {
   greenfield_family_links: {id: string; parent_actor_id: string; teen_actor_id: string; status: 'pending' | 'active' | 'declined' | 'revoked'; requested_by: 'parent' | 'teen'; parent_age_verified: boolean; created_at: Date; updated_at: Date; decided_at: Date | null; revoked_at: Date | null; deleted_at: Date | null; version: number}
   greenfield_teen_safety_settings: {actor_id: string; daily_screen_time_minutes: number | null; quiet_hours_enabled: boolean; quiet_hours_start: number; quiet_hours_end: number; quiet_hours_time_zone: string | null; messaging_mode: 'followed-only' | 'parents-only' | 'off'; sensitive_content_limited: boolean; downloads_enabled: boolean; allow_public_profile: boolean; allow_public_profile_granted_by_actor_id: string | null; allow_public_profile_granted_at: Date | null; limits_set_by_parent: boolean; created_at: Date; updated_at: Date; version: number}
   greenfield_teen_daily_activity: {actor_id: string; day: Date; active_minutes: number; last_heartbeat_at: Date | null; created_at: Date; updated_at: Date}
-  greenfield_handles: {handle: string; account_id: string; status: 'active' | 'released' | 'reserved'; created_at: Date}
+  greenfield_handles: {handle: string; account_id: string; status: 'active' | 'released' | 'reserved'; created_at: Date; released_at: Date | null; hold_until: Date | null}
+  greenfield_blocked_handles: {handle: string; category: 'abuse' | 'fraud' | 'impersonation' | 'legal'; source: string; created_by: string | null; created_at: Date}
+  greenfield_handle_watchlist: {account_id: string; handle: string; created_at: Date}
   greenfield_handle_history: {history_id: string; account_id: string; handle: string; action: string; created_at: Date}
   greenfield_reserved_handles: {handle: string; reason: string; created_at: Date}
   greenfield_reserved_identifiers: {identifier: string; registry_version: string; applies_to: string[]; reason: string; created_at: Date}
@@ -1521,6 +1529,8 @@ export interface Database {
     approval_invalidated_by_account_id: string | null
     approval_invalidation_reason: string | null
     signing_request_id: string | null
+    signing_grant_id: Generated<string | null>
+    signing_product_epoch: Generated<number | null>
     signing_idempotency_key: string | null
     sign_requested_by_account_id: string | null
     signing_identity_id: string | null
@@ -1545,6 +1555,12 @@ export interface Database {
   greenfield_publisher_signing_key_lifecycle_transitions: {transition_id: string; operation_id: string; event_id: string; event_type: 'registered' | 'rotated' | 'revoked'; key_id: string; publisher_id: string; related_key_id: string | null; identity_id: string; related_identity_id: string | null; reason: string | null; actor_account_id: string; actor_database_role: string; database_transaction_id: string; public_key_fingerprint: string | null; details: unknown; occurred_at: Date}
   greenfield_publisher_identity_lifecycle_transitions: {transition_id: string; operation_id: string; audit_event_id: string; event_type: 'identity_rotated' | 'identity_revoked'; identity_id: string; publisher_id: string; actor_account_id: string; actor_database_role: string; database_transaction_id: string; details: unknown; occurred_at: Date}
   greenfield_publisher_signing_authorizations: {authorization_id: string; publisher_id: string; product_id: string; account_id: string; state: 'ACTIVE' | 'SUSPENDED' | 'REVOKED'; first_party_authorized: Generated<boolean>; valid_from: Date; valid_until: Date | null; granted_by_account_id: string; suspended_at: Date | null; revoked_at: Date | null; reason: string | null; created_at: Date; updated_at: Date}
+  greenfield_publisher_signing_grants: {grant_id: string; publisher_id: string; account_id: string; state: 'ACTIVE' | 'SUSPENDED' | 'REVOKED' | 'EXPIRED'; grant_kind: 'STANDARD' | 'PROBATIONARY'; first_party_authorized: boolean; valid_from: Date; valid_until: Date; closed_at: Date | null; closed_reason: string | null; suspended_at: Date | null; revoked_at: Date | null; granted_by_account_id: string; granted_by_database_role: string; reason: string; created_at: Date; updated_at: Date}
+  greenfield_publisher_signing_grant_events: {event_id: string; event_type: 'signing_authorization_granted' | 'signing_authorization_renewed' | 'signing_authorization_closed' | 'signing_authorization_suspended' | 'signing_authorization_resumed' | 'signing_authorization_revoked' | 'signing_authorization_expired'; grant_id: string; prior_grant_id: string | null; publisher_id: string; account_id: string; actor_account_id: string; actor_database_role: string; database_transaction_id: string; reason: string; valid_from: Date; valid_until: Date; occurred_at: Date}
+  greenfield_product_governance_requests: {request_id: string; product_id: string; action: 'ACTIVATE' | 'SUSPEND' | 'TRANSFER'; requester_account_id: string; recipient_account_id: string | null; recipient_accepted_at: Date | null; state: 'PENDING' | 'APPROVED' | 'REJECTED'; reason: string; operator_account_id: string | null; operator_database_role: string | null; created_at: Date; decided_at: Date | null}
+  greenfield_product_governance_events: {event_id: string; request_id: string | null; product_id: string; event_type: string; actor_account_id: string; actor_database_role: string; reason: string; details: unknown; occurred_at: Date}
+  greenfield_programme_governance_events: {event_id: string; account_id: string; state: DeveloperProgrammeState; actor_account_id: string; actor_database_role: string; reason: string; occurred_at: Date}
+  greenfield_publisher_governance_events: {event_id: string; publisher_id: string; event_type: 'publisher_owner_linked' | 'namespace_verified'; subject_account_id: string | null; namespace: string | null; actor_account_id: string; actor_database_role: string; reason: string; occurred_at: Date}
   greenfield_publisher_signing_audit_events: {event_id: string; event_type: 'identity_registered' | 'identity_suspended' | 'identity_resumed' | 'identity_rotated' | 'identity_revoked' | 'publisher_trust_assigned' | 'signing_requested' | 'signing_started' | 'release_invalidated' | 'signature_created' | 'signature_verified' | 'signing_failed' | 'publication_authorized'; job_id: string | null; identity_id: string | null; publisher_id: string; module_id: string | null; actor_account_id: string | null; actor_database_role: string | null; approval_sha256: string | null; statement_sha256: string | null; receipt: unknown; details: unknown; created_at: Date}
   greenfield_release_approval_decisions: {decision_id: string; job_id: string; candidate_sha256: string; policy_id: string; evidence_reference: string; decision_source: 'GOVERNANCE_DECISION' | 'AUTOMATED_TEST_POLICY'; actor_account_id: string; actor_database_role: string; independent_human_approval_attested: Generated<boolean>; recorded_at: Generated<Date>}
   greenfield_publication_failure_events: {failure_id: string; queue_job_id: string; release_job_id: string; actor_account_id: string; actor_database_role: string; attempt_count: number; maximum_attempts: number; disposition: 'RETRYING' | 'DEAD_LETTER'; error_code: string; error_message: string; created_at: Generated<Date>}
@@ -1559,8 +1575,8 @@ export interface Database {
   greenfield_developer_agreements: {agreement_id: string; version: string; document_hash: string; effective_at: Date; superseded_at: Date | null; created_at: Date}
   greenfield_developer_agreement_acceptances: {acceptance_id: string; agreement_id: string; agreement_version: string; accepted_by_account_id: string; accepted_at: Date; document_hash: string}
   greenfield_developer_programme_memberships: {programme_membership_id: string; account_id: string | null; organisation_id: string | null; state: DeveloperProgrammeState; state_reason: string | null; started_at: Date | null; ended_at: Date | null; created_at: Date; updated_at: Date}
-  greenfield_developer_products: {product_id: string; publisher_id: string; owner_account_id: string | null; owner_organisation_id: string | null; extension_id: string | null; kind: DeveloperProductKind; display_name: string; description: string; visibility: DeveloperProductVisibility; state: 'DRAFT' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED'; created_at: Date; updated_at: Date}
-  greenfield_developer_source_connections: {source_connection_id: string; product_id: string; provider: 'github' | 'gitlab' | 'bitbucket' | 'self-hosted-git'; repository: string; repository_id: string | null; default_branch: string; credential_ref: string | null; state: 'PENDING' | 'ACTIVE' | 'REVOKED' | 'ERROR'; created_by_account_id: string; created_at: Date; updated_at: Date; revoked_at: Date | null}
+  greenfield_developer_products: {product_id: string; publisher_id: string; owner_account_id: string | null; owner_organisation_id: string | null; extension_id: string | null; kind: DeveloperProductKind; display_name: string; description: string; visibility: DeveloperProductVisibility; state: 'DRAFT' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED'; signing_epoch: Generated<number>; created_at: Date; updated_at: Date}
+  greenfield_developer_source_connections: {source_connection_id: string; product_id: string; provider: 'github' | 'gitlab' | 'bitbucket' | 'self-hosted-git'; repository: string; repository_id: string | null; default_branch: string; credential_ref: string | null; state: 'PENDING' | 'ACTIVE' | 'REVOKED' | 'ERROR'; signing_challenge: Generated<string>; signing_verified_at: Generated<Date | null>; signing_verified_by_account_id: Generated<string | null>; signing_verification_evidence: Generated<unknown | null>; created_by_account_id: string; created_at: Date; updated_at: Date; revoked_at: Date | null}
   greenfield_developer_builds: {build_id: string; product_id: string; source_connection_id: string | null; source_sha: string; state: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'QUARANTINED'; builder_identity: string; artifact_ref: string | null; artifact_sha256: string | null; sbom_ref: string | null; provenance_ref: string | null; created_by_account_id: string; created_at: Date; started_at: Date | null; finished_at: Date | null; request_id: string; idempotency_key: string | null; attempt_count: number; maximum_attempts: number; lease_owner: string | null; lease_expires_at: Date | null; failure_code: string | null; failure_summary: string | null; manifest_sha256: string | null; sbom_sha256: string | null; licence_inventory_ref: string | null; provenance_signature: string | null}
   greenfield_developer_releases: {developer_release_id: string; product_id: string; build_id: string; module_release_id: string | null; version: string; channel: DeveloperReleaseChannel; state: 'DRAFT' | 'CANDIDATE' | 'QUARANTINED' | 'RELEASED' | 'REVOKED' | 'SUPERSEDED'; released_at: Date | null; created_at: Date; updated_at: Date}
   greenfield_developer_test_groups: {test_group_id: string; product_id: string; name: string; kind: 'OWNER' | 'TEAM' | 'INTERNAL' | 'ALPHA' | 'BETA' | 'NAMED'; created_by_account_id: string; created_at: Date; updated_at: Date}
@@ -2820,6 +2836,7 @@ export interface Database {
   greenfield_gubic_achievements: {game_id: string; achievement_key: string; title: string; description: string; points: number; hidden: boolean; retired: boolean; created_at: Date; updated_at: Date}
   greenfield_gubic_achievement_unlocks: {account_id: string; game_id: string; achievement_key: string; session_id: string | null; unlocked_at: Date}
   greenfield_gubic_submissions: {submission_id: string; game_id: string; publisher_id: string; submitted_by_account_id: string; version: string; manifest: unknown; manifest_sha256: string; monetisation: 'free' | 'paid' | 'in-game-purchases'; status: 'submitted' | 'in-review' | 'approved' | 'rejected' | 'withdrawn'; reviewer_account_id: string | null; decision_reason: string | null; created_at: Date; updated_at: Date; decided_at: Date | null}
+  greenfield_gubic_activity_sharing: {account_id: string; share_recently_played: boolean; share_achievements: boolean; updated_at: Date}
   greenfield_release_frontends: {frontend_id: string; ingestion_id: string; release_id: string | null; product_id: string; version: string; frontend_mode: 'declarative' | 'host-contribution'; artifact_role: 'product.frontend'; artifact_path: string; media_type: 'application/vnd.modula.frontend+json'; artifact_sha256: string; schema_version: '1.0.0'; mps_version: '1.0-RC' | '1.0'; entry_view: string | null; route_count: number; routes: unknown; compatibility: unknown; required_capabilities: unknown; runtime_projection: unknown; verified_at: Date; created_at: Date}
   greenfield_product_privacy_declarations: {ingestion_id: string; product_id: string; version: string; data_accessed: unknown; data_created: unknown; data_transmitted: unknown; processors: unknown; retention: string | null; export_policy: string | null; deletion_policy: string | null; telemetry: string | null; declaration: unknown; created_at: Date}
   greenfield_nodus_backup_consents: {account_id: string; key_salt: string; key_version: Generated<number>; enabled_at: Generated<Date>; created_at: Generated<Date>; updated_at: Generated<Date>}
@@ -2866,5 +2883,9 @@ export interface Database {
   foundry_run_events: {event_id: string; run_id: string; event_type: 'created' | 'sealed' | 'superseded' | 'evaluation_recorded' | 'pack_generated' | 'pack_signed_off' | 'manifest_recorded'; actor: string | null; payload: unknown; created_at: Date}
   forge_drafts: {draft_id: string; owner_account_id: string; module_id: string; version: string; title: string; draft_json: unknown; generated_manifest_json: unknown | null; validation_json: unknown | null; status: 'draft' | 'generated' | 'validated' | 'in_review' | 'approved' | 'published' | 'rejected'; package_sha256: string | null; template_pin: string | null; template_source_commit: string | null; idempotency_key: string | null; release_id: string | null; contribution_type: string; family_id: string | null; family_display_name: string | null; created_at: Date; updated_at: Date}
   forge_reviews: {review_id: string; draft_id: string; package_sha256: string; reviewer_account_id: string; decision: 'approved' | 'rejected'; reason: string | null; decided_at: Date; created_at: Date}
+  greenfield_forge_release_job_links: {job_id: string; draft_id: string; forge_review_id: string; owner_account_id: string; forge_package_sha256: string; release_package_sha256: string; product_manifest_sha256: string; frontend_sha256: string; source_commit: string; submitted_at: Date}
   forge_draft_assets: {asset_id: string; draft_id: string; slot: string; sha256: string; size_bytes: number; mime: string; created_at: Date; updated_at: Date}
+  forge_draft_declarations: {draft_id: string; owner_account_id: string; collects_data: boolean; data_categories: unknown; privacy_policy_url: string | null; licence_spdx: string; copyright_holder: string; rights_attested: boolean; revision: number; created_at: Date; updated_at: Date}
+  ai_answer_corrections: {correction_id: string; execution_id: string; owner_account_id: string; source_type: string | null; source_id: string | null; note: string; state: 'open' | 'withdrawn'; created_at: Date; updated_at: Date}
+  ai_answer_correction_events: {event_id: string; correction_id: string; execution_id: string; owner_account_id: string; event_type: 'correction.opened' | 'correction.withdrawn'; created_at: Date}
 }

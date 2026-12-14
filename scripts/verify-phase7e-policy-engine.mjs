@@ -108,7 +108,7 @@ includes('services/greenfield-api/tests/phase7e.policy-audit-notifications.test.
   'returns stable policy denial codes',
   'AI_CONTEXT_NOT_ALLOWED',
   'CONNECTION_NOT_HEALTHY',
-  'TRANSACTION_CONFIRMATION_REQUIRED',
+  'DIMON_INACTIVE',
   'greenfield_policy_decision_audit',
 ], 'policy verifier tests')
 

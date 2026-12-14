@@ -31,6 +31,13 @@ const envSchema = z.object({
   MODULA_PUBLIC_WEB_URL: z.string().url().optional(),
   MODULA_DATABASE_URL: z.string().min(1),
   MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_SIGNING_GRANTOR_MUSE_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_RELEASE_APPROVER_HUMAN_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_RELEASE_APPROVER_HUMAN_ACCOUNT_ID: z.string().min(1).optional(),
+  MODULA_RELEASE_APPROVER_FOUNDER_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_RELEASE_APPROVER_FOUNDER_ACCOUNT_ID: z.string().min(1).optional(),
+  MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL: z.string().min(1).optional(),
   MODULA_TRUST_VERIFIER_DATABASE_URL: z.string().min(1).optional(),
   MODULA_PUBLICATION_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
   MODULA_QUARANTINE_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
@@ -480,6 +487,13 @@ export type AppConfig = {
   databaseUrl: string
   /** Dedicated fixed-operation credential; never shared with the ordinary API pool. */
   signingIdentityAuthorityDatabaseUrl: string | null
+  signingGrantorAndreiDatabaseUrl: string | null
+  signingGrantorMuseDatabaseUrl: string | null
+  releaseApproverHumanDatabaseUrl?: string | null
+  releaseApproverHumanAccountId?: string | null
+  releaseApproverFounderDatabaseUrl?: string | null
+  releaseApproverFounderAccountId?: string | null
+  publisherGovernanceDatabaseUrl: string | null
   /** Dedicated fixed-operation credential for independent external-signature settlement. */
   trustVerifierDatabaseUrl: string | null
   /** Dedicated fixed-operation credential for registry publication transitions. */
@@ -861,6 +875,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     publicWebUrl,
     databaseUrl: raw.MODULA_DATABASE_URL,
     signingIdentityAuthorityDatabaseUrl: raw.MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL ?? null,
+    signingGrantorAndreiDatabaseUrl: raw.MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL ?? null,
+    signingGrantorMuseDatabaseUrl: raw.MODULA_SIGNING_GRANTOR_MUSE_DATABASE_URL ?? null,
+    releaseApproverHumanDatabaseUrl: raw.MODULA_RELEASE_APPROVER_HUMAN_DATABASE_URL ?? null,
+    releaseApproverHumanAccountId: raw.MODULA_RELEASE_APPROVER_HUMAN_ACCOUNT_ID ?? null,
+    releaseApproverFounderDatabaseUrl: raw.MODULA_RELEASE_APPROVER_FOUNDER_DATABASE_URL ?? null,
+    releaseApproverFounderAccountId: raw.MODULA_RELEASE_APPROVER_FOUNDER_ACCOUNT_ID ?? null,
+    publisherGovernanceDatabaseUrl: raw.MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL ?? null,
     trustVerifierDatabaseUrl: raw.MODULA_TRUST_VERIFIER_DATABASE_URL ?? null,
     publicationAuthorityDatabaseUrl: raw.MODULA_PUBLICATION_AUTHORITY_DATABASE_URL ?? null,
     quarantineAuthorityDatabaseUrl: raw.MODULA_QUARANTINE_AUTHORITY_DATABASE_URL ?? null,
@@ -926,7 +947,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     moduleCommunityExecutionEnabled: Boolean(raw.GREENFIELD_MODULE_COMMUNITY_EXECUTION_ENABLED),
     moduleGithubSyncEnabled: Boolean(raw.GREENFIELD_MODULE_GITHUB_SYNC_ENABLED),
     vaultNotesReferenceEnabled: Boolean(raw.GREENFIELD_VAULT_NOTES_REFERENCE_ENABLED),
-    dimonEnabled: Boolean(raw.GREENFIELD_DIMON_ENABLED),
+    // Pinned false, whatever GREENFIELD_DIMON_ENABLED says: no DIMON
+    // coin, wallet, balance, ledger or chain exists in GreenField,
+    // so the public capability must never claim one. The env name
+    // stays parsed so existing deployments do not fail validation.
+    dimonEnabled: false,
     aiGatewayEnabled: raw.GREENFIELD_AI_GATEWAY_ENABLED !== false,
     adminHandles: (raw.MODULA_ADMIN_HANDLES ?? '')
       .split(',')

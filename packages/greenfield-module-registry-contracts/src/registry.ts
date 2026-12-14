@@ -10,9 +10,23 @@ import type {GreenfieldModuleReleaseStatus} from './release.js'
  */
 export type GreenfieldRegistryMonetisation = GreenfieldModuleMonetisation
 
+/**
+ * The registry product kinds, in one place. This is the DB set after
+ * migration 172 (standalone panels and browser extensions included) and
+ * the MPS kind set; listing, filtering and install preview all derive
+ * from it, so a kind can never again exist in the database while the
+ * contract type pretends it does not.
+ */
+export const GREENFIELD_REGISTRY_PRODUCT_KINDS = [
+  'module', 'addon', 'plugin', 'function', 'tool', 'widget', 'connector',
+  'service', 'engine', 'game', 'integration', 'theme', 'panel', 'extension',
+] as const
+
+export type GreenfieldRegistryProductKind = (typeof GREENFIELD_REGISTRY_PRODUCT_KINDS)[number]
+
 export type GreenfieldRegistryModuleSummary = {
   moduleId: string
-  productKind?: 'module' | 'addon' | 'plugin' | 'function' | 'tool' | 'widget' | 'connector' | 'service' | 'engine' | 'game' | 'integration' | 'theme'
+  productKind?: GreenfieldRegistryProductKind
   name: string
   description: string
   publisherId: string
@@ -112,7 +126,7 @@ export type GreenfieldRegistryFilter = {
   platform?: GreenfieldModulePlatform
   status?: string
   compatible?: boolean
-  productKind?: 'module' | 'addon' | 'plugin' | 'function' | 'tool' | 'widget' | 'connector' | 'service' | 'engine' | 'game' | 'integration' | 'theme' | 'all'
+  productKind?: GreenfieldRegistryProductKind | 'all'
   capability?: string
   limit?: number
   cursor?: string

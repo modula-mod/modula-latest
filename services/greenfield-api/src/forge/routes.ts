@@ -21,6 +21,7 @@ import multipart from '@fastify/multipart'
 import {OPENING_MAX_VIDEO_BYTES} from '@modula/greenfield-module-manifest'
 import {ForgeCodegenError} from './codegen.js'
 import {ForgeService} from './service.js'
+import type {GithubReleaseSource} from '../modules/github-release-sync-service.js'
 
 type RouteConfig = Record<string, unknown>
 
@@ -409,6 +410,7 @@ const DRAFT_BODY_SCHEMA = {
       },
     },
     sourceRepository: {type: 'string', minLength: 1, maxLength: 160, pattern: '^modula-mod/[a-z0-9][a-z0-9-]*$'},
+    sourceCommit: {type: 'string', pattern: '^[0-9a-f]{40}$'},
     // Product dependencies (module-dependencies DESIGN §2/§6). Coarse gate
     // only — the parser (codegen.ts) is the strict gate.
     dependencies: {
@@ -424,7 +426,7 @@ const DRAFT_BODY_SCHEMA = {
           reason: {type: 'string', maxLength: 300},
         },
       },
-    },
+  },
   },
 }
 
@@ -497,7 +499,7 @@ export async function registerForgeRoutes(
   db: ModulaDb,
   config: AppConfig,
   sessions: GreenfieldSessionService,
-  routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig},
+  routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig; githubReleaseSource?: GithubReleaseSource},
 ): Promise<void> {
   // Multipart for the draft asset upload only: the plugin adds a parser
   // for multipart/form-data and nothing else, so the JSON routes are
@@ -508,7 +510,7 @@ export async function registerForgeRoutes(
   // error surfaces on the part stream, the handler catches it, and the
   // per-kind caps are enforced by the service.
   await app.register(multipart, {limits: {fileSize: OPENING_MAX_VIDEO_BYTES}})
-  const service = new ForgeService(db, config)
+  const service = new ForgeService(db, config, routeConfig.githubReleaseSource)
   const params = (request: FastifyRequest) => request.params as {id?: string}
   const draftId = (request: FastifyRequest) => String(params(request).id ?? '')
 
@@ -667,6 +669,25 @@ export async function registerForgeRoutes(
       return reply.send(successEnvelope(await service.publish(auth.accountId, draftId(request), request.body ?? {}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Forge publish failed')
+    }
+  })
+
+  app.post('/v1/forge/drafts/:id/submit-release-job', {
+    ...routeConfig.writeConfig,
+    schema: {
+      params: {type: 'object', additionalProperties: false, required: ['id'], properties: {id: UUID_PARAM}},
+      body: {type: 'object', additionalProperties: false, required: ['releasePackageSha256'], properties: {
+        releasePackageSha256: {type: 'string', pattern: '^[0-9a-f]{64}$'},
+      }},
+    },
+  }, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const body = request.body as {releasePackageSha256: string}
+      return reply.send(successEnvelope(await service.submitReleaseJob(auth.accountId, draftId(request), body.releasePackageSha256), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Forge release-job submission failed')
     }
   })
 

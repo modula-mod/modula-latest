@@ -1,10 +1,9 @@
 /**
  * Pure, deterministic Moliboo game rules. Kept free of I/O so the server can
- * unit-test stacking, period keys, loadout validation and disclosed surprise
- * rewards. Everything here is cosmetic/comfort only: no rule changes
+ * unit-test stacking, period keys, loadout validation and exact-piece
+ * reward choice. Everything here is cosmetic/comfort only: no rule changes
  * competitive outcomes, and premium never grants extra progression.
  */
-import {createHash} from 'node:crypto'
 
 export const SLOTS = ['headwear', 'hair', 'face', 'top', 'outerwear', 'bottom', 'footwear', 'back', 'handheld', 'aura'] as const
 export type Slot = (typeof SLOTS)[number]
@@ -108,12 +107,20 @@ export function friendshipLevel(xp: number): {level: number; xpIntoLevel: number
   return {level, xpIntoLevel: remaining, xpForNext: need}
 }
 
-/** Disclosed, deterministic surprise: same account+period always yields the same item; never an owned one. */
-export function pickSurprise(pool: string[], owned: Set<string>, seed: string): string | null {
-  const candidates = pool.filter(id => !owned.has(id)).sort()
+/**
+ * No RNG, no blind reward (Andrei, 2026-12-13): a pool reward is claimed
+ * only by naming the exact unowned piece wanted. An absent, owned or
+ * out-of-pool choice fails closed and returns the real choices; it never
+ * falls back to a hash pick. Null means every pool piece is already owned.
+ */
+export function chosenRewardItem(pool: unknown, owned: Set<string>, chosen: unknown): string | null {
+  const candidates = [...new Set((Array.isArray(pool) ? pool : []).filter((id): id is string => typeof id === 'string'))]
+    .filter(id => !owned.has(id)).sort()
   if (candidates.length === 0) return null
-  const digest = createHash('sha256').update(seed).digest()
-  return candidates[digest.readUInt32BE(0) % candidates.length]!
+  if (typeof chosen !== 'string' || !candidates.includes(chosen)) {
+    throw new GameRuleError('VALIDATION_FAILED', 'Choose the exact item you want from this reward', {requiresChoice: true, choices: candidates})
+  }
+  return chosen
 }
 
 export type CatalogueItem = {itemId: string; slot: Slot; access: Access; active: boolean}

@@ -1,5 +1,5 @@
 import {createHash, randomUUID} from 'node:crypto'
-import {ingestProductManifest} from '@modula/greenfield-product-standard'
+import {ingestProductManifest, validateThemeArtifact, type NormalizedMpsProduct} from '@modula/greenfield-product-standard'
 import {isSupportedModulePermission, manifestChecksum, type GreenfieldModuleManifest, type GreenfieldModulePermission} from '@modula/greenfield-module-manifest'
 import {gubicEngineAllowsGraphics, isGubicEngine} from '@modula/greenfield-module-registry-contracts'
 import type {ModulaDb} from '../database/client.js'
@@ -7,6 +7,7 @@ import {readTarGz, TarGzError, type TarEntries} from '../lib/tar-gz.js'
 import {GreenfieldMpsIngestService, verifyPresentationAssetBytes} from '../product-standard/ingest-service.js'
 import type {GreenfieldModuleReleaseRecord} from './module-domain.js'
 import {moduleError} from './module-errors.js'
+import {parseReleaseChannel, type GreenfieldReleaseChannel} from './release-channel.js'
 import {GreenfieldModuleManifestService} from './manifest-service.js'
 import {GreenfieldModuleReleaseService, type GreenfieldModuleReleaseEvidence} from './release-service.js'
 import {GreenfieldRegistryAuthorityService, type RegistryAuthorityConfig} from './registry-authority-service.js'
@@ -319,6 +320,10 @@ export class GreenfieldGithubReleaseSyncService {
     }
     const product = parsedProduct.product
     const mps = JSON.parse(mpsBytes.toString('utf8')) as Record<string, any>
+    // Channel honesty: a missing or unknown MPS channel fails here, before
+    // any import; `development` is `dev`, never `stable`.
+    releaseChannelFromMps(mpsBytes)
+    checks.push('release.channel')
 
     let manifest: GreenfieldModuleManifest
     try {
@@ -370,12 +375,13 @@ export class GreenfieldGithubReleaseSyncService {
       const meta = distribution.artifact as Record<string, any> | undefined
       const path = meta?.path
       const digest = meta?.sha256
-      if (distribution.schema !== 'modula.package.1' || !/^(?:module|web-runtime|game-content|model-data|asset-pack)$/.test(distribution.category ?? '') ||
+      if (distribution.schema !== 'modula.package.1' || !/^(?:module|panel|theme|web-runtime|game-content|model-data|asset-pack)$/.test(distribution.category ?? '') ||
           typeof path !== 'string' || !/^[a-f0-9]{64}$/.test(digest ?? '') ||
           !Number.isSafeInteger(meta?.compressedSizeBytes) || !Number.isSafeInteger(meta?.installedSizeEstimateBytes) ||
           !['public-immutable', 'account-private'].includes(distribution.sharing)) {
         throw moduleError('VALIDATION_FAILED', 'Optional package metadata is invalid')
       }
+      assertPanelThemeOwnCategory(product, distribution.category)
       const bytes = file(path)
       if (!bytes || bytes.length !== meta!.compressedSizeBytes || sha256(bytes) !== digest) {
         throw moduleError('VALIDATION_FAILED', 'Optional package artifact is missing or has a mismatched size or digest')
@@ -384,8 +390,13 @@ export class GreenfieldGithubReleaseSyncService {
         if (!game || game.sha256 !== digest || game.path !== path) {
           throw moduleError('VALIDATION_FAILED', 'Game content package must match the verified game archive')
         }
-      } else if (distribution.category === 'module' || distribution.category === 'web-runtime' || distribution.category === 'asset-pack') {
-        verifyOptionalArchive(bytes, distribution.category)
+      } else if (distribution.category === 'module' || distribution.category === 'web-runtime' || distribution.category === 'asset-pack'
+          || distribution.category === 'panel' || distribution.category === 'theme') {
+        const files = verifyOptionalArchive(bytes, distribution.category)
+        if (distribution.category === 'panel' || distribution.category === 'theme') {
+          assertPanelThemeDistribution({category: distribution.category, product, distribution, frontendBytes, files})
+          checks.push(`${distribution.category}.archive`)
+        }
       } else if (/(?:^|\/)\S+\.(?:app|framework|dylib|so|dll|exe|node|ipa|wasm)$/i.test(path)) {
         throw moduleError('VALIDATION_FAILED', 'Native executable package artifacts are forbidden')
       }
@@ -515,7 +526,14 @@ export class GreenfieldGithubReleaseSyncService {
     const releases = new GreenfieldModuleReleaseService(this.db, this.registryAuthority)
     const current = existing === undefined ? await releases.getRelease(verified.productId, verified.version) : existing
     if (current) assertStoredProvenance(verified, current)
-    let release = current ?? await releases.importPendingReview(verified.manifest, verified.evidence)
+    const channel = releaseChannelFromMps(verified.mpsBytes)
+    // A published or superseded release is never demoted or promoted by a
+    // re-sync: a channel that disagrees with the stored one surfaces as a
+    // conflict before any blob or ingestion row is written.
+    if (current && (current.releaseState === 'published' || current.releaseState === 'superseded') && current.releaseChannel !== channel) {
+      throw moduleError('CONFLICT', 'Published release channel is immutable')
+    }
+    let release = current ?? await releases.importPendingReview(verified.manifest, {...verified.evidence, releaseChannel: channel})
     if (release.releaseState === 'quarantined' || release.releaseState === 'revoked') throw moduleError('FORBIDDEN', `Release is ${release.releaseState}; sync will not change it`)
     await this.storePackageBlob(release.releaseId, verified)
     const ingested = await new GreenfieldMpsIngestService(this.db).ingest({
@@ -529,10 +547,7 @@ export class GreenfieldGithubReleaseSyncService {
       distributionVerified: true,
     })
     if (!ingested || ingested.productId !== verified.productId || ingested.version !== verified.version) throw moduleError('VALIDATION_FAILED', 'MPS ingest did not persist the release')
-    const channel = releaseChannelFromMps(verified.mpsBytes)
-    if (release.releaseState === 'published' || release.releaseState === 'superseded') {
-      if (release.releaseChannel !== channel) throw moduleError('CONFLICT', 'Published release channel is immutable')
-    } else {
+    if (release.releaseState !== 'published' && release.releaseState !== 'superseded') {
       await this.db.updateTable('greenfield_module_releases').set({release_channel: channel}).where('release_id', '=', release.releaseId).execute()
     }
     if (verifyPending && release.releaseState === 'pendingReview') {
@@ -699,7 +714,7 @@ function assertRetroGameJson(files: TarEntries, engine: unknown): void {
   }
 }
 
-export function verifyOptionalArchive(bytes: Buffer, category: 'module' | 'web-runtime' | 'asset-pack'): void {
+export function verifyOptionalArchive(bytes: Buffer, category: 'module' | 'panel' | 'theme' | 'web-runtime' | 'asset-pack'): TarEntries {
   if (bytes.length > 50 * 1024 * 1024) throw moduleError('VALIDATION_FAILED', 'Optional archive exceeds 50 MiB')
   let files: TarEntries
   try { files = readTarGz(bytes, {maxUncompressedBytes: 64 * 1024 * 1024, maxEntries: 512, strictUstar: true}) }
@@ -730,6 +745,89 @@ export function verifyOptionalArchive(bytes: Buffer, category: 'module' | 'web-r
   if (category === 'web-runtime' && JSON.stringify(actual) !== JSON.stringify(['engine.mjs'])) {
     throw moduleError('VALIDATION_FAILED', 'Web runtime must expose exactly engine.mjs')
   }
+  if (category === 'panel') {
+    // The module content shape, tightened for a new category with no
+    // legacy packages: the declarative frontend the native host will
+    // consume, plus JSON/image content only. No script, HTML, CSS or
+    // SVG member can ride in unreviewed.
+    if (!actual.includes(PANEL_FRONTEND_PATH)) {
+      throw moduleError('VALIDATION_FAILED', `Panel archive lacks ${PANEL_FRONTEND_PATH}`)
+    }
+    for (const path of actual) {
+      if (path !== 'LICENSE' && !/\.(?:json|png|jpe?g|webp)$/i.test(path)) {
+        throw moduleError('VALIDATION_FAILED', `Panel archive has an unsupported member: ${path}`)
+      }
+    }
+  }
+  if (category === 'theme') {
+    // One strict theme.json and an optional licence. Presentation
+    // artwork is a separately verified release asset, never archive
+    // content the theme store would have to interpret.
+    if (!actual.includes('theme.json') || actual.some(path => path !== 'theme.json' && path !== 'LICENSE')) {
+      throw moduleError('VALIDATION_FAILED', 'Theme archive must contain exactly theme.json and an optional LICENSE')
+    }
+  }
+  return files
+}
+
+export const PANEL_FRONTEND_PATH = 'frontend/frontend.manifest.json'
+
+/**
+ * The reverse of the category check in assertPanelThemeDistribution:
+ * a panel or theme product that declares a distribution must declare
+ * its own category. Without this, a panel/theme declaring module or
+ * asset-pack would get only the generic archive check, and one
+ * declaring model-data no archive verification beyond the artifact
+ * path extension, while the install plan took the category straight
+ * from the distribution. Other kinds keep their existing categories.
+ */
+export function assertPanelThemeOwnCategory(product: NormalizedMpsProduct, category: unknown): void {
+  if ((product.kind === 'panel' || product.kind === 'theme') && category !== product.kind) {
+    throw moduleError('VALIDATION_FAILED', 'A ' + product.kind + ' product must declare its own distribution category')
+  }
+}
+
+/**
+ * Bind a panel/theme distribution archive to the canonical product
+ * manifest (2026-12-13). Category alone never admits bytes: the
+ * product kind must be the category, the package is root-only gzip
+ * content with no execution provider, a panel's archive frontend must
+ * be byte-identical to the declared frontend ingest will validate
+ * (utility contract included), and a theme is frontend/backend/
+ * permission/capability-free with a theme.json that passes the same
+ * closed validator the device runs, for this exact release identity.
+ * Trust, signature and revocation stay where they already were: this
+ * only decides what shape of bytes may enter distribution.
+ */
+export function assertPanelThemeDistribution(input: {
+  category: 'panel' | 'theme'
+  product: NormalizedMpsProduct
+  distribution: Record<string, any>
+  frontendBytes: Buffer | null
+  files: TarEntries
+}): void {
+  const {category, product, distribution, frontendBytes, files} = input
+  const dependencies = distribution.dependencies ?? []
+  if (product.kind !== category || distribution.artifact?.mediaType !== 'application/gzip'
+      || !Array.isArray(dependencies) || dependencies.length || distribution.executionProvider) {
+    throw moduleError('VALIDATION_FAILED', `${category} distribution must match the product kind and be root-only gzip content`)
+  }
+  if (category === 'panel') {
+    const archived = files.get(PANEL_FRONTEND_PATH)
+    if (product.frontendMode !== 'declarative' || !frontendBytes || !archived || !archived.equals(frontendBytes)) {
+      throw moduleError('VALIDATION_FAILED', 'Panel archive frontend must be the declared declarative frontend, byte for byte')
+    }
+    return
+  }
+  const required = distribution.requiredCapabilities ?? []
+  if (product.frontendMode !== 'none' || product.backendMode !== 'none' || frontendBytes
+      || product.permissions.length || !Array.isArray(required) || required.length) {
+    throw moduleError('VALIDATION_FAILED', 'A theme has no frontend, backend, permissions or host capabilities')
+  }
+  const validated = validateThemeArtifact(files.get('theme.json')!, {productId: product.productId, version: product.version})
+  if (!validated.ok) {
+    throw moduleError('VALIDATION_FAILED', validated.diagnostics.map(item => `${item.code}: ${item.message}`).join('; '))
+  }
 }
 
 function hasNativeExecutableMagic(bytes: Buffer): boolean {
@@ -738,10 +836,9 @@ function hasNativeExecutableMagic(bytes: Buffer): boolean {
     ['feedface', 'cefaedfe', 'feedfacf', 'cffaedfe', 'cafebabe', 'bebafeca'].includes(head)
 }
 
-export function releaseChannelFromMps(bytes: Buffer): 'stable' | 'beta' | 'rc' | 'dev' {
+export function releaseChannelFromMps(bytes: Buffer): GreenfieldReleaseChannel {
   const raw = parseJson(bytes, 'modula.product.json') as Record<string, any>
-  const channel = raw.release?.channel
-  return channel === 'beta' || channel === 'rc' || channel === 'dev' ? channel : 'stable'
+  return parseReleaseChannel(raw.release?.channel)
 }
 
 function safeArtifactFilename(value: string): string {

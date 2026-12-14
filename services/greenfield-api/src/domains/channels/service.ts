@@ -21,6 +21,7 @@ import {
   type PostPollCreateInput,
   type PostPollPatchInput,
 } from '../posts/polls.js'
+import {channelExcludedActorIds} from './visibility.js'
 
 type DbTransaction = Transaction<Database>
 type ChannelRow = Database['greenfield_broadcast_channels']
@@ -49,6 +50,17 @@ type ChannelPollRow = Database['greenfield_broadcast_channel_polls']
  * precedent. Media is a stored HTTPS URL the client uploads through the
  * existing media pipeline; the server never fetches it, so the URL is
  * validated syntactically only (no SSRF surface).
+ *
+ * Acting identity needs no migration: migration 143 keys every owner,
+ * author and poll creator on actors(id), and a Company/Page identity is
+ * a real actor row (greenfield_pages is a 1:1 extension on it) with its
+ * own profile handle, so bylines, blocks/mutes and the owned flag all
+ * key on the acting actor unchanged. The routes resolve X-Acting-Actor
+ * through the shared resolveActingActor and apply the page role lines
+ * there; this service receives the already-authorised acting actor and
+ * the CALLER's account (for audit/outbox traceability). Ownership facts
+ * are always derived from the acting actor, never from the caller, so
+ * an Admin creating a page channel cannot become its owner_account_id.
  */
 
 export type ChannelCreateInput = {
@@ -151,8 +163,13 @@ export class BroadcastChannelService {
     context: ChannelRequestContext = {},
   ): Promise<BroadcastChannelDto> {
     const meta = validateChannelMeta(input)
+    // `accountId` is the caller (audit/outbox); the channel belongs to
+    // the acting actor's account. The two differ exactly when a page
+    // Admin acts as the page, and the per-account cap must count the
+    // owner's channels, not the Admin's.
+    const ownerAccountId = await this.accountIdForActor(actorId)
     const owned = await this.db.selectFrom('greenfield_broadcast_channels').select(({fn}) => fn.countAll<number>().as('count'))
-      .where('owner_account_id', '=', accountId).where('deleted_at', 'is', null).executeTakeFirstOrThrow()
+      .where('owner_account_id', '=', ownerAccountId).where('deleted_at', 'is', null).executeTakeFirstOrThrow()
     if (Number(owned.count) >= MAX_CHANNELS_PER_ACCOUNT) {
       throw domainError('VALIDATION_FAILED', `Accounts can own at most ${MAX_CHANNELS_PER_ACCOUNT} channels`)
     }
@@ -160,7 +177,7 @@ export class BroadcastChannelService {
     const now = new Date()
     await this.db.transaction().execute(async trx => {
       await trx.insertInto('greenfield_broadcast_channels').values({
-        channel_id: channelId, owner_actor_id: actorId, owner_account_id: accountId,
+        channel_id: channelId, owner_actor_id: actorId, owner_account_id: ownerAccountId,
         title: meta.title, description: meta.description, icon: meta.icon,
         created_at: now, updated_at: now, deleted_at: null, version: 1,
       }).execute()
@@ -188,7 +205,7 @@ export class BroadcastChannelService {
     cursor: string | null,
   ): Promise<CursorPage<BroadcastChannelDto>> {
     const decoded = decodeChannelCursor(cursor)
-    const excluded = viewerActorId ? await this.excludedActorIds(viewerActorId) : new Set<string>()
+    const excluded = viewerActorId ? await channelExcludedActorIds(this.db, viewerActorId) : new Set<string>()
     const followerCount = sql<number>`(SELECT count(*)::int FROM greenfield_broadcast_channel_follows AS follow WHERE follow.channel_id = channel.channel_id)`
     let query = this.db.selectFrom('greenfield_broadcast_channels as channel')
       .selectAll('channel')
@@ -627,7 +644,7 @@ export class BroadcastChannelService {
       .where('channel_id', '=', channelId).where('deleted_at', 'is', null).executeTakeFirst()
     if (!row) throw domainError('NOT_FOUND', 'Channel not found')
     if (viewerActorId && viewerActorId !== row.owner_actor_id) {
-      const excluded = await this.excludedActorIds(viewerActorId)
+      const excluded = await channelExcludedActorIds(this.db, viewerActorId)
       if (excluded.has(row.owner_actor_id)) throw domainError('NOT_FOUND', 'Channel not found')
     }
     return row
@@ -673,15 +690,6 @@ export class BroadcastChannelService {
     const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst()
     if (!actor?.account_id) throw domainError('UNAUTHENTICATED', 'Active actor account is required')
     return actor.account_id
-  }
-
-  /** Blocks + mutes involving the viewer, mirrored from PostRepository. */
-  private async excludedActorIds(viewerActorId: string): Promise<Set<string>> {
-    const [blocks, mutes] = await Promise.all([
-      this.db.selectFrom('blocks').select(['blocker_actor_id', 'blocked_actor_id']).where('deleted_at', 'is', null).where(({eb, or}) => or([eb('blocker_actor_id', '=', viewerActorId), eb('blocked_actor_id', '=', viewerActorId)])).execute(),
-      this.db.selectFrom('mutes').select(['muter_actor_id', 'muted_actor_id']).where('deleted_at', 'is', null).where('muter_actor_id', '=', viewerActorId).execute(),
-    ])
-    return new Set([...blocks.map(row => row.blocker_actor_id === viewerActorId ? row.blocked_actor_id : row.blocker_actor_id), ...mutes.map(row => row.muted_actor_id)])
   }
 
   // -- DTO assembly -------------------------------------------------------
