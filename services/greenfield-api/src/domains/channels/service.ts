@@ -21,6 +21,7 @@ import {
   type PostPollCreateInput,
   type PostPollPatchInput,
 } from '../posts/polls.js'
+import {channelExcludedActorIds} from './visibility.js'
 
 type DbTransaction = Transaction<Database>
 type ChannelRow = Database['greenfield_broadcast_channels']
@@ -188,7 +189,7 @@ export class BroadcastChannelService {
     cursor: string | null,
   ): Promise<CursorPage<BroadcastChannelDto>> {
     const decoded = decodeChannelCursor(cursor)
-    const excluded = viewerActorId ? await this.excludedActorIds(viewerActorId) : new Set<string>()
+    const excluded = viewerActorId ? await channelExcludedActorIds(this.db, viewerActorId) : new Set<string>()
     const followerCount = sql<number>`(SELECT count(*)::int FROM greenfield_broadcast_channel_follows AS follow WHERE follow.channel_id = channel.channel_id)`
     let query = this.db.selectFrom('greenfield_broadcast_channels as channel')
       .selectAll('channel')
@@ -627,7 +628,7 @@ export class BroadcastChannelService {
       .where('channel_id', '=', channelId).where('deleted_at', 'is', null).executeTakeFirst()
     if (!row) throw domainError('NOT_FOUND', 'Channel not found')
     if (viewerActorId && viewerActorId !== row.owner_actor_id) {
-      const excluded = await this.excludedActorIds(viewerActorId)
+      const excluded = await channelExcludedActorIds(this.db, viewerActorId)
       if (excluded.has(row.owner_actor_id)) throw domainError('NOT_FOUND', 'Channel not found')
     }
     return row
@@ -673,15 +674,6 @@ export class BroadcastChannelService {
     const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst()
     if (!actor?.account_id) throw domainError('UNAUTHENTICATED', 'Active actor account is required')
     return actor.account_id
-  }
-
-  /** Blocks + mutes involving the viewer, mirrored from PostRepository. */
-  private async excludedActorIds(viewerActorId: string): Promise<Set<string>> {
-    const [blocks, mutes] = await Promise.all([
-      this.db.selectFrom('blocks').select(['blocker_actor_id', 'blocked_actor_id']).where('deleted_at', 'is', null).where(({eb, or}) => or([eb('blocker_actor_id', '=', viewerActorId), eb('blocked_actor_id', '=', viewerActorId)])).execute(),
-      this.db.selectFrom('mutes').select(['muter_actor_id', 'muted_actor_id']).where('deleted_at', 'is', null).where('muter_actor_id', '=', viewerActorId).execute(),
-    ])
-    return new Set([...blocks.map(row => row.blocker_actor_id === viewerActorId ? row.blocked_actor_id : row.blocker_actor_id), ...mutes.map(row => row.muted_actor_id)])
   }
 
   // -- DTO assembly -------------------------------------------------------
