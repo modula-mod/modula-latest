@@ -5,6 +5,7 @@ import type {StoredAttachmentFile} from '../domains/attachments/service.js'
 export function applyBrowserVisibleMediaHeaders(reply: FastifyReply): FastifyReply {
   return reply
     .header('Cache-Control', 'private, no-store')
+    .header('X-Content-Type-Options', 'nosniff')
     .header('Cross-Origin-Resource-Policy', 'same-site')
 }
 

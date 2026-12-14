@@ -131,7 +131,7 @@ export async function registerE2eeRoutes(
     if (!auth) return
     const {id} = request.params as {id: string}
     try {
-      return reply.code(201).send(successEnvelope(await service.sendEnvelope(auth.actorId, id, request.body as never), request.id))
+      return reply.code(201).send(successEnvelope(await service.sendEnvelope(auth.actorId, id, request.body as never, {accountId: auth.accountId}), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to send encrypted message')
     }

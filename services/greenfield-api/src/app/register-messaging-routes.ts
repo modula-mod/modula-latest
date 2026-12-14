@@ -11,6 +11,7 @@ import {messagingFeaturesCapabilities, registerMessagingFeaturesRoutes, type Mes
 import {
   GROUP_MAX_MEMBERS,
   MESSAGE_ATTACHMENTS_MAX,
+  MESSAGE_MEDIA_ATTACHMENT_KINDS,
   MessagingService,
   PRESENCE_ONLINE_MS,
   TYPING_TTL_MS,
@@ -18,6 +19,8 @@ import {
   type MessageDto,
 } from '../domains/messaging/service.js'
 import {enqueuePush} from '../domains/push/service.js'
+import {AttachmentPolicy} from '../domains/attachments/policy.js'
+import {E2EE_MEDIA_MAX_ATTACHMENTS, E2EE_MEDIA_MAX_BLOB_BYTES} from '../domains/e2ee/service.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -110,6 +113,8 @@ export async function registerMessagingRoutes(
     teenSafety?: TeenSafetyConfig
     /** PQXDH capability block (design section 5.2). Absent means PQ is off. */
     e2eePqCapabilities?: {enabled: boolean; kem: string}
+    /** E2EE DMs switch, for the honest e2ee capability block. Absent means off. */
+    e2eeEnabled?: boolean
   },
 ): Promise<{hub: MessagingRealtimeHub; messaging: MessagingService; featureHooks: MessagingFeaturesHooks}> {
   const messaging = new MessagingFeaturesService(db, {publicApiUrl: options.publicApiUrl, teenSafety: options.teenSafety})
@@ -117,6 +122,11 @@ export async function registerMessagingRoutes(
   const messagingFeatures: MessagingFeaturesConfig = {...MESSAGING_FEATURES_ALL_OFF, ...(options.messagingFeatures ?? {})}
   const hub = options.hub ?? new MessagingRealtimeHub()
   const mediaEnabled = options.mediaEnabled === true
+  const e2eeEnabled = options.e2eeEnabled === true
+  const mediaDefinitions = AttachmentPolicy.definitionsForKinds(MESSAGE_MEDIA_ATTACHMENT_KINDS)
+  const attachmentMaxBytesByKind = Object.fromEntries(
+    MESSAGE_MEDIA_ATTACHMENT_KINDS.map(kind => [kind, Math.max(...mediaDefinitions.filter(item => item.kind === kind).map(item => item.maxBytes))]),
+  )
   const features: SocialFeaturesConfig = {...SOCIAL_FEATURES_ALL_OFF, ...(options.features ?? {})}
   const comments = new CommentService(db, options.publicApiUrl)
   const {feedConfig, writeConfig} = options
@@ -397,7 +407,18 @@ export async function registerMessagingRoutes(
       voiceNoteMaxMs: VOICE_NOTE_MAX_MS,
       voiceNoteMimeTypes: ['audio/mp4', 'audio/mpeg', 'audio/wav'],
       photoVideo: mediaEnabled,
+      // Files ride the same media kind and the same switch: audio, pdf and
+      // document attachments are on exactly when photo and video are.
+      files: mediaEnabled,
+      attachmentMimeTypes: mediaDefinitions.map(item => item.mimeType),
+      attachmentMaxBytesByKind,
       maxAttachmentsPerMessage: MESSAGE_ATTACHMENTS_MAX,
+      e2ee: {
+        enabled: e2eeEnabled,
+        media: e2eeEnabled,
+        maxBlobBytes: E2EE_MEDIA_MAX_BLOB_BYTES,
+        maxAttachmentsPerMessage: E2EE_MEDIA_MAX_ATTACHMENTS,
+      },
       reactionDetails: true,
       groupReadReceipts: true,
       historySearch: true,

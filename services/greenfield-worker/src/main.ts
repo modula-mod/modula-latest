@@ -223,10 +223,10 @@ async function main() {
   const e2eeSweep = startPeriodic(
     async () => {
       try {
-        const result = await runE2eeEnvelopeSweepPass(db)
+        const result = await runE2eeEnvelopeSweepPass(db, {mediaRoot: config.mediaRoot})
         metrics.increment('e2eeSweepRuns')
         metrics.increment('e2eeSweepDeleted', result.deleted)
-        if (result.deleted > 0) {
+        if (result.deleted > 0 || result.deletedBlobs > 0) {
           log.info({operation: 'e2ee.sweep', ...result}, 'e2ee envelope sweep pass')
         }
       } catch (error) {

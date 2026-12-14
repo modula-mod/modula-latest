@@ -6,6 +6,7 @@ import {AttachmentService} from '../domains/attachments/service.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {ProfileRepository} from '../domains/profiles/repository.js'
 import {MessagingService} from '../domains/messaging/service.js'
+import {E2eeService} from '../domains/e2ee/service.js'
 import {StoryService, storyItemLiveCutoff} from '../domains/stories/service.js'
 import {StorySocialService} from '../domains/stories/social.js'
 import {socialFeatures} from '../config/env.js'
@@ -16,6 +17,21 @@ import {collectionPermission, GreenfieldModuleRuntimeAccessService, mediaPermiss
 
 function sendError(reply: any, code: any, message: string, requestId: string) {
   return reply.code(statusForError(code)).send(failureEnvelope(code, message, requestId))
+}
+
+/**
+ * Download disposition for file kinds. The stored name was already reduced
+ * to a leaf at upload, but a header gets its own sanitising: no path, no
+ * controls, no quote or backslash that could break out of the quoted form,
+ * with the real name carried in the RFC 5987 form. Encrypted blobs arrive
+ * here already scrubbed to blob.bin by the envelope binding.
+ */
+function attachmentDisposition(filename: string): string {
+  const leaf = filename.replace(/\\/g, '/').split('/').pop() ?? ''
+  const cleaned = leaf.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 240) || 'file'
+  const ascii = cleaned.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_').trim() || 'file'
+  const encoded = encodeURIComponent(cleaned).replace(/['()]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`)
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`
 }
 
 function mapError(reply: any, error: any, requestId: string, fallback: string) {
@@ -39,6 +55,7 @@ export async function registerAttachmentRoutes(
   const storySocial = new StorySocialService(db, stories, config.publicApiUrl)
   const highlightsEnabled = socialFeatures(config).storyHighlights
   const messaging = new MessagingService(db, {publicApiUrl: config.publicApiUrl})
+  const e2ee = new E2eeService(db)
   const moduleAccess = new GreenfieldModuleRuntimeAccessService(db, config)
   const {writeConfig, feedConfig, mediaContentConfig, mutationsAllowed} = options
 
@@ -101,6 +118,12 @@ export async function registerAttachmentRoutes(
       // members of the conversation, never for unsent messages, and never
       // across a block inside a group.
       allowed = await messaging.canViewMessageAttachment(request.auth.actorId, attachmentId)
+    }
+    if (!allowed && request.auth?.actorId) {
+      // Encrypted media: the recipient of the live bound envelope only,
+      // with active membership and no block either way. The blob URL is
+      // never public and a known id grants nothing.
+      allowed = await e2ee.canViewE2eeAttachment(request.auth.actorId, attachmentId)
     }
     if (!allowed) {
       // Story media follows the story group's visibility and block policy. An
@@ -215,7 +238,7 @@ export async function registerAttachmentRoutes(
   // statted, so a private attachment reveals no size, ETag or range answer.
   app.get('/v1/attachments/:attachmentId/content', mediaContentConfig, async (request, reply) => {
     const {attachmentId} = request.params as {attachmentId: string}
-    const row = await db.selectFrom('attachments').select(['owner_account_id', 'status'])
+    const row = await db.selectFrom('attachments').select(['owner_account_id', 'status', 'kind', 'original_filename'])
       .where('attachment_id', '=', attachmentId).executeTakeFirst()
     if (!row || row.status !== 'ready') return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
     if (!(await canViewAttachment(request, attachmentId, row.owner_account_id))) {
@@ -223,6 +246,12 @@ export async function registerAttachmentRoutes(
     }
     const stored = await attachments.openStored(attachmentId)
     if (!stored) return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
+    // Files download, they do not render in our origin: pdf, document and
+    // opaque blobs get an attachment disposition (nosniff rides every media
+    // answer). Photo, video and audio keep inline playback with ranges.
+    if (row.kind === 'pdf' || row.kind === 'document' || row.kind === 'unknown') {
+      reply.header('Content-Disposition', attachmentDisposition(row.original_filename))
+    }
     return sendStoredMediaFile(request, reply, stored)
   })
 

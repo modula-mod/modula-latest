@@ -47,6 +47,11 @@ export class AttachmentPolicy {
   static readonly uploadSessionTtlMs = 30 * 60 * 1000
   static readonly absoluteMaxBytes = 100 * MiB
 
+  /** Copies of the definitions for these kinds, for capability responses. */
+  static definitionsForKinds(kinds: readonly AttachmentKind[]): AttachmentDefinition[] {
+    return definitions.filter(item => kinds.includes(item.kind)).map(item => ({...item}))
+  }
+
   static definition(mimeType: string): AttachmentDefinition {
     const normalized = mimeType.toLowerCase().split(';', 1)[0]?.trim() ?? ''
     const found = definitions.find(item => item.mimeType === normalized)
