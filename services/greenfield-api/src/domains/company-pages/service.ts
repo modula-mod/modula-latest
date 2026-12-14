@@ -5,6 +5,8 @@ import {canonicalHandle} from '../../accounts/handle.js'
 import {ageGroupForDateOfBirth} from '../teen-safety/policy.js'
 import {TEEN_SAFETY_DEFAULTS} from '../../config/env.js'
 import {accountHasOrganisationVerification} from '../identity-transfer/badges.js'
+import {communityListVisibility} from '../communities/visibility.js'
+import {channelExcludedActorIds} from '../channels/visibility.js'
 
 /**
  * Company Pages (design sections 1-6; decisions 2026-12-09 00:22 + 01:05).
@@ -517,7 +519,7 @@ export class CompanyPagesService {
     return {pageActorId, personActorId, revoked: true}
   }
 
-  /** Manage view (owner/Admin): roles + affiliations incl. pending and hidden states. The public roster is NOT this — it rides the profile DTO. */
+  /** Manage view (owner/Admin): roles + affiliations incl. pending and hidden states. This is the ONLY roster read: the public profile DTO carries page.teamCount alone, never roster rows. */
   async getTeam(accountId: string, pageActorId: string) {
     const ctx = await this.loadPageContext(pageActorId, accountId)
     this.requireManager(ctx)
@@ -773,25 +775,61 @@ export class CompanyPagesService {
 
   // -------------------------------------------------- page-owned sections
 
-  /** §5: communities and broadcast channels the page owns — real queries over the shipped tables. */
-  async listPageCommunities(pageActorId: string) {
-    const page = await this.db.selectFrom('greenfield_pages').select('actor_id').where('actor_id', '=', pageActorId).executeTakeFirst()
-    if (!page) throw domainError('NOT_FOUND', 'Page not found')
+  /**
+   * §5: communities and broadcast channels the page owns — real queries
+   * over the shipped tables, bounded by the same visibility rules as the
+   * canonical reads of those rows.
+   *
+   * This endpoint used to take no caller at all and return every
+   * non-deleted community the page owns, private ones included, to any
+   * authenticated account: name, slug, description and category of a
+   * private community leaked to strangers, and so did public but
+   * non-discoverable ones that are meant to be direct-link only.
+   *
+   * Now: the page's managers (owner or Admin — the requireManager line
+   * used by the rest of this file) see everything the page owns, because
+   * managing it is their legitimate access. Everyone else, an Editor
+   * included, gets exactly what CommunityService.list would show them —
+   * the shared communityListVisibility predicate over the viewer's own
+   * membership row, so an active member still sees the private community
+   * they belong to and a pending, banned or left membership grants
+   * nothing. Deleted rows stay deleted for managers too.
+   *
+   * Broadcast channels have no visibility column and are public by
+   * design; the one boundary their canonical reads apply is blocks and
+   * mutes, so non-managers go through the same channelExcludedActorIds
+   * set instead of being handed the title and description the channel
+   * read would have withheld.
+   *
+   * The viewer's actor id is the session's, not a synthesised primary id:
+   * community memberships and blocks are keyed on the actor the session
+   * actually acts as, which is how CommunityService and
+   * BroadcastChannelService receive it.
+   */
+  async listPageCommunities(accountId: string, viewerActorId: string, pageActorId: string) {
+    const ctx = await this.loadPageContext(pageActorId, accountId)
+    const manager = ctx.callerAccess === 'owner' || ctx.callerAccess === 'admin'
+    let communitiesQuery = this.db
+      .selectFrom('greenfield_communities as community')
+      .leftJoin('greenfield_community_memberships as membership', join => join
+        .onRef('membership.community_id', '=', 'community.community_id')
+        .on('membership.actor_id', '=', viewerActorId))
+      .select(['community.community_id', 'community.slug', 'community.name', 'community.description', 'community.category', 'community.visibility'])
+      .where('community.owner_actor_id', '=', pageActorId)
+      .where('community.deleted_at', 'is', null)
+    if (!manager) communitiesQuery = communitiesQuery.where(communityListVisibility())
+    const excluded = manager ? new Set<string>() : await channelExcludedActorIds(this.db, viewerActorId)
     const [communities, broadcastChannels] = await Promise.all([
-      this.db
-        .selectFrom('greenfield_communities')
-        .select(['community_id', 'slug', 'name', 'description', 'category', 'visibility'])
-        .where('owner_actor_id', '=', pageActorId)
-        .where('deleted_at', 'is', null)
-        .orderBy('created_at', 'asc')
-        .execute(),
-      this.db
-        .selectFrom('greenfield_broadcast_channels')
-        .select(['channel_id', 'title', 'description'])
-        .where('owner_actor_id', '=', pageActorId)
-        .where('deleted_at', 'is', null)
-        .orderBy('created_at', 'asc')
-        .execute(),
+      communitiesQuery.orderBy('community.created_at', 'asc').execute(),
+      excluded.has(pageActorId)
+        ? Promise.resolve([] as Array<{channel_id: string; title: string; description: string}>)
+        : this.db
+            .selectFrom('greenfield_broadcast_channels')
+            .select(['channel_id', 'title', 'description'])
+            .where('owner_actor_id', '=', pageActorId)
+            .where('deleted_at', 'is', null)
+            .orderBy('created_at', 'asc')
+            .execute(),
     ])
     return {
       pageActorId,

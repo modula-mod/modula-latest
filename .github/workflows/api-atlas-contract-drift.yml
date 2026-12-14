@@ -747,6 +747,9 @@ jobs:
           tests/mail-lease-reaper.test.ts
 
       # GF-TEST-DB-01: accounts (including mail identity), social, messaging and media suites.
+      # Company Pages and broadcast channels join this step with the page
+      # communities privacy fix: both suites are DB-gated and ran in no CI
+      # step before, so a private-community leak could return unnoticed.
       - name: GF-TEST-DB-01 accounts, social and messaging database integration
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -769,6 +772,8 @@ jobs:
           tests/phase6.security.test.ts
           tests/phase6s.social.test.ts
           tests/communities.integration.test.ts
+          tests/company-pages.integration.test.ts
+          tests/broadcast-channels.test.ts
           tests/collections-drafts.integration.test.ts
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
@@ -791,6 +796,8 @@ jobs:
           tests/phase6.security.test.ts
           tests/phase6s.social.test.ts
           tests/communities.integration.test.ts
+          tests/company-pages.integration.test.ts
+          tests/broadcast-channels.test.ts
           tests/collections-drafts.integration.test.ts
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts

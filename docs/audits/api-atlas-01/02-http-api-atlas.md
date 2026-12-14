@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-13T23:36:42.517Z for branch `fix/profile-handle-stepup-1213`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-14T10:26:40.159Z for branch `fix/page-communities-privacy-1214`; this does not claim deployment.
 
 - Runtime method routes: 1821
 - Application routes: 1298
@@ -17970,7 +17970,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `blocks`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`, `mutes`, `profiles`
+- Database reads: `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -18117,7 +18117,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `blocks`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`, `mutes`, `profiles`
+- Database reads: `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -18166,7 +18166,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `actors`, `blocks`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`, `mutes`, `profiles`
+- Database reads: `actors`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`, `profiles`
 - Database writes: `channel`, `greenfield_broadcast_channels`
 - Storage: none observed
 - Events produced: none observed
@@ -18215,7 +18215,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `blocks`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`, `mutes`
+- Database reads: `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`
 - Database writes: `greenfield_broadcast_channel_follows`
 - Storage: none observed
 - Events produced: none observed
@@ -18264,7 +18264,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `blocks`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`, `mutes`
+- Database reads: `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`
 - Database writes: `greenfield_broadcast_channel_follows`
 - Storage: none observed
 - Events produced: none observed
@@ -18313,7 +18313,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `blocks`, `greenfield_broadcast_channel_message_reactions`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`, `mutes`
+- Database reads: `greenfield_broadcast_channel_message_reactions`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -18460,7 +18460,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `blocks`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`, `mutes`
+- Database reads: `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -18509,7 +18509,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `actors`, `blocks`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`, `mutes`
+- Database reads: `actors`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`
 - Database writes: `greenfield_broadcast_channel_polls`
 - Storage: none observed
 - Events produced: none observed
@@ -18558,7 +18558,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `201`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `actors`, `blocks`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`, `mutes`
+- Database reads: `actors`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`
 - Database writes: `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_polls`
 - Storage: none observed
 - Events produced: none observed
@@ -18607,7 +18607,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `actors`, `blocks`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`, `mutes`
+- Database reads: `actors`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`
 - Database writes: `greenfield_broadcast_channel_poll_votes`
 - Storage: none observed
 - Events produced: none observed
@@ -18656,7 +18656,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `actors`, `blocks`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_message_reactions`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`, `mutes`
+- Database reads: `actors`, `greenfield_broadcast_channel_follows`, `greenfield_broadcast_channel_message_reactions`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channel_poll_options`, `greenfield_broadcast_channel_poll_votes`, `greenfield_broadcast_channel_polls`, `greenfield_broadcast_channels`
 - Database writes: `greenfield_broadcast_channel_message_reactions`
 - Storage: none observed
 - Events produced: none observed
@@ -18705,7 +18705,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `blocks`, `greenfield_broadcast_channel_message_reactions`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`, `mutes`
+- Database reads: `greenfield_broadcast_channel_message_reactions`, `greenfield_broadcast_channel_messages`, `greenfield_broadcast_channels`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -53582,7 +53582,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `service.listPageCommunities`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `social:read`
 - Rate limit: none registered
@@ -53593,7 +53593,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `403`, `404`, `500`
-- Database reads: `greenfield_broadcast_channels`, `greenfield_communities`, `greenfield_pages`
+- Database reads: `actors`, `greenfield_broadcast_channels`, `greenfield_communities`, `greenfield_community_memberships`, `greenfield_page_roles`, `greenfield_pages`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed

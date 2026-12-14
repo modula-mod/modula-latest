@@ -113,7 +113,7 @@ export async function registerCompanyPagesRoutes(
   app.get('/v1/pages/:actorId/team', read(), async (request: any, reply: any) =>
     userRead(request, reply, (auth) => service.getTeam(auth.accountId, request.params.actorId), 'Unable to load the page team'))
   app.get('/v1/pages/:actorId/communities', read(), async (request: any, reply: any) =>
-    userRead(request, reply, () => service.listPageCommunities(request.params.actorId), 'Unable to load the page\u2019s communities'))
+    userRead(request, reply, (auth) => service.listPageCommunities(auth.accountId, auth.actorId, request.params.actorId), 'Unable to load the page\u2019s communities'))
 
   app.post('/v1/pages/:actorId/affiliations', write(), async (request: any, reply: any) =>
     userWrite(request, reply, (auth) => service.inviteAffiliation(auth.accountId, request.params.actorId, request.body ?? {}), 'Unable to invite the affiliation', 201))

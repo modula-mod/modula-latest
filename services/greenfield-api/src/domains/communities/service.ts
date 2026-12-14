@@ -20,6 +20,7 @@ import {AuditRepository} from '../audit/repository.js'
 import {PostRepository} from '../posts/repository.js'
 import {PostWriteService, type PostWriteContext} from '../posts/writes.js'
 import {ProfileRepository} from '../profiles/repository.js'
+import {communityListVisibility} from './visibility.js'
 
 type DbTransaction = Transaction<Database>
 type CommunityRow = Database['greenfield_communities']
@@ -109,10 +110,7 @@ export class CommunityService {
         )`.as('member_count'),
       ])
       .where('community.deleted_at', 'is', null)
-      .where(eb => eb.or([
-        eb.and([eb('community.visibility', '=', 'public'), eb('community.discoverable', '=', true)]),
-        eb('membership.status', '=', 'active'),
-      ]))
+      .where(communityListVisibility())
       .orderBy('community.featured', 'desc')
       .orderBy('community.updated_at', 'desc')
       .orderBy('community.community_id', 'desc')
