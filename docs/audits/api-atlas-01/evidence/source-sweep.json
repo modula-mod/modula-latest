@@ -706,7 +706,7 @@
       "line": 102,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n${indent}</View>`"
+      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput accessibilityLabel={${JSON.stringify(label || 'Form field')}} style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n$"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
@@ -727,7 +727,7 @@
       "line": 250,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel={${JSON.stringify(field)}} style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
@@ -808,7 +808,7 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 506,
+      "line": 523,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Panels declare no permissions')"
@@ -4810,7 +4810,7 @@
       "line": 102,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n${indent}</View>`"
+      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput accessibilityLabel={${JSON.stringify(label || 'Form field')}} style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n$"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
@@ -4831,7 +4831,7 @@
       "line": 250,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
+      "excerpt": "lines.push(`      <TextInput accessibilityLabel={${JSON.stringify(field)}} style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
@@ -4912,7 +4912,7 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-panel.ts",
-      "line": 506,
+      "line": 523,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Panels declare no permissions')"

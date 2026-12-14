@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/forge-generator-overhaul-1214",
-      "sourceSha256": "dca381fe60cc494333e4c508606fd7defe7cdda61d6a6800ebed23a3758fddac",
-      "capturedAt": "2026-12-14T23:25:00.719Z",
+      "sourceSha256": "5f3e12a016dcf404eec0864b8c40a8995f70ef94aae5ebbaf01c3413cd6048cf",
+      "capturedAt": "2026-12-14T23:54:32.917Z",
       "routeCount": 1822
     },
     "status": "PASS"
