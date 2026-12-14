@@ -7297,8 +7297,10 @@
       "attachments",
       "blocks",
       "e2ee_envelopes",
+      "e2ee_tombstones",
       "greenfield_conversation_members",
-      "greenfield_conversations"
+      "greenfield_conversations",
+      "the"
     ],
     "writes": [
       "attachments",

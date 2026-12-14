@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "fix/chat-media-e2ee-server-1214",
-      "sourceSha256": "81238860345a96cef4ff24613884acf38d801c885234db0e70d190bb0a8b7efc",
-      "capturedAt": "2026-12-14T12:16:12.152Z",
+      "sourceSha256": "b1abd393a1b4e0fce9f69631d083ee2863f2c37ac6b05611a33683c2133c18a3",
+      "capturedAt": "2026-12-14T12:48:09.141Z",
       "routeCount": 1821
     },
     "status": "PASS"
@@ -27875,7 +27875,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 222
+        "line": 229
       },
       "handler": "inline",
       "controllerServices": [
@@ -28014,7 +28014,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 211
+        "line": 218
       },
       "handler": "inline",
       "controllerServices": [
@@ -28145,7 +28145,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 239
+        "line": 246
       },
       "handler": "inline",
       "controllerServices": [
@@ -28272,7 +28272,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 279
+        "line": 286
       },
       "handler": "inline",
       "controllerServices": [],
@@ -28390,7 +28390,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 278
+        "line": 285
       },
       "handler": "inline",
       "controllerServices": [],
@@ -28508,7 +28508,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 180
+        "line": 187
       },
       "handler": "inline",
       "controllerServices": [
@@ -28629,7 +28629,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-attachment-routes.ts",
-        "line": 193
+        "line": 200
       },
       "handler": "inline",
       "controllerServices": [
@@ -49399,8 +49399,10 @@
           "attachments",
           "blocks",
           "e2ee_envelopes",
+          "e2ee_tombstones",
           "greenfield_conversation_members",
-          "greenfield_conversations"
+          "greenfield_conversations",
+          "the"
         ],
         "writes": [
           "attachments",
@@ -159141,7 +159143,8 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
-        "GET /v1/conversations/:id/e2ee/envelopes"
+        "GET /v1/conversations/:id/e2ee/envelopes",
+        "POST /v1/conversations/:id/e2ee/envelopes"
       ],
       "routeWrites": [
         "POST /v1/conversations/:id/e2ee/envelopes"
