@@ -1158,7 +1158,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:130",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:134",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -1190,7 +1190,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:137",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:141",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23857,7 +23857,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:78",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:79",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23880,7 +23880,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:76",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:77",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24004,7 +24004,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:116",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:120",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24034,7 +24034,39 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:114",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:118",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/identities/{actorId}/summary": {
+      "get": {
+        "operationId": "get_v1_me_identities_actorId_summary",
+        "summary": "Platform: GET /v1/me/identities/:actorId/summary",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "actorId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:82",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24066,7 +24098,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:81",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:85",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24091,7 +24123,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:95",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:99",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24123,7 +24155,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:98",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:102",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24155,7 +24187,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:111",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:115",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24187,7 +24219,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:109",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:113",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24212,7 +24244,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:93",
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-transfer-routes.ts:97",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
