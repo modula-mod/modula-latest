@@ -317,7 +317,8 @@
         "GET /v1/sessions/me",
         "POST /v1/sessions/passkey",
         "POST /v1/sessions/recovery-code",
-        "POST /v1/sessions/refresh"
+        "POST /v1/sessions/refresh",
+        "POST /v1/sessions/web"
       ],
       "status": "matched"
     },
