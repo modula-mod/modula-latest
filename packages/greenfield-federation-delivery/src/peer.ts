@@ -144,6 +144,7 @@ export type PeerResolutionReason =
   | 'TTL_EXCEEDED'
   | 'UNKNOWN_MASTER_KEY'
   | 'UNKNOWN_PEER'
+  | 'PEER_MANIFEST_MISSING'
   | 'DIRECTORY_RECORD_EXPIRED'
   | 'PEER_NOT_TRUSTED'
   | 'PEER_SUSPENDED'
@@ -549,7 +550,10 @@ export function resolvePeer(
   const manifest =
     manifestsByNodeId instanceof Map ? manifestsByNodeId.get(peerNodeId) : manifestsByNodeId[peerNodeId]
   if (!manifest) {
-    throw new PeerResolutionError('UNKNOWN_PEER', `No manifest supplied for node ${peerNodeId}`)
+    // Distinct from UNKNOWN_PEER on purpose: the signed record names a
+    // certified peer, so a missing manifest is the supplied snapshot's
+    // incompleteness, not a standing refusal about the peer.
+    throw new PeerResolutionError('PEER_MANIFEST_MISSING', `No manifest supplied for node ${peerNodeId}`)
   }
   if (record.manifest_digest !== `sha256:${manifestDigest(manifest)}`) {
     throw new PeerResolutionError(
