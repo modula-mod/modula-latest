@@ -10,6 +10,7 @@ on:
       - 'packages/**'
       - 'tools/api-atlas/**'
       - 'tools/decentralisation-atlas/**'
+      - 'tools/forge-merge-queue/**'
       - 'scripts/**'
       - 'docs/audits/api-atlas-01/**'
       - 'docs/audits/module-platform-02b/**'
@@ -128,6 +129,8 @@ jobs:
             node scripts/verify-migration-ordering.mjs
           fi
           node --test scripts/verify-migration-ordering.test.mjs
+      - name: Forge merge queue local core tests (find 502)
+        run: node --test tools/forge-merge-queue/queue.test.mjs
       - name: Build pinned Module Standard contracts
         working-directory: modula-mod/modula-module-standard
         run: pnpm install --frozen-lockfile && pnpm build
@@ -805,6 +808,7 @@ jobs:
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
+          tests/story-group-visibility.integration.test.ts
           tests/phase7l.profile-update.test.ts
           tests/profile-not-visible.test.ts
           tests/post04.attachments.test.ts
@@ -829,6 +833,7 @@ jobs:
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
+          tests/story-group-visibility.integration.test.ts
           tests/phase7l.profile-update.test.ts
           tests/profile-not-visible.test.ts
           tests/post04.attachments.test.ts
@@ -1393,6 +1398,19 @@ jobs:
           --outputFile.json=/tmp/explainable-notifications-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/explainable-notifications-vitest.json
           tests/explainable-notifications.test.ts
+      - name: Notification fallback and groups (finds 449/450) database integration (zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/notification-fallback-groups.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/notification-fallback-groups-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/notification-fallback-groups-vitest.json
+          tests/notification-fallback-groups.test.ts
       - name: Notification digest worker database integration (zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test

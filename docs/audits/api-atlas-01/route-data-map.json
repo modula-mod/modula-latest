@@ -38,6 +38,18 @@
       "services/greenfield-api/src/account-data/service.ts#requestExport"
     ]
   },
+  "GET /v1/account/data-exports/current": {
+    "reads": [
+      "greenfield_account_data_requests"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/account-data/service.ts#currentExport"
+    ]
+  },
   "GET /v1/account/data-requests/:requestId": {
     "reads": [
       "greenfield_account_data_request_domains",
@@ -4661,7 +4673,8 @@
   },
   "POST /v1/auth/totp/enroll": {
     "reads": [
-      "greenfield_accounts"
+      "greenfield_accounts",
+      "greenfield_totp_credentials"
     ],
     "writes": [
       "greenfield_authentication_methods",
@@ -4675,6 +4688,19 @@
       "services/greenfield-api/src/auth/mfa/totp.ts#executeWrite",
       "services/greenfield-api/src/auth/mfa/totp.ts#forDb",
       "services/greenfield-api/src/auth/mfa/totp.ts#getActiveAccount"
+    ]
+  },
+  "GET /v1/auth/totp/status": {
+    "reads": [
+      "greenfield_auth_challenges",
+      "greenfield_totp_credentials"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/auth/mfa/totp.ts#status"
     ]
   },
   "POST /v1/auth/totp/verify": {
@@ -7168,7 +7194,8 @@
   },
   "POST /v1/connectors/:providerId/authorise": {
     "reads": [
-      "greenfield_connector_oauth_states"
+      "greenfield_connector_oauth_states",
+      "the"
     ],
     "writes": [
       "greenfield_connector_oauth_states"
@@ -10983,6 +11010,7 @@
   "POST /v1/intelligence/circuits": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -11013,6 +11041,7 @@
   "DELETE /v1/intelligence/circuits/:circuitId": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_revisions",
       "intelligence_circuits"
     ],
@@ -11053,6 +11082,7 @@
   "POST /v1/intelligence/circuits/:circuitId/activate": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -11086,6 +11116,7 @@
   "POST /v1/intelligence/circuits/:circuitId/deprecate": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -11130,6 +11161,7 @@
   "POST /v1/intelligence/circuits/:circuitId/quarantine": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -11157,6 +11189,7 @@
   "POST /v1/intelligence/circuits/:circuitId/reuse": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_revisions",
       "intelligence_circuits",
@@ -11187,6 +11220,7 @@
   "POST /v1/intelligence/circuits/:circuitId/revisions": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -11221,6 +11255,7 @@
   "POST /v1/intelligence/circuits/:circuitId/validate": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -13785,6 +13820,26 @@
       "services/greenfield-api/src/domains/identity-transfer/service.ts#attachPublisherToIdentity"
     ]
   },
+  "GET /v1/me/identities/:actorId/summary": {
+    "reads": [
+      "actors",
+      "follows",
+      "greenfield_broadcast_channels",
+      "greenfield_communities",
+      "greenfield_publisher_owners",
+      "posts",
+      "profiles",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/identity-transfer/service.ts#identitySummary",
+      "services/greenfield-api/src/domains/identity-transfer/service.ts#summaryForActor"
+    ]
+  },
   "POST /v1/me/identities/:actorId/transfers": {
     "reads": [
       "actors",
@@ -15089,6 +15144,23 @@
       "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
       "services/greenfield-api/src/domains/posts/scheduling.ts#toDto",
       "services/greenfield-api/src/domains/posts/scheduling.ts#update"
+    ]
+  },
+  "POST /v1/me/scheduled-posts/:scheduledPostId/retry": {
+    "reads": [
+      "greenfield_scheduled_posts"
+    ],
+    "writes": [
+      "greenfield_scheduled_posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/scheduling.ts#get",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#retry",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
     ]
   },
   "POST /v1/me/scheduled-posts/:scheduledPostId/send-now": {
@@ -18329,8 +18401,29 @@
   "GET /v1/notifications": {
     "reads": [
       "blocks",
+      "greenfield_reactions",
       "mutes",
       "notifications",
+      "profiles",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/repository.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/notifications/repository.ts#listForActor",
+      "services/greenfield-api/src/domains/notifications/repository.ts#reactionCounts"
+    ]
+  },
+  "GET /v1/notifications/:notificationId/actors": {
+    "reads": [
+      "blocks",
+      "greenfield_reactions",
+      "mutes",
+      "notifications",
+      "posts",
       "profiles"
     ],
     "writes": [],
@@ -18339,7 +18432,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/notifications/repository.ts#excludedActorIds",
-      "services/greenfield-api/src/domains/notifications/repository.ts#listForActor"
+      "services/greenfield-api/src/domains/notifications/repository.ts#groupActors",
+      "services/greenfield-api/src/domains/notifications/repository.ts#reactionCounts"
     ]
   },
   "POST /v1/notifications/:notificationId/priority-correction": {
@@ -18994,6 +19088,22 @@
       "services/greenfield-api/src/domains/mentions/service.ts#storeMentions",
       "services/greenfield-api/src/domains/quotes/service.ts#createQuote",
       "services/greenfield-api/src/domains/quotes/service.ts#getQuotedPreview"
+    ]
+  },
+  "GET /v1/posts/:postId/quotes": {
+    "reads": [
+      "blocks",
+      "greenfield_quote_posts",
+      "mutes",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/quotes/service.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/quotes/service.ts#listQuotes"
     ]
   },
   "DELETE /v1/posts/:postId/reaction": {
@@ -20348,8 +20458,10 @@
   "POST /v1/reels/:id/remix": {
     "reads": [
       "actors",
+      "attachments",
       "greenfield_reel_remixes",
       "greenfield_reel_settings",
+      "post_content",
       "posts"
     ],
     "writes": [
@@ -20360,6 +20472,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#assertClipFitsSource",
       "services/greenfield-api/src/domains/reels/service.ts#createRemix",
       "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
       "services/greenfield-api/src/domains/reels/service.ts#loadReel",
@@ -20417,8 +20530,10 @@
   "POST /v1/reels/:id/remixes": {
     "reads": [
       "actors",
+      "attachments",
       "greenfield_reel_remixes",
       "greenfield_reel_settings",
+      "post_content",
       "posts"
     ],
     "writes": [
@@ -20429,6 +20544,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#assertClipFitsSource",
       "services/greenfield-api/src/domains/reels/service.ts#createRemix",
       "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
       "services/greenfield-api/src/domains/reels/service.ts#loadReel",

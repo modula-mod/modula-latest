@@ -3,7 +3,7 @@
   "findings": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 220,
+      "line": 247,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -282,6 +282,13 @@
       "excerpt": "refuse('placeholder database credentials are not allowed')"
     },
     {
+      "file": "services/greenfield-api/src/connectors/external-mail-policy.ts",
+      "line": 251,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* without a scope parameter. Nobody invents a fake scope to register."
+    },
+    {
       "file": "services/greenfield-api/src/database/migrate.ts",
       "line": 64,
       "marker": "throw new Error",
@@ -465,14 +472,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 229,
+      "line": 233,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 232,
+      "line": 236,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
@@ -581,6 +588,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/notifications/fallback.ts",
+      "line": 14,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* fallback carries no actions, so it can never fake one it cannot perform."
     },
     {
       "file": "services/greenfield-api/src/domains/policy/engine.ts",
@@ -759,14 +773,14 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 201,
+      "line": 212,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "* Context values are `{placeholder}` templates bound at runtime, never"
+      "excerpt": "* slash, percent-encoding or {placeholder} segment can pass that"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 231,
+      "line": 272,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"
@@ -780,52 +794,59 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 567,
+      "line": 569,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 808,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 807,
+      "line": 809,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 808,
+      "line": 810,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3564,
+      "line": 3566,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3565,
+      "line": 3567,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3601,
+      "line": 3603,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 4443,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Null for types with no frontend contract, rather than a fake 0-byte file. */"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
@@ -4058,7 +4079,7 @@
   "productionReview": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 220,
+      "line": 247,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -4337,6 +4358,13 @@
       "excerpt": "refuse('placeholder database credentials are not allowed')"
     },
     {
+      "file": "services/greenfield-api/src/connectors/external-mail-policy.ts",
+      "line": 251,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* without a scope parameter. Nobody invents a fake scope to register."
+    },
+    {
       "file": "services/greenfield-api/src/database/migrate.ts",
       "line": 64,
       "marker": "throw new Error",
@@ -4520,14 +4548,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 229,
+      "line": 233,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 232,
+      "line": 236,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
@@ -4636,6 +4664,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/notifications/fallback.ts",
+      "line": 14,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* fallback carries no actions, so it can never fake one it cannot perform."
     },
     {
       "file": "services/greenfield-api/src/domains/policy/engine.ts",
@@ -4814,14 +4849,14 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 201,
+      "line": 212,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "* Context values are `{placeholder}` templates bound at runtime, never"
+      "excerpt": "* slash, percent-encoding or {placeholder} segment can pass that"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 231,
+      "line": 272,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"
@@ -4835,52 +4870,59 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 567,
+      "line": 569,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 808,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 807,
+      "line": 809,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 808,
+      "line": 810,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3564,
+      "line": 3566,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3565,
+      "line": 3567,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3601,
+      "line": 3603,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 4443,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Null for types with no frontend contract, rather than a fake 0-byte file. */"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",

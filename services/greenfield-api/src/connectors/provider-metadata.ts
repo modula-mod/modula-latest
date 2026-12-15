@@ -35,12 +35,9 @@ export function loadGreenfieldConnectorProviderDefinitions(): GreenfieldConnecto
     oauthProvider({
       providerId: 'modula.google',
       displayName: 'Google',
-      connectorKinds: ['identity', 'email', 'calendar', 'contacts', 'storage', 'documents'],
+      connectorKinds: ['identity', 'calendar', 'contacts', 'storage', 'documents'],
       capabilities: [
         'identity.profile.read',
-        'email.messages.read',
-        'email.drafts.create',
-        'email.labels.read',
         'calendar.events.read',
         'calendar.events.create',
         'calendar.availability.read',
@@ -51,23 +48,20 @@ export function loadGreenfieldConnectorProviderDefinitions(): GreenfieldConnecto
       ],
       iconRef: 'google',
       privacySummary: 'Google data is available only after account-level connection permission is granted.',
-      dataAccessSummary: 'Profile, email, calendar, contacts, Drive file and document metadata may be accessed according to granted capabilities.',
+      dataAccessSummary: 'Profile, calendar, contacts, Drive file and document metadata may be accessed according to granted capabilities. External mail is device-direct and is never a server connector capability.',
       supportedActions: [
-        action('email.drafts.create', 'Create Gmail draft', 'reversible-write', 'required-by-default'),
         action('calendar.events.create', 'Create Google Calendar event', 'external-consequential-write', 'always-required'),
       ],
-      sync: {supported: true, modes: ['manual', 'scheduled'], resourceKinds: ['profile', 'message', 'event', 'contact', 'file', 'document']},
-      webhook: {supported: true, signatureRequired: true, signatureAlgorithm: 'provider-managed', eventTypes: ['gmail.message', 'calendar.event', 'drive.file']},
+      sync: {supported: true, modes: ['manual', 'scheduled'], resourceKinds: ['profile', 'event', 'contact', 'file', 'document']},
+      webhook: {supported: true, signatureRequired: true, signatureAlgorithm: 'provider-managed', eventTypes: ['calendar.event', 'drive.file']},
       requiredConfigurationKeys: ['clientId', 'clientSecret', 'redirectUri'],
     }),
     oauthProvider({
       providerId: 'modula.microsoft',
       displayName: 'Microsoft',
-      connectorKinds: ['identity', 'email', 'calendar', 'contacts', 'storage', 'documents'],
+      connectorKinds: ['identity', 'calendar', 'contacts', 'storage', 'documents'],
       capabilities: [
         'identity.profile.read',
-        'email.messages.read',
-        'email.drafts.create',
         'calendar.events.read',
         'calendar.events.create',
         'calendar.availability.read',
@@ -77,12 +71,11 @@ export function loadGreenfieldConnectorProviderDefinitions(): GreenfieldConnecto
       ],
       iconRef: 'microsoft',
       privacySummary: 'Microsoft data is available only after account-level connection permission is granted.',
-      dataAccessSummary: 'Microsoft profile, mailbox, calendar, contacts, OneDrive and document metadata may be accessed according to granted capabilities.',
+      dataAccessSummary: 'Microsoft profile, calendar, contacts, OneDrive and document metadata may be accessed according to granted capabilities. External mail is device-direct and is never a server connector capability.',
       supportedActions: [
-        action('email.drafts.create', 'Create Outlook draft', 'reversible-write', 'required-by-default'),
         action('calendar.events.create', 'Create Outlook calendar event', 'external-consequential-write', 'always-required'),
       ],
-      sync: {supported: true, modes: ['manual', 'scheduled'], resourceKinds: ['profile', 'message', 'event', 'contact', 'file', 'document']},
+      sync: {supported: true, modes: ['manual', 'scheduled'], resourceKinds: ['profile', 'event', 'contact', 'file', 'document']},
       webhook: {supported: true, signatureRequired: true, signatureAlgorithm: 'provider-managed', eventTypes: ['graph.change']},
       requiredConfigurationKeys: ['clientId', 'clientSecret', 'tenant', 'redirectUri'],
     }),
@@ -256,7 +249,12 @@ function provider(input: ConnectorMetadataInput): GreenfieldConnectorDefinition 
     configuredStatus: 'not-configured',
     availabilityStatus: 'available',
     health: {status: 'not-checked'},
-    adapterTrusted: true,
+    // Metadata only: no server adapter is registered for any of these
+    // providers, so none may claim a trusted adapter. This is a static
+    // fail-closed false, NOT derived from the adapter registry: registering
+    // a future reviewed adapter must deliberately update this metadata too,
+    // and until both happen the provider stays untrusted and non-operational.
+    adapterTrusted: false,
     operational: false,
     rateLimit: DEFAULT_RATE_LIMIT,
     ...input,
