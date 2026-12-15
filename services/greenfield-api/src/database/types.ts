@@ -1982,6 +1982,11 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_search_feedback_daily_usage: {
+    actor_id: string
+    usage_day: string
+    new_feedback_count: number
+  }
   greenfield_declared_identity_labels: {
     actor_id: string
     label: 'fan' | 'parody'

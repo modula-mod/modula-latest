@@ -2,6 +2,7 @@ import type {FastifyInstance, FastifyReply} from 'fastify'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {TransparencyService} from '../domains/transparency/service.js'
+import {resolveActingActor} from '../domains/company-pages/service.js'
 import {requireAuth} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -62,12 +63,15 @@ export async function registerTransparencyRoutes(
     } catch (error) { return mapError(reply, error, request.id, 'Unable to publish community rules') }
   })
 
+  // Search feedback is primary-identity only by design (search runs as the
+  // primary identity; a per-primary cap cannot be multiplied by switching
+  // identities), so X-Acting-Actor is deliberately not read here.
   app.post('/v1/search/relevance-feedback', {
     ...writeConfig,
     schema: {body: {
       type: 'object', additionalProperties: false, required: ['query', 'entityType', 'entityId', 'relevant'],
       properties: {
-        query: {type: 'string', minLength: 1, maxLength: 200},
+        query: {type: 'string', minLength: 1, maxLength: 500},
         entityType: {type: 'string', enum: ['post', 'profile', 'module', 'module-release']},
         entityId: {type: 'string', minLength: 1, maxLength: 200},
         relevant: {type: 'boolean'},
@@ -106,7 +110,10 @@ export async function registerTransparencyRoutes(
     if (!auth) return
     try {
       const body = request.body as {label: unknown; subject?: unknown}
-      return reply.send(successEnvelope({declaredLabel: await service.setDeclaredLabel(auth.actorId, body.label, body.subject)}, request.id))
+      // Acting identity, fail closed: acting as a Page/Company labels
+      // that identity, never silently the person behind it.
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
+      return reply.send(successEnvelope({declaredLabel: await service.setDeclaredLabel(actingActorId, body.label, body.subject)}, request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to set declared label') }
   })
 
@@ -115,7 +122,8 @@ export async function registerTransparencyRoutes(
     const auth = requireAuth(request, reply)
     if (!auth) return
     try {
-      return reply.send(successEnvelope(await service.clearDeclaredLabel(auth.actorId), request.id))
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
+      return reply.send(successEnvelope(await service.clearDeclaredLabel(actingActorId), request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to clear declared label') }
   })
 }

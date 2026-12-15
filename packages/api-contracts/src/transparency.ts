@@ -24,14 +24,16 @@ export type CommunityRuleVersionDto = {
 export type CommunityAboutDto = {
   community: CommunityDto
   /** Active owner/admins/moderators, staff first. Public communities only for non-members; private communities stay invisible to non-members. */
-  moderators: Array<{actorId: string; role: CommunityRole; profile: ModulaProfileDto}>
+  moderators: Array<{actorId: string; role: CommunityRole; identity: ModulaProfileDto}>
   /** Latest rule version, or null when the community has not written rules yet (never invented generic rules). */
   currentRules: CommunityRuleVersionDto | null
-  /** Every earlier version, newest first, so rule changes are visible and citable. */
+  /** The latest earlier versions (bounded at 20), newest first, so rule changes are visible. Every version stays stored; About is not the archive. */
   ruleHistory: CommunityRuleVersionDto[]
+  /** True when older rule versions exist beyond the bounded history. */
+  ruleHistoryHasMore: boolean
 }
 
-/** 422: public-search relevance feedback. Private/E2EE entity types are rejected by the server. */
+/** 422: public-search relevance feedback, primary-identity only. The server verifies an active public search document for the entity (private, followers-only, E2EE and unknown ids are refused), caps new judgements at 20 per UTC day from a count-only ledger that clearing does not erase, and re-ranks the giver's relevance-sorted page by at most two places for any row. */
 export type SearchRelevanceFeedbackInput = {
   query: string
   entityType: 'post' | 'profile' | 'module' | 'module-release'

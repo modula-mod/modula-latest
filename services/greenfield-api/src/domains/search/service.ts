@@ -36,6 +36,9 @@ export class GreenfieldSearchService {
     const identities = await publicIdentitiesForActors(this.db, page.rows.map(row => row.ownerId ?? '').filter(Boolean))
     let results: ReturnType<typeof toSearchResult>[] = []
     const profileHits: {result: ReturnType<typeof toSearchResult>; actorId: string}[] = []
+    // Find 422: only active public rows of public entity types may ever be
+    // re-ranked; private/followers-only rows in the mixed page are anchors.
+    const publicResults = new Set<ReturnType<typeof toSearchResult>>()
     for (const row of page.rows) {
       if (row.entityType === 'module-record') {
         if (!(await this.moduleRecordAccess.canRead(row.metadata, row.accountId, actor.accountId))) continue
@@ -66,6 +69,7 @@ export class GreenfieldSearchService {
       const matchedFields = matchedFieldsFor(row, parsed.normalizedQuery, parsed.tags)
       const result = withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined)
       results.push(result)
+      if (row.visibility === 'public' && ['post', 'profile', 'module', 'module-release'].includes(row.entityType)) publicResults.add(result)
       if (row.entityType === 'profile' && row.ownerId) profileHits.push({result, actorId: row.ownerId})
     }
     // Company Pages (design sections 2.4/5): profile results carry the
@@ -88,12 +92,13 @@ export class GreenfieldSearchService {
         if (declaredLabel) hit.result.declaredLabel = declaredLabel
       }
     }
-    // Find 422: the giver's own relevance feedback lightly re-ranks
-    // relevance-sorted public results (at most two places). Chronological
-    // sorts are never re-ranked, and private entity types can never carry
-    // feedback rows (the write path rejects them).
+    // Find 422: the giver's own (primary-identity) relevance feedback
+    // lightly re-ranks relevance-sorted public results, with a hard bound
+    // of two places for every row however judgements combine. Private and
+    // followers-only rows are fixed anchors, chronological sorts are never
+    // re-ranked, and re-ranking is page-local (nothing crosses a cursor).
     if (actor.actorId && parsed.sort === 'relevance') {
-      results = applyRelevanceFeedback(results, await new TransparencyService(this.db, this.config).feedbackForQuery(actor.actorId, parsed.normalizedQuery))
+      results = applyRelevanceFeedback(results, await new TransparencyService(this.db, this.config).feedbackForQuery(actor.actorId, parsed.normalizedQuery), result => publicResults.has(result))
     }
     const tookMs = Date.now() - started
     await this.repository.recordMetric({

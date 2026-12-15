@@ -15,6 +15,9 @@ describe('find 419 community rules', () => {
     expect(() => validateRules(Array.from({length: 21}, () => ({title: 'x'})))).toThrow()
     expect(() => validateRules([{title: '  '}])).toThrow()
   })
+  it('strips control and bidi-override characters', () => {
+    expect(validateRules([{title: 'Be\u202Ekind\u0007', body: ''}])).toEqual([{title: 'Bekind', body: ''}])
+  })
 })
 
 describe('find 422 search relevance feedback', () => {
@@ -25,9 +28,45 @@ describe('find 422 search relevance feedback', () => {
   it('moves a not-relevant result down at most two places', () => {
     expect(applyRelevanceFeedback(results, new Map([['post:a', false]])).map(r => r.entityId)).toEqual(['b', 'c', 'a', 'd', 'e'])
   })
-  it('is a no-op without feedback and normalises queries consistently', () => {
+  it('is a no-op without feedback and normalises queries like search (NFKC)', () => {
     expect(applyRelevanceFeedback(results, new Map())).toBe(results)
     expect(normaliseFeedbackQuery('  Modula   Modules ')).toBe('modula modules')
+    expect(normaliseFeedbackQuery('\uFB01nd  Modula')).toBe('find modula')
+  })
+  it('holds the two-place bound when judgements combine (review simulation)', () => {
+    // Indices 0-9 not relevant, 10 relevant: the old sort landed 10 at 6.
+    const page = Array.from({length: 12}, (_, i) => ({entityType: 'post', entityId: String(i)}))
+    const feedback = new Map<string, boolean>(Array.from({length: 10}, (_, i) => [`post:${i}`, false] as const))
+    feedback.set('post:10', true)
+    const out = applyRelevanceFeedback(page, feedback)
+    expect(out.findIndex(r => r.entityId === '10')).toBeGreaterThanOrEqual(8)
+    out.forEach((r, position) => expect(Math.abs(position - Number(r.entityId))).toBeLessThanOrEqual(2))
+  })
+  it('holds the bound for every judgement combination on a 7-row page', () => {
+    const page = Array.from({length: 7}, (_, i) => ({entityType: 'post', entityId: String(i)}))
+    for (let mask = 0; mask < 3 ** 7; mask++) {
+      const feedback = new Map<string, boolean>()
+      let rest = mask
+      for (let i = 0; i < 7; i++) {
+        const state = rest % 3
+        rest = Math.floor(rest / 3)
+        if (state === 1) feedback.set(`post:${i}`, true)
+        if (state === 2) feedback.set(`post:${i}`, false)
+      }
+      const out = applyRelevanceFeedback(page, feedback)
+      expect(new Set(out.map(r => r.entityId)).size).toBe(7)
+      out.forEach((r, position) => {
+        if (Math.abs(position - Number(r.entityId)) > 2) throw new Error(`mask ${mask}: ${r.entityId} at ${position}`)
+      })
+    }
+  })
+  it('never moves ineligible (private/followers-only) rows or swaps across them', () => {
+    const page = ['a', 'private', 'c', 'd'].map(entityId => ({entityType: 'post', entityId}))
+    const eligible = (r: {entityId: string}) => r.entityId !== 'private'
+    const out = applyRelevanceFeedback(page, new Map([['post:d', true], ['post:a', false], ['post:private', true]]), eligible)
+    expect(out[1].entityId).toBe('private')
+    expect(out.findIndex(r => r.entityId === 'a')).toBe(0)
+    expect(out.findIndex(r => r.entityId === 'd')).toBeGreaterThanOrEqual(2)
   })
 })
 
