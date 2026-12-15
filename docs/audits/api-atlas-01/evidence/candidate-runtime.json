@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T02:04:07.485Z",
+  "capturedAt": "2026-12-15T02:13:50.589Z",
   "source": {
-    "branch": "feat/function-invoke-contract-1214",
-    "headAtCapture": "dc4095a50713d9ae4f36947c7451a76e3f01a152",
+    "branch": "feat/x406-408-saved-search-about-1215",
+    "headAtCapture": "56b0577be6f503ffaca32f2cdedef5a8d636e5dd",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b279f315c7eebdbc45c3bdcf811551d2c39c9bde1f204b8128543975aa14b7e9"
+    "apiSourceSha256": "37b386376fd4c821ece3425386e5c4ec8c9ee0dcef8bf8997f83dfd8134f5dc8"
   },
   "runtimeRoutes": [
     {
@@ -21387,6 +21387,24 @@
       "method": "PATCH",
       "url": "/v1/me/affiliations/:id",
       "path": "/v1/me/affiliations/:id",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
       "prefix": "",
       "schema": null,
       "config": null,
