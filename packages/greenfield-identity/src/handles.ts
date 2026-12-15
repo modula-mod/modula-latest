@@ -181,7 +181,8 @@ export function createHandleRedirectAlias(input: {
   return {
     sourceHandle: validateHandle(input.sourceHandle),
     principalId: input.principalId,
-    targetHandle: input.targetHandle ?? null,
+    targetHandle:
+      input.targetHandle == null ? null : validateHandle(input.targetHandle),
     validUntil: new Date(
       input.cutoverAt.getTime() + HANDLE_REDIRECT_ALIAS_TTL_MS,
     ).toISOString(),
