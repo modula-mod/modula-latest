@@ -1,5 +1,5 @@
 import {createHash, randomUUID} from 'node:crypto'
-import {ingestProductManifest, validateThemeArtifact, type NormalizedMpsProduct} from '@modula/greenfield-product-standard'
+import {ingestProductManifest, validateThemeArtifact, verifyReactNativeBundleBytes, type NormalizedMpsProduct} from '@modula/greenfield-product-standard'
 import {isSupportedModulePermission, manifestChecksum, type GreenfieldModuleManifest, type GreenfieldModulePermission} from '@modula/greenfield-module-manifest'
 import {gubicEngineAllowsGraphics, isGubicEngine} from '@modula/greenfield-module-registry-contracts'
 import type {ModulaDb} from '../database/client.js'
@@ -319,6 +319,20 @@ export class GreenfieldGithubReleaseSyncService {
       throw moduleError('VALIDATION_FAILED', parsedProduct.diagnostics.map(item => `${item.code}: ${item.message}`).join('; ') || 'Invalid modula.product.json')
     }
     const product = parsedProduct.product
+    if (product.frontendMode === 'react-native' && product.reactNative) {
+      // Consume the inventory against the real package bytes before
+      // anything is imported: every platform bundle present, exact
+      // size and digest, plain JavaScript, host root registered.
+      // Storage then refuses by name in MPS ingest (migration above
+      // the fenced tip), so a valid RN package fails honestly here
+      // rather than importing a release with no frontend rows.
+      const bundleErrors = verifyReactNativeBundleBytes(product.reactNative, file)
+      if (bundleErrors.length) throw moduleError('VALIDATION_FAILED', bundleErrors.join('; '))
+      throw moduleError('CAPABILITY_UNAVAILABLE', 'React Native release package verified, but registry storage needs a migration above the fenced tip (frontend_mode, per-platform bundle rows and the application/vnd.modula.react-native+javascript media type)', {
+        placement: product.reactNative.placement,
+        platforms: product.reactNative.bundles.map(bundle => bundle.platform),
+      })
+    }
     const mps = JSON.parse(mpsBytes.toString('utf8')) as Record<string, any>
     // Channel honesty: a missing or unknown MPS channel fails here, before
     // any import; `development` is `dev`, never `stable`.

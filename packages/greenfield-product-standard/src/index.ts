@@ -28,3 +28,18 @@ export {validateMpsFrontendArtifact} from './frontend.js'
 export {THEME_API, THEME_MAXIMUM_BYTES, THEME_SCHEMA, themeContrast, themeLuminance, validateThemeArtifact} from './theme.js'
 export type {ModulaThemeArtifact, ModulaThemeTokens, ThemeValidation} from './theme.js'
 export type {MpsFrontendArtifact, MpsFrontendArtifactMetadata, MpsFrontendValidation} from './frontend.js'
+export {
+  isPlainJavaScript,
+  REACT_NATIVE_BUNDLE_MEDIA_TYPE,
+  REACT_NATIVE_CONTRACT_VERSION,
+  REACT_NATIVE_FRONTEND_MODE,
+  REACT_NATIVE_MAX_BUNDLE_BYTES,
+  REACT_NATIVE_PLACEMENTS,
+  REACT_NATIVE_PLATFORMS,
+  REACT_NATIVE_ROOT_COMPONENT,
+  REACT_NATIVE_RUNTIME_VERSIONS,
+  REACT_NATIVE_SETTINGS_LIMITS,
+  validateReactNativeFrontend,
+  verifyReactNativeBundleBytes,
+} from './react-native.js'
+export type {ReactNativeFrontend, ReactNativePlacement, ReactNativePlatform, ReactNativePlatformBundle} from './react-native.js'

@@ -38,6 +38,19 @@ export class GreenfieldMpsIngestService {
       throw moduleError('VALIDATION_FAILED', result.diagnostics.map(item => `${item.code}: ${item.message}`).join('; ') || 'Invalid MPS manifest')
     }
     const product = result.product
+    if (product.frontendMode === 'react-native') {
+      // Recognised and validated, not storable yet: the frontend_mode
+      // and media-type CHECK constraints (migrations 054/055 and the
+      // artifact media checks) predate React Native, and widening
+      // them needs a migration above the fenced tip 187. Refuse by
+      // name instead of hitting a constraint, storing a declarative
+      // row for JS bundles, or dropping the inventory silently.
+      throw moduleError('CAPABILITY_UNAVAILABLE', 'React Native frontends are validated but not storable yet: registry storage needs a migration above the fenced tip (frontend_mode, per-platform bundle rows and the application/vnd.modula.react-native+javascript media type)', {
+        frontendMode: product.frontendMode,
+        placement: product.reactNative?.placement ?? null,
+        platforms: product.reactNative?.bundles.map(bundle => bundle.platform) ?? [],
+      })
+    }
     const packageMeta = (product.raw as Record<string, any>).distribution as Record<string, any> | undefined
     if (packageMeta) {
       const artifact = input.packageArtifact
@@ -197,7 +210,8 @@ export class GreenfieldMpsIngestService {
           product_standard: String(product.raw.productStandard ?? '1.0-RC'),
           manifest_format: product.format,
           registry_kind: product.kind as any,
-          frontend_mode: product.frontendMode,
+          // React Native was refused above; only stored modes reach here.
+          frontend_mode: product.frontendMode as 'none' | 'declarative' | 'host-contribution',
           backend_mode: product.backendMode,
           storage_mode: projection.storageMode,
           greenfield_backend_mode: product.greenfieldBackendMode,
