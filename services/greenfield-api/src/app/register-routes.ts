@@ -99,6 +99,7 @@ import {LiveCommentPublisher} from '../domains/comments/live.js'
 import {socialFeatures} from '../config/env.js'
 import {callsCapabilities, registerCallsRoutes, type CallPolicyHooks} from './register-calls-routes.js'
 import {registerLiveRoutes} from './register-live-routes.js'
+import {registerGroupTopicsRoutes} from './register-group-topics-routes.js'
 import {LiveService} from '../domains/live/service.js'
 import {registerAudioRoomsRoutes} from './register-audio-rooms-routes.js'
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
@@ -4161,6 +4162,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     config: config.calls, feedConfig, writeConfig, publicApiUrl: config.publicApiUrl, bundleId: config.pushBundleId,
     messagingHub, hooks: callHooks,
   })
+  registerGroupTopicsRoutes(app, db, {feedConfig, writeConfig})
   await registerLiveRoutes(app, db, {
     config: config.live, feedConfig, writeConfig, messagingHub, live: liveService,
   })

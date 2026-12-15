@@ -9,6 +9,7 @@ import {recordTeenHeartbeat, TeenSafetyService} from '../teen-safety/service.js'
 import {displayableAffiliationsForPeople, type AffiliationByline} from '../company-pages/service.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
+import {parseTopicId, topicAllowsPush, topicStream, upsertTopicState, type TopicNotifyLevel} from './topic-policy.js'
 
 /** Escape LIKE wildcards so a user query matches literally. Mirrors the search repository's helper. */
 function escapeLike(value: string): string {
@@ -49,6 +50,8 @@ export type ConversationDto = {
    * the conversation to plaintext.
    */
   encryption?: 'plaintext' | 'e2ee'
+  /** Group topics turned on (find 503). Absent or false is one stream. */
+  topicsEnabled?: boolean
 }
 export type StartConversationResult = {conversation: ConversationDto; created: boolean}
 export type MessageDto = {
@@ -93,6 +96,8 @@ export type MessageDto = {
   forwardedFrom?: {sender: ParticipantDto | null; sentAt: string | null} | null
   /** Set when the chat had a disappearing timer when this was sent. */
   expiresAt?: string | null
+  /** Group topic this message is in (find 503); null is General, and every direct or In-Mail message. */
+  topicId?: string | null
 }
 export type StoryMessageContext = {
   type: 'story'
@@ -211,6 +216,7 @@ type MessageRow = {
   expires_at?: Date | null
   message_kind?: MessageKind
   client_message_id?: string | null
+  topic_id?: string | null
 }
 
 /**
@@ -730,7 +736,7 @@ export class MessagingService {
     const row = await this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
+      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'c.topics_enabled', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
       .where('m.conversation_id', '=', conversationId)
       .where('m.actor_id', '=', actorId)
       .executeTakeFirst()
@@ -853,20 +859,28 @@ export class MessagingService {
     const map = new Map<string, number>()
     const hidden = rows.some(row => row.kind === 'group') ? [...await this.blockedSet(viewer)] : []
     for (const row of rows) {
-      let query = this.db
-        .selectFrom('greenfield_conversation_messages')
-        .select(eb => eb.fn.countAll<number>().as('count'))
-        .where('conversation_id', '=', row.conversation_id)
-        // A NULL sender is an inbound external message, not the viewer's own:
-        // `<> viewer` alone is NULL (not true) for it, so it would never
-        // count as unread. Outbound send-as rows keep sender_actor_id = the
-        // owner, so they are still excluded here.
-        .where(eb => eb.or([eb('sender_actor_id', 'is', null), eb('sender_actor_id', '!=', viewer)]))
-        .where(eb => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
-      if (row.kind === 'group' && hidden.length > 0) query = query.where(eb => eb.or([eb('sender_actor_id', 'is', null), eb('sender_actor_id', 'not in', hidden)]))
-      if (row.last_read_at) query = query.where('created_at', '>', row.last_read_at)
-      const result = await query.executeTakeFirst()
-      map.set(row.conversation_id, Number(result?.count ?? 0))
+      // A NULL sender is an inbound external message, not the viewer's own:
+      // `<> viewer` alone is NULL (not true) for it, so it would never count
+      // as unread. Outbound send-as rows keep sender_actor_id = the owner,
+      // so they are still excluded here.
+      // Find 503: the read point of a message is the later of its stream's
+      // topic state and the whole-chat member row, so reading one topic
+      // stops the badge counting it and the legacy whole-chat read still
+      // clears everything. A conversation with no topic state is unchanged.
+      const {rows: counted} = await sql<{count: string}>`
+        SELECT count(*) AS count
+        FROM greenfield_conversation_messages msg
+        LEFT JOIN greenfield_conversation_topic_state state
+          ON state.conversation_id = msg.conversation_id AND state.actor_id = ${viewer}
+         AND state.topic_id IS NOT DISTINCT FROM msg.topic_id
+        WHERE msg.conversation_id = ${row.conversation_id}
+          AND (msg.sender_actor_id IS NULL OR msg.sender_actor_id <> ${viewer})
+          AND (msg.expires_at IS NULL OR msg.expires_at > ${new Date()})
+          AND (${row.kind !== 'group'} OR msg.sender_actor_id IS NULL
+               OR msg.sender_actor_id <> ALL(${hidden}::text[]))
+          AND (GREATEST(state.last_read_at, ${row.last_read_at}) IS NULL
+               OR msg.created_at > GREATEST(state.last_read_at, ${row.last_read_at}))`.execute(this.db)
+      map.set(row.conversation_id, Number(counted[0]?.count ?? 0))
     }
     return map
   }
@@ -885,6 +899,8 @@ export class MessagingService {
       senderAccountId?: string
       forwardedFrom?: {messageId: string; actorId: string | null; sentAt: Date} | null
       ttlSeconds?: number | null
+      /** Group topic (find 503), already checked by the send path; null is General. */
+      topicId?: string | null
       /** Internal-only (Drafts Sync S2): runs inside the insert transaction; throwing rolls the insert back. */
       finalizeInTransaction?: (trx: Transaction<Database>, messageId: string, now: Date) => Promise<void>
     } = {},
@@ -893,7 +909,7 @@ export class MessagingService {
     const messageId = randomUUID()
     const conversation = await this.db
       .selectFrom('greenfield_conversations')
-      .select('encryption')
+      .select(['encryption', 'topics_enabled'])
       .where('conversation_id', '=', conversationId)
       .executeTakeFirst()
     assertConversationAcceptsPlaintext(conversation?.encryption)
@@ -907,6 +923,7 @@ export class MessagingService {
           forwarded_from_actor_id: extra.forwardedFrom?.actorId ?? null,
           forwarded_from_sent_at: extra.forwardedFrom?.sentAt ?? null,
           expires_at: extra.ttlSeconds ? new Date(now.getTime() + extra.ttlSeconds * 1000) : null,
+          topic_id: extra.topicId ?? null,
         })
         .execute()
       for (const [position, item] of (extra.attachments ?? []).entries()) {
@@ -936,12 +953,19 @@ export class MessagingService {
         .set({last_message_at: now, updated_at: now})
         .where('conversation_id', '=', conversationId)
         .execute()
-      await trx
-        .updateTable('greenfield_conversation_members')
-        .set({last_read_at: now, updated_at: now})
-        .where('conversation_id', '=', conversationId)
-        .where('actor_id', '=', sender)
-        .execute()
+      if (conversation?.topics_enabled) {
+        // Find 503: sending into one topic reads that topic, never the whole
+        // group. Advancing the member row here would silently clear every
+        // other topic the sender had not looked at.
+        await upsertTopicState(trx, conversationId, extra.topicId ?? null, sender, {lastReadAt: now})
+      } else {
+        await trx
+          .updateTable('greenfield_conversation_members')
+          .set({last_read_at: now, updated_at: now})
+          .where('conversation_id', '=', conversationId)
+          .where('actor_id', '=', sender)
+          .execute()
+      }
       if (extra.finalizeInTransaction) await extra.finalizeInTransaction(trx, messageId, now)
     })
     return {messageId, now}
@@ -1020,7 +1044,7 @@ export class MessagingService {
     let query = this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at'])
+      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'c.topics_enabled', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at'])
       .where('m.actor_id', '=', viewer)
       .where('m.state', '=', state)
       .where('c.kind', 'in', kind === 'chat' ? ['direct', 'group'] : ['inmail'])
@@ -1053,7 +1077,7 @@ export class MessagingService {
         // A manually marked-unread thread (A12) matches even with no
         // message after last_read_at, or the marker would be invisible
         // under ?unread=true.
-        query = query.where(sql<boolean>`(exists (select 1 from greenfield_conversation_messages msg where msg.conversation_id = c.conversation_id and (msg.sender_actor_id is null or msg.sender_actor_id <> ${viewer}) and (m.last_read_at is null or msg.created_at > m.last_read_at)) or m.marked_unread_at is not null)`)
+        query = query.where(sql<boolean>`(exists (select 1 from greenfield_conversation_messages msg left join greenfield_conversation_topic_state state on state.conversation_id = msg.conversation_id and state.actor_id = ${viewer} and state.topic_id is not distinct from msg.topic_id where msg.conversation_id = c.conversation_id and (msg.sender_actor_id is null or msg.sender_actor_id <> ${viewer}) and (greatest(state.last_read_at, m.last_read_at) is null or msg.created_at > greatest(state.last_read_at, m.last_read_at))) or m.marked_unread_at is not null)`)
       }
       if (inmail.q) {
         // Server-side list search (?q=): subject, participant, and
@@ -1143,6 +1167,7 @@ export class MessagingService {
         theme: row.theme,
         disappearingTtlSeconds: row.disappearing_ttl_seconds,
         encryption: row.encryption,
+        topicsEnabled: row.topics_enabled,
       }
     })
     return {items, nextCursor, hasMore}
@@ -1297,11 +1322,22 @@ export class MessagingService {
       theme: member.theme,
       disappearingTtlSeconds: member.disappearing_ttl_seconds,
       encryption: member.encryption,
+      topicsEnabled: member.topics_enabled,
     }
   }
 
-  async listMessages(viewer: string, conversationId: string, cursorRaw: unknown, limitRaw: unknown): Promise<Page<MessageDto>> {
+  async listMessages(viewer: string, conversationId: string, cursorRaw: unknown, limitRaw: unknown, topicRaw?: unknown): Promise<Page<MessageDto>> {
     const member = await this.membership(conversationId, viewer, 'chat')
+    // Find 503: absent is the whole conversation, `general` the un-topiced
+    // stream, anything else one topic of this group. A closed topic and a
+    // group with topics turned off again both stay readable.
+    const stream = topicStream(topicRaw)
+    if (stream.scoped && member.kind !== 'group') fail('NOT_FOUND', 'Topic not found')
+    if (stream.topicId) {
+      const topic = await this.db.selectFrom('greenfield_conversation_topics').select('topic_id')
+        .where('conversation_id', '=', conversationId).where('topic_id', '=', stream.topicId).executeTakeFirst()
+      if (!topic) fail('NOT_FOUND', 'Topic not found')
+    }
     const limit = clampLimit(limitRaw, 40, 100)
     const cursor = decodeCursor(typeof cursorRaw === 'string' ? cursorRaw : null)
     let query = this.db
@@ -1310,6 +1346,9 @@ export class MessagingService {
       .where('conversation_id', '=', conversationId)
       // Disappearing messages vanish at expiry even before the sweeper wipes them.
       .where(eb => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
+    if (stream.scoped) {
+      query = stream.topicId ? query.where('topic_id', '=', stream.topicId) : query.where('topic_id', 'is', null)
+    }
     if (member.kind === 'group') {
       // Blocks are respected inside groups: content from an actor the viewer
       // blocked (or who blocked the viewer) is not delivered to the viewer.
@@ -1516,6 +1555,7 @@ export class MessagingService {
         }}
         : {}),
       ...(row.expires_at ? {expiresAt: row.expires_at.toISOString()} : {}),
+      topicId: row.topic_id ?? null,
     }
   }
 
@@ -1528,7 +1568,7 @@ export class MessagingService {
   async send(
     viewer: string,
     conversationId: string,
-    input: {text?: unknown; replyToMessageId?: unknown; clientMessageId?: unknown; kind?: unknown; attachments?: unknown},
+    input: {text?: unknown; replyToMessageId?: unknown; clientMessageId?: unknown; kind?: unknown; attachments?: unknown; topicId?: unknown},
     context: {accountId?: string; mediaEnabled?: boolean} = {},
   ): Promise<MessageDto> {
     const result = await this.sendDetailed(viewer, conversationId, input, context)
@@ -1538,7 +1578,7 @@ export class MessagingService {
   async sendDetailed(
     viewer: string,
     conversationId: string,
-    input: {text?: unknown; replyToMessageId?: unknown; clientMessageId?: unknown; kind?: unknown; attachments?: unknown},
+    input: {text?: unknown; replyToMessageId?: unknown; clientMessageId?: unknown; kind?: unknown; attachments?: unknown; topicId?: unknown},
     context: {accountId?: string; mediaEnabled?: boolean; forwardedFrom?: {messageId: string; actorId: string | null; sentAt: Date} | null; disappearingEnabled?: boolean} = {},
   ): Promise<{message: MessageDto; created: boolean; conversationKind: 'direct' | 'group'; mentionedActorIds: string[]}> {
     const member = await this.membership(conversationId, viewer, 'chat')
@@ -1564,6 +1604,16 @@ export class MessagingService {
       }
     }
     assertConversationAcceptsPlaintext(member.encryption)
+    // Find 503, checked after the idempotent-retry read above so a retry of
+    // a message already sent still returns it if the topic has since closed.
+    const topicId = parseTopicId(input.topicId)
+    if (topicId) {
+      if (conversationKind !== 'group' || !member.topics_enabled) fail('NOT_FOUND', 'Topic not found')
+      const topic = await this.db.selectFrom('greenfield_conversation_topics').select(['topic_id', 'closed_at'])
+        .where('conversation_id', '=', conversationId).where('topic_id', '=', topicId).executeTakeFirst()
+      if (!topic) fail('NOT_FOUND', 'Topic not found')
+      if (topic!.closed_at) fail('CONFLICT', 'This topic is closed')
+    }
     const others = await this.otherMembers([conversationId], viewer)
     if (conversationKind === 'direct') {
       for (const other of others.get(conversationId) ?? []) {
@@ -1575,11 +1625,16 @@ export class MessagingService {
     if (typeof input.replyToMessageId === 'string' && input.replyToMessageId) {
       const parent = await this.db
         .selectFrom('greenfield_conversation_messages')
-        .select('message_id')
+        .select(['message_id', 'topic_id'])
         .where('message_id', '=', input.replyToMessageId)
         .where('conversation_id', '=', conversationId)
         .executeTakeFirst()
       if (!parent) fail('VALIDATION_FAILED', 'Reply target not found')
+      // A reply stays in the stream its parent is in, or the topic it lands
+      // in would show an answer to a message nobody there can see.
+      if (member.topics_enabled && (parent!.topic_id ?? null) !== topicId) {
+        fail('VALIDATION_FAILED', 'A reply belongs in the same topic as the message it answers')
+      }
       replyTo = parent!.message_id
     }
     const mentionedActorIds = conversationKind === 'group' && text ? await this.resolveMentions(conversationId, viewer, text) : []
@@ -1589,6 +1644,7 @@ export class MessagingService {
         kind, clientMessageId, attachments, mentions: mentionedActorIds, senderAccountId: context.accountId,
         forwardedFrom: context.forwardedFrom ?? null,
         ttlSeconds: context.disappearingEnabled === false ? null : member.disappearing_ttl_seconds,
+        topicId,
       })
     } catch (error: any) {
       // Concurrent retry with the same clientMessageId: return the winner.
@@ -1603,6 +1659,7 @@ export class MessagingService {
       created_at: inserted.now, reply_to_message_id: replyTo, message_kind: kind, client_message_id: clientMessageId,
       forwarded_from_actor_id: context.forwardedFrom?.actorId ?? null, forwarded_from_sent_at: context.forwardedFrom?.sentAt ?? null,
       expires_at: context.disappearingEnabled !== false && member.disappearing_ttl_seconds ? new Date(inserted.now.getTime() + member.disappearing_ttl_seconds * 1000) : null,
+      topic_id: topicId,
     }
     if (context.forwardedFrom?.actorId) {
       const original = (await this.participants([context.forwardedFrom.actorId])).get(context.forwardedFrom.actorId)
@@ -2278,7 +2335,7 @@ export class MessagingService {
    * error: membership is still re-checked first, so this discloses
    * nothing the viewer does not already know about their own chat.
    */
-  async searchMessages(viewer: string, query: {q?: unknown; conversationId?: unknown; cursor?: unknown; limit?: unknown}): Promise<Page<SearchHitDto>> {
+  async searchMessages(viewer: string, query: {q?: unknown; conversationId?: unknown; cursor?: unknown; limit?: unknown; topicId?: unknown}): Promise<Page<SearchHitDto>> {
     const q = typeof query.q === 'string' ? query.q.trim() : ''
     if (q.length < 2) fail('VALIDATION_FAILED', 'Search needs at least 2 characters')
     if (q.length > 200) fail('VALIDATION_FAILED', 'Search is too long')
@@ -2286,13 +2343,15 @@ export class MessagingService {
     const cursor = decodeCursor(typeof query.cursor === 'string' ? query.cursor : null)
     const conversationId = typeof query.conversationId === 'string' && query.conversationId ? query.conversationId : null
     if (conversationId) await this.membership(conversationId, viewer, 'chat')
+    const stream = topicStream(query.topicId)
+    if (stream.scoped && !conversationId) fail('VALIDATION_FAILED', 'A topic search needs the conversation it is in')
     const hidden = [...await this.blockedSet(viewer)]
     const pattern = `%${q.replace(/[\\%_]/g, ch => `\\${ch}`)}%`
     let search = this.db
       .selectFrom('greenfield_conversation_messages as msg')
       .innerJoin('greenfield_conversation_members as m', join => join.onRef('m.conversation_id', '=', 'msg.conversation_id').on('m.actor_id', '=', viewer))
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'msg.conversation_id')
-      .select(['msg.message_id', 'msg.conversation_id', 'msg.sender_actor_id', 'msg.body', 'msg.created_at', 'msg.message_kind', 'c.kind', 'c.title'])
+      .select(['msg.message_id', 'msg.conversation_id', 'msg.sender_actor_id', 'msg.body', 'msg.created_at', 'msg.message_kind', 'msg.topic_id', 'c.kind', 'c.title'])
       .where('m.state', '=', 'active')
       .where('c.kind', 'in', ['direct', 'group'])
       // Find 181a: plaintext only — see the doc comment above.
@@ -2304,6 +2363,9 @@ export class MessagingService {
         eb('msg.body', 'ilike', pattern),
       ]))
     if (conversationId) search = search.where('msg.conversation_id', '=', conversationId)
+    // Find 503: one stream only. Membership is already joined above, so a
+    // topic id from a group the viewer is not in simply matches nothing.
+    if (stream.scoped) search = stream.topicId ? search.where('msg.topic_id', '=', stream.topicId) : search.where('msg.topic_id', 'is', null)
     if (hidden.length > 0) {
       // As in latestMessages: a NULL sender is not a blocked actor. (Search
       // only covers direct/group today, so no NULL sender can match yet.)
@@ -2330,6 +2392,7 @@ export class MessagingService {
         isOwn: r.sender_actor_id === viewer,
         snippet: snippetFor(r.body, q),
         kind: r.message_kind,
+        topicId: r.topic_id,
         sentAt: r.created_at.toISOString(),
       })),
       nextCursor: hasMore && last ? encodeCursor(last.created_at, last.message_id) : null,
@@ -2526,7 +2589,7 @@ export class MessagingService {
 
   /** Push copy for one recipient after applying their notification preview preference. */
   async pushPlan(conversationId: string, senderActorId: string, message: MessageDto, mentionedActorIds: string[] = []): Promise<PushPlanItem[]> {
-    const convo = await this.db.selectFrom('greenfield_conversations').select(['kind', 'title']).where('conversation_id', '=', conversationId).executeTakeFirst()
+    const convo = await this.db.selectFrom('greenfield_conversations').select(['kind', 'title', 'topics_enabled']).where('conversation_id', '=', conversationId).executeTakeFirst()
     if (!convo) return []
     const members = await this.db
       .selectFrom('greenfield_conversation_members')
@@ -2537,6 +2600,19 @@ export class MessagingService {
       .execute()
     const blocked = await this.blockedSet(senderActorId)
     const eligible = members.filter(m => !blocked.has(m.actor_id))
+    // Find 503: each member's own choice for this stream, where they made
+    // one. No row, or a null level, follows the group. Only while topics
+    // are on: turned off, the group is one stream, the group level alone
+    // governs the push, and the stored choices wait inactive for topics
+    // to come back rather than silencing or amplifying the whole group.
+    const topicLevels = new Map<string, TopicNotifyLevel | null>()
+    if (convo.kind === 'group' && convo.topics_enabled && eligible.length > 0) {
+      const {rows: states} = await sql<{actor_id: string; notify_level: TopicNotifyLevel | null}>`
+        SELECT actor_id, notify_level FROM greenfield_conversation_topic_state
+        WHERE conversation_id = ${conversationId}
+          AND topic_id IS NOT DISTINCT FROM ${message.topicId ?? null}`.execute(this.db)
+      for (const state of states) topicLevels.set(state.actor_id, state.notify_level)
+    }
     if (eligible.length === 0) return []
     const [privacy, sender] = await Promise.all([
       this.privacyFor(eligible.map(m => m.actor_id)),
@@ -2555,9 +2631,10 @@ export class MessagingService {
       const muted = Boolean(m.muted_until && m.muted_until > new Date())
       // Muted chats stay quiet until the mute ends; a direct @mention still notifies.
       if (muted && !isMention) continue
-      // Per-chat level (capability `notificationLevels`): none silences everything, mentions only @mentions.
-      if (m.notify_level === 'none') continue
-      if (m.notify_level === 'mentions' && !isMention) continue
+      // Per-chat level (capability `notificationLevels`), replaced for this
+      // stream only where the member chose a topic level and topics are on
+      // (find 503).
+      if (!topicAllowsPush(m.notify_level, topicLevels.get(m.actor_id), isMention, convo.topics_enabled)) continue
       if (isGroup && m.state === 'pending') continue
       const preference = privacy.get(m.actor_id)!.notificationPreview
       let title: string
@@ -3304,6 +3381,8 @@ export type SearchHitDto = {
   isOwn: boolean
   snippet: string
   kind: MessageKind
+  /** Group topic the hit is in (find 503); null is General or a direct chat. */
+  topicId: string | null
   sentAt: string
 }
 export type PresenceDto = {actorId: string; status: 'online' | 'idle' | 'offline' | 'hidden'; lastActiveAt: string | null}
