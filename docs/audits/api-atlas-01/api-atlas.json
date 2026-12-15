@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/search-ephemeral-1212",
-      "sourceSha256": "54401998cf81a0e6d62eaf45c440e2335d96e262d7a644c089cfe08d99a75809",
-      "capturedAt": "2026-12-15T20:14:23.410Z",
-      "routeCount": 1839
+      "branch": "feat/gf-communities-1215-2144",
+      "sourceSha256": "1fada7ce1ba9ed1d4faa0ef006976e19849a70dcb7a56159735f558aab43b293",
+      "capturedAt": "2026-12-15T23:09:21.006Z",
+      "routeCount": 1842
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1839,
-    "applicationRuntimeRoutes": 1309,
-    "mappedApplicationRoutes": 1309,
+    "runtimeMethodRoutes": 1842,
+    "applicationRuntimeRoutes": 1311,
+    "mappedApplicationRoutes": 1311,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1309,
+    "sourceRoutes": 1311,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 530,
+    "explicitlyExcludedFrameworkRoutes": 531,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -97,6 +97,11 @@
       {
         "method": "HEAD",
         "path": "/v1/communities/:communityId/members",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/communities/:communityId/membership-requests",
         "reason": "Fastify automatic HEAD companion for GET"
       },
       {
@@ -2676,7 +2681,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1839 = 1309 application + 530 framework-derived"
+    "equation": "1842 = 1311 application + 531 framework-derived"
   },
   "routes": [
     {
@@ -44994,7 +44999,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 304
+        "line": 351
       },
       "handler": "inline",
       "controllerServices": [
@@ -45101,7 +45106,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 318
+        "line": 365
       },
       "handler": "inline",
       "controllerServices": [
@@ -45225,7 +45230,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 338
+        "line": 385
       },
       "handler": "inline",
       "controllerServices": [
@@ -45333,7 +45338,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 347
+        "line": 394
       },
       "handler": "inline",
       "controllerServices": [
@@ -45457,7 +45462,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 368
+        "line": 415
       },
       "handler": "inline",
       "controllerServices": [
@@ -45898,6 +45903,227 @@
       "contract": null
     },
     {
+      "id": "GET /v1/communities/:communityId/membership-requests",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/communities/:communityId/membership-requests",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/communities/:communityId/membership-requests",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-communities-routes.ts",
+        "line": 228
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "communities.listMembershipRequests"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{communityId: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "cursor",
+          "defaultPageSize": 20,
+          "maximumPageSize": 50,
+          "nextCursor": true,
+          "previousCursor": false,
+          "stability": "route-specific stable ordering; inspect repository order fields"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_communities",
+          "greenfield_community_memberships",
+          "profiles"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/communities/service.ts#communityAccess",
+          "services/greenfield-api/src/domains/communities/service.ts#listMembershipRequests"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
+          "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "PUT /v1/communities/:communityId/membership-requests/:actorId",
+      "domain": "Platform",
+      "method": "PUT",
+      "effectiveRoute": "/v1/communities/:communityId/membership-requests/:actorId",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/communities/:communityId/membership-requests/:actorId",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-communities-routes.ts",
+        "line": 244
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "communities.decideMembershipRequest"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{communityId: string"
+        ],
+        "query": [],
+        "body": [
+          "{decision: 'approved' | 'declined'}"
+        ],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "greenfield_communities",
+          "greenfield_community_memberships"
+        ],
+        "writes": [
+          "greenfield_communities",
+          "greenfield_community_memberships"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/communities/service.ts#accountIdForActor",
+          "services/greenfield-api/src/domains/communities/service.ts#decideMembershipRequest",
+          "services/greenfield-api/src/domains/communities/service.ts#publish",
+          "services/greenfield-api/src/domains/communities/service.ts#touch"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
+          "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
       "id": "GET /v1/communities/:communityId/polls",
       "domain": "Platform",
       "method": "GET",
@@ -45907,7 +46133,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 387
+        "line": 434
       },
       "handler": "inline",
       "controllerServices": [
@@ -46015,7 +46241,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 401
+        "line": 448
       },
       "handler": "inline",
       "controllerServices": [
@@ -46138,7 +46364,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 424
+        "line": 471
       },
       "handler": "inline",
       "controllerServices": [
@@ -46247,7 +46473,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 433
+        "line": 480
       },
       "handler": "inline",
       "controllerServices": [
@@ -46367,7 +46593,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 451
+        "line": 498
       },
       "handler": "inline",
       "controllerServices": [
@@ -46487,7 +46713,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 227
+        "line": 274
       },
       "handler": "inline",
       "controllerServices": [
@@ -46591,7 +46817,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 241
+        "line": 288
       },
       "handler": "inline",
       "controllerServices": [
@@ -46701,7 +46927,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 264
+        "line": 311
       },
       "handler": "inline",
       "controllerServices": [
@@ -46807,7 +47033,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 275
+        "line": 322
       },
       "handler": "inline",
       "controllerServices": [
@@ -156564,6 +156790,7 @@
         "PUT /v1/communities/:communityId/events/:eventId/response",
         "POST /v1/communities/:communityId/join",
         "POST /v1/communities/:communityId/leave",
+        "PUT /v1/communities/:communityId/membership-requests/:actorId",
         "POST /v1/communities/:communityId/polls",
         "PATCH /v1/communities/:communityId/polls/:pollId",
         "PUT /v1/communities/:communityId/polls/:pollId/vote",
@@ -167693,6 +167920,8 @@
         "PUT /v1/communities/:communityId/events/:eventId/response",
         "POST /v1/communities/:communityId/join",
         "GET /v1/communities/:communityId/members",
+        "GET /v1/communities/:communityId/membership-requests",
+        "PUT /v1/communities/:communityId/membership-requests/:actorId",
         "GET /v1/communities/:communityId/polls",
         "POST /v1/communities/:communityId/polls",
         "GET /v1/communities/:communityId/polls/:pollId",
@@ -167716,6 +167945,7 @@
         "PATCH /v1/communities/:communityId/events/:eventId",
         "POST /v1/communities/:communityId/join",
         "POST /v1/communities/:communityId/leave",
+        "PUT /v1/communities/:communityId/membership-requests/:actorId",
         "POST /v1/communities/:communityId/polls",
         "PATCH /v1/communities/:communityId/settings"
       ],
@@ -167835,6 +168065,8 @@
         "POST /v1/communities/:communityId/join",
         "POST /v1/communities/:communityId/leave",
         "GET /v1/communities/:communityId/members",
+        "GET /v1/communities/:communityId/membership-requests",
+        "PUT /v1/communities/:communityId/membership-requests/:actorId",
         "GET /v1/communities/:communityId/polls",
         "POST /v1/communities/:communityId/polls",
         "GET /v1/communities/:communityId/polls/:pollId",
@@ -167853,6 +168085,7 @@
         "POST /v1/communities",
         "POST /v1/communities/:communityId/join",
         "POST /v1/communities/:communityId/leave",
+        "PUT /v1/communities/:communityId/membership-requests/:actorId",
         "PATCH /v1/communities/:communityId/settings"
       ],
       "orphanCandidate": false,
@@ -207942,6 +208175,7 @@
         "services/greenfield-api/src/domains/calls/service.ts",
         "services/greenfield-api/src/domains/channels/service.ts",
         "services/greenfield-api/src/domains/comments/service.ts",
+        "services/greenfield-api/src/domains/communities/service.ts",
         "services/greenfield-api/src/domains/company-pages/service.ts",
         "services/greenfield-api/src/domains/daily-digest/service.ts",
         "services/greenfield-api/src/domains/discovery/topic-feeds.ts",
@@ -208043,6 +208277,7 @@
         "PUT /v1/comments/:commentId/poll/vote",
         "GET /v1/comments/:commentId/replies",
         "POST /v1/comments/:commentId/replies",
+        "GET /v1/communities/:communityId/membership-requests",
         "DELETE /v1/connections/:connectionId",
         "POST /v1/connections/:connectionId/refresh",
         "POST /v1/conversations/:id/calls",

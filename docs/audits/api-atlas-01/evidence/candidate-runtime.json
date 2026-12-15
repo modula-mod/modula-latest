@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:14:23.410Z",
+  "capturedAt": "2026-12-15T23:09:21.006Z",
   "source": {
-    "branch": "fix/search-ephemeral-1212",
-    "headAtCapture": "76ab890a175e2c74bd5475968fef0e982a95c473",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "54401998cf81a0e6d62eaf45c440e2335d96e262d7a644c089cfe08d99a75809"
+    "branch": "feat/gf-communities-1215-2144",
+    "headAtCapture": "e8b5f95e10fdff614ece075168a319b5e69c0ad6",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "1fada7ce1ba9ed1d4faa0ef006976e19849a70dcb7a56159735f558aab43b293"
   },
   "runtimeRoutes": [
     {
@@ -707,6 +707,129 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/communities/:communityId/membership-requests/:actorId",
+      "path": "/v1/communities/:communityId/membership-requests/:actorId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId",
+            "actorId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decision"
+          ],
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "declined"
+              ]
             }
           }
         }

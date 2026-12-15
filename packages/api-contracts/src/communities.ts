@@ -49,6 +49,46 @@ export type CommunityMemberDto = {
   profile: ModulaProfileDto
 }
 
+/**
+ * One pending request to join an approval-policy community, as its
+ * owners, administrators and moderators see it. The requester is the
+ * minimal identity projection the follow-request queue already uses
+ * (handle, display name, avatar): asking to join is what puts an
+ * identity in this queue, and no wider identity fields are exposed.
+ * `requestedAt` is when the current request was made, so a renewed
+ * request after a decline carries its own time, not the first one.
+ */
+export type CommunityMembershipRequestDto = {
+  communityId: string
+  actorId: string
+  requestedAt: string
+  version: number
+  requester: {
+    handle: string
+    displayName: string
+    avatarUri: string | null
+  }
+}
+
+export type CommunityMembershipRequestDecision = 'approved' | 'declined'
+
+/**
+ * The membership a decision leaves behind. Approval makes the
+ * requester an active member; a decline returns them to not being a
+ * member, and they may ask again. Replaying the same decision returns
+ * this same state; the opposite decision on a settled request is a
+ * conflict, never a silent removal or admission.
+ */
+export type CommunityMembershipRequestDecisionDto = {
+  communityId: string
+  actorId: string
+  decision: CommunityMembershipRequestDecision
+  status: 'active' | 'left'
+  role: CommunityRole
+  joinedAt: string | null
+  version: number
+}
+
 export type CommunitySettingsDto = {
   communityId: string
   canManage: boolean

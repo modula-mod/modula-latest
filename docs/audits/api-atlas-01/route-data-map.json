@@ -6736,6 +6736,41 @@
       "services/greenfield-api/src/domains/communities/service.ts#listMembers"
     ]
   },
+  "GET /v1/communities/:communityId/membership-requests": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/service.ts#communityAccess",
+      "services/greenfield-api/src/domains/communities/service.ts#listMembershipRequests"
+    ]
+  },
+  "PUT /v1/communities/:communityId/membership-requests/:actorId": {
+    "reads": [
+      "actors",
+      "greenfield_communities",
+      "greenfield_community_memberships"
+    ],
+    "writes": [
+      "greenfield_communities",
+      "greenfield_community_memberships"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/communities/service.ts#decideMembershipRequest",
+      "services/greenfield-api/src/domains/communities/service.ts#publish",
+      "services/greenfield-api/src/domains/communities/service.ts#touch"
+    ]
+  },
   "GET /v1/communities/:communityId/polls": {
     "reads": [
       "greenfield_communities",
