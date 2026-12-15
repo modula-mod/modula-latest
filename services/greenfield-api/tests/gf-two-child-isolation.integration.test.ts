@@ -1,0 +1,393 @@
+import {execFileSync} from 'node:child_process'
+import {createPrivateKey, createPublicKey} from 'node:crypto'
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {createServer as createHttpServer, type Server} from 'node:http'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {sql} from 'kysely'
+import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {
+  FEDERATION_INBOX_PATH,
+  TRANSPORT_NONCE_HEADER,
+  createFederationInboxHandler,
+  loadFederationNodeState,
+  parseFederationNodeConfig,
+  verifyManifest,
+  type FederationNodeState,
+  type NodeManifest,
+} from '@modula/greenfield-federation-delivery'
+import {mintPrincipalId, uuidv7} from '@modula/greenfield-identity'
+import type {ModulaDb} from '../src/database/client.js'
+import {FederationDeliveryEngine} from '../src/federation/delivery-engine.js'
+import {FederationDeliveryStore} from '../src/federation/delivery-store.js'
+import {FederationInboxStore} from '../src/federation/inbox-store.js'
+import {FederationOutboxStore} from '../src/federation/outbox-store.js'
+import {createSafePeerPost, type PostFrame} from '../src/federation/peer-post.js'
+import {
+  applyFederationDdl,
+  buildDirectoryDocument,
+  buildDiscoveryRecord,
+  buildRecord,
+  createProofDatabase,
+  dropProofDatabase,
+  makeKey,
+  signFollow,
+  type NodeKey,
+} from './gf-d06-federation-proof-helpers.js'
+
+/**
+ * Two communicating Children, in isolation (2026-12-15).
+ *
+ * This joins the pieces the earlier proofs left separate, and only those
+ * pieces. Both Children are initialised by the real ops/node first-boot
+ * path (init-node.mjs over the D04 bootstrap CLI: own node id, own
+ * Ed25519 keys at 0600, own signed local-proof manifest, own per-service
+ * env), each gets its own fully migrated Postgres database and its own
+ * media directory, and each loads itself through the node runtime seam
+ * (parseFederationNodeConfig -> loadFederationNodeState: verified
+ * manifest, pinned roots, Master-signed snapshot, own-identity binding).
+ * Delivery runs the real D05 engine and safe peer POST over loopback HTTP
+ * into a proof harness whose only job is to hand bytes to the seam's
+ * inbox handler in front of the real D05 inbox store.
+ *
+ * The trust domain is disposable and test-only: local-proof manifests are
+ * certification-ineligible, so the directory here is signed by a throwaway
+ * key pinned by this test and local proof is allowed explicitly on both
+ * nodes, exactly as docs/node/07-runtime-seam.md requires. Principals are
+ * minted by the test because no account has one yet. The harness is NOT a
+ * mounted API route, the federation tables are proof DDL, and nothing
+ * here lets anyone migrate an account. See
+ * docs/node/08-two-child-isolation.md for the honest limits.
+ *
+ * Skipped without MODULA_TEST_DATABASE_URL + MODULA_TEST_ADMIN_DATABASE_URL;
+ * CI runs it with the zero-skip guard and an exact count.
+ */
+
+const baseDatabaseUrl = process.env.MODULA_TEST_DATABASE_URL
+const adminDatabaseUrl = process.env.MODULA_TEST_ADMIN_DATABASE_URL
+const describeIfDb = baseDatabaseUrl && adminDatabaseUrl ? describe : describe.skip
+const REPO = fileURLToPath(new URL('../../..', import.meta.url))
+
+type Child = {
+  label: 'a' | 'b'
+  dir: string
+  mediaDir: string
+  port: number
+  manifest: NodeManifest
+  db: ModulaDb
+  dbName: string
+  state: FederationNodeState
+  inbox: FederationInboxStore
+  principalId: string
+  server?: Server
+}
+
+/** Ask the kernel for a free loopback port, then hand it back for the manifest. */
+async function freePort(): Promise<number> {
+  const probe = createHttpServer()
+  await new Promise<void>(resolve => probe.listen(0, '127.0.0.1', resolve))
+  const address = probe.address()
+  if (!address || typeof address === 'string') throw new Error('probe did not bind')
+  const port = address.port
+  await new Promise<void>(resolve => probe.close(() => resolve()))
+  return port
+}
+
+describeIfDb.sequential('two communicating Children in isolation', () => {
+  const root = mkdtempSync(join(tmpdir(), 'gf-two-children-'))
+  const testMaster = makeKey('two-child-test-master')
+  const discoveries = new Map<string, ReturnType<typeof buildDiscoveryRecord>>()
+  let a: Child
+  let b: Child
+
+  function configFor(dir: string, allowLocalProof: boolean) {
+    return parseFederationNodeConfig({
+      MODULA_FEDERATION_ENABLED: 'true',
+      MODULA_FEDERATION_NODE_DIR: dir,
+      MODULA_FEDERATION_DIRECTORY_SNAPSHOT: join(root, 'directory-snapshot.json'),
+      MODULA_FEDERATION_TRUST_ROOTS: join(root, 'trust-roots.json'),
+      MODULA_FEDERATION_ALLOW_LOCAL_PROOF: allowLocalProof ? 'true' : 'false',
+    })
+  }
+
+  /**
+   * The proof harness: loopback HTTP that does nothing except pass the raw
+   * body and the two headers the seam asks for into the inbox handler.
+   * It holds no peer key and makes no trust decision of its own.
+   */
+  async function startInbox(child: Child): Promise<void> {
+    const handler = createFederationInboxHandler({
+      identity: child.state.identity,
+      snapshot: child.state.snapshot,
+      receiver: child.inbox,
+      allowLocalProof: child.state.allowLocalProof,
+    })
+    const server = createHttpServer((req, res) => {
+      if (req.method !== 'POST' || req.url !== FEDERATION_INBOX_PATH) {
+        res.writeHead(404, {'content-type': 'application/json'})
+        res.end(JSON.stringify({reason: 'NOT_FOUND', detail: 'unknown route'}))
+        return
+      }
+      const chunks: Buffer[] = []
+      req.on('data', chunk => chunks.push(chunk as Buffer))
+      req.on('end', () => {
+        void handler({
+          rawBody: Buffer.concat(chunks),
+          contentType: req.headers['content-type'],
+          transportNonceHeader: req.headers[TRANSPORT_NONCE_HEADER] as string | undefined,
+        }).then(response => {
+          res.writeHead(response.status, {'content-type': 'application/json'})
+          res.end(JSON.stringify(response.body))
+        })
+      })
+    })
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(child.port, '127.0.0.1', resolve)
+    })
+    child.server = server
+  }
+
+  async function stopInbox(child: Child): Promise<void> {
+    if (!child.server) return
+    child.server.closeAllConnections?.()
+    await new Promise<void>(resolve => child.server!.close(() => resolve()))
+    child.server = undefined
+  }
+
+  function engineFor(child: Child, postFrame: PostFrame = createSafePeerPost()) {
+    return new FederationDeliveryEngine({
+      db: child.db,
+      deliveryStore: new FederationDeliveryStore(),
+      // The sender resolves peers from the same pinned snapshot the seam
+      // loaded for this node, never from anything a peer supplied.
+      loadPeerDirectory: () => ({
+        document: child.state.snapshot.document,
+        manifests: child.state.snapshot.manifests,
+        trustRoots: child.state.snapshot.trustRoots,
+      }),
+      discoverHomeNode: principalId => discoveries.get(principalId) ?? null,
+      postFrame,
+      retryDelayMs: () => 0,
+    })
+  }
+
+  /**
+   * Sign one follow from a Child's own outbox. The seam loader exposes an
+   * ack signer but no envelope signer yet, so the proof reads this node's
+   * own 0600 identity key from its own directory, as the node operator's
+   * process would; the key never leaves this function and the gap is
+   * named in docs/node/08-two-child-isolation.md.
+   */
+  async function signFrom(sender: Child, target: Child, aggregateId: string) {
+    const privateKey = createPrivateKey(readFileSync(join(sender.dir, 'keys', 'node-identity.pem')))
+    const originKey: NodeKey = {
+      pair: {privateKey, publicKey: createPublicKey(privateKey)},
+      descriptor: sender.state.identity.keyDescriptor,
+    }
+    return signFollow(sender.db, new FederationOutboxStore(), new FederationDeliveryStore(), {
+      aggregateId,
+      originNodeId: sender.state.identity.nodeId,
+      originKey,
+      actorPrincipalId: sender.principalId,
+      targetPrincipalId: target.principalId,
+    })
+  }
+
+  async function applied(child: Child, aggregateId: string) {
+    const result = await sql<{event_id: string; sequence: number}>`
+      SELECT event_id, sequence FROM federation_inbox_applied WHERE aggregate_id = ${aggregateId} ORDER BY sequence ASC
+    `.execute(child.db)
+    return result.rows
+  }
+
+  beforeAll(async () => {
+    const partials: Array<Omit<Child, 'state' | 'inbox'>> = []
+    for (const label of ['a', 'b'] as const) {
+      const port = await freePort()
+      const dir = join(root, `child-${label}`)
+      execFileSync(
+        process.execPath,
+        [join(REPO, 'ops/node/init-node.mjs'), '--out', dir, '--port', String(port), '--name', `child-${label}-proof`],
+        {stdio: ['ignore', 'pipe', 'inherit']},
+      )
+      const manifest = JSON.parse(readFileSync(join(dir, 'node-manifest.json'), 'utf8')) as NodeManifest
+      const created = await createProofDatabase(adminDatabaseUrl!, baseDatabaseUrl!, `twochild${label}`)
+      await applyFederationDdl(created.db)
+      const mediaDir = join(root, `child-${label}-media`)
+      mkdirSync(mediaDir, {recursive: true})
+      partials.push({
+        label,
+        dir,
+        mediaDir,
+        port,
+        manifest,
+        db: created.db,
+        dbName: created.name,
+        principalId: mintPrincipalId(),
+      })
+    }
+    // One disposable test directory naming both Children, pinned by a
+    // throwaway root. A real directory must never certify local proof.
+    const document = buildDirectoryDocument(
+      partials.map(child => buildRecord(child.manifest.node_id, child.manifest, {operator: child.manifest.operator})),
+      testMaster,
+    )
+    writeFileSync(
+      join(root, 'directory-snapshot.json'),
+      JSON.stringify({
+        protocol_version: 'greenfield-directory-snapshot/1.0',
+        directory_document: document,
+        manifests: partials.map(child => child.manifest),
+      }),
+      {mode: 0o600},
+    )
+    writeFileSync(
+      join(root, 'trust-roots.json'),
+      JSON.stringify({
+        protocol_version: 'greenfield-pinned-trust-roots/1.0',
+        roots: [{keyId: testMaster.descriptor.keyId, publicKeyDerBase64: testMaster.descriptor.publicKeyDerBase64}],
+      }),
+      {mode: 0o600},
+    )
+    const children = partials.map(partial => {
+      const state = loadFederationNodeState(configFor(partial.dir, true))
+      if (!state) throw new Error('enabled federation config loaded no state')
+      const inbox = new FederationInboxStore(partial.db, new FederationOutboxStore(), {
+        maxEnvelopeBytes: state.identity.maxEnvelopeBytes,
+        ackSigner: state.identity.ackSigner,
+      })
+      return {...partial, state, inbox} as Child
+    })
+    a = children[0]!
+    b = children[1]!
+    for (const child of children) {
+      discoveries.set(
+        child.principalId,
+        buildDiscoveryRecord(child.principalId, child.manifest.node_id, child.manifest, testMaster),
+      )
+      await startInbox(child)
+    }
+  }, 240_000)
+
+  afterAll(async () => {
+    for (const child of [a, b]) {
+      if (!child) continue
+      await stopInbox(child).catch(() => undefined)
+      await dropProofDatabase(adminDatabaseUrl!, child.db, child.dbName).catch(() => undefined)
+    }
+    rmSync(root, {recursive: true, force: true})
+  })
+
+  it('exchanges real ops/node manifests, verifies both, and rejects tampering and unallowed local proof', () => {
+    expect(a.manifest.node_id).not.toBe(b.manifest.node_id)
+    expect(a.manifest.key_directory.keys[0]!.publicKeyDerBase64).not.toBe(
+      b.manifest.key_directory.keys[0]!.publicKeyDerBase64,
+    )
+    for (const child of [a, b]) {
+      expect(child.manifest.local_proof).toBe(true)
+      expect(child.manifest.api_base_url).toBe(`http://127.0.0.1:${child.port}`)
+      expect(verifyManifest(child.manifest, {previousManifest: null, now: new Date()}).valid).toBe(true)
+      // Each node loaded itself, bound to its own snapshot record.
+      expect(child.state.identity.nodeId).toBe(child.manifest.node_id)
+      expect([...child.state.snapshot.manifests.keys()].sort()).toEqual(
+        [a.manifest.node_id, b.manifest.node_id].sort(),
+      )
+      // Without the explicit allowance the same directory refuses to load.
+      expect(() => loadFederationNodeState(configFor(child.dir, false))).toThrow(/LOCAL_PROOF_REFUSED/)
+    }
+    // A manifest edited after signing never verifies, whoever presents it.
+    const tampered = {...b.manifest, api_base_url: 'http://127.0.0.1:9'}
+    expect(verifyManifest(tampered, {previousManifest: null, now: new Date()}).valid).toBe(false)
+    // Neither Child holds the other identity key.
+    expect(readFileSync(join(a.dir, 'keys', 'node-identity.pem'), 'utf8')).not.toBe(
+      readFileSync(join(b.dir, 'keys', 'node-identity.pem'), 'utf8'),
+    )
+  })
+
+  it('keeps accounts, media and secrets on the Child that owns them', async () => {
+    for (const [owner, other] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const now = new Date()
+      await owner.db
+        .insertInto('greenfield_accounts')
+        .values({
+          account_id: `two-child-account-${owner.label}`,
+          primary_handle: `child-${owner.label}-only.test`,
+          status: 'active',
+          date_of_birth: null,
+          created_at: now,
+          updated_at: now,
+        })
+        .execute()
+      writeFileSync(join(owner.mediaDir, `only-on-${owner.label}.txt`), `media of child ${owner.label}\n`)
+      const seen = await other.db
+        .selectFrom('greenfield_accounts')
+        .select('account_id')
+        .where('account_id', '=', `two-child-account-${owner.label}`)
+        .execute()
+      expect(seen).toHaveLength(0)
+      expect(existsSync(join(other.mediaDir, `only-on-${owner.label}.txt`))).toBe(false)
+    }
+    expect(a.dbName).not.toBe(b.dbName)
+    expect(readFileSync(join(a.dir, 'api.env'), 'utf8')).not.toBe(readFileSync(join(b.dir, 'api.env'), 'utf8'))
+    expect(readFileSync(join(a.dir, 'postgres.env'), 'utf8')).not.toBe(
+      readFileSync(join(b.dir, 'postgres.env'), 'utf8'),
+    )
+  })
+
+  it('delivers a signed envelope A to B through the seam, acked and applied once, only on B', async () => {
+    const aggregateId = uuidv7()
+    const {envelope} = await signFrom(a, b, aggregateId)
+    const results = await engineFor(a).deliverBatch(10)
+    expect(results.find(result => result.eventId === envelope.event_id)?.outcome).toBe('acked')
+    expect((await applied(b, aggregateId)).map(row => row.event_id)).toEqual([envelope.event_id])
+    expect(await applied(a, aggregateId)).toHaveLength(0)
+    expect((await b.inbox.getReceived(envelope.event_id))?.status).toBe('applied')
+  }, 60_000)
+
+  it('delivers B to A as well: both Children send and both receive', async () => {
+    const aggregateId = uuidv7()
+    const {envelope} = await signFrom(b, a, aggregateId)
+    const results = await engineFor(b).deliverBatch(10)
+    expect(results.find(result => result.eventId === envelope.event_id)?.outcome).toBe('acked')
+    expect((await applied(a, aggregateId)).map(row => row.event_id)).toEqual([envelope.event_id])
+    expect(await applied(b, aggregateId)).toHaveLength(0)
+  }, 60_000)
+
+  it('rejects a payload tampered in transit before application', async () => {
+    const aggregateId = uuidv7()
+    const {envelope} = await signFrom(a, b, aggregateId)
+    const tampering: PostFrame = async (peer, body, nonce) => {
+      const parsed = JSON.parse(body) as {payload: Record<string, unknown>}
+      parsed.payload = {...parsed.payload, actor_principal_id: mintPrincipalId()}
+      return createSafePeerPost()(peer, JSON.stringify(parsed), nonce)
+    }
+    const results = await engineFor(a, tampering).deliverBatch(10)
+    const result = results.find(item => item.eventId === envelope.event_id)
+    expect(result?.outcome).toBe('dead')
+    expect(result?.detail).toMatch(/PAYLOAD_DIGEST_MISMATCH/)
+    expect(await applied(b, aggregateId)).toHaveLength(0)
+    expect(await b.inbox.getReceived(envelope.event_id)).toBeNull()
+  }, 60_000)
+
+  it('queues while the peer is down, then retries to exactly one application', async () => {
+    const aggregateId = uuidv7()
+    const {envelope} = await signFrom(a, b, aggregateId)
+    await stopInbox(b)
+    try {
+      const failed = await engineFor(a).deliverBatch(10)
+      expect(failed.find(result => result.eventId === envelope.event_id)?.outcome).toBe('retried')
+      expect(await applied(b, aggregateId)).toHaveLength(0)
+    } finally {
+      await startInbox(b)
+    }
+    const retried = await engineFor(a).deliverBatch(10)
+    expect(retried.find(result => result.eventId === envelope.event_id)?.outcome).toBe('acked')
+    expect(await engineFor(a).deliverBatch(10)).toHaveLength(0)
+    expect((await applied(b, aggregateId)).map(row => row.event_id)).toEqual([envelope.event_id])
+  }, 60_000)
+})

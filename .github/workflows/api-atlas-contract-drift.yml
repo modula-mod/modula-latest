@@ -560,6 +560,27 @@ jobs:
           && node -e "const report=require('/tmp/gf-d06-proof-vitest.json');
           if(report.numTotalTests!==29||report.numPassedTests!==29||report.numPendingTests!==0||report.numFailedTests!==0)
           {console.error('Expected GF-D06-01 proof result 29 passed, 0 skipped, 0 failed');process.exit(1)}"
+      # Two communicating Children: real ops/node first-boot identities,
+      # two fully migrated databases, the node runtime seam and the D05
+      # engine/inbox over loopback (disposable test trust domain; the
+      # inbox is not mounted). Zero-skip guard and exact count, as D05.
+      - name: Two communicating Children isolation proof (6 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+        run: >-
+          bash -n ops/node/prove-two-children.sh
+          && CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/gf-two-child-isolation.integration.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/gf-two-child-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs
+          /tmp/gf-two-child-vitest.json
+          tests/gf-two-child-isolation.integration.test.ts
+          && node -e "const report=require('/tmp/gf-two-child-vitest.json');
+          if(report.numTotalTests!==6||report.numPassedTests!==6||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected two-Child proof result 6 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: API-FIX-01 worker database regressions
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
