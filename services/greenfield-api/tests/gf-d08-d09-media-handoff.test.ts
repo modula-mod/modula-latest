@@ -216,6 +216,38 @@ describe('GF-D08-01 sealed media blobs', () => {
     expect(acceptMediaBlob(state, {...input, header: conflicting.header, ciphertext: conflicting.ciphertext}))
       .toMatchObject({outcome: 'rejected', reason: 'BLOB_CONFLICT'})
   })
+
+  it('replay keys cannot collide across contexts, and a rotated key needs a validity end', () => {
+    const {sender, recipient, open} = sealedFixture()
+    // Under a newline-joined key these two are the same string.
+    const state = createMediaBlobReplayState()
+    for (const [contextId, blobId] of [['a\nb', 'c'], ['a', 'b\nc']] as const) {
+      const sealed = sealMediaBlob(
+        {
+          plaintext: Buffer.from(`bytes for ${contextId}/${blobId}`),
+          blobId, contextId, principalId, sourceNodeId,
+          recipientKey: recipient.descriptor, now: NOW,
+        },
+        sender.privateKey, sender.descriptor,
+      )
+      expect(acceptMediaBlob(state, {
+        header: sealed.header,
+        ciphertext: sealed.ciphertext,
+        senderDirectory: {nodeId: sourceNodeId, keys: [sender.descriptor]},
+        recipientKey: recipient.descriptor,
+        recipientPrivateKey: recipient.privateKey,
+        expectedContextId: contextId,
+        observedAt: NOW,
+      }).outcome).toBe('accepted')
+    }
+    // A ROTATED recipient key with no validity end opens nothing; with one
+    // that covers the issue time, rotation grace still works.
+    expect(open({recipientKey: {...recipient.descriptor, state: 'ROTATED', validUntil: null}}))
+      .toMatchObject({valid: false, reason: 'KEY_NOT_USABLE'})
+    expect(open({
+      recipientKey: {...recipient.descriptor, state: 'ROTATED', validUntil: '2026-12-16T00:00:00.000Z'},
+    }).valid).toBe(true)
+  })
 })
 
 const MANIFEST = `sha256:${'a'.repeat(64)}`
@@ -252,8 +284,8 @@ function move(record: HandoffRecord, to: HandoffState, extra: Record<string, unk
   return transitionHandoff(record, {eventId: `event-${eventCounter}`, to, at: NOW, ...extra})
 }
 
-function toVerifying() {
-  let record = prepareHandoff(contract(), {nodeId: sourceNodeId, epoch: 1})
+function toVerifying(overrides: Partial<TransferContract> = {}) {
+  let record = prepareHandoff(contract(overrides), {nodeId: sourceNodeId, epoch: 1})
   record = move(record, 'PREFLIGHTING')
   record = move(record, 'READY')
   record = move(record, 'APPROVED')
@@ -322,6 +354,42 @@ describe('GF-D09-01 handoff contract', () => {
       .toThrowError(/greater than the current epoch/)
     expect(() => prepareHandoff(contract(), {nodeId: destinationNodeId, epoch: 1}))
       .toThrowError(HandoffError)
+  })
+
+  it('the exclusion denylist is case, separator and alias insensitive', () => {
+    for (const domain of [
+      'Passwords', 'password', 'licenses', 'secrets', 'credentials', 'oauth',
+      'session_tokens', 'certificates', 'Private-Keys', ' wallet secrets ', 'API_KEYS',
+    ]) {
+      expect(transferContractProblems(contract({selected_domains: ['profile', domain]})), domain)
+        .toEqual(expect.arrayContaining([expect.stringContaining('never transferred')]))
+    }
+    expect(transferContractProblems(contract({selected_domains: ['Profile'], excluded_domains: ['profile']})))
+      .toEqual(expect.arrayContaining([expect.stringContaining('both selected and excluded')]))
+  })
+
+  it('step refs must be null in DRAFT, and the record copies the contract arrays', () => {
+    // Review 6342548144 probe: old refs accepted at DRAFT pre-satisfied the
+    // checkpoint, receipt and mailbox gates.
+    for (const field of ['checkpoint_ref', 'receipt_ref', 'mailbox_result_ref', 'module_reinstall_result_ref'] as const) {
+      expect(() => prepareHandoff(contract({[field]: `old-${field}`}), {nodeId: sourceNodeId, epoch: 1}), field)
+        .toThrowError(/must be null in a DRAFT/)
+    }
+    // A mailbox plan is the only plausibly early ref.
+    expect(prepareHandoff(contract({mailbox_plan_ref: 'plan-1'}), {nodeId: sourceNodeId, epoch: 1})
+      .contract.mailbox_plan_ref).toBe('plan-1')
+
+    const handed = contract()
+    const record = prepareHandoff(handed, {nodeId: sourceNodeId, epoch: 1})
+    handed.selected_domains.push('passwords')
+    handed.excluded_domains.length = 0
+    handed.module_reinstall_candidates[0]!.catalogue_id = 'mutated'
+    handed.eligible_module_data_manifest_refs.push('mutated')
+    expect(record.contract.selected_domains).toEqual(['profile', 'media', 'module_data'])
+    expect(record.contract.excluded_domains).toEqual(['module_licences', 'mailbox_credentials'])
+    expect(record.contract.module_reinstall_candidates[0]!.catalogue_id).toBe('digital.modula.vault-notes')
+    expect(record.contract.eligible_module_data_manifest_refs).toEqual(['manifest-1'])
+    expect(Object.isFrozen(record.contract.selected_domains)).toBe(true)
   })
 })
 
@@ -403,5 +471,106 @@ describe('GF-D09-01 cutover state machine', () => {
     expect(() => move(paused, 'APPROVED')).toThrowError(/not a doc 05 transition/)
     expect(move(paused, 'PREFLIGHTING').contract.state).toBe('PREFLIGHTING')
     expect(() => tombstoneHandoffSource(record, {retentionPolicyRef: 'p'})).toThrowError(/completed/)
+  })
+
+  it('manual recovery cannot launder a fence into a plain FAILED or a proofless rollback', () => {
+    // Review 6342548144 proven bypass: FENCING_SOURCE (sourceFenced still
+    // false) -> MANUAL_RECOVERY_REQUIRED -> FAILED -> ROLLING_BACK with no
+    // authority proof. Fencing is carried on the record now.
+    let record = move(toVerifying(), 'FENCING_SOURCE', {verification: goodVerification})
+    expect(record.fencingMayHaveStarted).toBe(true)
+    expect(record.authority.sourceFenced).toBe(false)
+    record = move(record, 'MANUAL_RECOVERY_REQUIRED')
+    expect(record.manualRecoveryFrom).toBe('FENCING_SOURCE')
+    expect(() => move(record, 'FAILED')).toThrowError(/not a plain FAILED/)
+    expect(() => move(record, 'ROLLING_BACK')).toThrowError(/prove which authority/)
+    expect(() => move(record, 'ROLLING_BACK', {authorityProof: {nodeId: destinationNodeId, epoch: 2}}))
+      .toThrowError(/does not still name the source/)
+    expect(() => move(record, 'VERIFYING', {authorityProof: {nodeId: sourceNodeId, epoch: 1}}))
+      .toThrowError(/not a doc 05 transition/)
+    // Resuming needs the proof too, and the carried fence survives the trip.
+    expect(() => move(record, 'FENCING_SOURCE')).toThrowError(/prove which authority/)
+    const resumed = move(record, 'FENCING_SOURCE', {authorityProof: {nodeId: sourceNodeId, epoch: 1}})
+    expect(resumed.fencingMayHaveStarted).toBe(true)
+    expect(resumed.manualRecoveryFrom).toBeNull()
+    expect(() => move(resumed, 'FAILED')).toThrowError(/not a plain FAILED/)
+    expect(() => move(resumed, 'ROLLING_BACK')).toThrowError(/prove which authority/)
+    const rolling = move(record, 'ROLLING_BACK', {authorityProof: {nodeId: sourceNodeId, epoch: 1}})
+    expect(move(rolling, 'ROLLED_BACK', {stagingDiscarded: true}).contract.state).toBe('ROLLED_BACK')
+  })
+
+  it('a switched authority is never labelled plain FAILED, and manual recovery recovers forward', () => {
+    const manual = move(toFinalising(), 'MANUAL_RECOVERY_REQUIRED')
+    expect(manual.manualRecoveryFrom).toBe('FINALISING')
+    expect(() => move(manual, 'FAILED')).toThrowError(/not a plain FAILED/)
+    expect(() => move(manual, 'ROLLING_BACK', {authorityProof: {nodeId: sourceNodeId, epoch: 1}}))
+      .toThrowError(/never simply reactivated/)
+    expect(() => move(manual, 'FINALISING')).toThrowError(/prove which authority/)
+    expect(() => move(manual, 'FINALISING', {authorityProof: {nodeId: sourceNodeId, epoch: 1}}))
+      .toThrowError(/stays in manual recovery/)
+    const resumed = move(manual, 'FINALISING', {authorityProof: {nodeId: destinationNodeId, epoch: 2}})
+    expect(move(resumed, 'COMPLETED', {receiptRef: 'receipt-1', mailboxResultRef: 'mailbox-1'}).contract.state)
+      .toBe('COMPLETED')
+  })
+
+  it('manual recovery from the switch can finalise only on proof the swap applied', () => {
+    let record = move(toVerifying(), 'FENCING_SOURCE', {verification: goodVerification})
+    record = move(record, 'SWITCHING_AUTHORITY', {
+      fence: {fencedNodeId: sourceNodeId, fencedEpoch: 1, finalDeltaVerified: true},
+    })
+    const manual = move(record, 'MANUAL_RECOVERY_REQUIRED')
+    expect(() => move(manual, 'FINALISING')).toThrowError(/prove which authority/)
+    expect(() => move(manual, 'FINALISING', {authorityProof: {nodeId: sourceNodeId, epoch: 1}}))
+      .toThrowError(/destination at the contract epoch/)
+    expect(() => move(manual, 'FINALISING', {authorityProof: {nodeId: destinationNodeId, epoch: 3}}))
+      .toThrowError(/destination at the contract epoch/)
+    // The swap did not apply: proof of the source resumes the switch itself.
+    expect(move(manual, 'SWITCHING_AUTHORITY', {authorityProof: {nodeId: sourceNodeId, epoch: 1}}).contract.state)
+      .toBe('SWITCHING_AUTHORITY')
+    // The swap applied before the crash: exact destination proof finalises.
+    const finalising = move(manual, 'FINALISING', {authorityProof: {nodeId: destinationNodeId, epoch: 2}})
+    expect(finalising.authority).toEqual({nodeId: destinationNodeId, epoch: 2, sourceFenced: false})
+    expect(() => move(finalising, 'FAILED')).toThrowError(/not a plain FAILED/)
+  })
+
+  it('pre-fence manual recovery resumes only where it began, and FAILED stays unambiguous', () => {
+    const manual = move(toVerifying(), 'MANUAL_RECOVERY_REQUIRED')
+    expect(manual.fencingMayHaveStarted).toBe(false)
+    expect(() => move(manual, 'FAILED')).toThrowError(/not a plain FAILED/)
+    expect(() => move(manual, 'FENCING_SOURCE', {
+      verification: goodVerification, authorityProof: {nodeId: sourceNodeId, epoch: 1},
+    })).toThrowError(/not a doc 05 transition/)
+    expect(move(manual, 'VERIFYING', {authorityProof: {nodeId: sourceNodeId, epoch: 1}}).contract.state)
+      .toBe('VERIFYING')
+    const failed = move(toVerifying(), 'FAILED')
+    expect(() => move(failed, 'MANUAL_RECOVERY_REQUIRED')).toThrowError(/unambiguous/)
+    expect(move(failed, 'ROLLING_BACK').contract.state).toBe('ROLLING_BACK')
+  })
+
+  it('verification cannot be empty, and completion demands fresh refs', () => {
+    const verifying = toVerifying()
+    // Review 6342548144 probe: empty counts and zero media reached fencing.
+    expect(() => move(verifying, 'FENCING_SOURCE', {
+      verification: {
+        manifestDigest: MANIFEST, expectedCounts: {}, observedCounts: {},
+        mediaBlobsExpected: 0, mediaBlobsVerified: 0,
+      },
+    })).toThrowError(/non-empty/)
+    expect(() => move(verifying, 'FENCING_SOURCE', {
+      verification: {
+        manifestDigest: MANIFEST, expectedCounts: {posts: 0}, observedCounts: {posts: 0},
+        mediaBlobsExpected: 0, mediaBlobsVerified: 0,
+      },
+    })).toThrowError(/at least one positive/)
+    // Zero media is a real answer for a handoff with no media, given real counts.
+    const noMedia = toVerifying({selected_domains: ['profile']})
+    expect(move(noMedia, 'FENCING_SOURCE', {
+      verification: {
+        manifestDigest: MANIFEST, expectedCounts: {profile: 1}, observedCounts: {profile: 1},
+        mediaBlobsExpected: 0, mediaBlobsVerified: 0,
+      },
+    }).contract.state).toBe('FENCING_SOURCE')
+    expect(() => move(toFinalising(), 'COMPLETED', {mailboxResultRef: 'mailbox-1'}))
+      .toThrowError(/receipt_ref/)
   })
 })

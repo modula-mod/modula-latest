@@ -22,16 +22,24 @@ import {FEDERATION_PROTOCOL_VERSION} from './envelope.js'
  * - The contract is validated against the schema plus the normative
  *   exclusions: licences, installation instances, mailbox credentials,
  *   passwords, keys, tokens, payment/wallet secrets, private messaging
- *   keys and certificate records can never appear in selected_domains, and
- *   a module reinstall candidate carries a catalogue id and an optional
- *   version preference only - extra fields (where a licence object would
- *   hide) are rejected.
+ *   keys and certificate records are refused in selected_domains by a
+ *   normalised denylist (case, separators and known aliases). There is no
+ *   canonical domain registry or portability-matrix allowlist in the repo
+ *   yet, so that denylist is a floor, not proof that an unlisted identifier
+ *   is transferable; the engine must gate on the future allowlist. A module
+ *   reinstall candidate carries a catalogue id and an optional version
+ *   preference only - extra fields (where a licence object would hide) are
+ *   rejected.
  * - The happy path is doc 05's, in order, with no silent jump forward.
  *   Evidence gates: a checkpoint before transfer, manifest/count/media
  *   verification before fencing, a confirmed fence plus final delta check
  *   before switching, an explicit compare-and-swap expectation at the
  *   switch, and a receipt plus an explicit mailbox outcome before
- *   completion. Mailbox continuity has no decided mechanism, so completion
+ *   completion. The step refs are null in a DRAFT (only a mailbox plan may
+ *   exist that early) and each gate demands fresh evidence in the transition
+ *   input, so no gate can be pre-satisfied by a ref that predates the
+ *   handoff; verification counts must be non-empty with at least one
+ *   positive count. Mailbox continuity has no decided mechanism, so completion
  *   requires a mailbox_result_ref that records either a verified outcome
  *   or an explicitly unsupported one - silence is not an outcome, and this
  *   code promises no portability.
@@ -40,13 +48,26 @@ import {FEDERATION_PROTOCOL_VERSION} from './envelope.js'
  *   expected node/epoch still match (a stale writer loses). After the
  *   switch there is no rollback: recovery is forward, or an independently
  *   authorised reverse handoff with a new contract and a higher epoch.
- * - Before the switch, rollback is allowed - but after fencing it demands
- *   proof of which authority epoch is valid (doc 05 failure policy), and
- *   that proof must still name the source. Ambiguous authority goes to
- *   MANUAL_RECOVERY_REQUIRED, never to a guess.
+ * - Before the switch, rollback is allowed - but once fencing may have
+ *   started it demands proof of which authority epoch is valid (doc 05
+ *   failure policy), and that proof must still name the source. Whether
+ *   fencing may have started, and where manual recovery was entered from,
+ *   are state carried on the record, never inferred from the immediate
+ *   previous state, so no detour through MANUAL_RECOVERY_REQUIRED or
+ *   FAILED can launder ambiguity or drop the fence proof. Plain FAILED is
+ *   unreachable once fencing may have started, after the switch, and from
+ *   MANUAL_RECOVERY_REQUIRED. Manual recovery itself exits only on an
+ *   authority proof: back to the exact state it was entered from, to an
+ *   evidenced pre-switch rollback, or - only from SWITCHING_AUTHORITY,
+ *   where the compare-and-swap may have applied before a crash - forward
+ *   to FINALISING when the proof names the destination at the contract
+ *   epoch. Ambiguous authority goes to MANUAL_RECOVERY_REQUIRED, never to
+ *   a guess, and a proof naming some other authority is a conflict that
+ *   stays there, not a state this layer silently adopts.
  * - Every transition carries an idempotency event id; re-offering the same
- *   event is rejected as a replay rather than applied twice. Records are
- *   immutable: each transition returns a new record with history.
+ *   event is rejected as a replay rather than applied twice. Each transition
+ *   returns a new record with history, and the contract arrays are copied
+ *   and frozen at prepare, so a caller cannot mutate a record it handed in.
  * - A source tombstone can be recorded only after COMPLETED, under a named
  *   retention policy. It is a statement that the source copy is final and
  *   must not be reactivated; it deletes nothing by itself.
@@ -80,23 +101,58 @@ export type HandoffState =
   | (typeof HANDOFF_HAPPY_PATH)[number]
   | (typeof HANDOFF_EXCEPTION_STATES)[number]
 
-/** Doc 05 normative exclusions, as domain identifiers that may never be selected. */
+/**
+ * Doc 05 normative exclusions, as a normalised denylist of domain
+ * identifiers (see normaliseDomain): the doc 05 names plus singular,
+ * spelling and alias forms of the same things. A denylist cannot prove an
+ * unlisted identifier transferable - that needs the portability-matrix
+ * allowlist, which does not exist yet.
+ */
 export const HANDOFF_NEVER_TRANSFERRED_DOMAINS = [
   'module_licences',
+  'module_licenses',
   'licences',
+  'licence',
+  'licenses',
+  'license',
   'licence_grants',
+  'license_grants',
   'installation_instances',
+  'installation_instance',
   'module_installations',
   'mailbox_credentials',
+  'mailbox_credential',
+  'credentials',
+  'credential',
   'passwords',
+  'password',
+  'password_hashes',
   'keys',
+  'key',
+  'api_keys',
   'private_keys',
+  'private_key',
+  'secrets',
+  'secret',
   'tokens',
+  'token',
+  'oauth',
   'oauth_tokens',
+  'oauth_token',
+  'session_tokens',
+  'session_token',
+  'access_tokens',
+  'refresh_tokens',
   'payment_credentials',
+  'payment_credential',
   'wallet_secrets',
+  'wallet_secret',
   'private_messaging_keys',
+  'private_messaging_key',
   'certificate_records',
+  'certificate_record',
+  'certificates',
+  'certificate',
 ] as const
 
 export type ModuleReinstallCandidate = {
@@ -158,6 +214,20 @@ export type HandoffRecord = {
   authority: HandoffAuthority
   /** State to return to from PAUSED; null otherwise. */
   resumeState: HandoffState | null
+  /**
+   * True from the moment FENCING_SOURCE is entered and never cleared: the
+   * source writer may already be fenced even though no fence has been
+   * confirmed yet (authority.sourceFenced is only the confirmed fence).
+   * Carried on the record so FAILED and the rollback proof gate cannot be
+   * evaded by passing through an intermediate state.
+   */
+  fencingMayHaveStarted: boolean
+  /**
+   * The state MANUAL_RECOVERY_REQUIRED was entered from; null otherwise.
+   * Manual recovery can only resume that exact state (or the evidenced
+   * exits in transitionHandoff), so where ambiguity began is never lost.
+   */
+  manualRecoveryFrom: HandoffState | null
   tombstone: HandoffTombstone | null
   appliedEventIds: readonly string[]
   history: readonly HandoffHistoryEntry[]
@@ -211,6 +281,11 @@ function nullableRef(value: unknown): value is string | null {
   return value === null || nonEmptyString(value)
 }
 
+/** Case- and separator-insensitive domain identifier, for the denylist and overlap checks. */
+function normaliseDomain(domain: string): string {
+  return domain.trim().toLowerCase().replace(/[\s-]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '')
+}
+
 /**
  * Validate a transfer contract. Returns every problem found, so a caller
  * can show them all; an empty array means the contract is well-formed.
@@ -230,6 +305,8 @@ export function transferContractProblems(value: unknown): string[] {
   if (nonEmptyString(value.source_node_id) && value.source_node_id === value.destination_node_id) {
     problems.push('source_node_id and destination_node_id must differ')
   }
+  // Stricter than the schema, which allows 0: this is the epoch switched
+  // TO, and prepareHandoff requires it to exceed a current epoch >= 0.
   if (!Number.isSafeInteger(value.authority_epoch) || (value.authority_epoch as number) < 1) {
     problems.push('authority_epoch must be an integer >= 1')
   }
@@ -243,11 +320,12 @@ export function transferContractProblems(value: unknown): string[] {
   if (stringArray(value.selected_domains) && stringArray(value.excluded_domains)) {
     const selected = value.selected_domains
     const excluded = value.excluded_domains
-    if (new Set(selected).size !== selected.length) problems.push('selected_domains must not repeat a domain')
-    if (new Set(excluded).size !== excluded.length) problems.push('excluded_domains must not repeat a domain')
+    if (new Set(selected.map(normaliseDomain)).size !== selected.length) problems.push('selected_domains must not repeat a domain')
+    if (new Set(excluded.map(normaliseDomain)).size !== excluded.length) problems.push('excluded_domains must not repeat a domain')
+    const excludedNormalised = new Set(excluded.map(normaliseDomain))
     for (const domain of selected) {
-      if (excluded.includes(domain)) problems.push(`domain ${domain} is both selected and excluded`)
-      if ((HANDOFF_NEVER_TRANSFERRED_DOMAINS as readonly string[]).includes(domain)) {
+      if (excludedNormalised.has(normaliseDomain(domain))) problems.push(`domain ${domain} is both selected and excluded`)
+      if ((HANDOFF_NEVER_TRANSFERRED_DOMAINS as readonly string[]).includes(normaliseDomain(domain))) {
         problems.push(`domain ${domain} is never transferred (doc 05 exclusions)`)
       }
     }
@@ -300,6 +378,20 @@ export function transferContractDigest(contract: TransferContract): string {
   return createHash('sha256').update(Buffer.from(canonicalJsonStringify(contract), 'utf8')).digest('hex')
 }
 
+function copiedContract(contract: TransferContract): TransferContract {
+  return {
+    ...contract,
+    selected_domains: Object.freeze([...contract.selected_domains]) as string[],
+    excluded_domains: Object.freeze([...contract.excluded_domains]) as string[],
+    module_reinstall_candidates: Object.freeze(
+      contract.module_reinstall_candidates.map(candidate => Object.freeze({...candidate})),
+    ) as ModuleReinstallCandidate[],
+    eligible_module_data_manifest_refs: Object.freeze([
+      ...contract.eligible_module_data_manifest_refs,
+    ]) as string[],
+  }
+}
+
 /**
  * Prepare a handoff record from a DRAFT contract and the principal's
  * current authority, as read from the strongly consistent store by the
@@ -314,6 +406,19 @@ export function prepareHandoff(
   if (contract.state !== 'DRAFT') {
     throw new HandoffError('INVALID_CONTRACT', `A handoff is prepared from DRAFT, not ${contract.state}`)
   }
+  // Doc 05: the ref fields are null until the referenced artifact exists.
+  // A checkpoint, a receipt issued at activation, or a mailbox / module
+  // outcome cannot exist in DRAFT, and accepting one would pre-satisfy the
+  // transition gate that is supposed to demand it. A mailbox plan is the
+  // only plausibly early ref, and it gates nothing by itself.
+  for (const field of ['checkpoint_ref', 'receipt_ref', 'module_reinstall_result_ref', 'mailbox_result_ref'] as const) {
+    if (contract[field] !== null) {
+      throw new HandoffError(
+        'INVALID_CONTRACT',
+        `${field} must be null in a DRAFT contract; the artifact it references does not exist yet`,
+      )
+    }
+  }
   if (currentAuthority.nodeId !== contract.source_node_id) {
     throw new HandoffError('AUTHORITY_CONFLICT', 'Current authority is not the contract source node')
   }
@@ -327,9 +432,11 @@ export function prepareHandoff(
     )
   }
   return {
-    contract: {...contract},
+    contract: copiedContract(contract),
     authority: {nodeId: currentAuthority.nodeId, epoch: currentAuthority.epoch, sourceFenced: false},
     resumeState: null,
+    fencingMayHaveStarted: false,
+    manualRecoveryFrom: null,
     tombstone: null,
     appliedEventIds: [],
     history: [],
@@ -339,8 +446,16 @@ export function prepareHandoff(
 export type HandoffVerificationEvidence = {
   /** Digest of the manifest the destination actually verified. */
   manifestDigest: string
+  /**
+   * Counts the engine derived from that manifest. This pure layer checks
+   * the digest against the contract and the counts against each other; it
+   * cannot check that the counts came from the manifest, so deriving them
+   * from the verified manifest (never from the destination's own claim)
+   * is an engine obligation, stated here rather than assumed.
+   */
   expectedCounts: Record<string, number>
   observedCounts: Record<string, number>
+  /** Likewise manifest-derived. Zero is a real answer only for a handoff with no media. */
   mediaBlobsExpected: number
   /** Blobs that opened and were accepted exactly once (media-blob.ts). */
   mediaBlobsVerified: number
@@ -414,6 +529,9 @@ export function transitionHandoff(record: HandoffRecord, input: HandoffTransitio
   let contract: TransferContract = {...record.contract, state: to, updated_at: at}
   let authority = record.authority
   let resumeState = record.resumeState
+  let fencingMayHaveStarted = record.fencingMayHaveStarted
+  let manualRecoveryFrom = record.manualRecoveryFrom
+  const authoritySwitched = authority.nodeId === contract.destination_node_id
 
   const happyIndex = (HANDOFF_HAPPY_PATH as readonly string[]).indexOf(from)
   const isNextHappy =
@@ -421,7 +539,9 @@ export function transitionHandoff(record: HandoffRecord, input: HandoffTransitio
 
   if (isNextHappy) {
     if (to === 'TRANSFERRING') {
-      const checkpointRef = input.checkpointRef ?? contract.checkpoint_ref
+      // Fresh evidence only: the contract ref is null until this gate sets
+      // it (prepareHandoff), and is never read back as a fallback.
+      const checkpointRef = input.checkpointRef
       if (!nonEmptyString(checkpointRef)) {
         throw new HandoffError('MISSING_EVIDENCE', 'A retained source checkpoint_ref is required before transfer')
       }
@@ -433,8 +553,23 @@ export function transitionHandoff(record: HandoffRecord, input: HandoffTransitio
       if (normaliseDigest(evidence.manifestDigest) !== normaliseDigest(contract.manifest_digest)) {
         throw new HandoffError('VERIFICATION_MISMATCH', 'Verified manifest digest does not match the contract')
       }
+      if (
+        !isPlainRecord(evidence.expectedCounts) || !isPlainRecord(evidence.observedCounts) ||
+        Object.keys(evidence.expectedCounts).length === 0
+      ) {
+        throw new HandoffError(
+          'MISSING_EVIDENCE',
+          'Verification counts must be non-empty; two empty records matching is not verification of a non-empty handoff',
+        )
+      }
       if (!countsMatch(evidence.expectedCounts, evidence.observedCounts)) {
         throw new HandoffError('VERIFICATION_MISMATCH', 'Observed counts do not match the manifest counts')
+      }
+      if (!Object.values(evidence.expectedCounts).some(count => count > 0)) {
+        throw new HandoffError(
+          'MISSING_EVIDENCE',
+          'Verification counts must include at least one positive count; all-zero counts verify nothing',
+        )
       }
       if (
         !Number.isSafeInteger(evidence.mediaBlobsExpected) || evidence.mediaBlobsExpected < 0 ||
@@ -442,6 +577,8 @@ export function transitionHandoff(record: HandoffRecord, input: HandoffTransitio
       ) {
         throw new HandoffError('VERIFICATION_MISMATCH', 'Not every expected media blob was verified exactly once')
       }
+      // From here the source may be fenced at any moment, confirmed or not.
+      fencingMayHaveStarted = true
     }
     if (to === 'SWITCHING_AUTHORITY') {
       const fence = input.fence
@@ -469,8 +606,8 @@ export function transitionHandoff(record: HandoffRecord, input: HandoffTransitio
       authority = {nodeId: contract.destination_node_id, epoch: contract.authority_epoch, sourceFenced: false}
     }
     if (to === 'COMPLETED') {
-      const receiptRef = input.receiptRef ?? contract.receipt_ref
-      const mailboxResultRef = input.mailboxResultRef ?? contract.mailbox_result_ref
+      const receiptRef = input.receiptRef
+      const mailboxResultRef = input.mailboxResultRef
       if (!nonEmptyString(receiptRef)) {
         throw new HandoffError('MISSING_EVIDENCE', 'A signed receipt_ref is required to complete')
       }
@@ -480,22 +617,82 @@ export function transitionHandoff(record: HandoffRecord, input: HandoffTransitio
           'An explicit mailbox_result_ref is required to complete: a verified outcome or a recorded unsupported state, never silence',
         )
       }
+      if (input.moduleReinstallResultRef !== undefined && !nonEmptyString(input.moduleReinstallResultRef)) {
+        throw new HandoffError('MISSING_EVIDENCE', 'module_reinstall_result_ref must be a non-empty string when supplied')
+      }
       contract = {
         ...contract,
         receipt_ref: receiptRef,
         mailbox_result_ref: mailboxResultRef,
-        module_reinstall_result_ref: input.moduleReinstallResultRef ?? contract.module_reinstall_result_ref,
+        module_reinstall_result_ref: input.moduleReinstallResultRef ?? null,
       }
     }
+  } else if (
+    from === 'MANUAL_RECOVERY_REQUIRED' &&
+    record.manualRecoveryFrom === 'SWITCHING_AUTHORITY' &&
+    to === 'FINALISING'
+  ) {
+    // The one forward exit that adopts an authority the record does not
+    // yet carry, and only where it can honestly exist: verification and a
+    // confirmed fence already happened, and the compare-and-swap may have
+    // applied in the strongly consistent store before the crash that
+    // stopped the record. The proof must name exactly the destination at
+    // the contract epoch; anything else stays in manual recovery.
+    const proof = input.authorityProof
+    if (!proof) {
+      throw new HandoffError('MISSING_EVIDENCE', 'Leaving manual recovery must prove which authority epoch is valid')
+    }
+    if (!fencingMayHaveStarted || !authority.sourceFenced) {
+      throw new HandoffError('AUTHORITY_CONFLICT', 'The source fence was never confirmed, so no switch can have applied')
+    }
+    if (proof.nodeId !== contract.destination_node_id || proof.epoch !== contract.authority_epoch) {
+      throw new HandoffError(
+        'AUTHORITY_CONFLICT',
+        'Finalising from manual recovery requires proof of the destination at the contract epoch',
+      )
+    }
+    authority = {nodeId: contract.destination_node_id, epoch: contract.authority_epoch, sourceFenced: false}
+    manualRecoveryFrom = null
+  } else if (
+    from === 'MANUAL_RECOVERY_REQUIRED' &&
+    record.manualRecoveryFrom !== null &&
+    to === record.manualRecoveryFrom &&
+    to !== 'FAILED' &&
+    to !== 'ROLLING_BACK'
+  ) {
+    // Resume exactly where ambiguity began - no jump, and never a plain
+    // FAILED - once the valid authority is proven to be the one the record
+    // carries. A proof naming some other authority is a conflict, not a
+    // state this layer silently adopts. Resuming ROLLING_BACK goes through
+    // the rollback branch below, with its own proof gate.
+    const proof = input.authorityProof
+    if (!proof) {
+      throw new HandoffError('MISSING_EVIDENCE', 'Leaving manual recovery must prove which authority epoch is valid')
+    }
+    if (proof.nodeId !== authority.nodeId || proof.epoch !== authority.epoch) {
+      throw new HandoffError(
+        'AUTHORITY_CONFLICT',
+        'The authority proof does not match the authority carried on the record; the handoff stays in manual recovery',
+      )
+    }
+    manualRecoveryFrom = null
   } else if (to === 'PAUSED') {
-    if (happyIndex < 1 || FENCED_OR_SWITCHING.includes(from) || from === 'FINALISING') {
+    if (happyIndex < 1 || fencingMayHaveStarted || FENCED_OR_SWITCHING.includes(from) || from === 'FINALISING') {
       throw new HandoffError('ILLEGAL_TRANSITION', `A handoff in ${from} cannot pause; a fenced source is resolved, not parked`)
     }
     resumeState = from
   } else if (from === 'PAUSED' && record.resumeState !== null && to === record.resumeState) {
     resumeState = null
   } else if (to === 'FAILED') {
-    if (FENCED_OR_SWITCHING.includes(from) || from === 'FINALISING' || from === 'ROLLING_BACK') {
+    // Plain FAILED only while authority is unambiguous, judged by the
+    // carried record, not the immediate previous state: once fencing may
+    // have started, once the fence is confirmed, after the switch, during
+    // rollback, and from manual recovery, it is unreachable.
+    if (
+      from === 'MANUAL_RECOVERY_REQUIRED' || fencingMayHaveStarted || authority.sourceFenced ||
+      authoritySwitched || FENCED_OR_SWITCHING.includes(from) || from === 'FINALISING' ||
+      from === 'ROLLING_BACK'
+    ) {
       throw new HandoffError(
         'ILLEGAL_TRANSITION',
         `Failure in ${from} is not a plain FAILED: authority may be ambiguous, so it requires manual recovery or an evidenced rollback`,
@@ -503,16 +700,25 @@ export function transitionHandoff(record: HandoffRecord, input: HandoffTransitio
     }
     resumeState = null
   } else if (to === 'MANUAL_RECOVERY_REQUIRED') {
-    resumeState = null
+    if (from === 'DRAFT' || from === 'FAILED') {
+      throw new HandoffError(
+        'ILLEGAL_TRANSITION',
+        from === 'DRAFT'
+          ? 'A draft has not started; there is nothing to recover'
+          : 'FAILED is only entered while authority is unambiguous; its exit is rollback, not manual recovery',
+      )
+    }
+    manualRecoveryFrom = from
+    if (from !== 'PAUSED') resumeState = null
   } else if (to === 'ROLLING_BACK') {
-    if (from === 'FINALISING' || authority.nodeId === contract.destination_node_id) {
+    if (from === 'FINALISING' || authoritySwitched) {
       throw new HandoffError(
         'ROLLBACK_FORBIDDEN',
         'Authority has switched; the stale source is never simply reactivated. Recover forward or run an independently authorised reverse handoff',
       )
     }
     if (from === 'DRAFT') throw new HandoffError('ILLEGAL_TRANSITION', 'A draft has nothing to roll back')
-    if (FENCED_OR_SWITCHING.includes(from) || from === 'MANUAL_RECOVERY_REQUIRED' || authority.sourceFenced) {
+    if (fencingMayHaveStarted || FENCED_OR_SWITCHING.includes(from) || from === 'MANUAL_RECOVERY_REQUIRED' || authority.sourceFenced) {
       const proof = input.authorityProof
       if (!proof) {
         throw new HandoffError('MISSING_EVIDENCE', 'Rollback after fencing must prove which authority epoch is valid')
@@ -522,6 +728,7 @@ export function transitionHandoff(record: HandoffRecord, input: HandoffTransitio
       }
     }
     resumeState = null
+    manualRecoveryFrom = null
   } else if (to === 'ROLLED_BACK') {
     if (from !== 'ROLLING_BACK') throw new HandoffError('ILLEGAL_TRANSITION', `ROLLED_BACK is reached from ROLLING_BACK, not ${from}`)
     if (input.stagingDiscarded !== true) {
@@ -537,6 +744,8 @@ export function transitionHandoff(record: HandoffRecord, input: HandoffTransitio
     contract,
     authority,
     resumeState,
+    fencingMayHaveStarted,
+    manualRecoveryFrom,
     appliedEventIds: [...record.appliedEventIds, input.eventId],
     history: [
       ...record.history,

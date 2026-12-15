@@ -36,7 +36,10 @@ context, key policy and lifecycle, signature, expiry (default 24 h, hard
 cap 7 days, 5 minutes of clock skew), ciphertext length and SHA-256, then
 decryption with one undifferentiated failure reason. Sealing to a rotated
 or revoked key is refused; a rotated key may still open blobs issued inside
-its validity window, a revoked key opens nothing. Receiver replay state
+its validity window (a rotated key with no recorded validity end opens
+nothing), a revoked key opens nothing. Associated data, the HKDF info and
+the replay key are canonical JSON, never separator joins, so crafted ids
+cannot collide. Receiver replay state
 accepts a context + blob id exactly once: byte-identical resend is a
 duplicate, different ciphertext under the same id is a conflict, never an
 overwrite. The durable store must persist that mapping in the transaction
@@ -54,11 +57,16 @@ long-term encryption key — short expiry and key rotation bound that window.
 
 `handoff.ts` implements doc 05 and its schema: all twenty contract fields,
 no additional properties, the D01 reference vector digest recomputes
-exactly, and the normative exclusions are enforced — licences, installation
-instances, mailbox credentials, passwords, keys, tokens, payment/wallet
-secrets, private messaging keys and certificate records can never be
-selected domains, and a module reinstall candidate with fields beyond a
-catalogue id and version preference is rejected.
+exactly, and the normative exclusions are refused by a normalised denylist
+(case, separators and known aliases) — licences, installation instances,
+mailbox credentials, passwords, keys, tokens, payment/wallet secrets,
+private messaging keys and certificate records. There is no canonical domain
+registry or portability-matrix allowlist in the repo yet, so the denylist is
+a floor, not proof that an unlisted identifier is transferable; the engine
+must gate on the future allowlist. A module reinstall candidate with fields
+beyond a catalogue id and version preference is rejected. The contract epoch
+must be at least 1, stricter than the schema's 0, because it is the epoch
+switched to and must exceed a current epoch of at least 0.
 
 The happy path is doc 05's, in order, no silent jump forward, with evidence
 gates: retained checkpoint before transfer; manifest digest, counts and
@@ -68,14 +76,33 @@ the switch, so a stale writer loses; a signed receipt and an explicit
 mailbox outcome before completion. Mailbox continuity has no decided
 mechanism, so the mailbox result must record a verified outcome or an
 explicitly unsupported state — silence cannot complete a handoff, and
-nothing here promises portability.
+nothing here promises portability. The step refs are null in a DRAFT (only a
+mailbox plan may exist that early) and every gate demands fresh evidence in
+the transition input, so no gate can be pre-satisfied by a ref that predates
+the handoff. Verification counts must be non-empty with at least one
+positive count — two empty records matching is not verification — and the
+engine must derive the expected counts and media total from the verified
+manifest, which this pure layer cannot check; zero media is a real answer
+only for a handoff with no media.
 
 Failure policy as code: pause only before fencing, resuming only where it
 left off; plain `FAILED` only while authority is unambiguous; rollback
-before the switch, with proof of the valid authority epoch once fenced, and
-confirmed staging discard; after the switch no rollback at all — recover
-forward or run an independently authorised reverse handoff at a higher
-epoch. Ambiguity goes to `MANUAL_RECOVERY_REQUIRED`. Every transition
+before the switch, with proof of the valid authority epoch once fencing may
+have started, and confirmed staging discard; after the switch no rollback at
+all — recover forward or run an independently authorised reverse handoff at
+a higher epoch. Whether fencing may have started (true from entering
+`FENCING_SOURCE`, before any fence is confirmed, and never cleared) and
+where manual recovery was entered from are state carried on the record, not
+inferred from the immediate previous state, so no detour through
+`MANUAL_RECOVERY_REQUIRED` or `FAILED` can launder ambiguity or drop the
+fence proof, and a switched authority can never be labelled plain `FAILED`.
+Manual recovery exits only on an authority proof: back to the exact state it
+was entered from, to an evidenced pre-switch rollback, or — only from
+`SWITCHING_AUTHORITY`, where the compare-and-swap may have applied before a
+crash — forward to `FINALISING` when the proof names exactly the
+destination at the contract epoch. A proof naming some other authority is a
+conflict that stays in manual recovery, not a state this layer silently
+adopts. Ambiguity goes to `MANUAL_RECOVERY_REQUIRED`. Every transition
 carries an idempotency event id; replays are rejected. A source tombstone
 needs `COMPLETED` and a named retention policy; it states finality and
 deletes nothing by itself.
@@ -97,7 +124,12 @@ Pure tests in `services/greenfield-api/tests/gf-d08-d09-media-handoff.test.ts`
 run in the blanket API suite: round-trip with per-blob keys, tampered
 ciphertext/header/wrapped key, wrong recipient key/context/node, expiry,
 clock skew, revoked and rotated keys, replay and blob conflict; the D01
-contract vector, never-transferred domains, licence-shaped candidates, the
-full happy path to tombstone, jumps and missing evidence, verification
-mismatches, stale-writer switch, mailbox-outcome gate, rollback before and
-after fencing, no rollback after the switch, pause/resume and event replay.
+contract vector, the exclusion denylist under case/separator/alias forms,
+licence-shaped candidates, null step refs in DRAFT and copied contract
+arrays, the full happy path to tombstone, jumps and missing evidence,
+verification mismatches and empty/all-zero verification, stale-writer
+switch, mailbox-outcome gate, rollback before and after fencing, no rollback
+after the switch, pause/resume and event replay, the
+fencing → manual recovery → `FAILED`/proofless-rollback bypass, a switched
+authority never labelled `FAILED`, and manual recovery's proof-gated exits
+including finalising when the swap applied before a crash.

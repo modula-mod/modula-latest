@@ -218,7 +218,9 @@ function coreOf(header: CoreHeader): CoreHeader {
 }
 
 function associatedData(core: CoreHeader, use: 'content' | 'wrapped-key'): Buffer {
-  return Buffer.from(`${canonicalJsonStringify(coreOf(core))}|${use}`, 'utf8')
+  // Canonical JSON, not a separator join: ids carry no charset constraint,
+  // so no crafted id can make two different headers share associated data.
+  return Buffer.from(canonicalJsonStringify({core: coreOf(core), use}), 'utf8')
 }
 
 function sha256Hex(data: Uint8Array): string {
@@ -249,14 +251,14 @@ function deriveWrapKey(sharedSecret: Buffer, core: CoreHeader): Buffer {
       sharedSecret,
       Buffer.from(core.blob_id, 'utf8'),
       Buffer.from(
-        [
-          MEDIA_BLOB_VERSION,
-          'wrapped-data-key',
-          core.source_node_id,
-          core.recipient_node_id,
-          core.recipient_key_id,
-          core.context_id,
-        ].join('|'),
+        canonicalJsonStringify({
+          version: MEDIA_BLOB_VERSION,
+          use: 'wrapped-data-key',
+          source_node_id: core.source_node_id,
+          recipient_node_id: core.recipient_node_id,
+          recipient_key_id: core.recipient_key_id,
+          context_id: core.context_id,
+        }),
         'utf8',
       ),
       DATA_KEY_BYTES,
@@ -485,6 +487,12 @@ export function openMediaBlob(input: OpenMediaBlobInput): OpenMediaBlobResult {
     return reject('WRONG_KEY_PURPOSE', 'Recipient key is not an X25519 NODE_ENCRYPTION key')
   }
   if (recipient.state === 'REVOKED') return reject('KEY_REVOKED', 'The recipient encryption key is revoked')
+  if (recipient.state === 'ROTATED' && recipient.validUntil === null) {
+    // Rotation without a validity end would let the old key open blobs
+    // issued at any time; the directory must record the end, and until it
+    // does this fails closed.
+    return reject('KEY_NOT_USABLE', 'A rotated recipient encryption key must carry a validity end')
+  }
   if (!usableAt(recipient.validFrom, recipient.validUntil, new Date(header.issued_at).getTime())) {
     return reject('KEY_NOT_USABLE', 'Blob was issued outside the recipient key validity window')
   }
@@ -516,10 +524,12 @@ export function openMediaBlob(input: OpenMediaBlobInput): OpenMediaBlobResult {
     return reject('MALFORMED', 'Blob lifetime must be positive and at most 7 days')
   }
   if (expiresMs <= observedAt.getTime()) return reject('EXPIRED', `Blob expired at ${header.expires_at}`)
-  const ciphertext = Buffer.from(input.ciphertext)
-  if (ciphertext.length !== header.ciphertext_bytes) {
+  // Length before copying: the declared size is already capped above, so
+  // a hostile oversized buffer is refused without being duplicated.
+  if (input.ciphertext.length !== header.ciphertext_bytes) {
     return reject('CIPHERTEXT_MISMATCH', 'Ciphertext length does not match the signed header')
   }
+  const ciphertext = Buffer.from(input.ciphertext)
   const actual = Buffer.from(sha256Hex(ciphertext), 'utf8')
   const declared = Buffer.from(header.ciphertext_sha256, 'utf8')
   if (actual.length !== declared.length || !timingSafeEqual(actual, declared)) {
@@ -561,7 +571,8 @@ export function openMediaBlob(input: OpenMediaBlobInput): OpenMediaBlobResult {
  * Receiver-side replay state, in the style of replay.ts: the durable store
  * (later, with M2 tables) must persist exactly this mapping in the same
  * transaction that stages the plaintext, or replay protection is only as
- * strong as the process lifetime. Keyed by context + blob id.
+ * strong as the process lifetime. Keyed by the canonical JSON of
+ * [context id, blob id], so crafted ids cannot collide across contexts.
  */
 export type MediaBlobReplayState = {
   acceptedCiphertextSha256ByBlob: Map<string, string>
@@ -588,7 +599,7 @@ export function acceptMediaBlob(
 ): AcceptMediaBlobOutcome {
   const opened = openMediaBlob(input)
   if (!opened.valid) return {outcome: 'rejected', reason: opened.reason, detail: opened.detail}
-  const key = `${opened.header.context_id}\n${opened.header.blob_id}`
+  const key = canonicalJsonStringify([opened.header.context_id, opened.header.blob_id])
   const seen = state.acceptedCiphertextSha256ByBlob.get(key)
   if (seen !== undefined) {
     return seen === opened.header.ciphertext_sha256
