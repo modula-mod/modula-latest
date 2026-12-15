@@ -10,7 +10,7 @@ Two halves, kept separate because they prove different things:
 
 1. **Signed communication** —
    `services/greenfield-api/tests/gf-two-child-isolation.integration.test.ts`
-   (6 tests, CI with a zero-skip guard). Both Children are initialised by
+   (8 tests, CI with a zero-skip guard, plus 6 edge tests). Both Children are initialised by
    the real `ops/node/init-node.mjs` first-boot path, each gets its own
    fully migrated Postgres database and media directory, and each loads
    itself through `parseFederationNodeConfig` →
@@ -21,7 +21,12 @@ Two halves, kept separate because they prove different things:
    allowance; accounts, media and secrets stay on their owner; a signed
    envelope is acked and applied exactly once A→B and B→A; a payload
    tampered in transit is rejected before application; a down peer queues
-   and the retry applies exactly once.
+   and the retry applies exactly once; an exact captured frame replayed
+   after the receiver restarts and reloads its identity from disk is
+   refused by the durable nonce; a body past the receiver manifest cap
+   is refused at the edge. Delivery now enters through the real bounded
+   HTTP adapter (`inbox-http.ts`: exact route, declared and chunked cap,
+   whole-body deadline), not a test harness that buffered without bound.
 2. **Real Docker Children** — `ops/node/prove-two-children.sh` boots two
    disposable `ops/node` Children on one host (own API, worker, Postgres,
    media volume, keys and env; loopback only; Postgres unpublished;
@@ -43,9 +48,10 @@ real directory: a real Master must never certify a local-proof manifest.
 
 ## Limits this proof does not remove
 
-- The inbox harness in the test is a few lines of loopback HTTP around the
-  seam handler, not a mounted Fastify route with an edge body limit and
-  rate limit.
+- The bounded edge adapter is real and shared, but it is still not a
+  mounted Fastify route, and there is no unauthenticated rate limit in
+  front of peer-resolution crypto yet (per-peer quota starts only once a
+  peer is resolved).
 - Federation tables are proof DDL applied by the test, not a numbered
   migration. No migration number was taken here.
 - The seam loader exposes an ack signer but no envelope signer, so the
