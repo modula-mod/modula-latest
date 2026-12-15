@@ -54,7 +54,7 @@ export async function registerPhase6sRoutes(
 ): Promise<void> {
   const reactions = new ReactionService(db)
   const comments = new CommentService(db, config.publicApiUrl)
-  const quotes = new QuoteService(db)
+  const quotes = new QuoteService(db, config.publicApiUrl)
   const saves = new SaveService(db, config.publicApiUrl)
   const mentions = new MentionService(db)
   const appearance = new AppearanceService(db)
@@ -278,6 +278,28 @@ export async function registerPhase6sRoutes(
       return reply.code(201).send(successEnvelope(created, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Quote failed')
+    }
+  })
+  // Find 210a: real Quotes list (read-only; detach needs schema, parked).
+  // Authenticated only (social:read): a signed-out request is 401 before any
+  // post lookup, so the list is never a public enumeration surface. For a
+  // signed-in viewer the service 404s identically for a missing, private,
+  // blocked or hidden original and skips every quoting post they cannot read.
+  app.get('/v1/posts/:postId/quotes', {
+    ...opts.feedConfig,
+    schema: {querystring: {type: 'object', additionalProperties: false, properties: {
+      limit: {type: 'integer', minimum: 1, maximum: 50}, cursor: {type: 'string', minLength: 1, maxLength: 512},
+    }}},
+  }, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const query = (request.query ?? {}) as Record<string, unknown>
+      const page = await quotes.listQuotes(auth.actorId, postId, parseLimit(query.limit), decodeCursor(query.cursor))
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Failed to load quotes')
     }
   })
   app.get('/v1/saves', {
