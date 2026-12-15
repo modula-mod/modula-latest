@@ -96,7 +96,16 @@ export class GreenfieldModuleMediaBindingService {
       const replaced = replaceRole
         ? bindings.filter(row => row.role === role || row.asset_id === assetId)
         : []
-      if (existing && !replaceRole) return toBinding(existing, canonicalFromAsset(asset))
+      if (existing && !replaceRole) {
+        // Legacy binds stay idempotent per asset. A governed bind is
+        // idempotent only when the role already matches: silently
+        // returning a binding under another role would tell the host
+        // the bind succeeded while the mediaRoles join never sees it.
+        if (governed && existing.role !== role) {
+          throw moduleError('CONFLICT', `Media asset is already bound under role ${existing.role ?? 'none'}; unbind it or use replaceRole`)
+        }
+        return toBinding(existing, canonicalFromAsset(asset))
+      }
       if (existing && existing.role === role && replaced.length === 1) return toBinding(existing, canonicalFromAsset(asset))
       const remaining = bindings.filter(row => !replaced.some(item => item.binding_id === row.binding_id))
       const order = requestedOrder

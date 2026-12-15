@@ -221,6 +221,36 @@ describeIf('Governed Record Media v1', () => {
     expect(detail.json().data.media.map((item: {role: string}) => item.role)).toEqual(['poster'])
   })
 
+  it('a governed non-replacing bind never silently returns the wrong role', async () => {
+    const recordId = `ep2-${suffix}`
+    const mediaPath = `/v1/modules/${module.moduleId}/records/chapter/${recordId}/media`
+    await seedAttachment(owner.accountId, `still-${suffix}`, {kind: 'image', mime: 'image/png', width: 720, height: 1280})
+    // Bound the legacy way first, as a plain attachment.
+    const legacy = await request(owner.token, 'POST', mediaPath, {assetId: `still-${suffix}`, role: 'attachment'})
+    expect(legacy.statusCode).toBe(201)
+    expect(legacy.json().data.role).toBe('attachment')
+
+    // Cardinality-many governed bind under another role: an explicit
+    // conflict, never a 201 carrying the old attachment binding.
+    const conflict = await request(owner.token, 'POST', mediaPath, {assetId: `still-${suffix}`, role: 'poster', accept: 'image'})
+    expect(conflict.statusCode).toBe(409)
+    expect(conflict.json().error.code).toBe('CONFLICT')
+    const bindings = (await request(owner.token, 'GET', mediaPath)).json().data.bindings
+    expect(bindings.map((item: {role: string}) => item.role)).toEqual(['attachment'])
+    const detail = await request(owner.token, 'GET', `/v1/modules/${module.moduleId}/records/chapter/${recordId}?mediaRoles=poster`)
+    expect(detail.json().data.media).toEqual([])
+
+    // The same governed role is idempotent, and legacy idempotency per
+    // asset is unchanged even when the legacy caller names another role.
+    const same = await request(owner.token, 'POST', mediaPath, {assetId: `still-${suffix}`, role: 'attachment', accept: 'image'})
+    expect(same.statusCode).toBe(201)
+    expect(same.json().data.bindingId).toBe(legacy.json().data.bindingId)
+    const legacyAgain = await request(owner.token, 'POST', mediaPath, {assetId: `still-${suffix}`, role: 'poster'})
+    expect(legacyAgain.statusCode).toBe(201)
+    expect(legacyAgain.json().data.bindingId).toBe(legacy.json().data.bindingId)
+    expect(legacyAgain.json().data.role).toBe('attachment')
+  })
+
   it('never widens record or byte access to another account', async () => {
     const recordId = `ep1-${suffix}`
     expect((await request(other.token, 'GET', `/v1/modules/${module.moduleId}/records/chapter?mediaRoles=poster,video`)).json().data.items).toEqual([])

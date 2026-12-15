@@ -116,6 +116,18 @@ test('existing non-governed artifacts are unchanged by this contract', () => {
     )
     artifact.actions.push({id: 'attachNoteMedia', family: 'media.attach', label: 'Attach media', recordType: 'note'})
   }, 'legacy url, filters and attachment-only attach')
+  // limit is a legacy field: the governed 1-100 bound never reaches a
+  // non-governed query, on any binding.
+  for (const limit of [200, 0, 1.5]) {
+    expectOk(artifact => { artifact.views[0].bindings[0].query.limit = limit }, `legacy limit ${limit}`)
+  }
+  expectOk(artifact => {
+    artifact.views[1].bindings[0].query = {limit: 200}
+    artifact.views[3].bindings[0].query = {limit: 0}
+  }, 'legacy limit on detail and settings bindings')
+  expectOk(artifact => {
+    artifact.views[0].root.children.push({type: 'image'}, {type: 'media'}, {type: 'image', valuePath: 'data.title'})
+  }, 'plain legacy image and media nodes')
 })
 
 test('governed media rejects every other media source', () => {
@@ -143,6 +155,44 @@ test('governed media rejects every other media source', () => {
   expectRejected(break_(a => { a.views[0].root.children.at(-1).capability = 'media.playback@1' }), 'capability does not match the node')
   expectRejected(break_(a => { a.views[0].root.children.push({type: 'text', text: 'x', recordMedia: {}}) }), 'recordMedia on text')
   expectRejected(break_(a => { a.views[0].root.children.push({type: 'image', capability: 'media.recordImage@1'}) }), 'capability without the contract')
+  // A plain node is not innocent: the legacy host fetches record URL
+  // fields the node never names. Only recordMedia, or exactly a
+  // verified package resource image, survives in a governed artifact.
+  expectRejected(break_(a => { a.views[0].root.children.push({type: 'image'}) }), 'plain image beside governed media')
+  expectRejected(break_(a => { a.views[0].root.children.push({type: 'media'}) }), 'plain media beside governed media')
+  expectRejected(break_(a => { a.views[0].root.children.push({type: 'image', valuePath: 'data.title'}) }), 'innocuous valuePath')
+  expectRejected(break_(a => { a.views[0].root.children.push({type: 'media', valuePath: 'data.title'}) }), 'innocuous media valuePath')
+  expectRejected(break_(a => { a.views[0].root.children.push({type: 'image', text: 'cover'}) }), 'image with only a label')
+  const withMark = (node: Record<string, unknown>) => break_(a => {
+    a.resources = [{id: 'mark', path: 'resources/mark.png', mediaType: 'image/png', sha256: 'a'.repeat(64)}]
+    a.views[0].root.children.push(node)
+  })
+  expectRejected(withMark({type: 'media', resource: 'mark'}), 'resource media is not a player')
+  expectRejected(withMark({type: 'image', resource: 'mark', url: 'https://example.com/x.png'}), 'resource plus url')
+  expectRejected(withMark({type: 'image', resource: 'mark', valuePath: 'data.title'}), 'resource plus valuePath')
+  expectRejected(withMark({type: 'image', resource: 'missing'}), 'unverified resource')
+  expectRejected(withMark({type: 'image', resource: 7}), 'non-string resource')
+})
+
+test('one declared player never becomes a feed of players', () => {
+  for (const template of ['recordList', 'recordRow']) {
+    expectRejected(a => {
+      governed(a)
+      a.views[1].root.children.pop() // the one legal player, so only the template is at fault
+      a.views[1].root.children.push({type: template, binding: 'note', children: [player()]})
+    }, `player inside a ${template} template`)
+    expectRejected(a => {
+      governed(a)
+      a.views[1].root.children.pop()
+      a.views[1].root.children.push({type: template, binding: 'note', children: [{type: 'stack', children: [player()]}]})
+    }, `player nested inside a ${template} template`)
+  }
+  // Poster images in rows are the intended case and stay legal.
+  expectOk(a => {
+    governed(a)
+    a.views[0].root.children.pop()
+    a.views[0].root.children.push({type: 'recordList', binding: 'notes', children: [poster()]})
+  }, 'poster inside a recordList template')
 })
 
 test('governed media rejects unbounded nodes, bindings and roles', () => {

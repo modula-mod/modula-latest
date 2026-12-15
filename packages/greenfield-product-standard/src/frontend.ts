@@ -192,8 +192,8 @@ export function validateMpsFrontendArtifact(input: {
         media.bindings.set(binding.id, media.bindings.has(binding.id) ? null : {source: String(binding.source), mediaRoles})
       }
     }
-    inspectComponent(view.root, `views/${index}/root`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false, media)
-    if (isRecord(view.states)) for (const [state, component] of Object.entries(view.states)) inspectComponent(component, `views/${index}/states/${state}`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false, media)
+    inspectComponent(view.root, `views/${index}/root`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false, media, false)
+    if (isRecord(view.states)) for (const [state, component] of Object.entries(view.states)) inspectComponent(component, `views/${index}/states/${state}`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false, media, false)
   }
   for (const [index, action] of actions.entries()) {
     if (!ACTIONS.has(String(action.family))) diagnostics.push(error('MPS-FRONTEND-107', `actions/${index}/family`, 'Frontend action family is unsupported.'))
@@ -467,6 +467,10 @@ const MEDIA_RECORD_IMAGE_CAPABILITY = 'media.recordImage@1'
 const MEDIA_PLAYBACK_CAPABILITY = 'media.playback@1'
 const MEDIA_ROLE_PATTERN = /^[a-z][a-z0-9-]{0,31}$/
 const MEDIA_QUERY_KEYS = ['mediaRoles', 'sort', 'direction', 'continueWatching'] as const
+// Children of these render once per record, so one declared player there
+// would be a feed of players. (Grid repetition is a native-parity audit:
+// a grid is also a plain layout container, so the server does not guess.)
+const MEDIA_RECORD_TEMPLATE_TYPES = new Set(['recordList', 'list', 'recordRow'])
 
 type MediaViewContext = {
   bindings: Map<string, {source: string; mediaRoles: string[]} | null>
@@ -526,7 +530,10 @@ function inspectRecordQuery(
   if (value.direction !== undefined && value.direction !== 'asc' && value.direction !== 'desc') {
     fail(`${path}/direction`, 'direction must be asc or desc.')
   }
-  if (value.limit !== undefined && (typeof value.limit !== 'number' || !Number.isInteger(value.limit) || value.limit < 1 || value.limit > 100)) {
+  // limit is a legacy query field, so the 1-100 bound applies only when
+  // the governed extension is declared; a legacy limit (any value, on
+  // any binding) keeps its exact old rules.
+  if (governed && value.limit !== undefined && (typeof value.limit !== 'number' || !Number.isInteger(value.limit) || value.limit < 1 || value.limit > 100)) {
     fail(`${path}/limit`, 'limit must be an integer from 1 to 100.')
   }
   if (value.continueWatching !== undefined) {
@@ -566,6 +573,8 @@ function inspectRecordMedia(
   value: Record<string, unknown>,
   path: string,
   media: MediaViewContext,
+  resources: Set<string>,
+  inRecordTemplate: boolean,
   diagnostics: IngestDiagnostic[],
 ): void {
   const fail = (at: string, message: string) => diagnostics.push(error(MEDIA_CODE, at, message))
@@ -578,15 +587,23 @@ function inspectRecordMedia(
     if (value.capability === MEDIA_RECORD_IMAGE_CAPABILITY || value.capability === MEDIA_PLAYBACK_CAPABILITY) {
       fail(`${path}/recordMedia`, 'A governed media capability requires the explicit v1 recordMedia contract.')
     }
-    // Governed media is never mixed with arbitrary fetching: in an
-    // artifact declaring either capability, a url or a URL-shaped
-    // valuePath on an image/media node is rejected. Verified package
-    // resources stay legal, and artifacts that declare no governed
-    // media capability are not changed by this contract at all.
+    // Governed media is never mixed with arbitrary fetching. A plain
+    // image/media node is not innocent: the legacy host fetches record
+    // url/imageUrl/coverUrl/thumbnailUrl/previewUrl fields without the
+    // node naming them, and an innocuous valuePath is the same door. So
+    // in an artifact declaring either capability, a node without
+    // recordMedia is legal only as exactly a verified package resource
+    // image. Artifacts that declare no governed media capability are
+    // not changed by this contract at all.
     if (media.governed) {
-      if (value.url !== undefined) fail(`${path}/url`, 'A governed-media artifact never names a URL; use recordMedia or a verified package resource.')
-      if (typeof value.valuePath === 'string' && isUrlShapedValuePath(value.valuePath)) {
-        fail(`${path}/valuePath`, 'A governed-media artifact never fetches a record URL field; use recordMedia or a verified package resource.')
+      const verifiedResource = type === 'image'
+        && exactKeys(value, ['type', 'resource'])
+        && typeof value.resource === 'string'
+        && resources.has(value.resource)
+      if (!verifiedResource) {
+        fail(path, type === 'image'
+          ? 'In a governed-media artifact an image is exactly the v1 recordMedia contract or a verified package resource (type and resource only); no url, valuePath, plain or other media source.'
+          : 'In a governed-media artifact a media node is exactly the v1 recordMedia contract; no url, valuePath, resource, plain or other media source.')
       }
     }
     return
@@ -605,6 +622,7 @@ function inspectRecordMedia(
       : 'A governed media node declares exactly type, capability and recordMedia; no resource, url, valuePath, children or fallback.')
   }
   if (type === 'media') {
+    if (inRecordTemplate) fail(path, 'A media.playback@1 node is never declared inside a repeating record template (recordList, list or recordRow) in v1; one declaration there renders a feed of players, which is a later contract.')
     media.playback.count += 1
     if (media.playback.count > 1) fail(path, 'At most one media.playback@1 node per view in v1; a feed of players is a later contract.')
   }
@@ -648,12 +666,6 @@ function inspectRecordMedia(
   }
   if (!['none', 'device', 'account'].includes(contract.progress as string)) fail(`${at}/progress`, 'progress must be none, device or account.')
   if (!isFunctionProperty(contract.titleField)) fail(`${at}/titleField`, 'titleField is one top-level record field name; paths are forbidden.')
-}
-
-/** The record fields the legacy host would fetch as a third-party URL. */
-function isUrlShapedValuePath(valuePath: string): boolean {
-  const leaf = valuePath.split('.').pop() ?? ''
-  return /url$/i.test(leaf) || valuePath.includes('://')
 }
 
 function inspectMediaAttach(
@@ -745,7 +757,7 @@ function inspectForbiddenFields(value: unknown, path: string, diagnostics: Inges
   }
 }
 
-function inspectComponent(value: unknown, path: string, actions: Set<string>, resources: Set<string>, capabilities: Set<string>, diagnostics: IngestDiagnostic[], counter: {nodes: number}, depth: number, utilities: UtilityRegistry, inTemplate: boolean, media: MediaViewContext): void {
+function inspectComponent(value: unknown, path: string, actions: Set<string>, resources: Set<string>, capabilities: Set<string>, diagnostics: IngestDiagnostic[], counter: {nodes: number}, depth: number, utilities: UtilityRegistry, inTemplate: boolean, media: MediaViewContext, inRecordTemplate: boolean): void {
   counter.nodes += 1
   if (depth > 24 || counter.nodes > 2_048) {
     diagnostics.push(error('MPS-FRONTEND-114', path, 'Frontend component tree exceeds safety limits.'))
@@ -759,7 +771,7 @@ function inspectComponent(value: unknown, path: string, actions: Set<string>, re
     return
   }
   const componentType = value.type
-  inspectRecordMedia(value, path, media, diagnostics)
+  inspectRecordMedia(value, path, media, resources, inRecordTemplate, diagnostics)
   if ((PRODUCT_UI_PRIMITIVES as readonly string[]).includes(componentType)) {
     const validation = validateProductUiNode(value)
     for (const issue of validation.issues) diagnostics.push(error('MPS-FRONTEND-SEMANTIC-001', `${path}${issue.path.slice(1)}`, `${issue.code}: ${issue.message}`))
@@ -805,8 +817,8 @@ function inspectComponent(value: unknown, path: string, actions: Set<string>, re
   }
   if (typeof value.resource === 'string' && !resources.has(value.resource)) diagnostics.push(error('MPS-FRONTEND-117', `${path}/resource`, 'Frontend component references an unknown resource.'))
   if (typeof value.icon === 'string' && /^(?:https?:|data:|javascript:)/i.test(value.icon)) diagnostics.push(error('MPS-FRONTEND-SECURITY-002', `${path}/icon`, 'Remote and executable icon URLs are forbidden.'))
-  if (Array.isArray(value.children)) value.children.forEach((child, index) => inspectComponent(child, `${path}/children/${index}`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate || UTILITY_TEMPLATE_TYPES.has(componentType), media))
-  if (value.fallback !== undefined) inspectComponent(value.fallback, `${path}/fallback`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate, media)
+  if (Array.isArray(value.children)) value.children.forEach((child, index) => inspectComponent(child, `${path}/children/${index}`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate || UTILITY_TEMPLATE_TYPES.has(componentType), media, inRecordTemplate || MEDIA_RECORD_TEMPLATE_TYPES.has(componentType)))
+  if (value.fallback !== undefined) inspectComponent(value.fallback, `${path}/fallback`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate, media, inRecordTemplate)
 }
 
 function validateCapabilities(

@@ -51,11 +51,20 @@ capability is optional.
 - `presentation` is `inline|fullscreen`; `autoplay` is `never|muted`,
   muted only inline; `loop`, `miniPlayer`, `pictureInPicture` are
   booleans; `progress` is `none|device|account`.
-- At most one `media.playback@1` node per view, states included.
-- In any artifact declaring either capability, `url` and URL-shaped
-  `valuePath` sources on `image`/`media` nodes are rejected, so governed
-  media cannot be mixed with arbitrary fetching. Verified package
-  `resource` images stay legal. Artifacts that declare no governed media
+- At most one `media.playback@1` node per view, states included, and never
+  inside a repeating record template (`recordList`, `list`, `recordRow`):
+  one declaration there would render a feed of players. Poster images in
+  rows are the intended case. Grid repetition is audited in the native
+  parity slice — a grid is also a plain layout container, so the server
+  does not guess.
+- In any artifact declaring either capability, an `image`/`media` node is
+  exactly the `recordMedia` contract or, for images only, exactly a
+  verified package resource (`type` and `resource`, the resource declared
+  in the artifact). A plain node is not innocent — the legacy host fetches
+  record `url`/`imageUrl`/`coverUrl`/`thumbnailUrl`/`previewUrl` fields
+  the node never names — so `url`, any `valuePath`, a label-only or plain
+  node, and a resource `media` node are all rejected. Artifacts that
+  declare no governed media
   capability are unchanged: a broader URL cut-off first needs an inventory
   of published/installed use, a migration path, and Andrei's explicit
   compatibility decision.
@@ -66,9 +75,11 @@ A binding `query` may declare `mediaRoles` (1–4 unique roles, query and
 detail), `sort` (one top-level field), `direction` (`asc|desc`), `limit`
 (1–100), `filters` (at most 6, bounded scalar equality or
 `{"routeParam":"storyId"}` naming a parameter of a declared route) and
-`continueWatching: true` (below). Legacy queries keep their exact old
-rules. The server re-checks every field against the collection definition
-on each request:
+`continueWatching: true` (below). In the validator, legacy queries keep
+their exact old rules — the 1–100 `limit` bound applies only when the
+governed extension is declared, since `limit` is a legacy field. The
+server re-checks every field against the collection definition on each
+request:
 
 - A declared `number` sortable orders numerically (episode 2 before 10);
   a missing or non-number legacy value sorts as NULL, never a cast error.
@@ -84,7 +95,13 @@ on each request:
 
 HTTP: `GET /v1/modules/:moduleId/records/:collection?mediaRoles=poster,video`
 and the same parameter on the detail route. No roles requested means no
-join and no behaviour change for existing modules.
+join — but that is not "no behaviour change", and this document should
+not claim it: typed numeric sort and typed equality above apply to every
+record list, governed or not, so a tags/json equality filter or a
+non-canonical date filter now returns 400 where text comparison
+previously returned a result set. That fail-closed direction is the
+contract; existing callers are covered only to the extent CI exercises
+them.
 
 ## Media DTO
 
@@ -140,6 +157,11 @@ same-role bindings and binds the new asset in one transaction, auditing
 the replaced binding and asset ids. The old asset is never deleted and
 its `attached_at` is never cleared; a failed bind leaves the old binding
 untouched; re-binding the asset that already holds the role is idempotent.
+A governed non-replacing bind is idempotent only when the role already
+matches: an asset already bound under another role is an explicit 409
+conflict, never a silent success carrying the wrong binding (which the
+`mediaRoles` join would never see). Legacy binds stay idempotent per
+asset, unchanged.
 
 ## The progress gate — deliberately not built here
 

@@ -1456,7 +1456,8 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
-      return reply.send(successEnvelope(await records.get(auth.accountId, params.moduleId, params.collection, params.recordId, {mediaRoles: parseMediaRolesParam((request.query as Record<string, unknown>).mediaRoles)}), request.id))
+      const query = request.query as Record<string, unknown>
+      return reply.send(successEnvelope(await records.get(auth.accountId, params.moduleId, params.collection, params.recordId, {mediaRoles: parseMediaRolesParam(query.mediaRoles)}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module record lookup failed')
     }
