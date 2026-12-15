@@ -9835,9 +9835,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Timestamps: `searched_at`, `created_at`
 - Migration introduced: `021_phase7e_unified_search.sql`
 - Routes reading: none observed
-- Routes writing: none observed
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`
 - API/worker source reads: `services/greenfield-api/src/domains/search/repository.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/search/repository.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/search/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `reels`
@@ -9886,9 +9886,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Timestamps: `created_at`, `updated_at`
 - Migration introduced: `021_phase7e_unified_search.sql`
 - Routes reading: `GET /v1/me/export`
-- Routes writing: none observed
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`
 - API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/search/repository.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/search/repository.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/search/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `schema_metadata`

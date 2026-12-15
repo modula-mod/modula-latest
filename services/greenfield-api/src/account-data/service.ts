@@ -220,6 +220,11 @@ export class GreenfieldAccountDataService {
       // docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;
       // nothing is rewritten to look deleted.
       await deleteMolibooPersonalData(trx, accountId, now)
+      // Private search history is erased with the account. The account
+      // row is only marked deleted, so the ON DELETE CASCADE on these
+      // tables never fires on its own.
+      await trx.deleteFrom('saved_searches').where('account_id', '=', accountId).execute()
+      await trx.deleteFrom('recent_searches').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_handle_watchlist').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_email_verifications').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_recovery_tokens').where('account_id', '=', accountId).execute()

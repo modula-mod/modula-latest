@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T01:09:32.236Z",
+  "capturedAt": "2026-12-15T01:26:56.877Z",
   "source": {
     "branch": "feat/x406-408-saved-search-about-1215",
-    "headAtCapture": "8487315c62f755f8136b0c699bf7ebe15c5d3ae9",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "19835a8fc53999f260133347b61d59df832a1d4374cf4f8afafb136634427307"
+    "headAtCapture": "0d0a93bac736e95b4ed6d19bdf3eac2352884c4d",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "0e64ec637f8ca05898b0dfa8821bd7c94f36dd66773d203e221f65c975015a2d"
   },
   "runtimeRoutes": [
     {

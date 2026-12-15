@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {GreenfieldAccountDataService} from '../src/account-data/service.js'
 import {loadConfig} from '../src/config/index.js'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
@@ -259,6 +260,35 @@ describeIfDb('finds 406 and 408 against the database', () => {
     await seedProfile(secondaryActor, secondaryHandle, 'Secondary', {})
     const secondary = await about.about(secondaryHandle, viewer.actorId)
     expect(secondary.status === 'ok' && secondary.about.handleHistory).toEqual({recorded: false})
+  })
+
+  it('account deletion erases saved and recent searches, and only that account', async () => {
+    const doomed = person('doomed')
+    await seedIdentity(doomed, 'Doomed')
+    const now = new Date()
+    const saved = await search.createSaved(ctx(doomed, 'save-doomed'), {
+      name: 'Private comets', query: 'x406bright' + suffix, entityTypes: ['post'],
+      authorHandles: [author.handle], excludeWords: ['dull'], hasMedia: true, minLikes: 5,
+    })
+    expect(saved.filters).toMatchObject({authorHandles: [author.handle], excludeWords: ['dull'], hasMedia: true, minLikes: 5})
+    await db.insertInto('recent_searches').values([
+      {recent_search_id: 'x406-recent-doomed-' + suffix, account_id: doomed.accountId, query: 'x406bright' + suffix, normalized_query: 'x406bright' + suffix, filters: {hasMedia: true}, searched_at: now, created_at: now},
+      {recent_search_id: 'x406-recent-control-' + suffix, account_id: viewer.accountId, query: 'x406control' + suffix, normalized_query: 'x406control' + suffix, filters: {}, searched_at: now, created_at: now},
+    ] as never).execute()
+    await db.insertInto('saved_searches').values({
+      saved_search_id: 'x406-saved-control-' + suffix, account_id: viewer.accountId, name: 'Control ' + suffix,
+      query: 'comet', filters: {}, created_at: now, updated_at: now,
+    } as never).execute()
+
+    const service = new GreenfieldAccountDataService(db)
+    const request = await service.requestDeletion(doomed.accountId, 'delete-x406-' + suffix, {at: new Date(), strength: 'strong'}, true)
+    await db.updateTable('greenfield_account_data_requests').set({not_before: new Date(0)}).where('data_request_id', '=', request.data_request_id).execute()
+    const completed = await service.advance(doomed.accountId, request.data_request_id)
+    expect(completed.request.state).toBe('COMPLETED')
+    expect(await db.selectFrom('saved_searches').selectAll().where('account_id', '=', doomed.accountId).execute()).toEqual([])
+    expect(await db.selectFrom('recent_searches').selectAll().where('account_id', '=', doomed.accountId).execute()).toEqual([])
+    expect(await db.selectFrom('saved_searches').selectAll().where('saved_search_id', '=', 'x406-saved-control-' + suffix).executeTakeFirst()).toBeTruthy()
+    expect(await db.selectFrom('recent_searches').selectAll().where('recent_search_id', '=', 'x406-recent-control-' + suffix).executeTakeFirst()).toBeTruthy()
   })
 
   async function seedIdentity(who: {accountId: string; actorId: string; handle: string}, displayName: string, options: {kind?: string; location?: string; joined?: Date} = {}) {

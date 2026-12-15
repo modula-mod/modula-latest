@@ -117,7 +117,9 @@
       "greenfield_story_reactions",
       "greenfield_totp_credentials",
       "posts",
-      "profiles"
+      "profiles",
+      "recent_searches",
+      "saved_searches"
     ],
     "emits": [],
     "jobs": [],

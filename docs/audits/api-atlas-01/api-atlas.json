@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/x406-408-saved-search-about-1215",
-      "sourceSha256": "19835a8fc53999f260133347b61d59df832a1d4374cf4f8afafb136634427307",
-      "capturedAt": "2026-12-15T01:09:32.236Z",
+      "sourceSha256": "0e64ec637f8ca05898b0dfa8821bd7c94f36dd66773d203e221f65c975015a2d",
+      "capturedAt": "2026-12-15T01:26:56.877Z",
       "routeCount": 1825
     },
     "status": "PASS"
@@ -3193,7 +3193,9 @@
           "greenfield_story_reactions",
           "greenfield_totp_credentials",
           "posts",
-          "profiles"
+          "profiles",
+          "recent_searches",
+          "saved_searches"
         ],
         "evidence": [
           "services/greenfield-api/src/account-data/service.ts#advance",
@@ -207131,12 +207133,15 @@
         "services/greenfield-api/src/domains/search/repository.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/account-data/service.ts",
         "services/greenfield-api/src/domains/search/repository.ts"
       ],
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [],
-      "routeWrites": [],
+      "routeWrites": [
+        "POST /v1/account/data-requests/:requestId/advance"
+      ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
       "readOnlyCandidate": false
@@ -207517,6 +207522,7 @@
         "services/greenfield-api/src/domains/search/repository.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/account-data/service.ts",
         "services/greenfield-api/src/domains/search/repository.ts"
       ],
       "jobReads": [],
@@ -207524,7 +207530,9 @@
       "routeReads": [
         "GET /v1/me/export"
       ],
-      "routeWrites": [],
+      "routeWrites": [
+        "POST /v1/account/data-requests/:requestId/advance"
+      ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
       "readOnlyCandidate": false
