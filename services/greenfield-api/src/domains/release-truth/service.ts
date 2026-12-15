@@ -9,6 +9,7 @@ import {
   DEVICE_PROFILES,
   PLAYSTYLES,
   summarisePlayTimes,
+  summarisePlayTimeStats,
   type DeviceProfile,
   type Playstyle,
 } from './game-length.js'
@@ -65,42 +66,44 @@ export class ReleaseTruthService {
       .executeTakeFirst()
     if (existing) return diagnosticDto(existing, true)
 
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000)
-    const recent = await this.db.selectFrom('forge_diagnostic_runs')
-      .select(eb => eb.fn.countAll<number>().as('count'))
-      .where('owner_account_id', '=', ownerAccountId)
-      .where('created_at', '>=', since)
-      .executeTakeFirst()
-    if (Number(recent?.count ?? 0) >= 20) {
-      throw moduleError('RATE_LIMITED', 'Diagnostic limit reached for today; unchanged drafts reuse their existing result')
-    }
-
     const result = diagnoseDeclaredSurface(draft.draft_json, draft.generated_manifest_json)
-    const row = await this.db.insertInto('forge_diagnostic_runs').values({
-      run_id: randomUUID(),
-      draft_id: draftId,
-      owner_account_id: ownerAccountId,
-      product_id: draft.module_id,
-      version: draft.version,
-      draft_fingerprint: fingerprint,
-      mode: 'declared-surface-static',
-      synthetic_identity: result.syntheticIdentity,
-      findings: jsonb(result.findings),
-      snapshots: jsonb(result.snapshots),
-      coverage: jsonb(result.coverage),
-      limitations: jsonb(result.limitations),
-      created_at: new Date(),
-    }).onConflict(oc => oc.columns(['draft_id', 'draft_fingerprint', 'mode']).doNothing())
-      .returningAll().executeTakeFirst()
-    if (row) return diagnosticDto(row, false)
-
-    // A concurrent request for the same exact draft won the insert.
-    const raced = await this.db.selectFrom('forge_diagnostic_runs').selectAll()
-      .where('draft_id', '=', draftId)
-      .where('draft_fingerprint', '=', fingerprint)
-      .where('mode', '=', 'declared-surface-static')
-      .executeTakeFirstOrThrow()
-    return diagnosticDto(raced, true)
+    // The 20-per-day limit is checked under a per-owner advisory lock in the
+    // insert transaction, so parallel runs on different drafts cannot all
+    // pass a count-then-insert race.
+    return this.db.transaction().execute(async trx => {
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${'forge-diagnostic:' + ownerAccountId}, 0))`.execute(trx)
+      const again = await trx.selectFrom('forge_diagnostic_runs').selectAll()
+        .where('draft_id', '=', draftId)
+        .where('draft_fingerprint', '=', fingerprint)
+        .where('mode', '=', 'declared-surface-static')
+        .executeTakeFirst()
+      if (again) return diagnosticDto(again, true)
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000)
+      const recent = await trx.selectFrom('forge_diagnostic_runs')
+        .select(eb => eb.fn.countAll<number>().as('count'))
+        .where('owner_account_id', '=', ownerAccountId)
+        .where('created_at', '>=', since)
+        .executeTakeFirst()
+      if (Number(recent?.count ?? 0) >= 20) {
+        throw moduleError('RATE_LIMITED', 'Diagnostic limit reached for today; unchanged drafts reuse their existing result')
+      }
+      const row = await trx.insertInto('forge_diagnostic_runs').values({
+        run_id: randomUUID(),
+        draft_id: draftId,
+        owner_account_id: ownerAccountId,
+        product_id: draft.module_id,
+        version: draft.version,
+        draft_fingerprint: fingerprint,
+        mode: 'declared-surface-static',
+        synthetic_identity: result.syntheticIdentity,
+        findings: jsonb(result.findings),
+        snapshots: jsonb(result.snapshots),
+        coverage: jsonb(result.coverage),
+        limitations: jsonb(result.limitations),
+        created_at: new Date(),
+      }).returningAll().executeTakeFirstOrThrow()
+      return diagnosticDto(row, false)
+    })
   }
 
   async listDiagnostics(ownerAccountId: string, draftId: string) {
@@ -120,7 +123,7 @@ export class ReleaseTruthService {
 
   private async exactRelease(productId: string, version: string) {
     const release = await this.db.selectFrom('greenfield_module_releases')
-      .select(['release_id', 'module_id', 'version', 'release_state'])
+      .select(['release_id', 'module_id', 'version', 'release_state', 'created_at'])
       .where('module_id', '=', productId)
       .where('version', '=', version)
       .where('release_state', 'in', ['published', 'superseded'])
@@ -149,19 +152,38 @@ export class ReleaseTruthService {
     const profile = deviceProfile(query.deviceProfile)
     const outcome = optionalText(query.outcome, 'outcome', 40)
     if (outcome && !(outcome in COMPATIBILITY_LABELS)) throw bad('Unknown compatibility outcome')
-    const releases = await this.db.selectFrom('greenfield_module_releases')
-      .select(['release_id', 'module_id', 'version', 'release_state'])
-      .where('release_state', '=', 'published')
-      .orderBy('module_id', 'asc').orderBy('version', 'desc')
-      .limit(100).execute()
-    const items = []
-    for (const release of releases) {
-      const item = compatibilityDto(release, profile, await this.latestTest(release.release_id, profile))
-      // Untested products are included by default and are themselves a
-      // selectable filter; a rating never hides or removes a release.
-      if (!outcome || item.outcome === outcome) items.push(item)
-    }
-    return {deviceProfile: profile, availabilityUnaffected: true, limit: 100, items}
+    const limit = query.limit === undefined ? 100 : Number(query.limit)
+    const offset = query.offset === undefined ? 0 : Number(query.offset)
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw bad('limit must be 1..100')
+    if (!Number.isInteger(offset) || offset < 0 || offset > 100000) throw bad('offset must be 0..100000')
+    // One query: the latest active test is joined laterally, the outcome
+    // filter (Not tested yet included, as absence of a test) applies in SQL
+    // BEFORE the limit, and versions order by numeric segments -- 1.10 above
+    // 1.9, a release above its prereleases -- never lexically.
+    const filter = !outcome ? sql``
+      : outcome === 'not_tested_yet' ? sql`AND t.test_id IS NULL`
+      : sql`AND t.outcome = ${outcome}`
+    const {rows} = await sql<any>`
+      SELECT r.release_id, r.module_id, r.version, r.release_state,
+        t.test_id, t.outcome, t.criteria_version, t.reasons, t.tested_at, t.host_version, t.os_version
+      FROM greenfield_module_releases r
+      LEFT JOIN LATERAL (
+        SELECT * FROM greenfield_device_compatibility_tests
+        WHERE release_id = r.release_id AND device_profile = ${profile} AND invalidated_at IS NULL
+        ORDER BY tested_at DESC, created_at DESC LIMIT 1
+      ) t ON TRUE
+      WHERE r.release_state = 'published' ${filter}
+      ORDER BY r.module_id ASC,
+        (SELECT array_agg(COALESCE(NULLIF(x, '')::bigint, 0) ORDER BY ord)
+           FROM unnest(string_to_array(regexp_replace(split_part(split_part(r.version, '-', 1), '+', 1), '[^0-9.]', '', 'g'), '.'))
+             WITH ORDINALITY AS seg(x, ord)) DESC NULLS LAST,
+        (position('-' in r.version) = 0) DESC,
+        r.version DESC, r.release_id ASC
+      LIMIT ${limit + 1} OFFSET ${offset}`.execute(this.db)
+    const hasMore = rows.length > limit
+    const items = rows.slice(0, limit).map(row =>
+      compatibilityDto(row, profile, row.test_id ? row : undefined))
+    return {deviceProfile: profile, availabilityUnaffected: true, limit, offset, hasMore, nextOffset: hasMore ? offset + limit : null, items}
   }
 
   async recordCompatibilityTest(testerAccountId: string, productId: string, bodyInput: unknown) {
@@ -182,6 +204,9 @@ export class ReleaseTruthService {
       throw bad('testedAt must be a real time that is not in the future')
     }
     const release = await this.exactRelease(productId, version)
+    if (testedAt.getTime() < new Date(release.created_at).getTime()) {
+      throw bad('testedAt cannot be before this exact release existed')
+    }
     const row = await this.db.insertInto('greenfield_device_compatibility_tests').values({
       test_id: randomUUID(),
       release_id: release.release_id,
@@ -201,7 +226,10 @@ export class ReleaseTruthService {
       invalidation_reason: null,
       created_at: new Date(),
     }).returningAll().executeTakeFirstOrThrow()
-    return compatibilityDto(release, profile, row)
+    // Serve the truth: an older-dated record does not displace a newer
+    // active test, and the response says whether this record is the served one.
+    const served = await this.latestTest(release.release_id, profile)
+    return {...compatibilityDto(release, profile, served), recordedTestId: row.test_id, recordedIsServed: served?.test_id === row.test_id}
   }
 
   async invalidateCompatibilityTest(adminAccountId: string, testId: string, bodyInput: unknown) {
@@ -320,23 +348,36 @@ export class ReleaseTruthService {
     }
   }
 
+  /** Percentiles in SQL for any number of games in one query; submissions never load row by row. */
+  private async aggregateMany(gameIds: string[], weeklyMinutes?: number | null) {
+    const byGame = new Map<string, Record<string, ReturnType<typeof summarisePlayTimeStats>>>()
+    for (const gameId of gameIds) {
+      byGame.set(gameId, Object.fromEntries((['main', 'main_plus_extras', 'completionist'] as const)
+        .map(playstyle => [playstyle, summarisePlayTimeStats({sampleCount: 0, median: null, q1: null, q3: null}, weeklyMinutes)])))
+    }
+    if (gameIds.length === 0) return byGame
+    const {rows} = await sql<any>`
+      SELECT game_id, playstyle, count(*)::int AS n,
+        percentile_cont(0.5) WITHIN GROUP (ORDER BY minutes) AS median,
+        percentile_cont(0.25) WITHIN GROUP (ORDER BY minutes) AS q1,
+        percentile_cont(0.75) WITHIN GROUP (ORDER BY minutes) AS q3
+      FROM greenfield_gubic_playtime_submissions
+      WHERE game_id IN (${sql.join(gameIds)}) AND share_in_aggregate
+        AND playstyle <> 'retired' AND minutes IS NOT NULL
+      GROUP BY game_id, playstyle`.execute(this.db)
+    for (const row of rows) {
+      const entry = byGame.get(row.game_id)
+      if (entry && row.playstyle in entry) {
+        entry[row.playstyle] = summarisePlayTimeStats(
+          {sampleCount: Number(row.n), median: row.median === null ? null : Number(row.median),
+           q1: row.q1 === null ? null : Number(row.q1), q3: row.q3 === null ? null : Number(row.q3)}, weeklyMinutes)
+      }
+    }
+    return byGame
+  }
+
   private async aggregate(gameId: string, weeklyMinutes?: number | null) {
-    const rows = await this.db.selectFrom('greenfield_gubic_playtime_submissions')
-      .select(['playstyle', 'minutes'])
-      .where('game_id', '=', gameId)
-      .where('share_in_aggregate', '=', true)
-      .where('playstyle', '!=', 'retired')
-      .where('minutes', 'is not', null)
-      .execute()
-    return Object.fromEntries(
-      (['main', 'main_plus_extras', 'completionist'] as const).map(playstyle => [
-        playstyle,
-        summarisePlayTimes(
-          rows.filter(row => row.playstyle === playstyle).map(row => Number(row.minutes)),
-          weeklyMinutes,
-        ),
-      ]),
-    )
+    return (await this.aggregateMany([gameId], weeklyMinutes)).get(gameId)!
   }
 
   async gameLength(gameId: string, query: Record<string, unknown>) {
@@ -364,9 +405,10 @@ export class ReleaseTruthService {
       .where('account_id', '=', accountId)
       .where('hidden', '=', false)
       .orderBy('updated_at', 'desc').limit(50).execute()
+    const aggregates = await this.aggregateMany(library.map(item => item.game_id))
     const items = []
     for (const item of library) {
-      const playstyles = await this.aggregate(item.game_id)
+      const playstyles = aggregates.get(item.game_id)!
       const main = playstyles.main as ReturnType<typeof summarisePlayTimes>
       items.push({
         gameId: item.game_id,

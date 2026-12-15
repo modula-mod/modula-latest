@@ -38,6 +38,11 @@ const IMAGE = /(image|photo|picture|icon|artwork|media)/i
 const MAX_NODES = 2000
 const MAX_DEPTH = 14
 const MAX_FINDINGS = 200
+/** Every visited value counts, primitives included, so a huge flat array cannot walk unbounded. */
+const MAX_VALUES = 20000
+/** Fingerprint budget: exact below it, an honest refusal above it -- never a truncated hash. */
+const MAX_CANONICAL_VALUES = 100000
+const MAX_CANONICAL_CHARS = 8_000_000
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -55,10 +60,15 @@ function firstText(node: Record<string, unknown>, keys: string[]): string | null
   return null
 }
 
-export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
+export function canonicalJson(value: unknown, budget = {values: 0, chars: 0}): string {
+  budget.values += 1
+  if (typeof value === 'string') budget.chars += value.length
+  if (budget.values > MAX_CANONICAL_VALUES || budget.chars > MAX_CANONICAL_CHARS) {
+    throw Object.assign(new Error('This draft is too large to diagnose exactly; split or trim it first'), {code: 'VALIDATION_FAILED'})
+  }
+  if (Array.isArray(value)) return `[${value.map(item => canonicalJson(item, budget)).join(',')}]`
   if (isRecord(value)) {
-    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(value[key], budget)}`).join(',')}}`
   }
   return JSON.stringify(value) ?? 'null'
 }
@@ -102,7 +112,7 @@ export function contrastRatio(foreground: unknown, background: unknown): number 
 function collectLines(value: unknown, out: string[] = [], depth = 0): string[] {
   if (out.length >= 8 || depth > 6) return out
   if (Array.isArray(value)) {
-    for (const item of value) collectLines(item, out, depth + 1)
+    for (const item of value.slice(0, 200)) { if (out.length >= 8) break; collectLines(item, out, depth + 1) }
     return out
   }
   if (!isRecord(value)) return out
@@ -142,6 +152,7 @@ export function diagnoseDeclaredSurface(draftInput: unknown, manifestInput?: unk
   const findings: DiagnosticFinding[] = []
   const seenIds = new Map<string, string>()
   let nodesVisited = 0
+  let valuesVisited = 0
   let textNodes = 0
   let interactiveNodes = 0
   let imageNodes = 0
@@ -152,7 +163,8 @@ export function diagnoseDeclaredSurface(draftInput: unknown, manifestInput?: unk
   }
 
   const visit = (value: unknown, path: string, depth: number): void => {
-    if (nodesVisited >= MAX_NODES || depth > MAX_DEPTH) {
+    valuesVisited += 1
+    if (nodesVisited >= MAX_NODES || valuesVisited > MAX_VALUES || depth > MAX_DEPTH) {
       truncated = true
       return
     }
@@ -160,7 +172,10 @@ export function diagnoseDeclaredSurface(draftInput: unknown, manifestInput?: unk
       if (value.length === 0 && SECTION_KEYS.some(key => path.endsWith(`.${key}`))) {
         add({id: 'blank-declared-section', severity: 'warning', path, message: 'This declared section is empty, so it may present as a blank surface.'})
       }
-      value.forEach((item, index) => visit(item, `${path}[${index}]`, depth + 1))
+      for (const [index, item] of value.entries()) {
+        if (valuesVisited > MAX_VALUES || nodesVisited >= MAX_NODES) { truncated = true; break }
+        visit(item, `${path}[${index}]`, depth + 1)
+      }
       return
     }
     if (!isRecord(value)) return
@@ -263,7 +278,7 @@ export function diagnoseDeclaredSurface(draftInput: unknown, manifestInput?: unk
       imageNodes,
       manifestIncluded: isRecord(manifestInput),
       truncated,
-      limits: {maxNodes: MAX_NODES, maxDepth: MAX_DEPTH, maxFindings: MAX_FINDINGS},
+      limits: {maxNodes: MAX_NODES, maxValues: MAX_VALUES, maxDepth: MAX_DEPTH, maxFindings: MAX_FINDINGS},
     },
     limitations: [
       'Static crawl of the declared draft and generated manifest only; product code was not executed.',

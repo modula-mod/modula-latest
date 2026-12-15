@@ -18,10 +18,20 @@ function percentile(sorted: number[], fraction: number): number {
 
 export function summarisePlayTimes(minutes: number[], weeklyMinutes?: number | null) {
   const clean = minutes.filter(value => Number.isInteger(value) && value > 0).sort((a, b) => a - b)
-  if (clean.length < GAME_LENGTH_MINIMUM_SAMPLE) {
+  return summarisePlayTimeStats(clean.length >= GAME_LENGTH_MINIMUM_SAMPLE
+    ? {sampleCount: stats.sampleCount, median: percentile(clean, 0.5), q1: percentile(clean, 0.25), q3: percentile(clean, 0.75)}
+    : {sampleCount: stats.sampleCount, median: null, q1: null, q3: null}, weeklyMinutes)
+}
+
+/** Same summary from SQL percentile_cont stats, so aggregates never load every submission. */
+export function summarisePlayTimeStats(
+  stats: {sampleCount: number; median: number | null; q1: number | null; q3: number | null},
+  weeklyMinutes?: number | null,
+) {
+  if (stats.sampleCount < GAME_LENGTH_MINIMUM_SAMPLE || stats.median === null || stats.q1 === null || stats.q3 === null) {
     return {
       available: false as const,
-      sampleCount: clean.length,
+      sampleCount: stats.sampleCount,
       minimumSample: GAME_LENGTH_MINIMUM_SAMPLE,
       reason: 'Not enough shared Modula times yet, so no estimate is shown.',
       medianMinutes: null,
@@ -29,17 +39,17 @@ export function summarisePlayTimes(minutes: number[], weeklyMinutes?: number | n
       fitsYourWeek: null,
     }
   }
-  const medianMinutes = percentile(clean, 0.5)
+  const medianMinutes = Math.round(stats.median)
   const validWeekly = typeof weeklyMinutes === 'number' && Number.isFinite(weeklyMinutes) && weeklyMinutes > 0
     ? Math.min(10080, Math.floor(weeklyMinutes))
     : null
   return {
     available: true as const,
-    sampleCount: clean.length,
+    sampleCount: stats.sampleCount,
     minimumSample: GAME_LENGTH_MINIMUM_SAMPLE,
     reason: null,
     medianMinutes,
-    typicalRangeMinutes: {from: percentile(clean, 0.25), to: percentile(clean, 0.75)},
+    typicalRangeMinutes: {from: Math.round(stats.q1), to: Math.round(stats.q3)},
     fitsYourWeek: validWeekly === null ? null : {
       weeklyMinutes: validWeekly,
       estimatedWeeks: Math.round((medianMinutes / validWeekly) * 10) / 10,

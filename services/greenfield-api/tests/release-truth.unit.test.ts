@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
-import {contrastRatio, diagnoseDeclaredSurface, draftFingerprint} from '../src/domains/release-truth/diagnostics.js'
-import {COMPATIBILITY_LABELS, summarisePlayTimes} from '../src/domains/release-truth/game-length.js'
+import {canonicalJson, contrastRatio, diagnoseDeclaredSurface, draftFingerprint} from '../src/domains/release-truth/diagnostics.js'
+import {COMPATIBILITY_LABELS, summarisePlayTimes, summarisePlayTimeStats} from '../src/domains/release-truth/game-length.js'
 
 describe('find 473 declared-surface diagnostic', () => {
   it('crawls declared sections, names accessibility findings and never claims a device run', () => {
@@ -83,5 +83,21 @@ describe('find 480 game length', () => {
 
   it('ignores invalid times rather than manufacturing a sample', () => {
     expect(summarisePlayTimes([0, -1, 1.5, 60, 120]).sampleCount).toBe(2)
+  })
+})
+
+describe('review 6342972547 hardening', () => {
+  it('bounds a pathological flat primitive array', () => {
+    const result = diagnoseDeclaredSurface({name: 'X', blocks: Array.from({length: 500000}, (_, i) => i)})
+    expect(result.coverage.truncated).toBe(true)
+  })
+  it('refuses an exact fingerprint above budget instead of truncating it', () => {
+    expect(() => canonicalJson(Array.from({length: 100001}, () => 1))).toThrow(/too large/)
+    expect(canonicalJson({b: 1, a: [2]})).toBe('{"a":[2],"b":1}')
+  })
+  it('SQL stats and row summaries agree', () => {
+    expect(summarisePlayTimeStats({sampleCount: 5, median: 180, q1: 120, q3: 240}, 90))
+      .toEqual(summarisePlayTimes([60, 120, 180, 240, 60000], 90))
+    expect(summarisePlayTimeStats({sampleCount: 4, median: 1, q1: 1, q3: 1}).available).toBe(false)
   })
 })

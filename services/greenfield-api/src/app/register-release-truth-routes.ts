@@ -59,7 +59,7 @@ export async function registerReleaseTruthRoutes(
 
   app.get('/v1/registry/device-compatibility', read({
     schema: {querystring: {type: 'object', additionalProperties: false, required: ['deviceProfile'], properties: {
-      deviceProfile: {type: 'string', maxLength: 40}, outcome: {type: 'string', maxLength: 40},
+      deviceProfile: {type: 'string', maxLength: 40}, outcome: {type: 'string', maxLength: 40}, limit: {type: 'string', maxLength: 4}, offset: {type: 'string', maxLength: 7},
     }}},
   }), async (request: any, reply: any) => {
     const auth = requireCapability(request, reply, 'productPage')
