@@ -163,6 +163,187 @@ export class VerificationService {
     return this.me(application.account_id)
   }
 
+  // ---------------------------------------------------------------------------
+  // Production verification review (verify.modula.digital).
+  //
+  // Deliberately separate from the QA review methods above: these run without
+  // MODULA_VERIFICATION_QA_REVIEW_ENABLED, are reached only with the dedicated
+  // verification:review capability, return narrow reviewer projections (never
+  // me(), never an email, no documents exist to return), check the caller's
+  // expectedRevision under a row lock, and write a truthful audit record.
+  // Appeals are explicitly out of v1: an appealed application stays visible
+  // here with its appeal events in history, but accepting or denying an
+  // appeal has no production route yet.
+  // ---------------------------------------------------------------------------
+
+  async reviewListApplications(reviewerAccountId: string, input: {state?: unknown; limit?: unknown; cursor?: unknown}) {
+    const state = parseReviewState(input.state)
+    const limit = parseReviewLimit(input.limit)
+    const cursor = parseReviewCursor(input.cursor)
+    let query = this.db.selectFrom('greenfield_verification_applications')
+      .innerJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'greenfield_verification_applications.account_id')
+      .select([
+        'greenfield_verification_applications.application_id',
+        'greenfield_verification_applications.account_id',
+        'greenfield_verification_applications.requested_type',
+        'greenfield_verification_applications.state',
+        'greenfield_verification_applications.revision',
+        'greenfield_verification_applications.created_at',
+        'greenfield_verification_applications.updated_at',
+        'greenfield_accounts.primary_handle',
+      ])
+      // Oldest first: this is a queue. application_id breaks created_at ties
+      // so the keyset cursor below is exact.
+      .orderBy('greenfield_verification_applications.created_at', 'asc')
+      .orderBy('greenfield_verification_applications.application_id', 'asc')
+      .limit(limit + 1)
+    if (state) query = query.where('greenfield_verification_applications.state', '=', state)
+    if (cursor) {
+      query = query.where(eb => eb.or([
+        eb('greenfield_verification_applications.created_at', '>', cursor.createdAt),
+        eb.and([
+          eb('greenfield_verification_applications.created_at', '=', cursor.createdAt),
+          eb('greenfield_verification_applications.application_id', '>', cursor.applicationId),
+        ]),
+      ]))
+    }
+    const rows = await query.execute()
+    const page = rows.slice(0, limit)
+    const last = page[page.length - 1]
+    return {
+      applications: page.map(row => ({
+        applicationId: row.application_id,
+        handle: row.primary_handle,
+        type: row.requested_type,
+        state: row.state,
+        revision: row.revision,
+        createdAt: row.created_at.toISOString(),
+        updatedAt: row.updated_at.toISOString(),
+        selfApplication: row.account_id === reviewerAccountId,
+      })),
+      nextCursor: rows.length > limit && last
+        ? Buffer.from(JSON.stringify({createdAt: last.created_at.toISOString(), applicationId: last.application_id}), 'utf8').toString('base64url')
+        : null,
+    }
+  }
+
+  async reviewApplicationDetail(reviewerAccountId: string, applicationId: string) {
+    const row = await this.reviewApplicationRow(this.db, applicationId)
+    if (!row) notFound('Verification application not found')
+    const events = await this.db.selectFrom('greenfield_verification_events')
+      .select(['event_id', 'event_type', 'from_state', 'to_state', 'reason', 'occurred_at'])
+      .where('application_id', '=', applicationId)
+      .orderBy('occurred_at', 'asc')
+      .orderBy('event_id', 'asc')
+      .execute()
+    return {
+      application: presentReviewApplication(row, reviewerAccountId),
+      history: events.map(event => ({
+        eventId: event.event_id,
+        type: event.event_type,
+        fromState: event.from_state,
+        toState: event.to_state,
+        reason: event.reason,
+        createdAt: event.occurred_at.toISOString(),
+      })),
+    }
+  }
+
+  async reviewTransition(
+    reviewer: {accountId: string; actorId: string},
+    applicationId: string,
+    input: Record<string, unknown>,
+    requestId: string,
+  ) {
+    const action = typeof input.action === 'string' ? input.action : ''
+    if (!REVIEW_ACTIONS.includes(action)) invalid(`action must be ${REVIEW_ACTIONS.join(', ')}`)
+    const expectedRevision = input.expectedRevision
+    if (typeof expectedRevision !== 'number' || !Number.isInteger(expectedRevision) || expectedRevision < 1) {
+      invalid('expectedRevision must be a positive integer')
+    }
+    if (input.reason != null && typeof input.reason !== 'string') invalid('reason must be a string')
+    const reason = optionalText(input.reason, 1000)
+    if (['deny', 'pause', 'revoke'].includes(action) && !reason) invalid('reason is required for this transition')
+    // Omitted or null keeps the stored date; a supplied date must be a real
+    // timestamp in the future.
+    let reverificationDueAt: Date | undefined
+    if (input.reverificationDueAt != null) {
+      if (typeof input.reverificationDueAt !== 'string') invalid('reverificationDueAt must be an ISO timestamp')
+      reverificationDueAt = parseDate(input.reverificationDueAt)
+      if (reverificationDueAt.getTime() <= Date.now()) invalid('reverificationDueAt must be in the future')
+    }
+    const now = new Date()
+    const updated = await this.db.transaction().execute(async trx => {
+      // Row lock first, then every check against the locked row: two
+      // reviewers (or two tabs) cannot both apply a decision read from the
+      // same revision.
+      const application = await trx.selectFrom('greenfield_verification_applications')
+        .selectAll()
+        .where('application_id', '=', applicationId)
+        .forUpdate()
+        .executeTakeFirst()
+      if (!application) notFound('Verification application not found')
+      if (application.revision !== expectedRevision) {
+        conflict(`Verification application changed since it was read (revision ${application.revision}, expected ${expectedRevision})`)
+      }
+      const next = TRANSITIONS[application.state][action]
+      if (!next) conflict(`Transition ${action} is not allowed from ${application.state}`)
+      const dueAt = reverificationDueAt ?? application.reverification_due_at
+      await trx.updateTable('greenfield_verification_applications').set({
+        state: next, reviewer_actor_id: reviewer.actorId, review_reason: reason,
+        reverification_due_at: dueAt, revision: application.revision + 1, updated_at: now,
+      }).where('application_id', '=', applicationId).where('revision', '=', application.revision).executeTakeFirstOrThrow()
+      const existing = await trx.selectFrom('greenfield_verification_statuses').select('revision').where('account_id', '=', application.account_id).forUpdate().executeTakeFirst()
+      await trx.insertInto('greenfield_verification_statuses').values({
+        account_id: application.account_id, state: next, verification_type: next === 'verified' ? application.requested_type : null,
+        active_application_id: applicationId, effective_at: now, reverification_due_at: dueAt,
+        revision: (existing?.revision ?? 0) + 1, updated_at: now,
+        verified_via: next === 'verified' ? 'application' : null,
+        verified_by_org_id: null,
+      }).onConflict(oc => oc.column('account_id').doUpdateSet({
+        state: next, verification_type: next === 'verified' ? application.requested_type : null,
+        active_application_id: applicationId, effective_at: now, reverification_due_at: dueAt,
+        revision: (existing?.revision ?? 0) + 1, updated_at: now,
+        verified_via: next === 'verified' ? 'application' : null,
+        verified_by_org_id: null,
+      })).execute()
+      await this.insertEvent(trx as unknown as ModulaDb, {
+        accountId: application.account_id, applicationId, appealId: null,
+        eventType: `review_${action}`, from: application.state, to: next,
+        actorId: reviewer.actorId, reason,
+        // Truthful audit: a real console decision, never a synthetic QA one.
+        // Self-review is allowed in v1 (the founder reviews his own pending
+        // application) and is recorded here in the open, not hidden.
+        auditMetadata: {source: 'verify_console', requestId, selfReview: application.account_id === reviewer.accountId},
+      })
+      const row = await this.reviewApplicationRow(trx as unknown as ModulaDb, applicationId)
+      if (!row) notFound('Verification application not found')
+      return row
+    })
+    await this.invalidateAccount(updated.account_id)
+    return {application: presentReviewApplication(updated, reviewer.accountId)}
+  }
+
+  private async reviewApplicationRow(db: ModulaDb, applicationId: string) {
+    return db.selectFrom('greenfield_verification_applications')
+      .innerJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'greenfield_verification_applications.account_id')
+      .select([
+        'greenfield_verification_applications.application_id',
+        'greenfield_verification_applications.account_id',
+        'greenfield_verification_applications.requested_type',
+        'greenfield_verification_applications.state',
+        'greenfield_verification_applications.statement',
+        'greenfield_verification_applications.review_reason',
+        'greenfield_verification_applications.reverification_due_at',
+        'greenfield_verification_applications.revision',
+        'greenfield_verification_applications.created_at',
+        'greenfield_verification_applications.updated_at',
+        'greenfield_accounts.primary_handle',
+      ])
+      .where('greenfield_verification_applications.application_id', '=', applicationId)
+      .executeTakeFirst()
+  }
+
   async transitionAppeal(reviewerActorId: string, appealId: string, input: Record<string, unknown>) {
     const appeal = await this.db.selectFrom('greenfield_verification_appeals').selectAll().where('appeal_id', '=', appealId).executeTakeFirst()
     if (!appeal) notFound('Verification appeal not found')
@@ -189,11 +370,11 @@ export class VerificationService {
     return this.me(appeal.account_id)
   }
 
-  private async insertEvent(db: ModulaDb, input: {accountId: string; applicationId: string | null; appealId: string | null; eventType: string; from: string | null; to: string; actorId: string; reason: string | null}) {
+  private async insertEvent(db: ModulaDb, input: {accountId: string; applicationId: string | null; appealId: string | null; eventType: string; from: string | null; to: string; actorId: string; reason: string | null; auditMetadata?: Record<string, unknown>}) {
     await db.insertInto('greenfield_verification_events').values({
       event_id: uuidv7(), account_id: input.accountId, application_id: input.applicationId, appeal_id: input.appealId,
       event_type: input.eventType, from_state: input.from, to_state: input.to, actor_id: input.actorId,
-      reason: input.reason, audit_metadata: {syntheticQaDecision: input.eventType.startsWith('review_') || input.eventType.startsWith('appeal_')}, occurred_at: new Date(),
+      reason: input.reason, audit_metadata: input.auditMetadata ?? {syntheticQaDecision: input.eventType.startsWith('review_') || input.eventType.startsWith('appeal_')}, occurred_at: new Date(),
     }).execute()
   }
 
@@ -202,6 +383,69 @@ export class VerificationService {
     invalidatePublicIdentity(actors.map(row => row.id))
     try { await evaluateBadgesForActor(this.db, `actor-${accountId}`) } catch { /* badge evaluation never blocks a verification change */ }
   }
+}
+
+const REVIEW_STATES: ApplicationState[] = ['pending', 'under_review', 'verified', 'paused', 'denied', 'revoked']
+const REVIEW_ACTIONS = ['start_review', 'approve', 'deny', 'pause', 'resume', 'reopen', 'revoke']
+const REVIEW_PAGE_DEFAULT = 25
+const REVIEW_PAGE_MAX = 100
+
+function presentReviewApplication(
+  row: {
+    application_id: string; account_id: string; requested_type: string; state: string
+    statement: string | null; review_reason: string | null; reverification_due_at: Date | null
+    revision: number; created_at: Date; updated_at: Date; primary_handle: string
+  },
+  reviewerAccountId: string,
+) {
+  return {
+    applicationId: row.application_id,
+    handle: row.primary_handle,
+    type: row.requested_type,
+    state: row.state,
+    statement: row.statement,
+    reviewReason: row.review_reason,
+    reverificationDueAt: row.reverification_due_at?.toISOString() ?? null,
+    revision: row.revision,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
+    selfApplication: row.account_id === reviewerAccountId,
+    // Honest and permanent until document collection really exists: the
+    // console must not imply evidence was checked.
+    documentCollection: {enabled: false as const},
+  }
+}
+
+function parseReviewState(value: unknown): ApplicationState | null {
+  if (value === undefined) return null
+  if (typeof value !== 'string' || !REVIEW_STATES.includes(value as ApplicationState)) {
+    invalid(`state must be ${REVIEW_STATES.join(', ')}`)
+  }
+  return value as ApplicationState
+}
+
+function parseReviewLimit(value: unknown): number {
+  if (value === undefined) return REVIEW_PAGE_DEFAULT
+  if (typeof value !== 'string' || !/^[0-9]+$/.test(value)) invalid('limit must be a positive integer')
+  const limit = Number(value)
+  if (limit < 1 || limit > REVIEW_PAGE_MAX) invalid(`limit must be between 1 and ${REVIEW_PAGE_MAX}`)
+  return limit
+}
+
+function parseReviewCursor(value: unknown): {createdAt: Date; applicationId: string} | null {
+  if (value === undefined) return null
+  if (typeof value !== 'string' || !value || value.length > 512 || !/^[A-Za-z0-9_-]+$/.test(value)) invalid('cursor is invalid')
+  let parsed: unknown
+  try { parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) } catch { invalid('cursor is invalid') }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) invalid('cursor is invalid')
+  const record = parsed as Record<string, unknown>
+  if (Object.keys(record).sort().join(',') !== 'applicationId,createdAt') invalid('cursor is invalid')
+  if (typeof record.createdAt !== 'string' || typeof record.applicationId !== 'string' || !record.applicationId || record.applicationId.length > 80) {
+    invalid('cursor is invalid')
+  }
+  const createdAt = new Date(record.createdAt)
+  if (Number.isNaN(createdAt.getTime()) || createdAt.toISOString() !== record.createdAt) invalid('cursor is invalid')
+  return {createdAt, applicationId: record.applicationId}
 }
 
 function presentApplication(row: {application_id: string; requested_type: string; state: string; statement: string | null; review_reason: string | null; reverification_due_at: Date | null; revision: number; created_at: Date; updated_at: Date}) {

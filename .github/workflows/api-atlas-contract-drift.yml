@@ -991,6 +991,7 @@ jobs:
           tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
+          tests/premium.verification-review.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts
           tests/support-status.integration.test.ts
           tests/synthetic-module-intelligence.integration.test.ts
@@ -1016,6 +1017,7 @@ jobs:
           tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
+          tests/premium.verification-review.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts
           tests/support-status.integration.test.ts
           tests/synthetic-module-intelligence.integration.test.ts
