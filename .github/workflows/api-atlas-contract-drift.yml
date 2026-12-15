@@ -1455,6 +1455,27 @@ jobs:
           --outputFile.json=/tmp/x406-408-saved-search-about-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/x406-408-saved-search-about-vitest.json
           tests/x406-408-saved-search-about.test.ts
+      # Web HttpOnly refresh cookie + profile field visibility: DB-gated, so
+      # in the blanket pnpm api:test step (no Postgres) the integration half
+      # would skip silently. Naming it here runs it against the
+      # migration-validation Postgres with the zero-skip guard. No migration:
+      # the suite also proves the native JSON flow and step-up are unchanged.
+      - name: Web session cookie and profile field visibility (18 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/web-session-cookie.test.ts
+          tests/profile-field-visibility.unit.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/web-session-cookie-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/web-session-cookie-vitest.json
+          tests/web-session-cookie.test.ts
+          tests/profile-field-visibility.unit.test.ts
+          && node -e "const report=require('/tmp/web-session-cookie-vitest.json');
+          if(report.numTotalTests!==18||report.numPassedTests!==18||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected web session cookie result 18 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
