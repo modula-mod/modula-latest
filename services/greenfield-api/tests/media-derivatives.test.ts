@@ -199,6 +199,8 @@ describeIfDb('media derivatives integration', () => {
     const created = await service.createUpload(owner.accountId, {filename: 'dot.png', mimeType: 'image/png', size: png.length, checksum})
     const dto = await service.upload(owner.accountId, created.uploadId, png)
     expect(dto.status).toBe('ready')
+    expect(dto.width).toBe(1)
+    expect(dto.height).toBe(1)
     expect(dto.thumbnailURL).toBeUndefined()
     expect(dto.previewURL).toBeUndefined()
     const res = await app.inject({method: 'GET', url: `/v1/attachments/${created.attachmentId}/thumbnail`, headers: {authorization: `Bearer ${bearer}`}})
@@ -282,6 +284,41 @@ describeIfDb('media derivatives integration', () => {
     expect(group.items).toHaveLength(1)
     expect(group.items[0]?.thumbnailUrl).toBe(`https://api.example.test/v1/attachments/${attachmentId}/thumbnail`)
     expect(group.items[0]?.previewUrl).toBe(`https://api.example.test/v1/attachments/${attachmentId}/preview`)
+  })
+
+  it('stores display dimensions for a portrait EXIF JPEG and carries them on the story item', async () => {
+    // Landscape pixels, EXIF orientation 6: the derivatives are rotated
+    // to portrait, so the canonical size must be portrait too, whatever
+    // dimensions the client hinted at session creation.
+    const jpeg = await sharp({create: {width: 1200, height: 800, channels: 3, background: {r: 30, g: 60, b: 90}}})
+      .withMetadata({orientation: 6}).jpeg({quality: 90}).toBuffer()
+    const created = await service.createUpload(owner.accountId, {
+      filename: 'portrait.jpg', mimeType: 'image/jpeg', size: jpeg.length,
+      metadata: {width: 1200, height: 800},
+    })
+    const dto = await service.upload(owner.accountId, created.uploadId, jpeg)
+    expect(dto.status).toBe('ready')
+    expect(dto.width).toBe(800)
+    expect(dto.height).toBe(1200)
+    const thumb = await sharp(join(root, 'attachments', derivativeKey(created.attachmentId, 'thumbnail'))).metadata()
+    expect(thumb.width).toBeLessThan(thumb.height!)
+
+    const group = await stories.create(owner.actorId, {mediaKind: 'image', attachmentId: created.attachmentId, visibility: 'public'})
+    const item = group.items.find(entry => entry.mediaUrl?.includes(created.attachmentId))
+    expect(item?.width).toBe(800)
+    expect(item?.height).toBe(1200)
+    // A viewer who may not see the group gets nothing at all, dimensions included.
+    const hidden = await stories.create(owner.actorId, {mediaKind: 'image', attachmentId: (await uploadImage()).attachmentId, visibility: 'close'})
+    await expect(stories.getGroup(hidden.groupId, attacker.actorId)).resolves.toBeNull()
+  })
+
+  it('stores HEIC dimensions even when no pixel decoder is present', async () => {
+    const heic = await readFile(join(fixturesDir, 'sample.heic'))
+    const created = await service.createUpload(owner.accountId, {filename: 'sized.heic', mimeType: 'image/heic', size: heic.length})
+    const dto = await service.upload(owner.accountId, created.uploadId, heic)
+    expect(dto.status).toBe('ready')
+    expect(dto.width).toBe(640)
+    expect(dto.height).toBe(420)
   })
 
   it('accepts an attachment PUT larger than the global body limit (audit: per-route 100 MiB override)', async () => {
