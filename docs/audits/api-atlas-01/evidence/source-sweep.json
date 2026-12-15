@@ -773,7 +773,7 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-tool.ts",
-      "line": 387,
+      "line": 392,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "lines.push('  if (prompt === undefined) throw new Error(`unknown ai operation: ${operationId}`)')"
@@ -2823,6 +2823,13 @@
       "excerpt": "throw new Error(`Unsupported product kind: ${kind}`)"
     },
     {
+      "file": "packages/greenfield-product-standard/src/tests/function-invoke.test.ts",
+      "line": 148,
+      "marker": "501",
+      "classification": "test-fixture-or-development",
+      "excerpt": "expectRejected(bindings([{target: 'x', source: {kind: 'literal', value: 'a'.repeat(501)}}]), 'long literal')"
+    },
+    {
       "file": "packages/greenfield-product-standard/src/tests/ingest.test.ts",
       "line": 200,
       "marker": "fake",
@@ -4821,7 +4828,7 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-tool.ts",
-      "line": 387,
+      "line": 392,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "lines.push('  if (prompt === undefined) throw new Error(`unknown ai operation: ${operationId}`)')"
