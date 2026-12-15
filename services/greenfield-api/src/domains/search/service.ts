@@ -94,7 +94,7 @@ export class GreenfieldSearchService {
       resultCount: results.length,
     })
     // Ephemeral searches (the chat composer's Moliboo sheet, above all
-    // from an end-to-end encrypted chat) must not leave the typed words
+    // in an end-to-end encrypted chat) must not leave the typed words
     // in the account's search history. Recents only ever existed for a
     // signed-in account, so anonymous ephemeral is a no-op, not an error.
     // The metric above carries no query text either way.
