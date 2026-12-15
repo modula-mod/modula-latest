@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/identity-tabs-look-mutuals-1215",
-      "sourceSha256": "26d7f25118715e08c540d5579f3bfe647e59b3d152cb8328fc6afee2e7fc04c1",
-      "capturedAt": "2026-12-15T01:23:29.987Z",
+      "branch": "feat/function-invoke-contract-1214",
+      "sourceSha256": "b279f315c7eebdbc45c3bdcf811551d2c39c9bde1f204b8128543975aa14b7e9",
+      "capturedAt": "2026-12-15T02:04:07.485Z",
       "routeCount": 1823
     },
     "status": "PASS"
@@ -22094,7 +22094,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1916
+        "line": 1929
       },
       "handler": "inline",
       "controllerServices": [
@@ -22220,7 +22220,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2021
+        "line": 2034
       },
       "handler": "inline",
       "controllerServices": [
@@ -22326,7 +22326,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2026
+        "line": 2039
       },
       "handler": "inline",
       "controllerServices": [
@@ -22438,7 +22438,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2037
+        "line": 2050
       },
       "handler": "inline",
       "controllerServices": [
@@ -22551,7 +22551,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2018
+        "line": 2031
       },
       "handler": "inline",
       "controllerServices": [
@@ -22656,7 +22656,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2015
+        "line": 2028
       },
       "handler": "inline",
       "controllerServices": [
@@ -22761,7 +22761,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2005
+        "line": 2018
       },
       "handler": "inline",
       "controllerServices": [
@@ -22868,7 +22868,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2008
+        "line": 2021
       },
       "handler": "inline",
       "controllerServices": [
@@ -22981,7 +22981,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2011
+        "line": 2024
       },
       "handler": "inline",
       "controllerServices": [
@@ -23090,7 +23090,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1964
+        "line": 1977
       },
       "handler": "inline",
       "controllerServices": [
@@ -23223,7 +23223,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1961
+        "line": 1974
       },
       "handler": "inline",
       "controllerServices": [
@@ -23345,7 +23345,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1930
+        "line": 1943
       },
       "handler": "inline",
       "controllerServices": [
@@ -23465,7 +23465,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1950
+        "line": 1963
       },
       "handler": "inline",
       "controllerServices": [
@@ -106896,7 +106896,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1816
+        "line": 1829
       },
       "handler": "inline",
       "controllerServices": [
@@ -107849,7 +107849,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1854
+        "line": 1867
       },
       "handler": "inline",
       "controllerServices": [
@@ -108006,7 +108006,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1887
+        "line": 1900
       },
       "handler": "inline",
       "controllerServices": [
@@ -108166,7 +108166,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1865
+        "line": 1878
       },
       "handler": "inline",
       "controllerServices": [
@@ -108329,7 +108329,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1898
+        "line": 1911
       },
       "handler": "inline",
       "controllerServices": [
@@ -108482,7 +108482,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1876
+        "line": 1889
       },
       "handler": "inline",
       "controllerServices": [
@@ -108641,7 +108641,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1907
+        "line": 1920
       },
       "handler": "inline",
       "controllerServices": [
@@ -110438,7 +110438,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1833
+        "line": 1846
       },
       "handler": "inline",
       "controllerServices": [
@@ -110753,7 +110753,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1711
+        "line": 1714
       },
       "handler": "inline",
       "controllerServices": [
@@ -110788,9 +110788,7 @@
           "{moduleId: string"
         ],
         "query": [],
-        "body": [
-          "{input?: unknown"
-        ],
+        "body": [],
         "explicitFastifySchema": false,
         "manualValidationObserved": false,
         "pagination": {
@@ -110932,7 +110930,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1844
+        "line": 1857
       },
       "handler": "inline",
       "controllerServices": [
@@ -111095,7 +111093,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1730
+        "line": 1743
       },
       "handler": "inline",
       "controllerServices": [
@@ -111254,7 +111252,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1743
+        "line": 1756
       },
       "handler": "inline",
       "controllerServices": [
@@ -111416,7 +111414,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1754
+        "line": 1767
       },
       "handler": "inline",
       "controllerServices": [
@@ -111578,7 +111576,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1778
+        "line": 1791
       },
       "handler": "inline",
       "controllerServices": [
@@ -111741,7 +111739,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1765
+        "line": 1778
       },
       "handler": "inline",
       "controllerServices": [
@@ -117960,7 +117958,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1789
+        "line": 1802
       },
       "handler": "inline",
       "controllerServices": [
@@ -118119,7 +118117,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1803
+        "line": 1816
       },
       "handler": "inline",
       "controllerServices": [
