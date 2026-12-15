@@ -21680,6 +21680,16 @@
       "services/greenfield-api/src/domains/search/service.ts#search"
     ]
   },
+  "GET /v1/search/hydrated": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/search/hydrated.ts#search"
+    ]
+  },
   "DELETE /v1/search/recent": {
     "reads": [],
     "writes": [],
