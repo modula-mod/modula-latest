@@ -31,6 +31,7 @@ export type {MpsFrontendArtifact, MpsFrontendArtifactMetadata, MpsFrontendValida
 export {
   isPlainJavaScript,
   REACT_NATIVE_BUNDLE_MEDIA_TYPE,
+  REACT_NATIVE_BUNDLE_MEDIA_TYPES,
   REACT_NATIVE_CONTRACT_VERSION,
   REACT_NATIVE_FRONTEND_MODE,
   REACT_NATIVE_MAX_BUNDLE_BYTES,
@@ -39,6 +40,7 @@ export {
   REACT_NATIVE_ROOT_COMPONENT,
   REACT_NATIVE_RUNTIME_VERSIONS,
   REACT_NATIVE_SETTINGS_LIMITS,
+  REACT_NATIVE_WEB_BUNDLE_MEDIA_TYPE,
   validateReactNativeFrontend,
   verifyReactNativeBundleBytes,
 } from './react-native.js'

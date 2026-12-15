@@ -7,9 +7,11 @@ import {createHash} from 'node:crypto'
  * A contribution ships one full Metro plain-JavaScript bundle per
  * platform, React Native runtime included, no host JavaScript
  * externals, registering exactly one host-owned root component,
- * ModulaContributionRoot. There is no factory/externals lane, no
- * Hermes bytecode lane and no renamed declarative lane: a bundle is
- * this media type and this shape or it is refused.
+ * ModulaContributionRoot; web is the separately built react-native-web
+ * bundle. There is no factory/externals lane, no Hermes bytecode lane
+ * and no renamed declarative lane: one media type per artifact
+ * (ios/android native, web react-native-web), and a bundle carrying
+ * another platform's type is refused whole.
  *
  * This module is pure validation and consumption. Hashes are
  * integrity metadata a consumer checks against bytes; they are not a
@@ -29,7 +31,9 @@ import {createHash} from 'node:crypto'
 
 export const REACT_NATIVE_FRONTEND_MODE = 'react-native' as const
 export const REACT_NATIVE_CONTRACT_VERSION = '1.0.0' as const
+/** Native (ios/android) full-Metro bundle; never the web artifact. */
 export const REACT_NATIVE_BUNDLE_MEDIA_TYPE = 'application/vnd.modula.react-native+javascript' as const
+export const REACT_NATIVE_WEB_BUNDLE_MEDIA_TYPE = 'application/vnd.modula.react-native-web+javascript' as const
 export const REACT_NATIVE_ROOT_COMPONENT = 'ModulaContributionRoot' as const
 export const REACT_NATIVE_RUNTIME_VERSIONS = {
   react: '19.2.3',
@@ -40,6 +44,12 @@ export const REACT_NATIVE_PLACEMENTS = ['module', 'tab', 'panel'] as const
 export type ReactNativePlacement = (typeof REACT_NATIVE_PLACEMENTS)[number]
 export const REACT_NATIVE_PLATFORMS = ['ios', 'android', 'web'] as const
 export type ReactNativePlatform = (typeof REACT_NATIVE_PLATFORMS)[number]
+/** The one media type each platform bundle must carry. */
+export const REACT_NATIVE_BUNDLE_MEDIA_TYPES = {
+  ios: REACT_NATIVE_BUNDLE_MEDIA_TYPE,
+  android: REACT_NATIVE_BUNDLE_MEDIA_TYPE,
+  web: REACT_NATIVE_WEB_BUNDLE_MEDIA_TYPE,
+} as const
 /** Same bound the iOS host enforces before it writes anything. */
 export const REACT_NATIVE_MAX_BUNDLE_BYTES = 12_000_000
 export const REACT_NATIVE_SETTINGS_LIMITS = {maxBytes: 65_536, maxKeys: 64, storage: 'host-local'} as const
@@ -47,7 +57,7 @@ export const REACT_NATIVE_SETTINGS_LIMITS = {maxBytes: 65_536, maxKeys: 64, stor
 export type ReactNativePlatformBundle = {
   platform: ReactNativePlatform
   path: string
-  mediaType: typeof REACT_NATIVE_BUNDLE_MEDIA_TYPE
+  mediaType: (typeof REACT_NATIVE_BUNDLE_MEDIA_TYPES)[ReactNativePlatform]
   sha256: string
   sizeBytes: number
 }
@@ -126,7 +136,10 @@ export function validateReactNativeFrontend(value: unknown): {frontend: ReactNat
       if (!SAFE_PATH.test(path) || !path.endsWith('.js')) errors.push(`frontend.reactNative.bundles/${index}.path must be a safe relative .js path`)
       else if (paths.has(path)) errors.push(`frontend.reactNative.bundles declares ${path} twice`)
       paths.add(path)
-      if (raw.mediaType !== REACT_NATIVE_BUNDLE_MEDIA_TYPE) errors.push(`frontend.reactNative.bundles/${index}.mediaType must be ${REACT_NATIVE_BUNDLE_MEDIA_TYPE}`)
+      const expectedMediaType = (REACT_NATIVE_BUNDLE_MEDIA_TYPES as Record<string, string>)[platform]
+      if (!expectedMediaType || raw.mediaType !== expectedMediaType) {
+        errors.push(`frontend.reactNative.bundles/${index}.mediaType must be ${expectedMediaType ?? 'the media type for its platform'}`)
+      }
       if (typeof raw.sha256 !== 'string' || !SHA256.test(raw.sha256)) errors.push(`frontend.reactNative.bundles/${index}.sha256 must be a lowercase SHA-256`)
       if (!Number.isSafeInteger(raw.sizeBytes) || (raw.sizeBytes as number) < 1 || (raw.sizeBytes as number) > REACT_NATIVE_MAX_BUNDLE_BYTES) {
         errors.push(`frontend.reactNative.bundles/${index}.sizeBytes must be 1..${REACT_NATIVE_MAX_BUNDLE_BYTES}`)
@@ -134,7 +147,7 @@ export function validateReactNativeFrontend(value: unknown): {frontend: ReactNat
       bundles.push({
         platform: platform as ReactNativePlatform,
         path,
-        mediaType: REACT_NATIVE_BUNDLE_MEDIA_TYPE,
+        mediaType: expectedMediaType as ReactNativePlatformBundle['mediaType'],
         sha256: String(raw.sha256),
         sizeBytes: raw.sizeBytes as number,
       })

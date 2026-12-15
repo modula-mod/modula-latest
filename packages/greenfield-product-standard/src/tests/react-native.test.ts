@@ -5,6 +5,8 @@ import {ingestProductManifest} from '../ingest.js'
 import {
   isPlainJavaScript,
   REACT_NATIVE_BUNDLE_MEDIA_TYPE,
+  REACT_NATIVE_BUNDLE_MEDIA_TYPES,
+  REACT_NATIVE_WEB_BUNDLE_MEDIA_TYPE,
   REACT_NATIVE_SETTINGS_LIMITS,
   validateReactNativeFrontend,
   verifyReactNativeBundleBytes,
@@ -26,7 +28,7 @@ function declaration(overrides: Record<string, unknown> = {}) {
     bundles: ['web', 'ios', 'android'].map(platform => ({
       platform,
       path: `frontend/react-native/${platform}.js`,
-      mediaType: REACT_NATIVE_BUNDLE_MEDIA_TYPE,
+      mediaType: REACT_NATIVE_BUNDLE_MEDIA_TYPES[platform as keyof typeof REACT_NATIVE_BUNDLE_MEDIA_TYPES],
       sha256: sha(bundle),
       sizeBytes: bundle.length,
     })),
@@ -39,6 +41,10 @@ test('the one RN contract validates and sorts the platform inventory', () => {
   assert.deepEqual(errors, [])
   assert.equal(frontend?.placement, 'tab')
   assert.deepEqual(frontend?.bundles.map(item => item.platform), ['android', 'ios', 'web'])
+  assert.equal(REACT_NATIVE_BUNDLE_MEDIA_TYPE, 'application/vnd.modula.react-native+javascript')
+  assert.equal(REACT_NATIVE_WEB_BUNDLE_MEDIA_TYPE, 'application/vnd.modula.react-native-web+javascript')
+  assert.deepEqual(frontend?.bundles.map(item => item.mediaType),
+    [REACT_NATIVE_BUNDLE_MEDIA_TYPE, REACT_NATIVE_BUNDLE_MEDIA_TYPE, REACT_NATIVE_WEB_BUNDLE_MEDIA_TYPE])
   assert.equal(REACT_NATIVE_SETTINGS_LIMITS.maxBytes, 65_536)
   assert.equal(REACT_NATIVE_SETTINGS_LIMITS.maxKeys, 64)
   assert.equal(REACT_NATIVE_SETTINGS_LIMITS.storage, 'host-local')
@@ -56,6 +62,10 @@ test('externals, bytecode, another root, unpinned versions and unknown keys refu
     {...declaration(), signature: 'no'},
     declaration({bundles: [{platform: 'ios', path: '../ios.js', mediaType: REACT_NATIVE_BUNDLE_MEDIA_TYPE, sha256: sha(bundle), sizeBytes: bundle.length}]}),
     declaration({bundles: [{platform: 'ios', path: 'ios.js', mediaType: 'application/javascript', sha256: sha(bundle), sizeBytes: bundle.length}]}),
+    // One media type per artifact: RNW never native-typed, native never web-typed.
+    declaration({bundles: [{platform: 'web', path: 'web.js', mediaType: REACT_NATIVE_BUNDLE_MEDIA_TYPE, sha256: sha(bundle), sizeBytes: bundle.length}]}),
+    declaration({bundles: [{platform: 'ios', path: 'ios.js', mediaType: REACT_NATIVE_WEB_BUNDLE_MEDIA_TYPE, sha256: sha(bundle), sizeBytes: bundle.length}]}),
+    declaration({bundles: [{platform: 'android', path: 'android.js', mediaType: REACT_NATIVE_WEB_BUNDLE_MEDIA_TYPE, sha256: sha(bundle), sizeBytes: bundle.length}]}),
     declaration({bundles: [
       {platform: 'ios', path: 'a.js', mediaType: REACT_NATIVE_BUNDLE_MEDIA_TYPE, sha256: sha(bundle), sizeBytes: bundle.length},
       {platform: 'ios', path: 'b.js', mediaType: REACT_NATIVE_BUNDLE_MEDIA_TYPE, sha256: sha(bundle), sizeBytes: bundle.length},

@@ -328,7 +328,7 @@ export class GreenfieldGithubReleaseSyncService {
       // rather than importing a release with no frontend rows.
       const bundleErrors = verifyReactNativeBundleBytes(product.reactNative, file)
       if (bundleErrors.length) throw moduleError('VALIDATION_FAILED', bundleErrors.join('; '))
-      throw moduleError('CAPABILITY_UNAVAILABLE', 'React Native release package verified, but registry storage needs a migration above the fenced tip (frontend_mode, per-platform bundle rows and the application/vnd.modula.react-native+javascript media type)', {
+      throw moduleError('CAPABILITY_UNAVAILABLE', 'React Native release package verified, but registry storage needs a migration above the fenced tip (frontend_mode, per-platform bundle rows and the application/vnd.modula.react-native+javascript (ios/android) and application/vnd.modula.react-native-web+javascript (web) media types)', {
         placement: product.reactNative.placement,
         platforms: product.reactNative.bundles.map(bundle => bundle.platform),
       })

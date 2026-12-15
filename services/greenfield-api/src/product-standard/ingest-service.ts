@@ -45,7 +45,7 @@ export class GreenfieldMpsIngestService {
       // them needs a migration above the fenced tip 187. Refuse by
       // name instead of hitting a constraint, storing a declarative
       // row for JS bundles, or dropping the inventory silently.
-      throw moduleError('CAPABILITY_UNAVAILABLE', 'React Native frontends are validated but not storable yet: registry storage needs a migration above the fenced tip (frontend_mode, per-platform bundle rows and the application/vnd.modula.react-native+javascript media type)', {
+      throw moduleError('CAPABILITY_UNAVAILABLE', 'React Native frontends are validated but not storable yet: registry storage needs a migration above the fenced tip (frontend_mode, per-platform bundle rows and the application/vnd.modula.react-native+javascript (ios/android) and application/vnd.modula.react-native-web+javascript (web) media types)', {
         frontendMode: product.frontendMode,
         placement: product.reactNative?.placement ?? null,
         platforms: product.reactNative?.bundles.map(bundle => bundle.platform) ?? [],
