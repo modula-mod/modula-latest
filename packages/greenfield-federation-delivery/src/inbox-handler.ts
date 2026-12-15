@@ -98,6 +98,17 @@ export type FederationInboxHandler = (input: {
 
 const NODE_ID_PATTERN = /^gf-node:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
+/**
+ * Strict UTF-8 for the hint parse. Buffer.toString('utf8') is lossy: it
+ * silently replaces invalid byte sequences with U+FFFD, so a frame with
+ * clean ASCII hints but invalid UTF-8 elsewhere would pass the malformed
+ * gate and hand the original undefined-encoding body to the receiver.
+ * fatal: true makes invalid sequences throw into the same generic 400.
+ * ignoreBOM: true preserves today's rejection of a BOM-prefixed body
+ * (the default decoder would silently strip the BOM and accept it).
+ */
+const STRICT_UTF8_DECODER = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true})
+
 function reject(status: number, reason: string, detail: string): FederationInboxResponse {
   return {status, body: {reason, detail}}
 }
@@ -260,7 +271,7 @@ export function createFederationInboxHandler(input: {
     }
     let parsed: unknown
     try {
-      parsed = JSON.parse(rawBody.toString('utf8')) as unknown
+      parsed = JSON.parse(STRICT_UTF8_DECODER.decode(rawBody)) as unknown
     } catch {
       return reject(400, 'MALFORMED', 'Frame body is not valid JSON')
     }
