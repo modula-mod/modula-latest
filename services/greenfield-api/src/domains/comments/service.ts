@@ -24,6 +24,32 @@ const validateText = (text: string, allowEmpty = false) => {
   return value
 }
 
+/**
+ * Find 403 reply sort (native #772 contract), top-level comments only.
+ * Explicit sorts, all with the pinned comment first:
+ * - recent: newest first
+ * - liked: most 'like' reactions first, then newest. Likes only (love,
+ *   laugh and the rest never count) and at most once per actor, matching
+ *   the like count the client is shown.
+ * - oldest: oldest first
+ * Every explicit sort ends at comment_id ascending, so the order is fully
+ * deterministic in SQL and already correct before any pagination a caller
+ * may add later (this endpoint still returns every top-level comment and
+ * ignores limit). There is deliberately no 'relevant' sort: it stays gated
+ * in the client rather than faked here, so sort=relevant is a plain 400
+ * like any other unknown value. No sort parameter at all keeps the legacy
+ * order exactly (pinned first, created_at ascending, no id tiebreak), so
+ * existing callers see no change. Replies inside a thread are not sorted
+ * here at all: listReplies stays chronological.
+ */
+export type CommentSort = 'recent' | 'liked' | 'oldest'
+
+export function parseCommentSort(raw: unknown): CommentSort | undefined {
+  if (raw === undefined) return undefined
+  if (raw === 'recent' || raw === 'liked' || raw === 'oldest') return raw
+  throw Object.assign(new Error('Invalid sort: expected recent, liked or oldest'), {code: 'VALIDATION_FAILED'})
+}
+
 export class CommentService {
   private readonly policies: GreenfieldPolicyEngine
 
@@ -31,16 +57,39 @@ export class CommentService {
     this.policies = new GreenfieldPolicyEngine(db)
   }
 
-  async listComments(viewerActorId: string | null, postId: string) {
+  async listComments(viewerActorId: string | null, postId: string, rawSort?: unknown) {
     await this.policies.assertAllowed({
       actorId: viewerActorId,
       action: 'comment.list',
       resource: {type: 'post', id: postId},
     })
+    // Policy (audience, blocks) above and the excluded-author filter below
+    // run before, and independently of, sorting: a sort can only reorder
+    // comments the viewer could already see, never surface a blocked or
+    // muted author's comment, and an invalid sort on a post the viewer
+    // cannot read is refused by policy first.
+    const sort = parseCommentSort(rawSort)
     const excluded = viewerActorId ? await this.excludedActors(viewerActorId) : []
     let query = this.db.selectFrom('greenfield_comments').selectAll().where('post_id', '=', postId).where('parent_comment_id', 'is', null)
-      .orderBy(sql`pinned_at IS NULL`).orderBy('created_at', 'asc')
     if (excluded.length) query = query.where('author_actor_id', 'not in', excluded)
+    // The pinned comment leads every order (false sorts before true).
+    query = query.orderBy(sql`pinned_at IS NULL`)
+    if (sort === 'recent') {
+      query = query.orderBy('created_at', 'desc').orderBy('comment_id', 'asc')
+    } else if (sort === 'liked') {
+      // COUNT(DISTINCT actor) over 'like' rows only: the unique
+      // (actor, comment) reaction row already caps an actor at one, and
+      // the distinct keeps that true in the ordering itself.
+      query = query
+        .orderBy(sql`(SELECT COUNT(DISTINCT reaction.actor_id) FROM greenfield_comment_reactions AS reaction WHERE reaction.comment_id = greenfield_comments.comment_id AND reaction.reaction_type = 'like')`, 'desc')
+        .orderBy('created_at', 'desc')
+        .orderBy('comment_id', 'asc')
+    } else if (sort === 'oldest') {
+      query = query.orderBy('created_at', 'asc').orderBy('comment_id', 'asc')
+    } else {
+      // No sort parameter: the legacy order, exactly as before find 403.
+      query = query.orderBy('created_at', 'asc')
+    }
     return this.withAuthors(await query.execute(), viewerActorId)
   }
 

@@ -193,12 +193,29 @@ export type TightenReplyPermissionInput = {
   replyPermission: PostReplyPermission
 }
 
+export type PostPollOptionImageDto = {
+  attachmentId: string
+  url: string
+  altText: string
+}
+
 export type PostPollOptionDto = {
   id: string
   position: number
   text: string
   voteCount: number | null
+  /** Choice image (find 405); null/absent on text-only choices. */
+  image?: PostPollOptionImageDto | null
 }
+
+/**
+ * Poll choice on create (find 405). The plain string is the original
+ * shape and keeps working; the object adds at most one image, which
+ * requires 1-500 characters of alt text.
+ */
+export type PostPollOptionCreateInput =
+  | string
+  | {text: string; imageAttachmentId?: string | null; imageAltText?: string | null}
 
 export type PostPollResultsVisibility = 'always' | 'afterVote' | 'afterClose'
 

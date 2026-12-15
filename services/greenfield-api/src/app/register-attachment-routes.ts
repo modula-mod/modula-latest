@@ -86,6 +86,21 @@ export async function registerAttachmentRoutes(
       }
     }
     if (!allowed) {
+      // Poll choice images (find 405): visible wherever the poll's post
+      // is visible, nowhere else. getById carries the post boundary
+      // whole (audience, blocks, deletion), so moderation and deletion
+      // of the post govern the image exactly as they govern post content.
+      const pollBindings = await db.selectFrom('greenfield_post_poll_options as option')
+        .innerJoin('greenfield_post_polls as poll', 'poll.poll_id', 'option.poll_id')
+        .select('poll.post_id')
+        .where('option.image_attachment_id', '=', attachmentId)
+        .where('poll.deleted_at', 'is', null)
+        .execute()
+      for (const binding of pollBindings) {
+        if (await posts.getById(binding.post_id, request.auth?.actorId ?? null)) { allowed = true; break }
+      }
+    }
+    if (!allowed) {
       // Comment media: visible wherever the comment's post is visible.
       const commentBindings = await db.selectFrom('greenfield_comments').select('post_id')
         .where('deleted_at', 'is', null)

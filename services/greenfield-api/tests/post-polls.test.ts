@@ -20,6 +20,10 @@ describeIfDb('Posts P6 post polls', () => {
   let db: Awaited<ReturnType<typeof createServer>>['db']
   let root: string
   const suffix = randomUUID().replaceAll('-', '').slice(0, 8)
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
+    'base64',
+  )
 
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), 'modula-post-polls-'))
@@ -116,6 +120,24 @@ describeIfDb('Posts P6 post polls', () => {
 
   async function createPoll(user: User, postId: string, body: Record<string, unknown> = {}) {
     return authed(user, 'POST', `/v1/posts/${postId}/poll`, pollBody(body))
+  }
+
+  async function uploadReady(user: User, filename = 'choice.png', mimeType = 'image/png', bytes: Buffer = png): Promise<string> {
+    const created = await app.inject({
+      method: 'POST', url: '/v1/attachments/uploads',
+      headers: {authorization: `Bearer ${user.accessToken}`},
+      payload: {filename, mimeType, size: bytes.length},
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const session = created.json().data
+    const uploaded = await app.inject({
+      method: 'PUT', url: `/v1/attachments/uploads/${session.uploadId}/content`,
+      headers: {authorization: `Bearer ${user.accessToken}`, 'content-type': 'application/octet-stream'},
+      payload: bytes,
+    })
+    expect(uploaded.statusCode, uploaded.body).toBe(200)
+    expect(uploaded.json().data.attachment.status).toBe('ready')
+    return session.attachmentId as string
   }
 
   it('creates a poll on the author own post and hides results before voting', async () => {
@@ -291,5 +313,157 @@ describeIfDb('Posts P6 post polls', () => {
     expect(cancelled.json().data.version).toBe(2)
     const voted = await authed(voter, 'POST', `/v1/posts/${postId}/poll/vote`, {optionId: poll.options[0].id})
     expect(voted.statusCode).toBe(409)
+  })
+
+  // Find 405: one optional image per choice, provisional migration 188.
+  it('binds a choice image beside plain strings and serves it where the public post is visible', async () => {
+    const author = await createVerifiedUser(`poll-img-${suffix}`, 'Poll Image')
+    const postId = await createPost(author, 'Which cover?')
+    const attachmentId = await uploadReady(author)
+    // Unbound, the image is the owner's alone.
+    expect((await anon('GET', `/v1/attachments/${attachmentId}/content`)).statusCode).toBe(403)
+    const created = await createPoll(author, postId, {options: [
+      {text: 'Cover A', imageAttachmentId: attachmentId, imageAltText: '  A red cover  '},
+      'Cover B',
+      {text: 'Cover C'},
+    ]})
+    expect(created.statusCode, created.body).toBe(201)
+    const poll = created.json().data
+    expect(poll.options[0].image).toEqual({
+      attachmentId,
+      url: `http://127.0.0.1:4050/v1/attachments/${attachmentId}/content`,
+      altText: 'A red cover',
+    })
+    expect(poll.options[1].image).toBeNull()
+    expect(poll.options[2].image).toBeNull()
+    const attachment = await db.selectFrom('attachments').select('attached_at')
+      .where('attachment_id', '=', attachmentId).executeTakeFirstOrThrow()
+    expect(attachment.attached_at).not.toBeNull()
+    // The public post carries the image with it; voting is unchanged.
+    expect((await anon('GET', `/v1/attachments/${attachmentId}/content`)).statusCode).toBe(200)
+    const voter = await createVerifiedUser(`poll-img-v-${suffix}`, 'Poll Image Voter')
+    const voted = await authed(voter, 'POST', `/v1/posts/${postId}/poll/vote`, {optionId: poll.options[0].id})
+    expect(voted.statusCode, voted.body).toBe(200)
+    expect(voted.json().data.options[0].image.attachmentId).toBe(attachmentId)
+    expect(voted.json().data.options[0].voteCount).toBe(1)
+    // Deletion of the post takes the image with it for everyone else.
+    await db.updateTable('posts').set({deleted_at: new Date()}).where('id', '=', postId).execute()
+    expect((await anon('GET', `/v1/attachments/${attachmentId}/content`)).statusCode).toBe(403)
+    expect((await authed(voter, 'GET', `/v1/attachments/${attachmentId}/content`)).statusCode).toBe(403)
+  })
+
+  it('keeps a private post choice image private', async () => {
+    const author = await createVerifiedUser(`poll-priv-${suffix}`, 'Poll Private')
+    const other = await createVerifiedUser(`poll-priv-o-${suffix}`, 'Poll Private Other')
+    const postId = await createPost(author, 'Private covers')
+    await db.updateTable('posts').set({audience: 'private'}).where('id', '=', postId).execute()
+    const attachmentId = await uploadReady(author)
+    const created = await createPoll(author, postId, {options: [
+      {text: 'Mine', imageAttachmentId: attachmentId, imageAltText: 'My cover'},
+      'Other',
+    ]})
+    expect(created.statusCode, created.body).toBe(201)
+    expect((await authed(author, 'GET', `/v1/attachments/${attachmentId}/content`)).statusCode).toBe(200)
+    expect((await authed(other, 'GET', `/v1/posts/${postId}/poll`)).statusCode).toBe(404)
+    expect((await authed(other, 'GET', `/v1/attachments/${attachmentId}/content`)).statusCode).toBe(403)
+    expect((await anon('GET', `/v1/attachments/${attachmentId}/content`)).statusCode).toBe(403)
+  })
+
+  it('requires alt text with an image and one attachment at most once per poll', async () => {
+    const author = await createVerifiedUser(`poll-alt-${suffix}`, 'Poll Alt')
+    const postId = await createPost(author, 'Alt rules')
+    const attachmentId = await uploadReady(author)
+    const cases: Array<[string, unknown[]]> = [
+      ['missing alt', [{text: 'A', imageAttachmentId: attachmentId}, 'B']],
+      ['blank alt', [{text: 'A', imageAttachmentId: attachmentId, imageAltText: '   '}, 'B']],
+      ['alt too long', [{text: 'A', imageAttachmentId: attachmentId, imageAltText: 'x'.repeat(501)}, 'B']],
+      ['alt without image', [{text: 'A', imageAltText: 'Orphan alt'}, 'B']],
+      ['bad attachment id', [{text: 'A', imageAttachmentId: 'not-a-uuid', imageAltText: 'Alt'}, 'B']],
+      ['same image twice', [
+        {text: 'A', imageAttachmentId: attachmentId, imageAltText: 'First'},
+        {text: 'B', imageAttachmentId: attachmentId, imageAltText: 'Second'},
+      ]],
+    ]
+    for (const [name, options] of cases) {
+      const response = await createPoll(author, postId, {options})
+      expect(response.statusCode, `${name}: ${response.body}`).toBe(400)
+    }
+    // Nothing was created or bound by the refused attempts, and the
+    // database pair check refuses an image without alt text directly.
+    expect((await authed(author, 'GET', `/v1/posts/${postId}/poll`)).statusCode).toBe(404)
+    const attachment = await db.selectFrom('attachments').select('attached_at')
+      .where('attachment_id', '=', attachmentId).executeTakeFirstOrThrow()
+    expect(attachment.attached_at).toBeNull()
+    const created = await createPoll(author, postId, {options: [
+      {text: 'A', imageAttachmentId: attachmentId, imageAltText: 'x'.repeat(500)}, 'B',
+    ]})
+    expect(created.statusCode, created.body).toBe(201)
+    await expect(db.updateTable('greenfield_post_poll_options').set({image_alt_text: null})
+      .where('image_attachment_id', '=', attachmentId).execute()).rejects.toThrow()
+  })
+
+  it('refuses foreign, unready, non-image, draft-reserved and scheduled-reserved choice images', async () => {
+    const author = await createVerifiedUser(`poll-own-${suffix}`, 'Poll Ownership')
+    const other = await createVerifiedUser(`poll-own-o-${suffix}`, 'Poll Ownership Other')
+    const attempt = async (attachmentId: string) => {
+      const postId = await createPost(author, `Refused ${randomUUID().slice(0, 8)}`)
+      return createPoll(author, postId, {options: [
+        {text: 'A', imageAttachmentId: attachmentId, imageAltText: 'Alt'}, 'B',
+      ]})
+    }
+    // Another account's ready image.
+    expect((await attempt(await uploadReady(other))).statusCode).toBe(403)
+    // An upload session that never received bytes is not ready.
+    const pending = await app.inject({
+      method: 'POST', url: '/v1/attachments/uploads',
+      headers: {authorization: `Bearer ${author.accessToken}`},
+      payload: {filename: 'later.png', mimeType: 'image/png', size: png.length},
+    })
+    expect(pending.statusCode, pending.body).toBe(201)
+    expect((await attempt(pending.json().data.attachmentId)).statusCode).toBe(409)
+    // A ready attachment of another kind.
+    expect((await attempt(await uploadReady(author, 'notes.pdf', 'application/pdf', Buffer.from('%PDF-1.4\n')))).statusCode).toBe(400)
+    // Reserved by a live post draft.
+    const now = new Date()
+    const draftImage = await uploadReady(author)
+    const draftId = randomUUID()
+    await db.insertInto('greenfield_post_drafts').values({
+      draft_id: draftId, owner_actor_id: author.actorId, idempotency_key: null, text: 'Draft',
+      feed: 'forYou', audience: 'public', reply_permission: 'everyone', publish_to_atproto: false,
+      state: 'editing', published_post_id: null, created_at: now, updated_at: now, deleted_at: null, version: 1,
+    }).execute()
+    await db.insertInto('greenfield_post_draft_content').values({
+      draft_id: draftId, attachment_id: draftImage, content_type: 'image', caption: null, position: 0, created_at: now,
+    }).execute()
+    expect((await attempt(draftImage)).statusCode).toBe(409)
+    // Reserved by a pending scheduled post.
+    const scheduledImage = await uploadReady(author)
+    const scheduledPostId = randomUUID()
+    await db.insertInto('greenfield_scheduled_posts').values({
+      scheduled_post_id: scheduledPostId, owner_actor_id: author.actorId, idempotency_key: null, text: 'Later',
+      feed: 'forYou', audience: 'public', reply_permission: 'everyone', publish_to_atproto: false,
+      state: 'pending', publish_at: new Date(Date.now() + 60 * 60 * 1000), published_post_id: null,
+      failure_reason: null, attempts: 0, background_job_id: null, created_at: now, updated_at: now, version: 1,
+    }).execute()
+    await db.insertInto('greenfield_scheduled_post_content').values({
+      scheduled_post_id: scheduledPostId, attachment_id: scheduledImage, content_type: 'image', caption: null, position: 0, created_at: now,
+    }).execute()
+    expect((await attempt(scheduledImage)).statusCode).toBe(409)
+  })
+
+  it('binds one image once when two polls race for it', async () => {
+    const author = await createVerifiedUser(`poll-race-${suffix}`, 'Poll Race')
+    const first = await createPost(author, 'Race one')
+    const second = await createPost(author, 'Race two')
+    const attachmentId = await uploadReady(author)
+    const options = [{text: 'A', imageAttachmentId: attachmentId, imageAltText: 'Contested'}, 'B']
+    const responses = await Promise.all([
+      createPoll(author, first, {options}),
+      createPoll(author, second, {options}),
+    ])
+    expect(responses.map(response => response.statusCode).sort()).toEqual([201, 409])
+    const bindings = await db.selectFrom('greenfield_post_poll_options').select('poll_id')
+      .where('image_attachment_id', '=', attachmentId).execute()
+    expect(bindings).toHaveLength(1)
   })
 })

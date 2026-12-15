@@ -132,7 +132,10 @@ export async function registerPhase6sRoutes(
   app.get('/v1/posts/:postId/comments', opts.feedConfig, async (request, reply) => {
     try {
       const {postId} = request.params as {postId: string}
-      const items = await comments.listComments(request.auth?.actorId ?? null, postId)
+      // Find 403: ?sort=recent|liked|oldest, validated in the service after
+      // the read policy (anything else, 'relevant' included, is a 400).
+      // Absent keeps the legacy order; thread replies stay chronological.
+      const items = await comments.listComments(request.auth?.actorId ?? null, postId, ((request.query ?? {}) as Record<string, unknown>).sort)
       return reply.send(successEnvelope({items}, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Failed to load comments')

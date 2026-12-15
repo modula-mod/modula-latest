@@ -2082,6 +2082,8 @@ export interface Database {
     option_id: string
     position: number
     text: string
+    image_attachment_id: string | null
+    image_alt_text: string | null
   }
   greenfield_post_poll_votes: {
     poll_id: string
