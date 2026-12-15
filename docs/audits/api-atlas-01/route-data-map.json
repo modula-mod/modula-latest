@@ -18393,8 +18393,29 @@
   "GET /v1/notifications": {
     "reads": [
       "blocks",
+      "greenfield_reactions",
       "mutes",
       "notifications",
+      "profiles",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/repository.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/notifications/repository.ts#listForActor",
+      "services/greenfield-api/src/domains/notifications/repository.ts#reactionCounts"
+    ]
+  },
+  "GET /v1/notifications/:notificationId/actors": {
+    "reads": [
+      "blocks",
+      "greenfield_reactions",
+      "mutes",
+      "notifications",
+      "posts",
       "profiles"
     ],
     "writes": [],
@@ -18403,7 +18424,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/notifications/repository.ts#excludedActorIds",
-      "services/greenfield-api/src/domains/notifications/repository.ts#listForActor"
+      "services/greenfield-api/src/domains/notifications/repository.ts#groupActors",
+      "services/greenfield-api/src/domains/notifications/repository.ts#reactionCounts"
     ]
   },
   "POST /v1/notifications/:notificationId/priority-correction": {
