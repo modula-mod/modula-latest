@@ -30,7 +30,8 @@ export const SCHEDULE_MIN_LEAD_MS = 10_000
 export const SCHEDULE_MAX_LEAD_MS = 365 * 24 * 60 * 60 * 1000
 export const DISAPPEARING_TTL_OPTIONS = [3600, 86400, 604800, 7776000] as const
 export const CHAT_THEMES = ['default', 'coral', 'ocean', 'forest', 'sunset', 'midnight', 'lavender', 'mono'] as const
-export const NOTIFICATION_LEVELS = ['all', 'mentions', 'none'] as const
+/** `generic` (find 455): notify, but name nobody and quote nothing. */
+export const NOTIFICATION_LEVELS = ['all', 'mentions', 'generic', 'none'] as const
 
 type Code = 'VALIDATION_FAILED' | 'NOT_FOUND' | 'FORBIDDEN' | 'CONFLICT'
 function fail(code: Code, message: string, reason?: string): never {
@@ -442,7 +443,7 @@ export class MessagingFeaturesService extends MessagingService {
 
   async setNotificationLevel(viewer: string, conversationId: string, raw: unknown) {
     await this.activeChat(viewer, conversationId)
-    if (!(NOTIFICATION_LEVELS as readonly unknown[]).includes(raw)) fail('VALIDATION_FAILED', 'level must be all, mentions or none')
+    if (!(NOTIFICATION_LEVELS as readonly unknown[]).includes(raw)) fail('VALIDATION_FAILED', 'level must be all, mentions, generic or none')
     const level = raw as typeof NOTIFICATION_LEVELS[number]
     await this.fdb.updateTable('greenfield_conversation_members').set({notify_level: level, updated_at: new Date()})
       .where('conversation_id', '=', conversationId).where('actor_id', '=', viewer).execute()

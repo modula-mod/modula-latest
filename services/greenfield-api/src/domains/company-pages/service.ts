@@ -7,6 +7,9 @@ import {TEEN_SAFETY_DEFAULTS} from '../../config/env.js'
 import {accountHasOrganisationVerification} from '../identity-transfer/badges.js'
 import {communityListVisibility} from '../communities/visibility.js'
 import {channelExcludedActorIds} from '../channels/visibility.js'
+import {pageHoursState, validateAwayMessage, validatePageHours, type PageHours} from './hours.js'
+
+export type {PageHours} from './hours.js'
 
 /**
  * Company Pages (design sections 1-6; decisions 2026-12-09 00:22 + 01:05).
@@ -28,7 +31,11 @@ export const PAGE_CATEGORIES = ['company', 'brand', 'publication', 'community', 
 export type PageCategory = (typeof PAGE_CATEGORIES)[number]
 
 export type PageLink = {label: string; url: string}
-export type PageBlock = {category: string; about?: string; links: PageLink[]; verifiedOrganisation: boolean; teamCount: number}
+export type PageBlock = {
+  category: string; about?: string; links: PageLink[]; verifiedOrganisation: boolean; teamCount: number
+  /** Find 453, present only when the page publishes hours: the hours in the page's own zone, open-now derived at read time, and the next change as a UTC instant the visitor renders in their own time. `awayMessage` is the owner-written line shown while closed; it is never sent by the server. */
+  hours?: PageHours; openNow?: boolean; closesAt?: string | null; opensAt?: string | null; awayMessage?: string
+}
 export type AffiliationByline = {pageActorId: string; pageHandle: string; pageDisplayName: string; title: string}
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
@@ -87,7 +94,7 @@ function validateTitle(input: unknown): string {
 
 // ------------------------------------------------------------ DTO helpers
 
-type PageRow = {actor_id: string; category: string; about: string | null; links: unknown}
+type PageRow = {actor_id: string; category: string; about: string | null; links: unknown; hours: unknown; away_message: string | null}
 
 /**
  * The §1.3 page block for each actor, derived live: verifiedOrganisation
@@ -121,12 +128,20 @@ export async function pageBlocksForActors(db: ModulaDb, actorIds: string[]): Pro
     const owner = ownerByActor.get(page.actor_id) ?? null
     const verified = owner ? (verifiedByAccount.get(owner) ?? false) : false
     const links = Array.isArray(page.links) ? (page.links as PageLink[]) : []
+    // Stored hours were validated on the way in; re-validating on the
+    // way out means a row written by anything else can never publish
+    // an open-now claim this code did not check.
+    let hours: PageHours | null = null
+    try { hours = page.hours ? validatePageHours(page.hours) : null } catch { hours = null }
+    const state = hours ? pageHoursState(hours, new Date()) : null
     result.set(page.actor_id, {
       category: page.category,
       ...(page.about ? {about: page.about} : {}),
       links,
       verifiedOrganisation: verified,
       teamCount: verified ? (countByPage.get(page.actor_id) ?? 0) : 0,
+      ...(hours && state ? {hours, openNow: state.openNow, closesAt: state.closesAt, opensAt: state.opensAt} : {}),
+      ...(page.away_message ? {awayMessage: page.away_message} : {}),
     })
   }
   return result
@@ -366,7 +381,7 @@ export class CompanyPagesService {
 
   // ------------------------------------------------------------ page CRUD
 
-  async createPage(accountId: string, actorId: string, input: {category?: unknown; about?: unknown; links?: unknown}) {
+  async createPage(accountId: string, actorId: string, input: {category?: unknown; about?: unknown; links?: unknown; hours?: unknown; awayMessage?: unknown}) {
     const actor = await this.db.selectFrom('actors').selectAll().where('id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst()
     if (!actor || actor.account_id !== accountId) throw domainError('NOT_FOUND', 'Identity not found')
     if (actor.kind !== 'organisation' && actor.kind !== 'team') {
@@ -375,13 +390,15 @@ export class CompanyPagesService {
     const category = validateCategory(input.category)
     const about = validateAbout(input.about)
     const links = validatePageLinks(input.links)
+    const hours = input.hours === undefined ? null : validatePageHours(input.hours)
+    const awayMessage = validateAwayMessage(input.awayMessage)
     const existing = await this.db.selectFrom('greenfield_pages').select('actor_id').where('actor_id', '=', actorId).executeTakeFirst()
     if (existing) throw domainError('CONFLICT', 'This identity already has a page')
     const now = new Date()
     try {
       await this.db
         .insertInto('greenfield_pages')
-        .values({actor_id: actorId, category, about, links: jsonb(links) as never, created_at: now, updated_at: now})
+        .values({actor_id: actorId, category, about, links: jsonb(links) as never, hours: (hours ? jsonb(hours) : null) as never, away_message: awayMessage, created_at: now, updated_at: now})
         .execute()
     } catch (error) {
       if (isUniqueViolation(error)) throw domainError('CONFLICT', 'This identity already has a page')
@@ -390,13 +407,17 @@ export class CompanyPagesService {
     return {actorId, page: await pageBlockForActor(this.db, actorId)}
   }
 
-  async updatePage(accountId: string, actorId: string, input: {category?: unknown; about?: unknown; links?: unknown}) {
+  async updatePage(accountId: string, actorId: string, input: {category?: unknown; about?: unknown; links?: unknown; hours?: unknown; awayMessage?: unknown}) {
     const ctx = await this.loadPageContext(actorId, accountId)
     this.requireManager(ctx)
-    const set: {updated_at: Date; category?: PageCategory; about?: string | null; links?: unknown} = {updated_at: new Date()}
+    const set: {updated_at: Date; category?: PageCategory; about?: string | null; links?: unknown; hours?: unknown; away_message?: string | null} = {updated_at: new Date()}
     if (input.category !== undefined) set.category = validateCategory(input.category)
     if (input.about !== undefined) set.about = validateAbout(input.about)
     if (input.links !== undefined) set.links = jsonb(validatePageLinks(input.links))
+    // hours: null clears the published hours (and with them every
+    // open-now claim); an absent field leaves them alone.
+    if (input.hours !== undefined) { const hours = validatePageHours(input.hours); set.hours = hours ? jsonb(hours) : null }
+    if (input.awayMessage !== undefined) set.away_message = validateAwayMessage(input.awayMessage)
     await this.db.updateTable('greenfield_pages').set(set).where('actor_id', '=', actorId).execute()
     return {actorId, page: await pageBlockForActor(this.db, actorId)}
   }
