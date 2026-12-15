@@ -51,7 +51,12 @@ export function authorityEventKindForPayload(payload: unknown): AuthorityEventKi
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return null
   const type = (payload as Record<string, unknown>)['type']
   if (typeof type !== 'string') return null
-  return (AUTHORITY_EVENT_PAYLOAD_TYPES as Record<string, AuthorityEventKind>)[type] ?? null
+  // Own keys only: payload.type is supplied text, and a plain lookup
+  // resolves inherited names (toString, constructor, __proto__) through
+  // Object.prototype, which would classify an ordinary payload as an
+  // authority event with a non-string kind.
+  if (!Object.prototype.hasOwnProperty.call(AUTHORITY_EVENT_PAYLOAD_TYPES, type)) return null
+  return AUTHORITY_EVENT_PAYLOAD_TYPES[type as keyof typeof AUTHORITY_EVENT_PAYLOAD_TYPES]
 }
 
 export type FreshDirectoryInput = {
