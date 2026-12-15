@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T01:23:29.987Z",
+  "capturedAt": "2026-12-15T02:13:50.589Z",
   "source": {
-    "branch": "feat/identity-tabs-look-mutuals-1215",
-    "headAtCapture": "b243963f4e3fddb06bb70469bcb0c67ae808dc22",
+    "branch": "feat/x406-408-saved-search-about-1215",
+    "headAtCapture": "56b0577be6f503ffaca32f2cdedef5a8d636e5dd",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "26d7f25118715e08c540d5579f3bfe647e59b3d152cb8328fc6afee2e7fc04c1"
+    "apiSourceSha256": "37b386376fd4c821ece3425386e5c4ec8c9ee0dcef8bf8997f83dfd8134f5dc8"
   },
   "runtimeRoutes": [
     {
@@ -21387,6 +21387,24 @@
       "method": "PATCH",
       "url": "/v1/me/affiliations/:id",
       "path": "/v1/me/affiliations/:id",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
       "prefix": "",
       "schema": null,
       "config": null,
