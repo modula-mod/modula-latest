@@ -173,6 +173,35 @@ describe('GF-D07-01 reconciliation core', () => {
       .toMatchObject({status: 'invalid'})
   })
 
+  it('an unknown runtime observation status is invalid, never held work', () => {
+    const unknown = {
+      ...obs(1),
+      status: 'unknown' as unknown as ReconciliationObservation['status'],
+    }
+    const plan = planAggregateReconciliation(input({observations: [unknown], headSequence: 1}))
+    expect(plan).toMatchObject({
+      status: 'invalid',
+      action: 'reject_input',
+      missingCount: 0,
+      heldSequences: [],
+    })
+    expect(plan.issues).toEqual([
+      expect.objectContaining({reason: 'INVALID_INPUT', sequence: 1}),
+    ])
+    // The three valid statuses plan exactly as before.
+    expect(planAggregateReconciliation(input({observations: [obs(1)], headSequence: 1})))
+      .toMatchObject({status: 'in_sync', action: 'none', missingCount: 0, heldSequences: []})
+    for (const status of ['held', 'received'] as const) {
+      expect(planAggregateReconciliation(input({observations: [obs(1, status)], headSequence: 1})))
+        .toMatchObject({
+          status: 'repair_needed',
+          action: 'drain_held',
+          missingCount: 0,
+          heldSequences: [1],
+        })
+    }
+  })
+
   it('an extreme advertised head plans arithmetically, fast and bounded', () => {
     const huge = Number.MAX_SAFE_INTEGER
     const started = Date.now()
