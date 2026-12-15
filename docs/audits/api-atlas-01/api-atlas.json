@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/search-ephemeral-1212",
-      "sourceSha256": "54401998cf81a0e6d62eaf45c440e2335d96e262d7a644c089cfe08d99a75809",
-      "capturedAt": "2026-12-15T20:14:23.410Z",
+      "branch": "feat/media-new-upload-metadata-1215",
+      "sourceSha256": "74920e328448ac1e680fc8a8e04b32acf9be0fd77732239f87bd09595df6dc51",
+      "capturedAt": "2026-12-15T21:57:30.094Z",
       "routeCount": 1839
     },
     "status": "PASS"
