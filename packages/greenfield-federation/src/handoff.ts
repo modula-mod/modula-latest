@@ -281,6 +281,47 @@ function nullableRef(value: unknown): value is string | null {
   return value === null || nonEmptyString(value)
 }
 
+const DATE_TIME_PATTERN =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})$/
+
+/**
+ * The schema's date-time profile, strictly: a full date-time with optional
+ * fractional seconds and a mandatory Z or numeric offset, naming a real
+ * calendar date and time. Date.parse cannot be trusted here - it accepts
+ * bare years and dates, prose dates and offset-less strings (read in the
+ * host's local zone, so two nodes could disagree on ordering), and rolls
+ * an impossible date such as 30 February over into March. Returns the
+ * instant as epoch milliseconds, or null for anything else. Fractional
+ * seconds beyond milliseconds are truncated, matching Date resolution.
+ */
+function strictDateTimeInstant(value: unknown): number | null {
+  if (typeof value !== 'string') return null
+  const match = DATE_TIME_PATTERN.exec(value)
+  if (!match) return null
+  const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number)
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  if (
+    month < 1 || month > 12 || day < 1 || day > daysInMonth[month - 1] ||
+    hour > 23 || minute > 59 || second > 59
+  ) {
+    return null
+  }
+  let offsetMs = 0
+  const offset = match[8]
+  if (offset !== 'Z') {
+    const offsetHour = Number(offset.slice(1, 3))
+    const offsetMinute = Number(offset.slice(4, 6))
+    if (offsetHour > 23 || offsetMinute > 59) return null
+    offsetMs = (offset.startsWith('-') ? -1 : 1) * (offsetHour * 60 + offsetMinute) * 60_000
+  }
+  const millisecond = match[7] ? Number((match[7] + '000').slice(0, 3)) : 0
+  const instant = new Date(0)
+  instant.setUTCFullYear(year, month - 1, day)
+  instant.setUTCHours(hour, minute, second, millisecond)
+  return instant.getTime() - offsetMs
+}
+
 /** Case- and separator-insensitive domain identifier, for the denylist and overlap checks. */
 function normaliseDomain(domain: string): string {
   return domain.trim().toLowerCase().replace(/[\s-]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '')
@@ -339,15 +380,13 @@ export function transferContractProblems(value: unknown): string[] {
   for (const field of ['checkpoint_ref', 'receipt_ref', 'mailbox_plan_ref', 'module_reinstall_result_ref', 'mailbox_result_ref'] as const) {
     if (!nullableRef(value[field])) problems.push(`${field} must be present and a non-empty string or null`)
   }
-  for (const field of ['created_at', 'updated_at'] as const) {
-    if (!nonEmptyString(value[field]) || Number.isNaN(Date.parse(value[field] as string))) {
-      problems.push(`${field} must be an ISO 8601 timestamp`)
-    }
-  }
-  if (
-    nonEmptyString(value.created_at) && nonEmptyString(value.updated_at) &&
-    !(Date.parse(value.created_at) <= Date.parse(value.updated_at))
-  ) {
+  const createdAt = strictDateTimeInstant(value.created_at)
+  const updatedAt = strictDateTimeInstant(value.updated_at)
+  if (createdAt === null) problems.push('created_at must be an ISO 8601 timestamp')
+  if (updatedAt === null) problems.push('updated_at must be an ISO 8601 timestamp')
+  // Ordering only between two real instants: an invalid string gets the
+  // format problem above, never a spurious ordering problem beside it.
+  if (createdAt !== null && updatedAt !== null && createdAt > updatedAt) {
     problems.push('updated_at must not be before created_at')
   }
   if (!Array.isArray(value.module_reinstall_candidates)) {
