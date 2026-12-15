@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto'
 import {describe, expect, it} from 'vitest'
 import {
-  CALL_LINK_UNUSED_TTL_MS, callLinkName, hashCallLinkToken, isCallLinkExpired, isCallLinkToken,
+  CALL_LINK_UNUSED_TTL_MS, callLinkName, callLinkRoomCap, hashCallLinkToken, isCallLinkExpired, isCallLinkToken,
 } from '../src/domains/calls/call-links.js'
 import {checklistPermission, checklistText, mayUse} from '../src/domains/messaging/checklists.js'
 import {assertConversationAcceptsPlaintext} from '../src/domains/messaging/service.js'
@@ -44,5 +44,13 @@ describe('checklists (477)', () => {
     // Every checklist write funnels through this guard.
     expect(() => assertConversationAcceptsPlaintext('e2ee')).toThrow()
     expect(() => assertConversationAcceptsPlaintext('plaintext')).not.toThrow()
+  })
+})
+describe('call-link room cap', () => {
+  it('respects a configured group cap below the mesh ceiling', () => {
+    expect(callLinkRoomCap(3)).toBe(3)
+    expect(callLinkRoomCap(7)).toBe(7)
+    expect(callLinkRoomCap(8)).toBe(8)
+    expect(callLinkRoomCap(99)).toBe(8)
   })
 })

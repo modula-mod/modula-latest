@@ -22,6 +22,10 @@ export const CALL_LINK_UNUSED_TTL_MS = 90 * 24 * 60 * 60 * 1000
 export const CALL_LINK_MAX_PER_OWNER = 20
 /** Owner plus approved people; the group-call mesh ceiling is 8. */
 export const CALL_LINK_MAX_APPROVED = 8
+/** A room never admits more people than a configured group call can hold. */
+export function callLinkRoomCap(groupMaxParticipants: number): number {
+  return Math.max(2, Math.min(CALL_LINK_MAX_APPROVED, Math.floor(groupMaxParticipants) || CALL_LINK_MAX_APPROVED))
+}
 export const CALL_LINK_MAX_PENDING = 50
 
 export type CallLinkAccessState = 'pending' | 'approved' | 'denied' | 'removed' | 'blocked'
@@ -52,7 +56,7 @@ function fail(code: string, message: string): never { throw Object.assign(new Er
 const notFound = (): never => fail('NOT_FOUND', 'Call link not found')
 
 export class CallLinksService {
-  constructor(private readonly db: ModulaDb) {}
+  constructor(private readonly db: ModulaDb, private readonly groupMaxParticipants: number = CALL_LINK_MAX_APPROVED) {}
 
   private dto(row: LinkRow) {
     return {
@@ -193,7 +197,7 @@ export class CallLinksService {
   private async admit(trx: Transaction<Database>, row: LinkRow, actorId: string) {
     const {rows} = await sql<{n: number}>`SELECT count(*)::int AS n FROM greenfield_call_link_access
       WHERE link_id = ${row.link_id} AND state = 'approved' AND actor_id <> ${actorId}`.execute(trx)
-    if ((rows[0]?.n ?? 0) + 2 > CALL_LINK_MAX_APPROVED) fail('CONFLICT', 'This call room is full')
+    if ((rows[0]?.n ?? 0) + 2 > callLinkRoomCap(this.groupMaxParticipants)) fail('CONFLICT', 'This call room is full')
     await sql`INSERT INTO greenfield_call_link_access (link_id, actor_id, state, decided_at)
       VALUES (${row.link_id}, ${actorId}, 'approved', NOW())
       ON CONFLICT (link_id, actor_id) DO UPDATE SET state = 'approved', decided_at = NOW(), updated_at = NOW()`.execute(trx)

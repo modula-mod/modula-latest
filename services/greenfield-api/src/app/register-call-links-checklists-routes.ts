@@ -21,7 +21,7 @@ export function registerCallLinksChecklistsRoutes(
     callsEnabled: boolean; groupMaxParticipants: number; hub: MessagingRealtimeHub
   },
 ) {
-  const links = new CallLinksService(db)
+  const links = new CallLinksService(db, options.groupMaxParticipants)
   const checklists = new ChecklistsService(db)
   const read = (extra: Record<string, any> = {}) => ({...options.feedConfig, ...extra})
   const write = (extra: Record<string, any> = {}) => ({...options.writeConfig, ...extra})
@@ -45,8 +45,8 @@ export function registerCallLinksChecklistsRoutes(
       .send(failureEnvelope('CAPABILITY_UNAVAILABLE', 'Call links are not available', request.id))
     return true
   }
-  const announce = (conversationId: string, messageId: string, revision: number) => {
-    void checklists.memberIds(conversationId)
+  const announce = (actorId: string, conversationId: string, messageId: string, revision: number) => {
+    void checklists.realtimeRecipients(conversationId, actorId, messageId)
       .then(ids => options.hub.publish(ids, {type: 'checklist.updated', conversationId, messageId, revision}))
       .catch(() => {})
   }
@@ -116,7 +116,7 @@ export function registerCallLinksChecklistsRoutes(
     const {id} = request.params as any
     try {
       const result = await checklists.create(auth.actorId, id, body(request))
-      announce(id, result.messageId, result.revision)
+      announce(auth.actorId, id, result.messageId, result.revision)
       return reply.code(201).send(successEnvelope(result, request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to create checklist') }
   })
@@ -141,7 +141,7 @@ export function registerCallLinksChecklistsRoutes(
       try {
         const result = await run(auth.actorId, request.params, body(request))
         const list = result.checklist ?? result
-        announce(request.params.id, list.messageId, list.revision)
+        announce(auth.actorId, request.params.id, list.messageId, list.revision)
         return reply.send(successEnvelope(result, request.id))
       } catch (error) { return mapError(reply, error, request.id, fallback) }
     }
