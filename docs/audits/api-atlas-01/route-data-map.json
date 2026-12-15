@@ -18869,6 +18869,7 @@
   },
   "GET /v1/posts/:postId/poll": {
     "reads": [
+      "attachments",
       "greenfield_post_poll_options",
       "greenfield_post_poll_votes",
       "greenfield_post_polls"
@@ -18886,6 +18887,7 @@
   "PATCH /v1/posts/:postId/poll": {
     "reads": [
       "actors",
+      "attachments",
       "greenfield_post_poll_options",
       "greenfield_post_poll_votes",
       "greenfield_post_polls",
@@ -18910,12 +18912,14 @@
   "POST /v1/posts/:postId/poll": {
     "reads": [
       "actors",
+      "attachments",
       "greenfield_post_poll_options",
       "greenfield_post_poll_votes",
       "greenfield_post_polls",
       "posts"
     ],
     "writes": [
+      "attachments",
       "greenfield_post_poll_options",
       "greenfield_post_polls"
     ],
@@ -18935,6 +18939,7 @@
   "POST /v1/posts/:postId/poll/vote": {
     "reads": [
       "actors",
+      "attachments",
       "greenfield_post_poll_options",
       "greenfield_post_poll_votes",
       "greenfield_post_polls"

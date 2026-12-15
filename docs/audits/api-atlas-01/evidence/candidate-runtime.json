@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T00:22:19.541Z",
+  "capturedAt": "2026-12-15T02:10:28.150Z",
   "source": {
-    "branch": "perf/council-batched-hydrateMany-1214",
-    "headAtCapture": "2ae3e44c644069cec65b09b956443dfcfa79dc31",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391"
+    "branch": "feat/find403-reply-sort-1215",
+    "headAtCapture": "4342178deda9b14438399032931de7127f1a5821",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "c011a7b89a6eddf2bd5b695e3fe4a30a724405564c951beb916e67f17df0fed2"
   },
   "runtimeRoutes": [
     {

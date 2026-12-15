@@ -62068,7 +62068,7 @@
         "query": [],
         "body": [],
         "explicitFastifySchema": false,
-        "manualValidationObserved": false,
+        "manualValidationObserved": true,
         "pagination": {
           "style": "none observed",
           "defaultPageSize": null,
@@ -62084,7 +62084,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "d51431542f0cd125f57e0bf717e6cf13dc59b750a12929cb02a9bb2c65abcc39"
+      "sourceContractSha256": "e085fcad2476fc08f33945c8827321db0cfcd0bdddb9c76e5cb70d641d97ceaa"
     },
     {
       "id": "POST /v1/posts/:postId/comments",
