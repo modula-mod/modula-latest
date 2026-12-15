@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-14T23:26:22.184Z for branch `fix/find150a-reply-permission-1212`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-15T00:22:19.541Z for branch `perf/council-batched-hydrateMany-1214`; this does not claim deployment.
 
 - Runtime method routes: 1823
 - Application routes: 1300

@@ -3,8 +3,8 @@ import type {ModulaProfileDto} from '@modula/api-contracts'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {mapProfile} from './mapper.js'
-import {badgesForActor, publicIdentitiesForActors} from '../../premium/badges.js'
-import {identityBadgesForActor, identityBadgesForActors} from '../identity-transfer/badges.js'
+import {publicIdentitiesForActors} from '../../premium/badges.js'
+import {identityBadgesForActors} from '../identity-transfer/badges.js'
 import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
 import {ProfileTabsService} from '../profile-tabs/service.js'
 
@@ -56,10 +56,37 @@ export class ProfileRepository {
    * Blocks still hide the author (caller should skip/forbid the post).
    */
   async getAuthorForReadablePost(actorId: string, viewerActorId: string | null = null): Promise<ModulaProfileDto | null> {
-    const row = await this.db.selectFrom('profiles').selectAll().where('actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst()
-    if (!row) return null
-    if (viewerActorId && (await this.isBlockedEitherDirection(viewerActorId, row.actor_id))) return null
-    return this.hydrate(row, viewerActorId)
+    return (await this.getAuthorsForReadablePosts([actorId], viewerActorId)).get(actorId) ?? null
+  }
+
+  /**
+   * Batched getAuthorForReadablePost for a page of posts. Deliberately
+   * NOT getByActorIds: that loader applies profile visibility and omits
+   * tabs, so using it for post authors would silently drop the authors
+   * of readable posts by private profiles and change the DTO. This one
+   * checks blocks only, exactly like the single author path (which now
+   * delegates here), and carries the full tab set. Missing and blocked
+   * authors are absent from the map, and are never hydrated, so their
+   * built-in tabs are not materialised by a read that cannot see them.
+   */
+  async getAuthorsForReadablePosts(actorIds: string[], viewerActorId: string | null = null): Promise<Map<string, ModulaProfileDto>> {
+    const ids = [...new Set(actorIds.filter(Boolean))]
+    if (ids.length === 0) return new Map()
+    const rows = await this.db.selectFrom('profiles').selectAll()
+      .where('actor_id', 'in', ids).where('deleted_at', 'is', null).execute()
+    const blocked = new Set<string>()
+    if (viewerActorId && rows.length > 0) {
+      const blockRows = await this.db.selectFrom('blocks')
+        .select(['blocker_actor_id', 'blocked_actor_id'])
+        .where('deleted_at', 'is', null)
+        .where(({eb, or, and}) => or([
+          and([eb('blocker_actor_id', '=', viewerActorId), eb('blocked_actor_id', 'in', ids)]),
+          and([eb('blocked_actor_id', '=', viewerActorId), eb('blocker_actor_id', 'in', ids)]),
+        ]))
+        .execute()
+      for (const row of blockRows) blocked.add(row.blocker_actor_id === viewerActorId ? row.blocked_actor_id : row.blocker_actor_id)
+    }
+    return this.hydrateRows(rows.filter(row => !blocked.has(row.actor_id)), viewerActorId, true)
   }
 
   async getById(profileId: string, viewerActorId: string | null = null): Promise<ModulaProfileDto | null> {
@@ -106,83 +133,9 @@ export class ProfileRepository {
       return (row.visibility === 'followers' || row.visibility === 'teams') && following.has(row.actor_id)
     })
     if (visible.length === 0) return result
-
-    const visibleActorIds = visible.map(row => row.actor_id)
-    const visibleProfileIds = visible.map(row => row.id)
-    let linksQuery = this.db.selectFrom('profile_links').selectAll()
-      .where('profile_id', 'in', visibleProfileIds).where('deleted_at', 'is', null)
-    const selfProfileId = visible.find(row => row.actor_id === viewerActorId)?.id
-    linksQuery = selfProfileId
-      ? linksQuery.where(eb => eb.or([eb('visibility', '=', 'public'), eb('profile_id', '=', selfProfileId)]))
-      : linksQuery.where('visibility', '=', 'public')
-
-    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, identityBadgeRows, replyRows, likeRows, liveStreamRows, pageBlocks, affiliationRows] = await Promise.all([
-      linksQuery.orderBy('profile_id', 'asc').orderBy('sort_order', 'asc').execute(),
-      this.db.selectFrom('follows').select([
-        'followed_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
-      ]).where('followed_actor_id', 'in', visibleActorIds).where('deleted_at', 'is', null)
-        .groupBy('followed_actor_id').execute(),
-      this.db.selectFrom('follows').select([
-        'follower_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
-      ]).where('follower_actor_id', 'in', visibleActorIds).where('deleted_at', 'is', null)
-        .groupBy('follower_actor_id').execute(),
-      this.db.selectFrom('posts').select([
-        'author_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
-      ]).where('author_actor_id', 'in', visibleActorIds).where('deleted_at', 'is', null)
-        .where('audience', '=', 'public').groupBy('author_actor_id').execute(),
-      viewerActorId
-        ? this.db.selectFrom('follows').select('follower_actor_id')
-            .where('follower_actor_id', 'in', visibleActorIds).where('followed_actor_id', '=', viewerActorId)
-            .where('deleted_at', 'is', null).execute()
-        : Promise.resolve([]),
-      publicIdentitiesForActors(this.db, visibleActorIds),
-      identityBadgesForActors(this.db, visibleActorIds),
-      this.db.selectFrom('greenfield_comments').innerJoin('posts', 'posts.id', 'greenfield_comments.post_id').select([
-        'greenfield_comments.author_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
-      ]).where('greenfield_comments.author_actor_id', 'in', visibleActorIds).where('greenfield_comments.deleted_at', 'is', null)
-        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').groupBy('greenfield_comments.author_actor_id').execute(),
-      this.db.selectFrom('greenfield_reactions').innerJoin('posts', 'posts.id', 'greenfield_reactions.post_id').select([
-        'greenfield_reactions.actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
-      ]).where('greenfield_reactions.actor_id', 'in', visibleActorIds).where('greenfield_reactions.reaction_type', '=', 'like')
-        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').groupBy('greenfield_reactions.actor_id').execute(),
-      // P1 LIVE badge: at most one live stream per host (partial unique index).
-      this.db.selectFrom('live_streams').select(['host_actor_id as actor_id', 'id']).where('host_actor_id', 'in', visibleActorIds).where('status', '=', 'live').execute(),
-      // Company Pages (sections 1.3/2.4): derived page blocks + displayable affiliations only.
-      pageBlocksForActors(this.db, visibleActorIds),
-      displayableAffiliationsForPeople(this.db, visibleActorIds),
-    ])
-
-    const linksByProfile = new Map<string, typeof links>()
-    for (const link of links) linksByProfile.set(link.profile_id, [...(linksByProfile.get(link.profile_id) ?? []), link])
-    const followerCounts = new Map(followerRows.map(row => [row.actor_id, row.count]))
-    const followingCounts = new Map(followingRows.map(row => [row.actor_id, row.count]))
-    const postCounts = new Map(postRows.map(row => [row.actor_id, row.count]))
-    const replyCounts = new Map(replyRows.map(row => [row.actor_id, row.count]))
-    const likeCounts = new Map(likeRows.map(row => [row.actor_id, row.count]))
-    const followsViewer = new Set(followsViewerRows.map(row => row.follower_actor_id))
-    const liveStreamIds = new Map(liveStreamRows.map(row => [row.actor_id, row.id]))
-
-    for (const row of visible) {
-      const dto = mapProfile(row, linksByProfile.get(row.id) ?? [], {
-        followers: followerCounts.get(row.actor_id) ?? 0,
-        following: followingCounts.get(row.actor_id) ?? 0,
-        posts: postCounts.get(row.actor_id) ?? 0,
-        liveStreamId: liveStreamIds.get(row.actor_id) ?? null,
-      })
-      const page = pageBlocks.get(row.actor_id)
-      const affiliations = affiliationRows.get(row.actor_id)
-      result.set(row.actor_id, {
-        ...dto,
-        ...this.shelfCapabilities(row, viewerActorId, replyCounts.get(row.actor_id) ?? 0, likeCounts.get(row.actor_id) ?? 0),
-        isFollowing: following.has(row.actor_id),
-        followsViewer: followsViewer.has(row.actor_id),
-        ...identities.get(row.actor_id),
-        badges: identityBadgeRows.get(row.actor_id) ?? [],
-        ...(page ? {page} : {}),
-        ...(affiliations?.length ? {affiliations} : {}),
-      })
-    }
-    return result
+    // Same DTO assembly as every other profile read, minus tabs: this
+    // directory projection has never carried them.
+    return this.hydrateRows(visible, viewerActorId, false)
   }
 
   async listPublic(viewerActorId: string | null = null, excludedActorIds: string[] = []): Promise<ModulaProfileDto[]> {
@@ -308,46 +261,114 @@ export class ProfileRepository {
   }
 
   private async hydrate(row: ProfileRow, viewerActorId: string | null): Promise<ModulaProfileDto> {
-    const isSelf = viewerActorId === row.actor_id
-    let linkQuery = this.db.selectFrom('profile_links').selectAll().where('profile_id', '=', row.id).where('deleted_at', 'is', null)
-    if (!isSelf) linkQuery = linkQuery.where('visibility', '=', 'public')
-    const links = await linkQuery.orderBy('sort_order', 'asc').execute()
+    return (await this.hydrateRows([row], viewerActorId, true)).get(row.actor_id)!
+  }
 
-    const [followers, following, posts, replies, likes, liveStream] = await Promise.all([
-      this.db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('followed_actor_id', '=', row.actor_id).where('deleted_at', 'is', null).executeTakeFirst(),
-      this.db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('follower_actor_id', '=', row.actor_id).where('deleted_at', 'is', null).executeTakeFirst(),
-      this.db.selectFrom('posts').select(sql<number>`count(*)::int`.as('count')).where('author_actor_id', '=', row.actor_id).where('deleted_at', 'is', null).where('audience', '=', 'public').executeTakeFirst(),
-      this.db.selectFrom('greenfield_comments').innerJoin('posts', 'posts.id', 'greenfield_comments.post_id').select(sql<number>`count(*)::int`.as('count'))
-        .where('greenfield_comments.author_actor_id', '=', row.actor_id).where('greenfield_comments.deleted_at', 'is', null)
-        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').executeTakeFirst(),
-      this.db.selectFrom('greenfield_reactions').innerJoin('posts', 'posts.id', 'greenfield_reactions.post_id').select(sql<number>`count(*)::int`.as('count'))
-        .where('greenfield_reactions.actor_id', '=', row.actor_id).where('greenfield_reactions.reaction_type', '=', 'like')
-        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').executeTakeFirst(),
+  /**
+   * The one profile DTO assembly, for a single profile, a directory page
+   * and a page of post authors alike: a fixed set of IN queries however
+   * many rows are passed (links, six counts/live, both follow directions,
+   * identities, badges, page blocks, affiliations, and tabs when asked).
+   * The only per-author work left is inside the helpers themselves: an
+   * author missing built-in tabs takes the existing materialisation path,
+   * and page/affiliation verification is checked per page owner account.
+   * Ordering matches the old single-profile queries: links by sort_order,
+   * tabs by position then id, badges and affiliations as their helpers
+   * order them.
+   */
+  private async hydrateRows(rows: ProfileRow[], viewerActorId: string | null, includeTabs: boolean): Promise<Map<string, ModulaProfileDto>> {
+    const result = new Map<string, ModulaProfileDto>()
+    if (rows.length === 0) return result
+    const actorIds = rows.map(row => row.actor_id)
+    const profileIds = rows.map(row => row.id)
+    let linksQuery = this.db.selectFrom('profile_links').selectAll()
+      .where('profile_id', 'in', profileIds).where('deleted_at', 'is', null)
+    const selfProfileId = rows.find(row => row.actor_id === viewerActorId)?.id
+    linksQuery = selfProfileId
+      ? linksQuery.where(eb => eb.or([eb('visibility', '=', 'public'), eb('profile_id', '=', selfProfileId)]))
+      : linksQuery.where('visibility', '=', 'public')
+
+    const [links, followerRows, followingRows, postRows, replyRows, likeRows, liveStreamRows, viewerFollowsRows, followsViewerRows, identities, identityBadgeRows, pageBlocks, affiliationRows, tabsByActor] = await Promise.all([
+      linksQuery.orderBy('sort_order', 'asc').execute(),
+      this.db.selectFrom('follows').select([
+        'followed_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
+      ]).where('followed_actor_id', 'in', actorIds).where('deleted_at', 'is', null)
+        .groupBy('followed_actor_id').execute(),
+      this.db.selectFrom('follows').select([
+        'follower_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
+      ]).where('follower_actor_id', 'in', actorIds).where('deleted_at', 'is', null)
+        .groupBy('follower_actor_id').execute(),
+      this.db.selectFrom('posts').select([
+        'author_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
+      ]).where('author_actor_id', 'in', actorIds).where('deleted_at', 'is', null)
+        .where('audience', '=', 'public').groupBy('author_actor_id').execute(),
+      this.db.selectFrom('greenfield_comments').innerJoin('posts', 'posts.id', 'greenfield_comments.post_id').select([
+        'greenfield_comments.author_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
+      ]).where('greenfield_comments.author_actor_id', 'in', actorIds).where('greenfield_comments.deleted_at', 'is', null)
+        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').groupBy('greenfield_comments.author_actor_id').execute(),
+      this.db.selectFrom('greenfield_reactions').innerJoin('posts', 'posts.id', 'greenfield_reactions.post_id').select([
+        'greenfield_reactions.actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
+      ]).where('greenfield_reactions.actor_id', 'in', actorIds).where('greenfield_reactions.reaction_type', '=', 'like')
+        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').groupBy('greenfield_reactions.actor_id').execute(),
       // P1 LIVE badge: at most one live stream per host (partial unique index).
-      this.db.selectFrom('live_streams').select('id').where('host_actor_id', '=', row.actor_id).where('status', '=', 'live').executeTakeFirst(),
+      this.db.selectFrom('live_streams').select(['host_actor_id as actor_id', 'id']).where('host_actor_id', 'in', actorIds).where('status', '=', 'live').execute(),
+      viewerActorId
+        ? this.db.selectFrom('follows').select('followed_actor_id')
+            .where('follower_actor_id', '=', viewerActorId).where('followed_actor_id', 'in', actorIds)
+            .where('deleted_at', 'is', null).execute()
+        : Promise.resolve([]),
+      viewerActorId
+        ? this.db.selectFrom('follows').select('follower_actor_id')
+            .where('follower_actor_id', 'in', actorIds).where('followed_actor_id', '=', viewerActorId)
+            .where('deleted_at', 'is', null).execute()
+        : Promise.resolve([]),
+      publicIdentitiesForActors(this.db, actorIds),
+      identityBadgesForActors(this.db, actorIds),
+      // Company Pages (sections 1.3/2.4): the derived page block when this
+      // identity has a page, and only the affiliation rows that pass the
+      // full public display rule.
+      pageBlocksForActors(this.db, actorIds),
+      displayableAffiliationsForPeople(this.db, actorIds),
+      // Section 10: the profile DTO carries the owner's tab set; hidden
+      // tabs are excluded for non-owners and included for the owner.
+      includeTabs
+        ? new ProfileTabsService(this.db).listForProfiles(actorIds, viewerActorId)
+        : Promise.resolve(new Map()),
     ])
 
-    let isFollowing = false
-    let followsViewer = false
-    if (viewerActorId && !isSelf) {
-      const [a, b] = await Promise.all([this.isFollowing(viewerActorId, row.actor_id), this.isFollowing(row.actor_id, viewerActorId)])
-      isFollowing = a
-      followsViewer = b
+    const linksByProfile = new Map<string, typeof links>()
+    for (const link of links) linksByProfile.set(link.profile_id, [...(linksByProfile.get(link.profile_id) ?? []), link])
+    const followerCounts = new Map(followerRows.map(row => [row.actor_id, row.count]))
+    const followingCounts = new Map(followingRows.map(row => [row.actor_id, row.count]))
+    const postCounts = new Map(postRows.map(row => [row.actor_id, row.count]))
+    const replyCounts = new Map(replyRows.map(row => [row.actor_id, row.count]))
+    const likeCounts = new Map(likeRows.map(row => [row.actor_id, row.count]))
+    const viewerFollows = new Set(viewerFollowsRows.map(row => row.followed_actor_id))
+    const followsViewer = new Set(followsViewerRows.map(row => row.follower_actor_id))
+    const liveStreamIds = new Map(liveStreamRows.map(row => [row.actor_id, row.id]))
+
+    for (const row of rows) {
+      const dto = mapProfile(row, linksByProfile.get(row.id) ?? [], {
+        followers: followerCounts.get(row.actor_id) ?? 0,
+        following: followingCounts.get(row.actor_id) ?? 0,
+        posts: postCounts.get(row.actor_id) ?? 0,
+        liveStreamId: liveStreamIds.get(row.actor_id) ?? null,
+      })
+      const page = pageBlocks.get(row.actor_id)
+      const affiliations = affiliationRows.get(row.actor_id)
+      const isSelf = viewerActorId === row.actor_id
+      result.set(row.actor_id, {
+        ...dto,
+        ...(includeTabs ? {tabs: tabsByActor.get(row.actor_id) ?? []} : {}),
+        ...this.shelfCapabilities(row, viewerActorId, replyCounts.get(row.actor_id) ?? 0, likeCounts.get(row.actor_id) ?? 0),
+        isFollowing: !isSelf && viewerFollows.has(row.actor_id),
+        followsViewer: !isSelf && followsViewer.has(row.actor_id),
+        ...identities.get(row.actor_id),
+        badges: identityBadgeRows.get(row.actor_id) ?? [],
+        ...(page ? {page} : {}),
+        ...(affiliations?.length ? {affiliations} : {}),
+      })
     }
-
-    const dto = mapProfile(row, links, {followers: followers?.count ?? 0, following: following?.count ?? 0, posts: posts?.count ?? 0, liveStreamId: liveStream?.id ?? null})
-    // §10: the profile DTO carries the owner's tab set; listForProfile
-    // excludes hidden tabs for non-owners and includes them for the owner.
-    const tabs = await new ProfileTabsService(this.db).listForProfile(row, viewerActorId)
-    // Company Pages (sections 1.3/2.4): the derived page block when this
-    // identity has a page, and only the affiliation rows that pass the
-    // full public display rule.
-    const [pageBlocks, affiliationRows] = await Promise.all([
-      pageBlocksForActors(this.db, [row.actor_id]),
-      displayableAffiliationsForPeople(this.db, [row.actor_id]),
-    ])
-    const page = pageBlocks.get(row.actor_id)
-    const affiliations = affiliationRows.get(row.actor_id)
-    return {...dto, tabs, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id)), badges: await identityBadgesForActor(this.db, row.actor_id), ...(page ? {page} : {}), ...(affiliations?.length ? {affiliations} : {})}
+    return result
   }
 }
