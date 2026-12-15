@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T05:46:44.640Z",
+  "capturedAt": "2026-12-15T15:07:13.142Z",
   "source": {
-    "branch": "fix/x430-432-safety-defaults-1215",
-    "headAtCapture": "d9e9d09b7f78e33152c29c8944dec5c316ea12a8",
+    "branch": "fix/e2ee-enable-guard-1215",
+    "headAtCapture": "943965dfa952890d2010c42389aa679738c4493b",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "860d6113cd6d37661d624da3453012ccb44ca75c317aa4a048929d6cd0ddcbd3"
+    "apiSourceSha256": "fca542dda5f7f2e7201785cbb132a929bc7d0b3c8f2746ee748b0198b51e030a"
   },
   "runtimeRoutes": [
     {
@@ -15374,6 +15374,33 @@
       "method": "POST",
       "url": "/v1/conversations/:id/e2ee/enable",
       "path": "/v1/conversations/:id/e2ee/enable",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/e2ee/disable",
+      "path": "/v1/conversations/:id/e2ee/disable",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/conversations/:id/e2ee/events",
+      "path": "/v1/conversations/:id/e2ee/events",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/conversations/:id/e2ee/events",
+      "path": "/v1/conversations/:id/e2ee/events",
       "prefix": "",
       "schema": null,
       "config": null,

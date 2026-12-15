@@ -14,6 +14,9 @@ export type ApiErrorCode =
   | 'EMAIL_VERIFICATION_REQUIRED'
   | 'MAILBOX_CREDENTIAL_UNAVAILABLE'
   | 'CONVERSATION_ENCRYPTED'
+  | 'E2EE_SENDER_KEYS_MISSING'
+  | 'E2EE_RECIPIENT_KEYS_MISSING'
+  | 'E2EE_DEVICE_KEYS_NOT_FOUND'
   | 'FORBIDDEN'
   | 'PROFILE_NOT_VISIBLE'
   | 'PERMISSION_REVIEW_REQUIRED'
@@ -70,7 +73,14 @@ export type ApiErrorCode =
 /** Frozen v1 HTTP mapping. Changes require a versioned contract amendment.
  * Amendment (Handles v1, 2026-12-11, native #605 pinned contract):
  * WATCHLIST_FULL and HANDLE_CHANGE_COOLDOWN, both 409 — a bare CONFLICT
- * cannot tell the client which refusal it is showing. */
+ * cannot tell the client which refusal it is showing.
+ * Amendment (E2EE enable guard, 2026-12-15): E2EE_SENDER_KEYS_MISSING and
+ * E2EE_RECIPIENT_KEYS_MISSING, both 409 — enabling encryption is refused
+ * until both participants have an enrolled device, and a bare CONFLICT
+ * cannot tell the client whether to enrol this device or wait for the
+ * other participant. E2EE_DEVICE_KEYS_NOT_FOUND stays 404: the bundle
+ * status is unchanged, only the code now distinguishes "this user has no
+ * device keys" from every other 404. */
 export const API_ERROR_HTTP_STATUS: Readonly<Record<ApiErrorCode, number>> = {
   BAD_REQUEST: 400,
   VALIDATION_FAILED: 400,
@@ -87,6 +97,9 @@ export const API_ERROR_HTTP_STATUS: Readonly<Record<ApiErrorCode, number>> = {
   EMAIL_VERIFICATION_REQUIRED: 403,
   MAILBOX_CREDENTIAL_UNAVAILABLE: 409,
   CONVERSATION_ENCRYPTED: 409,
+  E2EE_SENDER_KEYS_MISSING: 409,
+  E2EE_RECIPIENT_KEYS_MISSING: 409,
+  E2EE_DEVICE_KEYS_NOT_FOUND: 404,
   FORBIDDEN: 403,
   PROFILE_NOT_VISIBLE: 403,
   PERMISSION_REVIEW_REQUIRED: 403,

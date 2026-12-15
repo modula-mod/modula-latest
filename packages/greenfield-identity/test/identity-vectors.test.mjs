@@ -9,6 +9,7 @@ import {
 import {
   GREENFIELD_IDENTITY_VECTORS,
   GREENFIELD_KEY_PURPOSES,
+  HandleError,
   IDENTITY_DELEGATION_KEY_GRACE_MS,
   MAX_DELEGATION_TTL_MS,
   applyKeyRevocationRecord,
@@ -704,6 +705,30 @@ test('handles: validation matches the API rule; qualification is display-only', 
     cutoverAt: new Date('2026-12-03T19:30:00.000Z'),
   })
   assert.equal(alias.validUntil, '2027-03-03T19:30:00.000Z')
+})
+
+test('handles: redirect alias target is canonicalised and validated', () => {
+  const base = {
+    sourceHandle: 'andrei',
+    principalId: PRINCIPAL,
+    cutoverAt: new Date('2026-12-03T19:30:00.000Z'),
+  }
+  assert.equal(
+    createHandleRedirectAlias({...base, targetHandle: '  Andrei-New  '})
+      .targetHandle,
+    'andrei-new',
+  )
+  for (const targetHandle of ['', 'ab', 'a..b']) {
+    assert.throws(
+      () => createHandleRedirectAlias({...base, targetHandle}),
+      HandleError,
+    )
+  }
+  assert.equal(createHandleRedirectAlias(base).targetHandle, null)
+  assert.equal(
+    createHandleRedirectAlias({...base, targetHandle: null}).targetHandle,
+    null,
+  )
 })
 
 test('contact bindings: @modula.digital address survives; malformed bindings rejected', () => {

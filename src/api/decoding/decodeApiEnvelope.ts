@@ -44,6 +44,9 @@ const knownCodes = new Set<ApiErrorCode>([
   'UNKNOWN',
   'AUTHENTICATION_NOT_AVAILABLE',
   'CAPABILITY_DISABLED',
+  'E2EE_SENDER_KEYS_MISSING',
+  'E2EE_RECIPIENT_KEYS_MISSING',
+  'E2EE_DEVICE_KEYS_NOT_FOUND',
 ])
 
 function decodeMeta(value: unknown) {
