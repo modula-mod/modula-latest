@@ -1127,6 +1127,8 @@ jobs:
       # silently skip in the blanket api:test step, so it is named here
       # against the migration-validation Postgres, and the report check
       # proves every test ran (none skipped).
+      # Council 2026-12-14: the batched-hydration equivalence/golden/
+      # query-bound suite rides this step for the same reason.
       - name: Feeds service database integration
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -1146,6 +1148,7 @@ jobs:
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
           tests/post-polls.test.ts
+          tests/council-hydrateMany-equivalence.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/feeds-service-vitest.json
@@ -1156,6 +1159,7 @@ jobs:
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
           tests/post-polls.test.ts
+          tests/council-hydrateMany-equivalence.test.ts
       # Browser extensions (#336): the route suite is DB-gated and would
       # silently skip in the blanket api:test step, so it is named here
       # against its own fresh database, and the report check proves
@@ -1379,6 +1383,19 @@ jobs:
           --outputFile.json=/tmp/notification-digest-worker-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/notification-digest-worker-vitest.json
           tests/notification-digest.test.ts
+      - name: Reply permission database integration (6 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/find150a-reply-permission.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/find150a-reply-permission-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/find150a-reply-permission-vitest.json
+          tests/find150a-reply-permission.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test

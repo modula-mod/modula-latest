@@ -3,10 +3,14 @@ import type {ModulaDb} from '../../database/client.js'
 import {OutboxRepository} from '../outbox/repository.js'
 
 const MENTION = /(^|[^\w])@([a-z0-9][a-z0-9.-]{1,62})\b/gi
+
+/** The one mention extractor: storage and the reply-permission gate share it. */
+export const extractMentionHandles = (text: string): string[] =>
+  [...new Set(Array.from(text.matchAll(MENTION), match => match[2]?.toLowerCase()).filter((handle): handle is string => Boolean(handle)))]
 export class MentionService {
   constructor(private readonly db: ModulaDb) {}
   async extractMentions(text: string): Promise<string[]> {
-    return [...new Set(Array.from(text.matchAll(MENTION), match => match[2]?.toLowerCase()).filter((handle): handle is string => Boolean(handle)))]
+    return extractMentionHandles(text)
   }
   async storeMentions(actorId: string, sourceType: 'post' | 'comment', sourceId: string, text: string) {
     const handles = await this.extractMentions(text)

@@ -103,6 +103,13 @@ export type SocialPostDto = {
   quotedPost?: SocialPostDto | null
   kind: PostKind
   audience?: PostAudience
+  /**
+   * Find 150a: who may reply, enforced server-side on every comment path.
+   * Exposed so clients can show the lock line before composing; the server
+   * gate (not the client) decides, and refusals carry details.reason.
+   * On a profile-reply projection this is the parent post's permission.
+   */
+  replyPermission?: PostReplyPermission
   version?: number
   /**
    * P13: true once the post has been edited (edited_at/edit_count on the
@@ -172,6 +179,18 @@ export type CreatePostInput = {
 export type UpdatePostInput = {
   expectedVersion: number
   text: string
+}
+
+/**
+ * Find 150a tightening (PATCH /v1/posts/:postId/reply-permission).
+ * Tightening only: everyone -> followers|mentioned|none, and
+ * followers|mentioned -> none. Loosening and the lateral
+ * followers <-> mentioned move (neither set contains the other) are a
+ * product decision, not silently allowed. Existing replies stay.
+ */
+export type TightenReplyPermissionInput = {
+  expectedVersion: number
+  replyPermission: PostReplyPermission
 }
 
 export type PostPollOptionDto = {

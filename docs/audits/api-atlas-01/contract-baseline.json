@@ -55039,12 +55039,12 @@
     {
       "id": "POST /v1/modules/:moduleId/functions/:functionId/:version/invoke",
       "authorization": {
-        "visibility": "SERVICE/WORKER",
+        "visibility": "AUTHENTICATED",
         "anonymousAllowed": false,
         "optionalSession": false,
         "sessionRequired": true,
         "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": true,
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
         "capabilities": [],
@@ -55052,7 +55052,7 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "service identity, product/release assertion, and declared operation are resolved server-side",
+          "rule": "authenticated account id is passed into the service/repository scope",
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
@@ -55061,7 +55061,7 @@
         }
       },
       "ownership": {
-        "rule": "service identity, product/release assertion, and declared operation are resolved server-side",
+        "rule": "authenticated account id is passed into the service/repository scope",
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
@@ -55073,7 +55073,9 @@
           "{moduleId: string"
         ],
         "query": [],
-        "body": [],
+        "body": [
+          "{input?: unknown"
+        ],
         "explicitFastifySchema": false,
         "manualValidationObserved": false,
         "pagination": {
@@ -55091,7 +55093,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "3b9fbaa36efeac27178f518fc3e214899c67933d67463ecb9ebf1e6759477cb3"
+      "sourceContractSha256": "81255d2633303d822efd3ff19f925204e779a735db901c1e4f8323f7b7c1e9e2"
     },
     {
       "id": "GET /v1/modules/:moduleId/health",
@@ -63087,6 +63089,67 @@
       },
       "contract": null,
       "sourceContractSha256": "95c1bf551af8fe607376ff20bbabc9a924e4e7625ad0a90524a61235bc08648f"
+    },
+    {
+      "id": "PATCH /v1/posts/:postId/reply-permission",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:update"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [
+          "{postId: string}"
+        ],
+        "query": [],
+        "body": [
+          "any)"
+        ],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "6882c47d1f4cacc0bcc80ee19e45f2a212c2d610a4077e151b32f36e722c6703"
     },
     {
       "id": "DELETE /v1/posts/:postId/repost",

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T00:22:58.629Z",
+  "capturedAt": "2026-12-15T00:22:19.541Z",
   "source": {
-    "branch": "feat/function-invoke-contract-1214",
-    "headAtCapture": "e25cf013bd6b7e42e7864927d112f69d2e125fb6",
+    "branch": "perf/council-batched-hydrateMany-1214",
+    "headAtCapture": "2ae3e44c644069cec65b09b956443dfcfa79dc31",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "36319b5b92f635a3e305ea4366be1708ba0491d838bf5418ac3cd7e9edbee468"
+    "apiSourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391"
   },
   "runtimeRoutes": [
     {
@@ -10437,6 +10437,15 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId",
       "path": "/v1/posts/:postId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/posts/:postId/reply-permission",
+      "path": "/v1/posts/:postId/reply-permission",
       "prefix": "",
       "schema": null,
       "config": null,
