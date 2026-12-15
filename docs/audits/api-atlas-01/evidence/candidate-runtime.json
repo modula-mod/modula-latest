@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T23:09:21.006Z",
+  "capturedAt": "2026-12-15T23:47:40.387Z",
   "source": {
     "branch": "feat/gf-communities-1215-2144",
-    "headAtCapture": "e8b5f95e10fdff614ece075168a319b5e69c0ad6",
+    "headAtCapture": "ab51b0b7bfa4d844de4f12d9d730c50365973df0",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "1fada7ce1ba9ed1d4faa0ef006976e19849a70dcb7a56159735f558aab43b293"
+    "apiSourceSha256": "3f3ab17e99684a4fa4bc10e2f28df7e28dd76a7e58c2277f59ab3520ec584be9"
   },
   "runtimeRoutes": [
     {
@@ -821,7 +821,8 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "decision"
+            "decision",
+            "expectedVersion"
           ],
           "properties": {
             "decision": {
@@ -830,6 +831,10 @@
                 "approved",
                 "declined"
               ]
+            },
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }

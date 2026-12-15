@@ -22026,7 +22026,7 @@
         ],
         "query": [],
         "body": [
-          "{decision: 'approved' | 'declined'}"
+          "CommunityMembershipRequestDecisionInput"
         ],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
@@ -22045,7 +22045,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "248ba06d41ae46d827a30d02aeb5ce7d10ece9be7225c42c02e9c8e3f5c8671f"
+      "sourceContractSha256": "28d84980a2ff2b0e5fa2537e973b421c1ea78fe77243142793fb7f397d8d2815"
     },
     {
       "id": "GET /v1/communities/:communityId/polls",

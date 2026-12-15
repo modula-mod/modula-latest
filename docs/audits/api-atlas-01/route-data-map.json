@@ -6755,7 +6755,9 @@
     "reads": [
       "actors",
       "greenfield_communities",
-      "greenfield_community_memberships"
+      "greenfield_community_memberships",
+      "greenfield_domain_events",
+      "profiles"
     ],
     "writes": [
       "greenfield_communities",

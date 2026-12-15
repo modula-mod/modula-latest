@@ -1,3 +1,4 @@
+import type {CommunityMembershipRequestDecisionInput} from '@modula/api-contracts'
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
@@ -243,7 +244,7 @@ export async function registerCommunitiesRoutes(
 
   app.put('/v1/communities/:communityId/membership-requests/:actorId', {
     ...writeConfig,
-    preValidation: rejectUnknownBody(['decision']),
+    preValidation: rejectUnknownBody(['decision', 'expectedVersion']),
     schema: {
       params: {
         type: 'object', additionalProperties: false, required: ['communityId', 'actorId'],
@@ -253,8 +254,11 @@ export async function registerCommunitiesRoutes(
         },
       },
       body: {
-        type: 'object', additionalProperties: false, required: ['decision'],
-        properties: {decision: {type: 'string', enum: ['approved', 'declined']}},
+        type: 'object', additionalProperties: false, required: ['decision', 'expectedVersion'],
+        properties: {
+          decision: {type: 'string', enum: ['approved', 'declined']},
+          expectedVersion: {type: 'integer', minimum: 1},
+        },
       },
     },
   }, async (request, reply) => {
@@ -263,8 +267,8 @@ export async function registerCommunitiesRoutes(
     if (!auth) return
     try {
       const {communityId, actorId} = request.params as {communityId: string; actorId: string}
-      const {decision} = request.body as {decision: 'approved' | 'declined'}
-      const membership = await communities.decideMembershipRequest(auth.actorId, communityId, actorId, decision, contextFor(request))
+      const input = request.body as CommunityMembershipRequestDecisionInput
+      const membership = await communities.decideMembershipRequest(auth.actorId, communityId, actorId, input, contextFor(request))
       return reply.send(successEnvelope({membership}, request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to decide community membership request')

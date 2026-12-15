@@ -10948,7 +10948,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:95",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:96",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10966,7 +10966,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:122",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:123",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10998,7 +10998,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:150",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:151",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11023,7 +11023,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:159",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:160",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11055,7 +11055,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:351",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:355",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11080,7 +11080,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:365",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:369",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11118,7 +11118,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:385",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:389",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11149,7 +11149,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:394",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:398",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11187,7 +11187,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:415",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:419",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11219,7 +11219,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:189",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:190",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11251,7 +11251,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:201",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:202",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11283,7 +11283,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:213",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:214",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11310,7 +11310,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:228",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:229",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11348,7 +11348,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:244",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:245",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11380,7 +11380,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:434",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:438",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11405,7 +11405,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:448",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:452",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11443,7 +11443,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:471",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:475",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11474,7 +11474,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:480",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:484",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11512,7 +11512,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:498",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:502",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11544,7 +11544,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:274",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:278",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11569,7 +11569,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:288",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:292",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11601,7 +11601,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:311",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:315",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11631,7 +11631,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:322",
+        "x-modula-source": "services/greenfield-api/src/app/register-communities-routes.ts:326",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",

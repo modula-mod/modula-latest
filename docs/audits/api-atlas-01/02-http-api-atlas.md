@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-15T23:09:21.006Z for branch `feat/gf-communities-1215-2144`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-15T23:47:40.387Z for branch `feat/gf-communities-1215-2144`; this does not claim deployment.
 
 - Runtime method routes: 1842
 - Application routes: 1311
@@ -405,29 +405,29 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Commerce | GET | `/v1/commerce/entitlements` | AUTHENTICATED | none | `services/greenfield-api/src/entitlements/routes.ts:30` | candidate-registered-not-production-probed |
 | Commerce | POST | `/v1/commerce/entitlements/check` | AUTHENTICATED | none | `services/greenfield-api/src/entitlements/routes.ts:31` | candidate-registered-not-production-probed |
 | Commerce | GET | `/v1/commerce/invoices` | AUTHENTICATED | none | `services/greenfield-api/src/settings-v2/routes.ts:69` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:95` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/communities` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:122` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities/:communityId` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:150` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/communities/:communityId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:159` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities/:communityId/events` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:351` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/communities/:communityId/events` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:365` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities/:communityId/events/:eventId` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:385` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/communities/:communityId/events/:eventId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:394` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/communities/:communityId/events/:eventId/response` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:415` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/communities/:communityId/join` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:189` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/communities/:communityId/leave` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:201` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities/:communityId/members` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:213` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities/:communityId/membership-requests` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:228` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/communities/:communityId/membership-requests/:actorId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:244` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities/:communityId/polls` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:434` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/communities/:communityId/polls` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:448` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities/:communityId/polls/:pollId` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:471` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/communities/:communityId/polls/:pollId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:480` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/communities/:communityId/polls/:pollId/vote` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:498` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities/:communityId/posts` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:274` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/communities/:communityId/posts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:288` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/communities/:communityId/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:311` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/communities/:communityId/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:322` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:96` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/communities` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:123` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities/:communityId` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:151` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/communities/:communityId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:160` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities/:communityId/events` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:355` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/communities/:communityId/events` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:369` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities/:communityId/events/:eventId` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:389` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/communities/:communityId/events/:eventId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:398` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/communities/:communityId/events/:eventId/response` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:419` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/communities/:communityId/join` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:190` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/communities/:communityId/leave` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:202` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities/:communityId/members` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:214` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities/:communityId/membership-requests` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:229` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/communities/:communityId/membership-requests/:actorId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:245` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities/:communityId/polls` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:438` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/communities/:communityId/polls` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:452` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities/:communityId/polls/:pollId` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:475` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/communities/:communityId/polls/:pollId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:484` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/communities/:communityId/polls/:pollId/vote` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:502` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities/:communityId/posts` | PUBLIC | none | `services/greenfield-api/src/app/register-communities-routes.ts:278` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/communities/:communityId/posts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:292` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/communities/:communityId/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:315` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/communities/:communityId/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-communities-routes.ts:326` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/community-notes/:noteId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2797` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/community-notes/:noteId` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2755` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/community-notes/:noteId/ratings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2781` | candidate-registered-not-production-probed |
@@ -19535,7 +19535,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities`
 - Public URL: `https://api.modula.digital/v1/communities`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:95`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:96`
 - Handler: inline
 - Controller/service calls: `communities.list`
 - Authentication: none
@@ -19584,7 +19584,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities`
 - Public URL: `https://api.modula.digital/v1/communities`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:122`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:123`
 - Handler: inline
 - Controller/service calls: `communities.create`
 - Authentication: legacy or bridged bearer session
@@ -19633,7 +19633,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:150`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:151`
 - Handler: inline
 - Controller/service calls: `communities.get`
 - Authentication: none
@@ -19682,7 +19682,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:159`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:160`
 - Handler: inline
 - Controller/service calls: `communities.update`
 - Authentication: legacy or bridged bearer session
@@ -19731,7 +19731,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/events`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/events`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:351`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:355`
 - Handler: inline
 - Controller/service calls: `communities.listEvents`
 - Authentication: none
@@ -19780,7 +19780,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/events`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/events`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:365`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:369`
 - Handler: inline
 - Controller/service calls: `communities.createEvent`
 - Authentication: legacy or bridged bearer session
@@ -19829,7 +19829,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/events/:eventId`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/events/:eventId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:385`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:389`
 - Handler: inline
 - Controller/service calls: `communities.getEvent`
 - Authentication: none
@@ -19878,7 +19878,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/events/:eventId`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/events/:eventId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:394`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:398`
 - Handler: inline
 - Controller/service calls: `communities.updateEvent`
 - Authentication: legacy or bridged bearer session
@@ -19927,7 +19927,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/events/:eventId/response`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/events/:eventId/response`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:415`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:419`
 - Handler: inline
 - Controller/service calls: `communities.respondToEvent`
 - Authentication: legacy or bridged bearer session
@@ -19976,7 +19976,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/join`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/join`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:189`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:190`
 - Handler: inline
 - Controller/service calls: `communities.join`
 - Authentication: legacy or bridged bearer session
@@ -20025,7 +20025,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/leave`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/leave`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:201`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:202`
 - Handler: inline
 - Controller/service calls: `communities.leave`
 - Authentication: legacy or bridged bearer session
@@ -20074,7 +20074,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/members`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/members`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:213`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:214`
 - Handler: inline
 - Controller/service calls: `communities.listMembers`
 - Authentication: none
@@ -20123,7 +20123,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/membership-requests`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/membership-requests`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:228`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:229`
 - Handler: inline
 - Controller/service calls: `communities.listMembershipRequests`
 - Authentication: legacy or bridged bearer session
@@ -20172,7 +20172,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/membership-requests/:actorId`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/membership-requests/:actorId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:244`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:245`
 - Handler: inline
 - Controller/service calls: `communities.decideMembershipRequest`
 - Authentication: legacy or bridged bearer session
@@ -20183,12 +20183,12 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Rate limit: none registered
 - Request params: `{communityId: string`
 - Request query: none observed
-- Request body: `{decision: 'approved' | 'declined'}`
+- Request body: `CommunityMembershipRequestDecisionInput`
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `actors`, `greenfield_communities`, `greenfield_community_memberships`
+- Database reads: `actors`, `greenfield_communities`, `greenfield_community_memberships`, `greenfield_domain_events`, `profiles`
 - Database writes: `greenfield_communities`, `greenfield_community_memberships`
 - Storage: none observed
 - Events produced: none observed
@@ -20221,7 +20221,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/polls`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/polls`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:434`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:438`
 - Handler: inline
 - Controller/service calls: `communities.listPolls`
 - Authentication: none
@@ -20270,7 +20270,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/polls`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/polls`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:448`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:452`
 - Handler: inline
 - Controller/service calls: `communities.createPoll`
 - Authentication: legacy or bridged bearer session
@@ -20319,7 +20319,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/polls/:pollId`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/polls/:pollId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:471`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:475`
 - Handler: inline
 - Controller/service calls: `communities.getPoll`
 - Authentication: none
@@ -20368,7 +20368,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/polls/:pollId`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/polls/:pollId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:480`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:484`
 - Handler: inline
 - Controller/service calls: `communities.updatePoll`
 - Authentication: legacy or bridged bearer session
@@ -20417,7 +20417,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/polls/:pollId/vote`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/polls/:pollId/vote`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:498`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:502`
 - Handler: inline
 - Controller/service calls: `communities.vote`
 - Authentication: legacy or bridged bearer session
@@ -20466,7 +20466,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/posts`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/posts`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:274`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:278`
 - Handler: inline
 - Controller/service calls: `communities.listPosts`
 - Authentication: none
@@ -20515,7 +20515,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/posts`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/posts`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:288`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:292`
 - Handler: inline
 - Controller/service calls: `communities.createPost`
 - Authentication: legacy or bridged bearer session
@@ -20564,7 +20564,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/settings`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/settings`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:311`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:315`
 - Handler: inline
 - Controller/service calls: `communities.getSettings`
 - Authentication: legacy or bridged bearer session
@@ -20613,7 +20613,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/communities/:communityId/settings`
 - Public URL: `https://api.modula.digital/v1/communities/:communityId/settings`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:322`
+- Source file: `services/greenfield-api/src/app/register-communities-routes.ts:326`
 - Handler: inline
 - Controller/service calls: `communities.updateSettings`
 - Authentication: legacy or bridged bearer session
