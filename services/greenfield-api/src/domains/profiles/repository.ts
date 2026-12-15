@@ -7,6 +7,7 @@ import {publicIdentitiesForActors} from '../../premium/badges.js'
 import {identityBadgesForActors} from '../identity-transfer/badges.js'
 import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
 import {ProfileTabsService} from '../profile-tabs/service.js'
+import {declaredLabelsForActors} from '../transparency/labels.js'
 
 type ProfileRow = Selectable<Database['profiles']>
 
@@ -288,7 +289,7 @@ export class ProfileRepository {
       ? linksQuery.where(eb => eb.or([eb('visibility', '=', 'public'), eb('profile_id', '=', selfProfileId)]))
       : linksQuery.where('visibility', '=', 'public')
 
-    const [links, followerRows, followingRows, postRows, replyRows, likeRows, liveStreamRows, viewerFollowsRows, followsViewerRows, identities, identityBadgeRows, pageBlocks, affiliationRows, tabsByActor] = await Promise.all([
+    const [links, followerRows, followingRows, postRows, replyRows, likeRows, liveStreamRows, viewerFollowsRows, followsViewerRows, identities, identityBadgeRows, pageBlocks, affiliationRows, tabsByActor, declaredLabels] = await Promise.all([
       linksQuery.orderBy('sort_order', 'asc').execute(),
       this.db.selectFrom('follows').select([
         'followed_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
@@ -334,6 +335,10 @@ export class ProfileRepository {
       includeTabs
         ? new ProfileTabsService(this.db).listForProfiles(actorIds, viewerActorId)
         : Promise.resolve(new Map()),
+      // Find 423: declared fan/parody labels, inside the one assembly so
+      // single identities, directories and post bylines
+      // (getAuthorsForReadablePosts) all carry them.
+      declaredLabelsForActors(this.db, actorIds),
     ])
 
     const linksByProfile = new Map<string, typeof links>()
@@ -367,6 +372,7 @@ export class ProfileRepository {
         badges: identityBadgeRows.get(row.actor_id) ?? [],
         ...(page ? {page} : {}),
         ...(affiliations?.length ? {affiliations} : {}),
+        ...(declaredLabels.get(row.actor_id) ? {declaredLabel: declaredLabels.get(row.actor_id)} : {}),
       })
     }
     return result

@@ -11,6 +11,7 @@ import {resourceTypeForSearch, toSearchResult} from './visibility.js'
 import {ModuleRecordSearchAccessEvaluator} from './module-record-access.js'
 import {publicIdentitiesForActors, type PublicIdentitySummary} from '../../premium/badges.js'
 import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
+import {TransparencyService, applyRelevanceFeedback, declaredLabelsForActors} from '../transparency/service.js'
 
 export class GreenfieldSearchService {
   private readonly repository: SearchRepository
@@ -33,8 +34,11 @@ export class GreenfieldSearchService {
     const started = Date.now()
     const page = await this.repository.search(parsed, actor, limits)
     const identities = await publicIdentitiesForActors(this.db, page.rows.map(row => row.ownerId ?? '').filter(Boolean))
-    const results = []
+    let results: ReturnType<typeof toSearchResult>[] = []
     const profileHits: {result: ReturnType<typeof toSearchResult>; actorId: string}[] = []
+    // Find 422: only active public rows of public entity types may ever be
+    // re-ranked; private/followers-only rows in the mixed page are anchors.
+    const publicResults = new Set<ReturnType<typeof toSearchResult>>()
     for (const row of page.rows) {
       if (row.entityType === 'module-record') {
         if (!(await this.moduleRecordAccess.canRead(row.metadata, row.accountId, actor.accountId))) continue
@@ -65,6 +69,7 @@ export class GreenfieldSearchService {
       const matchedFields = matchedFieldsFor(row, parsed.normalizedQuery, parsed.tags)
       const result = withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined)
       results.push(result)
+      if (row.visibility === 'public' && ['post', 'profile', 'module', 'module-release'].includes(row.entityType)) publicResults.add(result)
       if (row.entityType === 'profile' && row.ownerId) profileHits.push({result, actorId: row.ownerId})
     }
     // Company Pages (design sections 2.4/5): profile results carry the
@@ -73,16 +78,27 @@ export class GreenfieldSearchService {
     // rule suppresses never reach a search result.
     if (profileHits.length > 0) {
       const actorIds = profileHits.map(hit => hit.actorId)
-      const [pageBlocks, affiliationsByPerson] = await Promise.all([
+      const [pageBlocks, affiliationsByPerson, declaredLabels] = await Promise.all([
         pageBlocksForActors(this.db, actorIds),
         displayableAffiliationsForPeople(this.db, actorIds),
+        declaredLabelsForActors(this.db, actorIds),
       ])
       for (const hit of profileHits) {
         const pageBlock = pageBlocks.get(hit.actorId)
         if (pageBlock) hit.result.page = pageBlock
         const affiliations = affiliationsByPerson.get(hit.actorId)
         if (affiliations?.length) hit.result.affiliations = affiliations
+        const declaredLabel = declaredLabels.get(hit.actorId)
+        if (declaredLabel) hit.result.declaredLabel = declaredLabel
       }
+    }
+    // Find 422: the giver's own (primary-identity) relevance feedback
+    // lightly re-ranks relevance-sorted public results, with a hard bound
+    // of two places for every row however judgements combine. Private and
+    // followers-only rows are fixed anchors, chronological sorts are never
+    // re-ranked, and re-ranking is page-local (nothing crosses a cursor).
+    if (actor.actorId && parsed.sort === 'relevance') {
+      results = applyRelevanceFeedback(results, await new TransparencyService(this.db, this.config).feedbackForQuery(actor.actorId, parsed.normalizedQuery), result => publicResults.has(result))
     }
     const tookMs = Date.now() - started
     await this.repository.recordMetric({

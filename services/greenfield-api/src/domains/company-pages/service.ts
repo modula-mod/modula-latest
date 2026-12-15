@@ -231,6 +231,34 @@ export async function resolveActingActor(db: ModulaDb, accountId: string, header
   throw domainError('FORBIDDEN', 'You cannot act as this identity')
 }
 
+/**
+ * The manage authority line for an acting identity: resolveActingActor
+ * alone is the CONTENT line (the owner or any live Admin/Editor, right
+ * for posts and comments). Identity management — a page's title,
+ * description and icon, creating or editing its channel, declaring or
+ * clearing its fan/parody label — is the owner or an Admin, the same
+ * requireManager line updatePage uses. An identity the caller owns
+ * outright (their own organisation/team/secondary identity) is the
+ * owner here; an Editor is refused, never silently downgraded to the
+ * person behind the page. Extracted from the channel routes so every
+ * manage surface shares one line instead of re-deriving it.
+ */
+export async function resolveManageActingActor(db: ModulaDb, accountId: string, headerValue: unknown, callerActorId: string): Promise<string> {
+  const actingActorId = await resolveActingActor(db, accountId, headerValue, callerActorId)
+  if (actingActorId === callerActorId) return actingActorId
+  // resolveActingActor has already proved the caller owns this actor
+  // or holds a live role on it as a page; this only separates the
+  // owner from Admin from Editor for the manage line.
+  const actor = await db.selectFrom('actors').select('account_id')
+    .where('id', '=', actingActorId).where('deleted_at', 'is', null).executeTakeFirst()
+  if (!actor) throw domainError('FORBIDDEN', 'The acting identity is not available')
+  if (actor.account_id === accountId) return actingActorId
+  const role = await db.selectFrom('greenfield_page_roles').select('role')
+    .where('page_actor_id', '=', actingActorId).where('person_actor_id', '=', callerActorId).executeTakeFirst()
+  if (role?.role !== 'admin') throw domainError('FORBIDDEN', 'Only the page owner or an Admin can do this')
+  return actingActorId
+}
+
 // ------------------------------------------------- transfer interplay (§4)
 
 /** The deed's page line: has page, category, and the current team counts. */
