@@ -34,6 +34,7 @@ describeIfDb('hydrated search against the database', () => {
   const suffix = randomUUID().replace(/-/g, '').slice(0, 8)
   const viewer = person('viewer')
   const author = person('author')
+  const blockedAuthor = person('blocked')
 
   function person(name: string) {
     return {accountId: `hyd-${name}-${suffix}`, actorId: `hyd-${name}-actor-${suffix}`, handle: `hyd${name}${suffix}`.slice(0, 30)}
@@ -61,6 +62,7 @@ describeIfDb('hydrated search against the database', () => {
     hydrated = new HydratedSearchService(db, loadConfig())
     await seedIdentity(viewer, 'Viewer')
     await seedIdentity(author, 'Author')
+    await seedIdentity(blockedAuthor, 'Blocked')
   })
 
   afterAll(async () => {
@@ -101,6 +103,7 @@ describeIfDb('hydrated search against the database', () => {
     const token = `hydstale${suffix}`
     const flipped = await seedPost('flipped', author, `${token} was public`, {})
     const deleted = await seedPost('gone', author, `${token} was here`, {})
+    const blocked = await seedPost('blocked', blockedAuthor, `${token} blocked words`, {})
     await seedProfileDocument(author, token)
     expect((await hydrated.search({query: token}, ctx(viewer, 'stale-before'))).results.length).toBeGreaterThan(0)
 
@@ -108,6 +111,10 @@ describeIfDb('hydrated search against the database', () => {
     await db.updateTable('posts').set({audience: 'private'}).where('id', '=', flipped).execute()
     await db.updateTable('posts').set({deleted_at: new Date()}).where('id', '=', deleted).execute()
     await db.updateTable('profiles').set({visibility: 'private'}).where('actor_id', '=', author.actorId).execute()
+    await db.insertInto('blocks').values({
+      id: `hyd-block-${suffix}`, blocker_actor_id: blockedAuthor.actorId, blocked_actor_id: viewer.actorId,
+      created_at: new Date(), updated_at: new Date(), deleted_at: null, version: 1,
+    } as never).execute()
 
     for (const [who, id] of [[viewer, 'stale-viewer'], [null, 'stale-anon']] as const) {
       const page = await hydrated.search({query: token}, ctx(who, id))
@@ -116,6 +123,7 @@ describeIfDb('hydrated search against the database', () => {
       expect(page.results.some(row => row.entityType === 'profile')).toBe(false)
       expect(JSON.stringify(page.results)).not.toContain('was public')
     }
+    expect((await hydrated.search({query: token}, ctx(viewer, 'stale-blocked'))).results.map(row => row.entityId)).not.toContain(blocked)
     // The author still finds their own private post, hydrated.
     const own = await hydrated.search({query: token, entityTypes: ['post']}, ctx(author, 'stale-own'))
     expect(own.results.find(row => row.entityId === flipped)?.hydrated).toMatchObject({kind: 'post'})
