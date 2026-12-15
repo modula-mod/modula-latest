@@ -33,6 +33,8 @@ const draftProperties = {
   audience: {type: 'string', enum: ['public', 'followers', 'private']},
   replyPermission: {type: 'string', enum: ['everyone', 'followers', 'mentioned', 'none']},
   content: contentItems, publishToAtproto: {type: 'boolean'},
+  disclosures: {type: 'object', additionalProperties: false, required: ['aiMade', 'paidPartnership'],
+    properties: {aiMade: {type: 'boolean'}, paidPartnership: {type: 'boolean'}}},
 }
 
 function sendError(reply: FastifyReply, code: any, message: string, requestId: string) {

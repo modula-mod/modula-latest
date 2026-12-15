@@ -10,7 +10,8 @@ import {PostMediaStorage} from '../media/post-media-storage.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ARTICLE_BODY_TEXT_MAX, LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput} from './article-content.js'
-import {persistArticle} from './articles.js'
+import {assertEmbedsReadable, persistArticle} from './articles.js'
+import {normalizeDisclosures} from './disclosures.js'
 import {PostRepository} from './repository.js'
 
 /** P13: a post can be edited within 1 hour of posting, at most 5 times. Modula's edit is free (unlike X Premium). */
@@ -90,6 +91,12 @@ export class PostWriteService {
     if (input.replyPermission !== undefined && !['everyone', 'followers', 'mentioned', 'none'].includes(input.replyPermission)) {
       throw Object.assign(new Error('Invalid reply permission'), {code: 'VALIDATION_FAILED'})
     }
+    const disclosures = normalizeDisclosures(input.disclosures)
+    // Find 414: the author must be able to read every post they embed,
+    // checked through the same visibility/block policy as a read. This
+    // stops a known private post id being planted in a public article;
+    // readers are still rechecked individually at read time.
+    if (articleInput) await assertEmbedsReadable(this.posts, articleInput.body, actorId)
     const feed = input.feed ?? 'following'
     const idempotencyKey = input.idempotencyKey ?? null
     if (idempotencyKey) {
@@ -223,6 +230,8 @@ export class PostWriteService {
             feed,
             audience,
             reply_permission: input.replyPermission ?? 'everyone',
+            disclosure_ai_made: disclosures.aiMade,
+            disclosure_paid_partnership: disclosures.paidPartnership,
             idempotency_key: idempotencyKey,
             link_domain: null,
             link_title: null,

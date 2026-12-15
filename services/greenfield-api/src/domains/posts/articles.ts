@@ -1,4 +1,4 @@
-import type {ArticleBlock, PostArticleDto, PostArticlePatchInput} from '@modula/api-contracts'
+import type {ArticleBlock, ArticleEmbedDto, PostArticleDto, PostArticlePatchInput} from '@modula/api-contracts'
 import type {Transaction} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
@@ -7,6 +7,7 @@ import {toDto as attachmentDto} from '../attachments/service.js'
 import {AuditRepository} from '../audit/repository.js'
 import {GreenfieldEventBus} from '../../events/index.js'
 import {
+  articleEmbedPostIds,
   excerptFor,
   normalizeArticleInput,
   renderArticleHtml,
@@ -57,7 +58,7 @@ export class PostArticleService {
       .where('post_id', '=', postId)
       .executeTakeFirst()
     if (!row) throw domainError('NOT_FOUND', 'Post article not found')
-    return this.articleDto(row)
+    return this.articleDto(row, viewerActorId)
   }
 
   async updateArticle(
@@ -99,6 +100,10 @@ export class PostArticleService {
       body: hasBody ? input.body : (row.body as ArticleBlock[]),
     })
     if (!normalized) throw domainError('VALIDATION_FAILED', 'article must be an object')
+    // Find 414: only a changed body is revalidated for embeds. An
+    // untouched body may hold an embed that has since been deleted or
+    // blocked; that reads as a tombstone, it does not block a title fix.
+    if (hasBody) await assertEmbedsReadable(this.posts, normalized.body, actorId, postId)
     const accountId = context.accountId ?? await this.accountIdForActor(actorId)
     const now = new Date()
     const nextArticleVersion = row.version + 1
@@ -170,7 +175,7 @@ export class PostArticleService {
     return actor.account_id
   }
 
-  private async articleDto(row: PostArticleRow): Promise<PostArticleDto> {
+  private async articleDto(row: PostArticleRow, viewerActorId: string | null): Promise<PostArticleDto> {
     const body = row.body as ArticleBlock[]
     const attachmentIds = [
       ...(row.header_image_attachment_id ? [row.header_image_attachment_id] : []),
@@ -182,6 +187,17 @@ export class PostArticleService {
     const headerImageUrl = row.header_image_attachment_id
       ? urls.get(row.header_image_attachment_id)
       : undefined
+    // Find 414: resolve every embed for THIS viewer, now. getById is
+    // the ordinary post read, so audience, blocks either way and
+    // deletion are the same policy a direct read gets; anything it
+    // refuses becomes the one neutral tombstone.
+    const embeds: ArticleEmbedDto[] = await Promise.all(articleEmbedPostIds(body).map(async embedPostId => {
+      const post = embedPostId === row.post_id ? null : await this.posts.getById(embedPostId, viewerActorId)
+      return post
+        ? {postId: embedPostId, state: 'available' as const, post}
+        : {postId: embedPostId, state: 'unavailable' as const}
+    }))
+    const embedById = new Map(embeds.map(embed => [embed.postId, embed]))
     return {
       postId: row.post_id,
       title: row.title,
@@ -190,7 +206,8 @@ export class PostArticleService {
       readingTimeMinutes: row.reading_time_minutes,
       wordCount: row.word_count,
       body,
-      renderedHtml: renderArticleHtml(body, id => urls.get(id)),
+      embeds,
+      renderedHtml: renderArticleHtml(body, id => urls.get(id), id => embedById.get(id)),
       version: row.version,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
@@ -283,4 +300,23 @@ async function markArticleAttachmentsAttached(
     .where('owner_account_id', '=', accountId)
     .where('status', '=', 'ready')
     .execute()
+}
+
+/**
+ * Find 414, write side: the author must currently be able to read every
+ * post they embed, and an article cannot embed itself. The refusal is
+ * the same for missing, private and blocked, so the write path is not an
+ * existence oracle either.
+ */
+export async function assertEmbedsReadable(
+  posts: PostRepository,
+  body: ArticleBlock[],
+  actorId: string,
+  ownPostId?: string,
+): Promise<void> {
+  for (const embedPostId of articleEmbedPostIds(body)) {
+    if (embedPostId === ownPostId || !(await posts.getById(embedPostId, actorId))) {
+      throw domainError('VALIDATION_FAILED', 'An embedded post is unavailable')
+    }
+  }
 }

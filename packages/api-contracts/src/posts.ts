@@ -7,6 +7,19 @@ export type FeedMode = 'following' | 'forYou' | 'modules'
 export type PostAudience = 'public' | 'followers' | 'private'
 export type PostReplyPermission = 'everyone' | 'followers' | 'mentioned' | 'none'
 
+/**
+ * Find 417: author-declared disclosures, two separate facts, never one
+ * combined badge and never a trust/verification signal. `aiMade` means
+ * the author declares the content was made with AI; `paidPartnership`
+ * means the author declares a paid partnership behind it. Self-declared
+ * only: the server stores and carries the declaration, it does not
+ * verify it. Both booleans travel together so an update can never
+ * silently reset the toggle it did not mention, and every post read
+ * (feed, detail, quote, article embed) carries them, so no client skin
+ * receives a version of the post with the disclosure removed.
+ */
+export type PostDisclosures = {aiMade: boolean; paidPartnership: boolean}
+
 export type PostMediaDto = {
   id: string
   kind: 'image'
@@ -110,6 +123,12 @@ export type SocialPostDto = {
    * On a profile-reply projection this is the parent post's permission.
    */
   replyPermission?: PostReplyPermission
+  /**
+   * Find 417: always present on a real post. Absent only on the reply
+   * (comment) projection, because comments carry no disclosure fields
+   * and inventing `false` there would be a claim nobody made.
+   */
+  disclosures?: PostDisclosures
   version?: number
   /**
    * P13: true once the post has been edited (edited_at/edit_count on the
@@ -154,6 +173,8 @@ export type CreatePostInput = {
   feed?: FeedMode
   audience?: PostAudience
   replyPermission?: PostReplyPermission
+  /** Find 417: omit for both false; if present, both booleans are required. */
+  disclosures?: PostDisclosures
   media?: CreatePostMediaInput[]
   content?: CreatePostContentInput[]
   idempotencyKey?: string
@@ -262,6 +283,23 @@ export type ArticleBlock =
       caption?: string
     }
   | {type: 'code'; language?: string; text: string}
+  /**
+   * Find 414: another Modula post embedded in long-form. Only the id is
+   * stored; content is resolved at read time for the actual viewer
+   * (visibility and blocks rechecked), never copied into the article.
+   */
+  | {type: 'postEmbed'; postId: string}
+
+/**
+ * Find 414: one resolved article embed. `unavailable` is deliberately
+ * one tombstone for deleted, private, followers-only and blocked alike:
+ * the reader learns the embed cannot be shown, not which rule hid it or
+ * whether the post still exists. An available embed is the ordinary
+ * post DTO, so its disclosures (find 417) travel with it.
+ */
+export type ArticleEmbedDto =
+  | {postId: string; state: 'available'; post: SocialPostDto}
+  | {postId: string; state: 'unavailable'}
 
 export type CreateArticleInput = {
   title: string
@@ -287,6 +325,8 @@ export type PostArticleSummaryDto = {
 export type PostArticleDto = PostArticleSummaryDto & {
   postId: string
   body: ArticleBlock[]
+  /** Find 414: every postEmbed block, resolved for this viewer at read time. */
+  embeds: ArticleEmbedDto[]
   /** Server-rendered from the blocks (escaped, http(s) links only). */
   renderedHtml: string
   version: number

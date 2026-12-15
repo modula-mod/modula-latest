@@ -185,6 +185,8 @@ async function publishOne(db: ModulaWorkerDb, claimed: ScheduledRow, now: Date):
       feed: row.feed,
       audience: row.audience,
       reply_permission: row.reply_permission,
+      disclosure_ai_made: row.disclosure_ai_made,
+      disclosure_paid_partnership: row.disclosure_paid_partnership,
       idempotency_key: idempotencyKey,
       link_domain: null,
       link_title: null,

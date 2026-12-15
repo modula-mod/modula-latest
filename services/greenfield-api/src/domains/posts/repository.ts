@@ -12,6 +12,7 @@ import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {publicIdentitiesForActors} from '../../premium/badges.js'
 import {excerptFor} from './article-content.js'
+import {disclosuresFromRow} from './disclosures.js'
 
 type PostRow = Database['posts']
 type CommentRow = Database['greenfield_comments']
@@ -1019,6 +1020,7 @@ export class PostRepository {
       quoteCount: row.quote_count,
       audience: row.audience,
       replyPermission: row.reply_permission,
+      disclosures: disclosuresFromRow(row),
       version: row.version,
       edited: (row.edit_count ?? 0) > 0,
       editedAt: row.edited_at ? row.edited_at.toISOString() : null,

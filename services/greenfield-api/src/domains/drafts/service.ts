@@ -11,6 +11,8 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {AuditRepository} from '../audit/repository.js'
 import {PostWriteService} from '../posts/writes.js'
+import {disclosuresFromRow, normalizeDisclosures} from '../posts/disclosures.js'
+import type {PostDisclosures} from '@modula/api-contracts'
 
 export type DraftRequestContext = {
   accountId?: string | null
@@ -59,7 +61,8 @@ export class PostDraftService {
         await trx.insertInto('greenfield_post_drafts').values({
           draft_id: id, owner_actor_id: actorId, idempotency_key: normalized.idempotencyKey,
           text: normalized.text, feed: normalized.feed, audience: normalized.audience,
-          reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
+          reply_permission: normalized.replyPermission, disclosure_ai_made: normalized.disclosures.aiMade,
+          disclosure_paid_partnership: normalized.disclosures.paidPartnership, publish_to_atproto: normalized.publishToAtproto,
           state: 'editing', published_post_id: null, created_at: now, updated_at: now,
           deleted_at: null, version: 1,
         }).execute()
@@ -100,13 +103,15 @@ export class PostDraftService {
           feed: input.feed ?? row.feed,
           audience: input.audience ?? row.audience,
           replyPermission: input.replyPermission ?? row.reply_permission,
+          disclosures: input.disclosures ?? disclosuresFromRow(row),
           content: input.content ?? currentContent,
           publishToAtproto: input.publishToAtproto ?? row.publish_to_atproto,
         })
         const now = new Date()
         await trx.updateTable('greenfield_post_drafts').set({
           text: normalized.text, feed: normalized.feed, audience: normalized.audience,
-          reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
+          reply_permission: normalized.replyPermission, disclosure_ai_made: normalized.disclosures.aiMade,
+          disclosure_paid_partnership: normalized.disclosures.paidPartnership, publish_to_atproto: normalized.publishToAtproto,
           updated_at: now, version: row.version + 1,
         }).where('draft_id', '=', draftId).where('version', '=', input.expectedVersion).executeTakeFirstOrThrow()
         await replaceDraftContent(trx, actorId, draftId, normalized.content, now)
@@ -161,6 +166,7 @@ export class PostDraftService {
       feed: draft.feed,
       audience: draft.audience,
       replyPermission: draft.replyPermission,
+      disclosures: draft.disclosures,
       content: draft.content,
       idempotencyKey: `draft-publish:${draftId}`,
       publishToAtproto: draft.publishToAtproto,
@@ -198,7 +204,8 @@ export class PostDraftService {
   private async toDto(row: Database['greenfield_post_drafts']): Promise<PostDraftDto> {
     return {
       id: row.draft_id, idempotencyKey: row.idempotency_key, text: row.text, feed: row.feed,
-      audience: row.audience, replyPermission: row.reply_permission, content: await draftContent(this.db, row.draft_id),
+      audience: row.audience, replyPermission: row.reply_permission, disclosures: disclosuresFromRow(row),
+      content: await draftContent(this.db, row.draft_id),
       publishToAtproto: row.publish_to_atproto, state: row.state, publishedPostId: row.published_post_id,
       version: row.version, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(),
     }
@@ -220,6 +227,7 @@ type NormalizedDraft = {
   feed: Database['greenfield_post_drafts']['feed']
   audience: Database['greenfield_post_drafts']['audience']
   replyPermission: Database['greenfield_post_drafts']['reply_permission']
+  disclosures: PostDisclosures
   content: CreatePostContentInput[]
   publishToAtproto: boolean
 }
@@ -240,7 +248,8 @@ function normalizeDraft(input: CreatePostDraftInput | PostDraftDto): NormalizedD
   const idempotencyKey = 'idempotencyKey' in input && typeof input.idempotencyKey === 'string'
     ? input.idempotencyKey.trim() : null
   if (idempotencyKey && idempotencyKey.length > 200) throw domainError('Draft idempotency key is too long', 'VALIDATION_FAILED')
-  return {idempotencyKey: idempotencyKey || null, text, feed, audience, replyPermission, content, publishToAtproto}
+  return {idempotencyKey: idempotencyKey || null, text, feed, audience, replyPermission,
+    disclosures: normalizeDisclosures(input.disclosures), content, publishToAtproto}
 }
 
 function normalizeContent(input: CreatePostContentInput[] | undefined): CreatePostContentInput[] {
@@ -309,7 +318,7 @@ async function draftContent(db: ModulaDb | Transaction<Database>, draftId: strin
 
 function payloadIdentity(value: NormalizedDraft) {
   return {text: value.text, feed: value.feed, audience: value.audience, replyPermission: value.replyPermission,
-    content: value.content, publishToAtproto: value.publishToAtproto}
+    disclosures: value.disclosures, content: value.content, publishToAtproto: value.publishToAtproto}
 }
 
 function decodeDraftCursor(cursor: string | null): {updatedAt: Date; id: string} | null {

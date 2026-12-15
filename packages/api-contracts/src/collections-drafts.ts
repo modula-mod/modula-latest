@@ -1,4 +1,4 @@
-import type {CreatePostContentInput, FeedMode, PostAudience, PostReplyPermission, SocialPostDto} from './posts.js'
+import type {CreatePostContentInput, FeedMode, PostAudience, PostDisclosures, PostReplyPermission, SocialPostDto} from './posts.js'
 
 export type SavedCollectionDto = {
   id: string
@@ -30,6 +30,7 @@ export type PostDraftDto = {
   feed: FeedMode
   audience: PostAudience
   replyPermission: PostReplyPermission
+  disclosures: PostDisclosures
   content: CreatePostContentInput[]
   publishToAtproto: boolean
   state: PostDraftState
@@ -45,6 +46,7 @@ export type CreatePostDraftInput = {
   feed?: FeedMode
   audience?: PostAudience
   replyPermission?: PostReplyPermission
+  disclosures?: PostDisclosures
   content?: CreatePostContentInput[]
   publishToAtproto?: boolean
 }

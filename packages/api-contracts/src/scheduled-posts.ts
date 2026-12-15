@@ -1,4 +1,4 @@
-import type {CreatePostContentInput, FeedMode, PostAudience, PostReplyPermission} from './posts.js'
+import type {CreatePostContentInput, FeedMode, PostAudience, PostDisclosures, PostReplyPermission} from './posts.js'
 
 /**
  * Post scheduling + edit history (P13, migration 151).
@@ -17,6 +17,7 @@ export type ScheduledPostDto = {
   feed: FeedMode
   audience: PostAudience
   replyPermission: PostReplyPermission
+  disclosures: PostDisclosures
   content: CreatePostContentInput[]
   publishToAtproto: boolean
   publishAt: string
@@ -35,6 +36,7 @@ export type CreateScheduledPostInput = {
   feed?: FeedMode
   audience?: PostAudience
   replyPermission?: PostReplyPermission
+  disclosures?: PostDisclosures
   content?: CreatePostContentInput[]
   publishToAtproto?: boolean
   /** ISO 8601 publish time: 1 minute to 30 days in the future. */

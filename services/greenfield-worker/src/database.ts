@@ -110,6 +110,8 @@ export interface Database {
     feed: 'following' | 'forYou' | 'modules'
     audience: 'public' | 'followers' | 'private'
     reply_permission: 'everyone' | 'followers' | 'mentioned' | 'none'
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     publish_to_atproto: boolean
     state: 'pending' | 'publishing' | 'sent' | 'failed' | 'cancelled'
     publish_at: Date
@@ -899,6 +901,8 @@ export interface Database {
     feed: 'following' | 'forYou' | 'modules'
     audience: 'public' | 'followers' | 'private'
     reply_permission: 'everyone' | 'followers' | 'mentioned' | 'none'
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     idempotency_key: string | null
     link_domain: string | null
     link_title: string | null
