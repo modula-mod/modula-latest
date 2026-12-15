@@ -20,6 +20,10 @@ import {FeedService} from '../src/domains/feeds/service.js'
 // tab UUIDs and wall-clock times of materialised built-in tabs (their key, title, icon, position, hidden
 // flag, version and target are still asserted). Set COUNCIL_GOLDEN_OUT to
 // recapture; normal runs compare against the committed golden.
+// 2026-12-15 merge train: find 196 intentionally adds the badge claim
+// record (description, awardedAt, issuerLabel, status, expiresAt) to
+// every badge DTO, so the golden badge objects were updated with exactly
+// those seeded facts and nothing else; equivalence assertions unchanged.
 //
 // Matrix: empty page; repeat author starting with no built-in tabs
 // (materialisation exactly once, no double-insert on rerun); an author
