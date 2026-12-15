@@ -1127,6 +1127,8 @@ jobs:
       # silently skip in the blanket api:test step, so it is named here
       # against the migration-validation Postgres, and the report check
       # proves every test ran (none skipped).
+      # Council 2026-12-14: the batched-hydration equivalence/golden/
+      # query-bound suite rides this step for the same reason.
       - name: Feeds service database integration
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -1146,6 +1148,7 @@ jobs:
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
           tests/post-polls.test.ts
+          tests/council-hydrateMany-equivalence.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/feeds-service-vitest.json
@@ -1156,6 +1159,7 @@ jobs:
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
           tests/post-polls.test.ts
+          tests/council-hydrateMany-equivalence.test.ts
       # Browser extensions (#336): the route suite is DB-gated and would
       # silently skip in the blanket api:test step, so it is named here
       # against its own fresh database, and the report check proves
