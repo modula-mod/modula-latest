@@ -57,6 +57,10 @@ describeIfDb('Identity views, look colour and known-first followers', () => {
     expect((await ids('')).items).toHaveLength(4)
     expect(pending).toBeTruthy()
 
+    // The applied echo is what clients gate most-liked on.
+    expect((await ids('view=photos&sort=most-liked')).applied)
+      .toEqual({view: 'photos', sort: 'most-liked'})
+    expect((await ids('')).applied).toEqual({view: 'all', sort: 'recent'})
     const first = await ids('sort=most-liked&limit=2')
     expect(first.items[0].id).toBe(text)
     expect(first.hasMore).toBe(true)
@@ -91,6 +95,8 @@ describeIfDb('Identity views, look colour and known-first followers', () => {
       return res.json().data
     }
     const all = await page('order=known-first&limit=10')
+    expect(all.applied).toEqual({order: 'known-first'})
+    expect((await page('limit=10')).applied).toEqual({order: 'standing'})
     expect(all.items).toHaveLength(4)
     expect(all.items.slice(0, 2).every((i: any) => i.isFollowing)).toBe(true)
     expect(all.items.slice(2).every((i: any) => !i.isFollowing)).toBe(true)

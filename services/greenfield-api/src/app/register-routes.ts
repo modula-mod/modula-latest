@@ -2843,7 +2843,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       if (!items) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
       const page = toCursorPage(items, limit, item =>
         sort === 'most-liked' ? `${item.likeCount}|${item.createdAt}|${item.id}` : `${item.createdAt}|${item.id}`)
-      return reply.send(successEnvelope(page, request.id))
+      // The echo is the client capability gate: a server without
+      // these parameters sends no applied field, so most-liked can
+      // never be a re-sorted recent subset under the label.
+      return reply.send(successEnvelope({...page, applied: {view, sort}}, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load posts')
     }
@@ -2898,7 +2901,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       // isFollowing is the same viewer edge the ordering used.
       const page = toCursorPage(result.items, limit, item =>
         knownFirst ? `${item.isFollowing ? 1 : 0}|${item.id}` : item.id)
-      return reply.send(successEnvelope(page, request.id))
+      // Same gate for the headings: known-first is claimed only
+      // when this server actually ordered by it.
+      return reply.send(successEnvelope(
+        {...page, applied: {order: knownFirst ? 'known-first' : 'standing'}}, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load followers')
     }
