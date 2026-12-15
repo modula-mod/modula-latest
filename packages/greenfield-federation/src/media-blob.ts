@@ -471,6 +471,12 @@ export type OpenMediaBlobInput = {
  */
 export function openMediaBlob(input: OpenMediaBlobInput): OpenMediaBlobResult {
   const observedAt = input.observedAt ?? new Date()
+  // An invalid Date resolves to NaN, and every skew/expiry comparison
+  // against NaN is false - refuse the caller clock before anything else,
+  // so a blob a valid clock would refuse can never slip through on it.
+  if (!Number.isFinite(observedAt.getTime())) {
+    return reject('MALFORMED', 'Caller observedAt clock must be a valid date')
+  }
   const header = parseHeader(input.header)
   if (header === null) return reject('MALFORMED', 'Header must have exactly the gf-media-1.0 fields with valid types')
   if (header.version !== MEDIA_BLOB_VERSION) {
