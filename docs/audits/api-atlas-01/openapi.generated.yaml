@@ -76,6 +76,31 @@
         ]
       }
     },
+    "/v1/account/data-exports/current": {
+      "get": {
+        "operationId": "get_v1_account_data_exports_current",
+        "summary": "Account: GET /v1/account/data-exports/current",
+        "tags": [
+          "Account"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/account-data/routes.ts:46",
+        "x-modula-auth": "greenfield bearer access session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/account/data-requests/{requestId}": {
       "get": {
         "operationId": "get_v1_account_data_requests_requestId",
@@ -96,7 +121,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/account-data/routes.ts:46",
+        "x-modula-source": "services/greenfield-api/src/account-data/routes.ts:47",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -128,7 +153,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/account-data/routes.ts:48",
+        "x-modula-source": "services/greenfield-api/src/account-data/routes.ts:49",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -160,7 +185,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/account-data/routes.ts:47",
+        "x-modula-source": "services/greenfield-api/src/account-data/routes.ts:48",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -192,7 +217,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/account-data/routes.ts:52",
+        "x-modula-source": "services/greenfield-api/src/account-data/routes.ts:53",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
