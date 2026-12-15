@@ -7194,7 +7194,8 @@
   },
   "POST /v1/connectors/:providerId/authorise": {
     "reads": [
-      "greenfield_connector_oauth_states"
+      "greenfield_connector_oauth_states",
+      "the"
     ],
     "writes": [
       "greenfield_connector_oauth_states"

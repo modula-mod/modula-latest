@@ -65,6 +65,7 @@ import {checkReadiness} from '../domains/system/health.js'
 import {
   GreenfieldConnectorProviderRegistry,
   TrustedConnectorAdapterRegistry,
+  assertNoClientSuppliedConnectorScopes,
   loadGreenfieldConnectorProviderDefinitions,
 } from '../connectors/index.js'
 import {ConnectorCredentialService} from '../domains/connectors/credentials/index.js'
@@ -1637,6 +1638,11 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const providerId = (request.params as any).providerId
       const adapter = connectorAdapters.require(providerId)
       const body = (request.body as any) ?? {}
+      // Adapter first, then the scope boundary, then state: an unconfigured
+      // provider stays CAPABILITY_DISABLED, and a client that tries to
+      // choose OAuth scopes is rejected before any OAuth state exists.
+      // Scopes come only from the adapter's reviewed server declaration.
+      assertNoClientSuppliedConnectorScopes(body)
       const initiated = await connectorOAuthStates.initiate({
         accountId: auth.accountId,
         providerId,
@@ -1648,7 +1654,6 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
         providerId,
         state: initiated.state,
         redirectUri: initiated.redirectUri,
-        scopes: arrayOfStrings(body.scopes),
         pkceChallenge: initiated.pkceChallenge,
         pkceChallengeMethod: initiated.pkceChallengeMethod,
       })
@@ -4251,9 +4256,4 @@ function idempotencyKey(request: any, body: unknown): string | undefined {
     return value || undefined
   }
   return undefined
-}
-
-function arrayOfStrings(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map(item => item.trim())
 }
