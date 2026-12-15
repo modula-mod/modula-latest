@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T15:07:13.142Z",
+  "capturedAt": "2026-12-15T20:14:23.410Z",
   "source": {
-    "branch": "fix/e2ee-enable-guard-1215",
-    "headAtCapture": "943965dfa952890d2010c42389aa679738c4493b",
+    "branch": "fix/search-ephemeral-1212",
+    "headAtCapture": "76ab890a175e2c74bd5475968fef0e982a95c473",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fca542dda5f7f2e7201785cbb132a929bc7d0b3c8f2746ee748b0198b51e030a"
+    "apiSourceSha256": "54401998cf81a0e6d62eaf45c440e2335d96e262d7a644c089cfe08d99a75809"
   },
   "runtimeRoutes": [
     {
