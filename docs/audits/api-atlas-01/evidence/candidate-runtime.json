@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T00:22:19.541Z",
+  "capturedAt": "2026-12-15T01:13:34.626Z",
   "source": {
-    "branch": "perf/council-batched-hydrateMany-1214",
-    "headAtCapture": "2ae3e44c644069cec65b09b956443dfcfa79dc31",
+    "branch": "feat/find449-450-notification-fallback-groups-1215",
+    "headAtCapture": "159a5da0d8b0908f0da486d4184aa36e135170e5",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391"
+    "apiSourceSha256": "cd60b44b287243232e0b094ebe22d014e2b7e222230fce9d3b4344003301c648"
   },
   "runtimeRoutes": [
     {
@@ -11380,6 +11380,24 @@
       "method": "POST",
       "url": "/v1/notifications/read-all",
       "path": "/v1/notifications/read-all",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/notifications/:notificationId/actors",
+      "path": "/v1/notifications/:notificationId/actors",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/notifications/:notificationId/actors",
+      "path": "/v1/notifications/:notificationId/actors",
       "prefix": "",
       "schema": null,
       "config": null,
