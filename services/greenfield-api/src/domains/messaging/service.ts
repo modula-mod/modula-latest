@@ -54,11 +54,11 @@ export type ConversationDto = {
   /** Disappearing timer in seconds (capability `disappearingMessages`), null when off. */
   disappearingTtlSeconds?: number | null
   /**
-   * Server-side encryption state (P14 audit R1): 'e2ee' once end-to-end
-   * encryption has been enabled for the conversation, otherwise
-   * 'plaintext'. Clients treat the server value as authoritative so a
-   * device without a local enablement record cannot silently downgrade
-   * the conversation to plaintext.
+   * Server-side encryption state (P14 audit R1): the chat's current
+   * mode, 'e2ee' or 'plaintext'. Either participant can switch it
+   * explicitly (encrypted only once both have enrolled devices), and
+   * clients treat the server value as authoritative so a device without
+   * a local record never guesses, caches or silently falls back.
    */
   encryption?: 'plaintext' | 'e2ee'
 }

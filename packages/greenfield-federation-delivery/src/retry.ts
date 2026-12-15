@@ -68,6 +68,8 @@ export const RETRYABLE_REJECTION_REASONS = [
   'DIRECTORY_INCONSISTENT',
   'PEER_SUSPENDED',
   'NODE_IDENTITY_EXPIRED',
+  // The edge deadline (inbox-http.ts): the body was slow, not bad.
+  'BODY_TIMEOUT',
 ] as const
 
 export function isRetryableRejectionReason(reason: string): boolean {
