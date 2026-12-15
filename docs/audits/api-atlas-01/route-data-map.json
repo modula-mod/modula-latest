@@ -10625,6 +10625,53 @@
       "services/greenfield-api/src/gubic/play-service.ts#ownedSession"
     ]
   },
+  "GET /v1/gubic/sessions/:sessionId/markers": {
+    "reads": [
+      "greenfield_gubic_play_sessions",
+      "greenfield_gubic_session_markers"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/gubic/markers-service.ts#list",
+      "services/greenfield-api/src/gubic/markers-service.ts#ownedSession",
+      "services/greenfield-api/src/gubic/markers-service.ts#present"
+    ]
+  },
+  "POST /v1/gubic/sessions/:sessionId/markers": {
+    "reads": [
+      "greenfield_gubic_play_sessions",
+      "greenfield_gubic_session_markers"
+    ],
+    "writes": [
+      "greenfield_gubic_session_markers"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/gubic/markers-service.ts#add",
+      "services/greenfield-api/src/gubic/markers-service.ts#ownedSession",
+      "services/greenfield-api/src/gubic/markers-service.ts#present"
+    ]
+  },
+  "DELETE /v1/gubic/sessions/:sessionId/markers/:markerId": {
+    "reads": [
+      "greenfield_gubic_play_sessions"
+    ],
+    "writes": [
+      "greenfield_gubic_session_markers"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/gubic/markers-service.ts#ownedSession",
+      "services/greenfield-api/src/gubic/markers-service.ts#remove"
+    ]
+  },
   "POST /v1/handles/check": {
     "reads": [
       "greenfield_handle_watchlist"
@@ -13993,6 +14040,130 @@
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#ownedDraft",
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#send",
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto"
+    ]
+  },
+  "GET /v1/me/locked-spaces": {
+    "reads": [
+      "greenfield_locked_space_modules",
+      "greenfield_locked_spaces"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#list",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#modules",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#present"
+    ]
+  },
+  "POST /v1/me/locked-spaces": {
+    "reads": [
+      "greenfield_locked_space_modules",
+      "greenfield_locked_spaces",
+      "no"
+    ],
+    "writes": [
+      "greenfield_locked_space_modules",
+      "greenfield_locked_spaces"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#create",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#owned",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#present"
+    ]
+  },
+  "DELETE /v1/me/locked-spaces/:spaceId": {
+    "reads": [
+      "greenfield_locked_spaces",
+      "no"
+    ],
+    "writes": [
+      "greenfield_locked_spaces"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#delete",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#owned"
+    ]
+  },
+  "POST /v1/me/locked-spaces/:spaceId/lock": {
+    "reads": [
+      "greenfield_locked_spaces",
+      "no"
+    ],
+    "writes": [
+      "greenfield_locked_spaces"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#lock",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#owned",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#present"
+    ]
+  },
+  "POST /v1/me/locked-spaces/:spaceId/modules": {
+    "reads": [
+      "greenfield_locked_space_modules",
+      "greenfield_locked_spaces",
+      "no"
+    ],
+    "writes": [
+      "greenfield_locked_space_modules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#addModule",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#modules",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#owned",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#present"
+    ]
+  },
+  "DELETE /v1/me/locked-spaces/:spaceId/modules/:moduleId": {
+    "reads": [
+      "greenfield_locked_space_modules",
+      "greenfield_locked_spaces",
+      "no"
+    ],
+    "writes": [
+      "greenfield_locked_space_modules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#modules",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#owned",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#present",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#removeModule"
+    ]
+  },
+  "POST /v1/me/locked-spaces/:spaceId/unlock": {
+    "reads": [
+      "greenfield_locked_space_modules",
+      "greenfield_locked_spaces",
+      "no"
+    ],
+    "writes": [
+      "greenfield_locked_spaces"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#modules",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#owned",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#present",
+      "services/greenfield-api/src/domains/locked-spaces/service.ts#unlock"
     ]
   },
   "GET /v1/me/mascot-progress": {

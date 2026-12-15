@@ -1178,6 +1178,20 @@
       "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
     },
     {
+      "file": "services/greenfield-api/src/gubic/markers-service.ts",
+      "line": 6,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "* Find 501 — game timeline markers before clipping."
+    },
+    {
+      "file": "services/greenfield-api/src/gubic/routes.ts",
+      "line": 67,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "// Find 501: private timeline markers on the real session. Recording is"
+    },
+    {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
       "line": 123,
       "marker": "throw new Error",
@@ -5217,6 +5231,20 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/gubic/markers-service.ts",
+      "line": 6,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "* Find 501 — game timeline markers before clipping."
+    },
+    {
+      "file": "services/greenfield-api/src/gubic/routes.ts",
+      "line": 67,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "// Find 501: private timeline markers on the real session. Recording is"
     },
     {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",

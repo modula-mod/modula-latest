@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T01:23:29.987Z",
+  "capturedAt": "2026-12-15T02:47:41.137Z",
   "source": {
-    "branch": "feat/identity-tabs-look-mutuals-1215",
-    "headAtCapture": "b243963f4e3fddb06bb70469bcb0c67ae808dc22",
+    "branch": "feat/x500-501-locked-spaces-markers-1215",
+    "headAtCapture": "d336ad1366e602dfb1cc6324bd0fd6e17da8a8b1",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "26d7f25118715e08c540d5579f3bfe647e59b3d152cb8328fc6afee2e7fc04c1"
+    "apiSourceSha256": "4cc8b255bafcc9a9d893bdb07737d8732aa46ef7677eddc67c35b428ac0bebff"
   },
   "runtimeRoutes": [
     {
@@ -24458,6 +24458,197 @@
     },
     {
       "method": "GET",
+      "url": "/v1/me/locked-spaces",
+      "path": "/v1/me/locked-spaces",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/locked-spaces",
+      "path": "/v1/me/locked-spaces",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/locked-spaces",
+      "path": "/v1/me/locked-spaces",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "moduleIds": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/locked-spaces/:spaceId/unlock",
+      "path": "/v1/me/locked-spaces/:spaceId/unlock",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spaceId"
+          ],
+          "properties": {
+            "spaceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/locked-spaces/:spaceId/lock",
+      "path": "/v1/me/locked-spaces/:spaceId/lock",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spaceId"
+          ],
+          "properties": {
+            "spaceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/locked-spaces/:spaceId/modules",
+      "path": "/v1/me/locked-spaces/:spaceId/modules",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spaceId"
+          ],
+          "properties": {
+            "spaceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/locked-spaces/:spaceId/modules/:moduleId",
+      "path": "/v1/me/locked-spaces/:spaceId/modules/:moduleId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spaceId",
+            "moduleId"
+          ],
+          "properties": {
+            "spaceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/locked-spaces/:spaceId",
+      "path": "/v1/me/locked-spaces/:spaceId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spaceId"
+          ],
+          "properties": {
+            "spaceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/safety/capabilities",
       "path": "/v1/safety/capabilities",
       "prefix": "",
@@ -29436,6 +29627,42 @@
       "method": "POST",
       "url": "/v1/gubic/sessions/:sessionId/end",
       "path": "/v1/gubic/sessions/:sessionId/end",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/gubic/sessions/:sessionId/markers",
+      "path": "/v1/gubic/sessions/:sessionId/markers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/gubic/sessions/:sessionId/markers",
+      "path": "/v1/gubic/sessions/:sessionId/markers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/gubic/sessions/:sessionId/markers",
+      "path": "/v1/gubic/sessions/:sessionId/markers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/gubic/sessions/:sessionId/markers/:markerId",
+      "path": "/v1/gubic/sessions/:sessionId/markers/:markerId",
       "prefix": "",
       "schema": null,
       "config": null,
