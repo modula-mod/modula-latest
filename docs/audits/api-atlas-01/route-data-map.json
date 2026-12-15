@@ -20328,8 +20328,10 @@
   "POST /v1/reels/:id/remix": {
     "reads": [
       "actors",
+      "attachments",
       "greenfield_reel_remixes",
       "greenfield_reel_settings",
+      "post_content",
       "posts"
     ],
     "writes": [
@@ -20340,6 +20342,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#assertClipFitsSource",
       "services/greenfield-api/src/domains/reels/service.ts#createRemix",
       "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
       "services/greenfield-api/src/domains/reels/service.ts#loadReel",
@@ -20397,8 +20400,10 @@
   "POST /v1/reels/:id/remixes": {
     "reads": [
       "actors",
+      "attachments",
       "greenfield_reel_remixes",
       "greenfield_reel_settings",
+      "post_content",
       "posts"
     ],
     "writes": [
@@ -20409,6 +20414,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#assertClipFitsSource",
       "services/greenfield-api/src/domains/reels/service.ts#createRemix",
       "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
       "services/greenfield-api/src/domains/reels/service.ts#loadReel",

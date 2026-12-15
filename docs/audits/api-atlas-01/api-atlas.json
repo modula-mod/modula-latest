@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "perf/council-batched-hydrateMany-1214",
-      "sourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391",
-      "capturedAt": "2026-12-15T00:22:19.541Z",
+      "branch": "feat/x427-429-creator-media-policy-1215",
+      "sourceSha256": "4b920037e9f0cd581dd7531d5fb03e33f5cf8226a1bb0ea14d7d67099bfd0870",
+      "capturedAt": "2026-12-15T01:32:07.242Z",
       "routeCount": 1823
     },
     "status": "PASS"
@@ -139456,8 +139456,10 @@
       "data": {
         "reads": [
           "actors",
+          "attachments",
           "greenfield_reel_remixes",
           "greenfield_reel_settings",
+          "post_content",
           "posts"
         ],
         "writes": [
@@ -139465,6 +139467,7 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+          "services/greenfield-api/src/domains/reels/service.ts#assertClipFitsSource",
           "services/greenfield-api/src/domains/reels/service.ts#createRemix",
           "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
           "services/greenfield-api/src/domains/reels/service.ts#loadReel",
@@ -139915,8 +139918,10 @@
       "data": {
         "reads": [
           "actors",
+          "attachments",
           "greenfield_reel_remixes",
           "greenfield_reel_settings",
+          "post_content",
           "posts"
         ],
         "writes": [
@@ -139924,6 +139929,7 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+          "services/greenfield-api/src/domains/reels/service.ts#assertClipFitsSource",
           "services/greenfield-api/src/domains/reels/service.ts#createRemix",
           "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
           "services/greenfield-api/src/domains/reels/service.ts#loadReel",
@@ -158576,6 +158582,7 @@
         "services/greenfield-api/src/domains/posts/scheduling.ts",
         "services/greenfield-api/src/domains/posts/writes.ts",
         "services/greenfield-api/src/domains/profiles/writes.ts",
+        "services/greenfield-api/src/domains/reels/service.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/modules/media-binding-service.ts",
         "services/greenfield-worker/src/e2ee/sweep.ts",
@@ -158658,6 +158665,8 @@
         "POST /v1/profiles/me/cover",
         "GET /v1/reels",
         "GET /v1/reels/:id",
+        "POST /v1/reels/:id/remix",
+        "POST /v1/reels/:id/remixes",
         "POST /v1/stories",
         "DELETE /v1/stories/items/:itemId"
       ],
@@ -205136,7 +205145,8 @@
         "services/greenfield-api/src/app/register-attachment-routes.ts",
         "services/greenfield-api/src/domains/account-export/service.ts",
         "services/greenfield-api/src/domains/comments/media.ts",
-        "services/greenfield-api/src/domains/posts/repository.ts"
+        "services/greenfield-api/src/domains/posts/repository.ts",
+        "services/greenfield-api/src/domains/reels/service.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/posts/writes.ts",
@@ -205159,7 +205169,9 @@
         "DELETE /v1/posts/:postId/save",
         "POST /v1/posts/:postId/save",
         "GET /v1/profiles/:handle/likes",
-        "GET /v1/profiles/:handle/posts"
+        "GET /v1/profiles/:handle/posts",
+        "POST /v1/reels/:id/remix",
+        "POST /v1/reels/:id/remixes"
       ],
       "routeWrites": [
         "POST /v1/posts"
