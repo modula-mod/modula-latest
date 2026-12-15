@@ -3,6 +3,7 @@ import {sql, type Transaction} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
+import {AuditRepository} from '../audit/repository.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
 
@@ -29,6 +30,11 @@ export const E2EE_OPK_LOW_STOCK = 20
 /** Encrypted media blobs ride the opaque octet-stream attachment kind. */
 export const E2EE_MEDIA_MAX_ATTACHMENTS = 4
 export const E2EE_MEDIA_MAX_BLOB_BYTES = 50 * 1024 * 1024
+/** Durable audit action per encryption mode a chat is switched to. */
+export const E2EE_ENCRYPTION_EVENT_ACTIONS = {
+  e2ee: 'conversation.encryption-enabled',
+  plaintext: 'conversation.encryption-disabled',
+} as const
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -366,40 +372,66 @@ export class E2eeService {
   }
 
   /**
-   * Flip a direct conversation to E2EE, but only once both participants
-   * can actually use it.
+   * The per-chat encryption choice (Andrei, 2026-12-15: a user can switch
+   * a chat between encrypted and standard). One explicit switch in both
+   * directions, never a silent fallback:
    *
-   * The flip is one-way by design (plaintext writes into an e2ee
-   * conversation are refused with CONVERSATION_ENCRYPTED), so flipping
-   * while either party has no enrolled device traps the chat: the
-   * enrolled side cannot fetch a bundle to encrypt to, and plaintext is
-   * refused. That is exactly what happened in production on 2026-12-15.
-   * The guard therefore sits on the plaintext-to-e2ee transition and
-   * nowhere else:
-   *
-   * - The caller is checked first, because that is the side the caller
-   *   can fix by enrolling; the native client enrols before enabling,
-   *   so in the real flow the recipient refusal is the one that surfaces.
+   * - Encrypted is only reachable once both participants can actually
+   *   use it. While a chat is e2ee, plaintext writes are refused with
+   *   CONVERSATION_ENCRYPTED, so switching while either party has no
+   *   enrolled device would trap it: no bundle to encrypt to, plaintext
+   *   refused. That is exactly what happened in production on
+   *   2026-12-15. The caller is checked first, because that is the side
+   *   the caller can fix by enrolling; the native client enrols before
+   *   enabling, so in the real flow the recipient refusal surfaces.
    * - An enrolled device is a device-key row, nothing more. Upload
    *   already validates the identity, signing and signed-prekey material;
    *   one-time prekeys can legitimately be exhausted and a v1 device has
    *   no KEM prekey, so requiring either would refuse chats that work.
-   * - A conversation that is already e2ee stays e2ee and enabling again
-   *   stays the idempotent success it always was, keys or no keys. There
-   *   is no downgrade and no plaintext fallback: a chat trapped before
-   *   this guard is freed by the other participant enrolling, never by
-   *   the server un-encrypting it.
+   * - Standard is always reachable by an explicit call from an active
+   *   participant, keys or no keys, so a chat trapped before the guard is
+   *   recoverable by switching it back. Nothing else ever switches a
+   *   chat: missing keys, a failed bundle read or the e2ee flag going off
+   *   never move the row.
+   * - History is not rewritten either way. Envelopes and their encrypted
+   *   blobs stay readable after a switch to standard (the envelope list
+   *   never required the mode, and the blob gate no longer does), and
+   *   plaintext rows from before stay plaintext after a switch to
+   *   encrypted. Only new writes follow the current mode.
+   * - Switching to the mode the chat is already in is the idempotent
+   *   success enable always was, with changed: false and no event.
    *
-   * Refusing reveals nothing new about the other participant: the bundle
-   * read already answers the same question for any signed-in caller, and
-   * only an active participant in this conversation reaches the check.
+   * Every real switch writes a durable audit event in the same
+   * transaction as the row, so the other participant can always see who
+   * switched the chat and when (listEncryptionEvents), connected or not.
+   * Deliberate debt, recorded plainly: there is no in-thread system
+   * message in the real schema (message_kind is text/voice/media, the
+   * envelope content types are closed, and notification types have no
+   * conversation kind) and the migration tip is fenced, so the event
+   * lives in audit_events instead of a conversation_events table with a
+   * foreign key and its own index. A fake text message was rejected: no
+   * client could tell it from the participant typing the same words.
+   * When the tip unfences, move these two actions to that table.
+   *
+   * Refusing an enable reveals nothing new about the other participant:
+   * the bundle read already answers the same question for any signed-in
+   * caller, and only an active participant reaches the check.
    */
   async enableForConversation(actorId: string, conversationId: string) {
+    return this.switchEncryption(actorId, conversationId, 'e2ee')
+  }
+
+  /** Explicit switch back to standard chat. See enableForConversation. */
+  async disableForConversation(actorId: string, conversationId: string) {
+    return this.switchEncryption(actorId, conversationId, 'plaintext')
+  }
+
+  private async switchEncryption<T extends 'e2ee' | 'plaintext'>(actorId: string, conversationId: string, target: T) {
     // Authorise before taking any lock, so a non-participant who knows a
     // conversation id cannot lock its row, then re-validate under the
-    // lock: membership, encryption state and both key checks are read in
-    // the same transaction that flips the row, so two overlapping enables
-    // serialise and the second one sees the finished transition.
+    // lock: membership, encryption state, both key checks, the flip and
+    // its audit event are one transaction, so overlapping switches
+    // serialise and an event can never exist without its switch.
     await this.directConversation(conversationId, actorId)
     return this.db.transaction().execute(async trx => {
       await trx
@@ -409,25 +441,63 @@ export class E2eeService {
         .forUpdate()
         .executeTakeFirst()
       const {conversation, otherActorId} = await this.directConversation(conversationId, actorId, trx)
-      if (conversation.encryption === 'e2ee') return {conversationId, encryption: 'e2ee' as const}
-      const hasEnrolledDevice = async (id: string) => Boolean(await trx
-        .selectFrom('e2ee_device_keys')
-        .select('device_key_id')
-        .where('actor_id', '=', id)
-        .executeTakeFirst())
-      if (!await hasEnrolledDevice(actorId)) {
-        fail('E2EE_SENDER_KEYS_MISSING', 'Enrol this device before enabling end-to-end encryption')
-      }
-      if (!await hasEnrolledDevice(otherActorId)) {
-        fail('E2EE_RECIPIENT_KEYS_MISSING', 'The other participant has not enrolled a device for end-to-end encryption yet')
+      if (conversation.encryption === target) return {conversationId, encryption: target, changed: false}
+      if (target === 'e2ee') {
+        const hasEnrolledDevice = async (id: string) => Boolean(await trx
+          .selectFrom('e2ee_device_keys')
+          .select('device_key_id')
+          .where('actor_id', '=', id)
+          .executeTakeFirst())
+        if (!await hasEnrolledDevice(actorId)) {
+          fail('E2EE_SENDER_KEYS_MISSING', 'Enrol this device before enabling end-to-end encryption')
+        }
+        if (!await hasEnrolledDevice(otherActorId)) {
+          fail('E2EE_RECIPIENT_KEYS_MISSING', 'The other participant has not enrolled a device for end-to-end encryption yet')
+        }
       }
       await trx
         .updateTable('greenfield_conversations')
-        .set({encryption: 'e2ee', updated_at: new Date()})
+        .set({encryption: target, updated_at: new Date()})
         .where('conversation_id', '=', conversationId)
         .execute()
-      return {conversationId, encryption: 'e2ee' as const}
+      await new AuditRepository(trx).append(
+        E2EE_ENCRYPTION_EVENT_ACTIONS[target],
+        {from: conversation.encryption, to: target},
+        {type: 'conversation', id: conversationId, actorId},
+      )
+      return {conversationId, encryption: target, changed: true}
     })
+  }
+
+  /**
+   * The durable encryption history of one chat, for its participants
+   * only: who switched it, to what, and when. Bounded to the latest 100
+   * switches and keyed on the audit action, which carries the
+   * (action, result, created_at) index. Switches made before this
+   * shipped have no event and are not invented here.
+   */
+  async listEncryptionEvents(actorId: string, conversationId: string) {
+    await this.directConversation(conversationId, actorId)
+    const rows = await this.db
+      .selectFrom('audit_events')
+      .select(['id', 'action', 'actor_id', 'created_at'])
+      .where('action', 'in', [E2EE_ENCRYPTION_EVENT_ACTIONS.e2ee, E2EE_ENCRYPTION_EVENT_ACTIONS.plaintext])
+      .where('resource_type', '=', 'conversation')
+      .where('resource_id', '=', conversationId)
+      .where('result', '=', 'succeeded')
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(100)
+      .execute()
+    return {
+      items: rows.reverse().map(row => ({
+        eventId: row.id,
+        conversationId,
+        encryption: row.action === E2EE_ENCRYPTION_EVENT_ACTIONS.e2ee ? 'e2ee' as const : 'plaintext' as const,
+        actorId: row.actor_id,
+        at: row.created_at,
+      })),
+    }
   }
 
   async sendEnvelope(actorId: string, conversationId: string, input: {
@@ -714,8 +784,12 @@ export class E2eeService {
    * The sender reaches their own live blob through the ordinary owner
    * check; this branch is for the recipient only and fails closed on every other
    * state: no or malformed binding, a missing, deleted or expired
-   * envelope, a conversation that is not the bound encrypted direct chat,
-   * inactive membership, or a block either way.
+   * envelope, a conversation that is not the bound direct chat, inactive
+   * membership, or a block either way. The chat's current encryption
+   * mode is deliberately not a condition: a blob sent encrypted stays
+   * the recipient's to download after the chat is switched to standard,
+   * exactly as its envelope stays in the list. It is ciphertext either
+   * way, and switching mode must not revoke history.
    */
   async canViewE2eeAttachment(actorId: string, attachmentId: string): Promise<boolean> {
     const attachment = await this.db
@@ -737,10 +811,10 @@ export class E2eeService {
     if (envelope.expires_at && new Date(envelope.expires_at) <= new Date()) return false
     const conversation = await this.db
       .selectFrom('greenfield_conversations')
-      .select(['kind', 'encryption'])
+      .select(['kind'])
       .where('conversation_id', '=', binding.conversationId)
       .executeTakeFirst()
-    if (!conversation || conversation.kind !== 'direct' || conversation.encryption !== 'e2ee') return false
+    if (!conversation || conversation.kind !== 'direct') return false
     const member = await this.db
       .selectFrom('greenfield_conversation_members')
       .select('state')

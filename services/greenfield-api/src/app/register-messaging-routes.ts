@@ -415,6 +415,10 @@ export async function registerMessagingRoutes(
       maxAttachmentsPerMessage: MESSAGE_ATTACHMENTS_MAX,
       e2ee: {
         enabled: e2eeEnabled,
+        // Per-chat encrypted/standard choice: enable is key-guarded,
+        // disable and the switch history answer even when enabled is
+        // false, so a client can always offer the way back to standard.
+        modeSwitch: true,
         media: e2eeEnabled,
         maxBlobBytes: E2EE_MEDIA_MAX_BLOB_BYTES,
         maxAttachmentsPerMessage: E2EE_MEDIA_MAX_ATTACHMENTS,
