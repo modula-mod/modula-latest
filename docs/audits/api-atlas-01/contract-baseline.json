@@ -56391,10 +56391,12 @@
         "params": [
           "any"
         ],
-        "query": [],
+        "query": [
+          "Record<string, unknown>).mediaRoles)}), request.id))"
+        ],
         "body": [],
         "explicitFastifySchema": false,
-        "manualValidationObserved": false,
+        "manualValidationObserved": true,
         "pagination": {
           "style": "none observed",
           "defaultPageSize": null,
@@ -56410,7 +56412,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b003e8e02659589d18f99cdad637b50cec0783429be260a9d5cf83e9353a44df"
+      "sourceContractSha256": "d4ad34b7dd86e7e923b6ed6ca1d6687e5a3df619156e65d03bf1bc26911f4c50"
     },
     {
       "id": "PATCH /v1/modules/:moduleId/records/:collection/:recordId",

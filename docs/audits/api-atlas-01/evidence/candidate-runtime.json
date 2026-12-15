@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T01:34:29.145Z",
+  "capturedAt": "2026-12-15T02:01:05.348Z",
   "source": {
-    "branch": "feat/function-invoke-contract-1214",
-    "headAtCapture": "c52e9acefa2ee540f19ef5f9022da28ef6c6e82e",
+    "branch": "feat/governed-record-media-v1-1215",
+    "headAtCapture": "b8db598e04daa3d7167abfbe0b5b8493db59cbb4",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b5be6e94df25b3e4c8fa6ed753c7dc6dd36d5e50f5eaa947fe3f3f88cff75c3d"
+    "apiSourceSha256": "048f23a87c5418b270da394463f137529629805dca4180e018abf32fd87de40c"
   },
   "runtimeRoutes": [
     {

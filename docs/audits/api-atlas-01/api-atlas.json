@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/function-invoke-contract-1214",
-      "sourceSha256": "b5be6e94df25b3e4c8fa6ed753c7dc6dd36d5e50f5eaa947fe3f3f88cff75c3d",
-      "capturedAt": "2026-12-15T01:34:29.145Z",
+      "branch": "feat/governed-record-media-v1-1215",
+      "sourceSha256": "048f23a87c5418b270da394463f137529629805dca4180e018abf32fd87de40c",
+      "capturedAt": "2026-12-15T02:01:05.348Z",
       "routeCount": 1823
     },
     "status": "PASS"
@@ -3795,6 +3795,7 @@
           "services/greenfield-api/tests/forge-checklist-provenance.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/goals.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/greenfield.accounts.test.ts",
@@ -7091,6 +7092,7 @@
           "services/greenfield-api/tests/forge-checklist-provenance.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/goals.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/greenfield.accounts.test.ts",
@@ -7561,6 +7563,7 @@
           "services/greenfield-api/tests/forge-checklist-provenance.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/goals.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/greenfield.accounts.test.ts",
@@ -19381,7 +19384,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 383
+        "line": 384
       },
       "handler": "inline",
       "controllerServices": [
@@ -21981,7 +21984,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 418
+        "line": 419
       },
       "handler": "inline",
       "controllerServices": [
@@ -22089,7 +22092,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1929
+        "line": 1930
       },
       "handler": "inline",
       "controllerServices": [
@@ -22215,7 +22218,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2034
+        "line": 2035
       },
       "handler": "inline",
       "controllerServices": [
@@ -22321,7 +22324,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2039
+        "line": 2040
       },
       "handler": "inline",
       "controllerServices": [
@@ -22433,7 +22436,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2050
+        "line": 2051
       },
       "handler": "inline",
       "controllerServices": [
@@ -22546,7 +22549,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2031
+        "line": 2032
       },
       "handler": "inline",
       "controllerServices": [
@@ -22651,7 +22654,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2028
+        "line": 2029
       },
       "handler": "inline",
       "controllerServices": [
@@ -22756,7 +22759,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2018
+        "line": 2019
       },
       "handler": "inline",
       "controllerServices": [
@@ -22863,7 +22866,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2021
+        "line": 2022
       },
       "handler": "inline",
       "controllerServices": [
@@ -22976,7 +22979,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2024
+        "line": 2025
       },
       "handler": "inline",
       "controllerServices": [
@@ -23085,7 +23088,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1977
+        "line": 1978
       },
       "handler": "inline",
       "controllerServices": [
@@ -23218,7 +23221,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1974
+        "line": 1975
       },
       "handler": "inline",
       "controllerServices": [
@@ -23340,7 +23343,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1943
+        "line": 1944
       },
       "handler": "inline",
       "controllerServices": [
@@ -23460,7 +23463,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1963
+        "line": 1964
       },
       "handler": "inline",
       "controllerServices": [
@@ -28093,6 +28096,7 @@
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
@@ -28224,6 +28228,7 @@
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
@@ -28351,6 +28356,7 @@
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
@@ -28469,6 +28475,7 @@
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
@@ -28587,6 +28594,7 @@
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/finance.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
@@ -35834,7 +35842,10 @@
       ],
       "data": {
         "reads": [
-          "greenfield_module_records"
+          "and",
+          "greenfield_module_records",
+          "query",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -62107,7 +62118,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 567
+        "line": 568
       },
       "handler": "inline",
       "controllerServices": [
@@ -62221,7 +62232,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 577
+        "line": 578
       },
       "handler": "inline",
       "controllerServices": [
@@ -62346,7 +62357,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 643
+        "line": 644
       },
       "handler": "inline",
       "controllerServices": [
@@ -62465,7 +62476,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 589
+        "line": 590
       },
       "handler": "inline",
       "controllerServices": [
@@ -62602,7 +62613,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 680
+        "line": 681
       },
       "handler": "inline",
       "controllerServices": [
@@ -62719,7 +62730,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 660
+        "line": 661
       },
       "handler": "inline",
       "controllerServices": [
@@ -69674,7 +69685,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 238
+        "line": 239
       },
       "handler": "inline",
       "controllerServices": [
@@ -69779,7 +69790,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 220
+        "line": 221
       },
       "handler": "inline",
       "controllerServices": [
@@ -69886,7 +69897,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 211
+        "line": 212
       },
       "handler": "inline",
       "controllerServices": [
@@ -69994,7 +70005,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 256
+        "line": 257
       },
       "handler": "inline",
       "controllerServices": [
@@ -70205,7 +70216,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 274
+        "line": 275
       },
       "handler": "inline",
       "controllerServices": [
@@ -70317,7 +70328,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 287
+        "line": 288
       },
       "handler": "inline",
       "controllerServices": [
@@ -70771,7 +70782,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 265
+        "line": 266
       },
       "handler": "inline",
       "controllerServices": [
@@ -72269,7 +72280,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 306
+        "line": 307
       },
       "handler": "inline",
       "controllerServices": [
@@ -72380,7 +72391,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 229
+        "line": 230
       },
       "handler": "inline",
       "controllerServices": [
@@ -72488,7 +72499,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 247
+        "line": 248
       },
       "handler": "inline",
       "controllerServices": [
@@ -106776,7 +106787,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 552
+        "line": 553
       },
       "handler": "inline",
       "controllerServices": [
@@ -106891,7 +106902,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1829
+        "line": 1830
       },
       "handler": "inline",
       "controllerServices": [
@@ -107112,6 +107123,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -107158,7 +107170,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1690
+        "line": 1691
       },
       "handler": "inline",
       "controllerServices": [
@@ -107279,6 +107291,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -107451,6 +107464,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -107624,6 +107638,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -107798,6 +107813,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -107844,7 +107860,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1867
+        "line": 1868
       },
       "handler": "inline",
       "controllerServices": [
@@ -107955,6 +107971,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -108001,7 +108018,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1900
+        "line": 1901
       },
       "handler": "inline",
       "controllerServices": [
@@ -108115,6 +108132,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -108161,7 +108179,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1878
+        "line": 1879
       },
       "handler": "inline",
       "controllerServices": [
@@ -108278,6 +108296,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -108324,7 +108343,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1911
+        "line": 1912
       },
       "handler": "inline",
       "controllerServices": [
@@ -108431,6 +108450,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -108477,7 +108497,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1889
+        "line": 1890
       },
       "handler": "inline",
       "controllerServices": [
@@ -108590,6 +108610,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -108636,7 +108657,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1920
+        "line": 1921
       },
       "handler": "inline",
       "controllerServices": [
@@ -108743,6 +108764,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -108789,7 +108811,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1238
+        "line": 1239
       },
       "handler": "inline",
       "controllerServices": [
@@ -108904,6 +108926,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -108950,7 +108973,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1218
+        "line": 1219
       },
       "handler": "inline",
       "controllerServices": [
@@ -109065,6 +109088,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -109111,7 +109135,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 701
+        "line": 702
       },
       "handler": "inline",
       "controllerServices": [
@@ -109226,6 +109250,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -109272,7 +109297,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 716
+        "line": 717
       },
       "handler": "inline",
       "controllerServices": [
@@ -109391,6 +109416,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -109437,7 +109463,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 731
+        "line": 732
       },
       "handler": "inline",
       "controllerServices": [
@@ -109551,6 +109577,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -109597,7 +109624,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 745
+        "line": 746
       },
       "handler": "inline",
       "controllerServices": [
@@ -109721,6 +109748,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -109767,7 +109795,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 761
+        "line": 762
       },
       "handler": "inline",
       "controllerServices": [
@@ -109888,6 +109916,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -109934,7 +109963,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 330
+        "line": 331
       },
       "handler": "inline",
       "controllerServices": [
@@ -110044,6 +110073,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -110090,7 +110120,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 981
+        "line": 982
       },
       "handler": "inline",
       "controllerServices": [
@@ -110210,6 +110240,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -110256,7 +110287,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 968
+        "line": 969
       },
       "handler": "inline",
       "controllerServices": [
@@ -110387,6 +110418,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -110433,7 +110465,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1846
+        "line": 1847
       },
       "handler": "inline",
       "controllerServices": [
@@ -110548,6 +110580,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -110594,7 +110627,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1268
+        "line": 1269
       },
       "handler": "inline",
       "controllerServices": [
@@ -110702,6 +110735,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -110748,7 +110782,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1714
+        "line": 1715
       },
       "handler": "inline",
       "controllerServices": [
@@ -110879,6 +110913,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -110925,7 +110960,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1857
+        "line": 1858
       },
       "handler": "inline",
       "controllerServices": [
@@ -111042,6 +111077,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -111088,7 +111124,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1743
+        "line": 1744
       },
       "handler": "inline",
       "controllerServices": [
@@ -111201,6 +111237,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -111247,7 +111284,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1756
+        "line": 1757
       },
       "handler": "inline",
       "controllerServices": [
@@ -111363,6 +111400,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -111409,7 +111447,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1767
+        "line": 1768
       },
       "handler": "inline",
       "controllerServices": [
@@ -111525,6 +111563,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -111571,7 +111610,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1791
+        "line": 1792
       },
       "handler": "inline",
       "controllerServices": [
@@ -111688,6 +111727,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -111734,7 +111774,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1778
+        "line": 1779
       },
       "handler": "inline",
       "controllerServices": [
@@ -111859,6 +111899,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -111905,7 +111946,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1149
+        "line": 1150
       },
       "handler": "inline",
       "controllerServices": [
@@ -112020,6 +112061,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -112066,7 +112108,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 845
+        "line": 846
       },
       "handler": "inline",
       "controllerServices": [
@@ -112223,6 +112265,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -112269,7 +112312,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 892
+        "line": 893
       },
       "handler": "inline",
       "controllerServices": [
@@ -112384,6 +112427,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -112430,7 +112474,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 810
+        "line": 811
       },
       "handler": "inline",
       "controllerServices": [
@@ -112559,6 +112603,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -112605,7 +112650,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 798
+        "line": 799
       },
       "handler": "inline",
       "controllerServices": [
@@ -112728,6 +112773,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -112774,7 +112820,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 903
+        "line": 904
       },
       "handler": "inline",
       "controllerServices": [
@@ -112891,6 +112937,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -112937,7 +112984,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 828
+        "line": 829
       },
       "handler": "inline",
       "controllerServices": [
@@ -113064,6 +113111,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -113110,7 +113158,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1125
+        "line": 1126
       },
       "handler": "inline",
       "controllerServices": [
@@ -113231,6 +113279,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -113277,7 +113326,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1355
+        "line": 1356
       },
       "handler": "inline",
       "controllerServices": [
@@ -113396,6 +113445,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -113442,7 +113492,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1310
+        "line": 1311
       },
       "handler": "inline",
       "controllerServices": [
@@ -113553,6 +113603,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -113599,7 +113650,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1344
+        "line": 1345
       },
       "handler": "inline",
       "controllerServices": [
@@ -113721,6 +113772,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -113767,7 +113819,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1333
+        "line": 1334
       },
       "handler": "inline",
       "controllerServices": [
@@ -113883,6 +113935,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -113929,7 +113982,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1321
+        "line": 1322
       },
       "handler": "inline",
       "controllerServices": [
@@ -114043,6 +114096,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -114089,7 +114143,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1381
+        "line": 1382
       },
       "handler": "inline",
       "controllerServices": [
@@ -114153,7 +114207,10 @@
       ],
       "data": {
         "reads": [
-          "greenfield_module_records"
+          "and",
+          "greenfield_module_records",
+          "query",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -114201,6 +114258,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -114247,7 +114305,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1420
+        "line": 1421
       },
       "handler": "inline",
       "controllerServices": [
@@ -114385,6 +114443,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -114431,7 +114490,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1641
+        "line": 1642
       },
       "handler": "inline",
       "controllerServices": [
@@ -114565,6 +114624,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -114611,7 +114671,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1453
+        "line": 1454
       },
       "handler": "inline",
       "controllerServices": [
@@ -114645,10 +114705,12 @@
         "params": [
           "any"
         ],
-        "query": [],
+        "query": [
+          "Record<string, unknown>).mediaRoles)}), request.id))"
+        ],
         "body": [],
         "explicitFastifySchema": false,
-        "manualValidationObserved": false,
+        "manualValidationObserved": true,
         "pagination": {
           "style": "none observed",
           "defaultPageSize": null,
@@ -114684,6 +114746,7 @@
         "confidence": "method-level-static"
       },
       "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media",
         "PostgreSQL artifact/release metadata; artifact delivery route where present"
       ],
       "eventsProduced": [],
@@ -114722,6 +114785,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -114768,7 +114832,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1607
+        "line": 1608
       },
       "handler": "inline",
       "controllerServices": [
@@ -114907,6 +114971,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -114953,7 +115018,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1475
+        "line": 1476
       },
       "handler": "inline",
       "controllerServices": [
@@ -115066,6 +115131,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -115112,7 +115178,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1486
+        "line": 1487
       },
       "handler": "inline",
       "controllerServices": [
@@ -115184,7 +115250,8 @@
           "greenfield_module_record_media_bindings",
           "greenfield_module_record_shares",
           "greenfield_module_records",
-          "greenfield_module_releases"
+          "greenfield_module_releases",
+          "the"
         ],
         "writes": [
           "attachments",
@@ -115240,6 +115307,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -115286,7 +115354,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1519
+        "line": 1520
       },
       "handler": "inline",
       "controllerServices": [
@@ -115409,6 +115477,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -115455,7 +115524,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1508
+        "line": 1509
       },
       "handler": "inline",
       "controllerServices": [
@@ -115580,6 +115649,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -115626,7 +115696,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1497
+        "line": 1498
       },
       "handler": "inline",
       "controllerServices": [
@@ -115751,6 +115821,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -115797,7 +115868,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1679
+        "line": 1680
       },
       "handler": "inline",
       "controllerServices": [
@@ -115922,6 +115993,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -115968,7 +116040,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1572
+        "line": 1573
       },
       "handler": "inline",
       "controllerServices": [
@@ -116084,6 +116156,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -116130,7 +116203,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1660
+        "line": 1661
       },
       "handler": "inline",
       "controllerServices": [
@@ -116268,6 +116341,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -116314,7 +116388,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1590
+        "line": 1591
       },
       "handler": "inline",
       "controllerServices": [
@@ -116430,6 +116504,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -116476,7 +116551,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1530
+        "line": 1531
       },
       "handler": "inline",
       "controllerServices": [
@@ -116591,6 +116666,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -116637,7 +116713,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1555
+        "line": 1556
       },
       "handler": "inline",
       "controllerServices": [
@@ -116750,6 +116826,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -116796,7 +116873,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1544
+        "line": 1545
       },
       "handler": "inline",
       "controllerServices": [
@@ -116908,6 +116985,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -116954,7 +117032,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1464
+        "line": 1465
       },
       "handler": "inline",
       "controllerServices": [
@@ -117077,6 +117155,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -117123,7 +117202,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1299
+        "line": 1300
       },
       "handler": "inline",
       "controllerServices": [
@@ -117233,6 +117312,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -117279,7 +117359,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1289
+        "line": 1290
       },
       "handler": "inline",
       "controllerServices": [
@@ -117387,6 +117467,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -117433,7 +117514,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1366
+        "line": 1367
       },
       "handler": "inline",
       "controllerServices": [
@@ -117553,6 +117634,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -117599,7 +117681,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1095
+        "line": 1096
       },
       "handler": "inline",
       "controllerServices": [
@@ -117743,6 +117825,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -117789,7 +117872,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 691
+        "line": 692
       },
       "handler": "inline",
       "controllerServices": [
@@ -117907,6 +117990,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -117953,7 +118037,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1802
+        "line": 1803
       },
       "handler": "inline",
       "controllerServices": [
@@ -118066,6 +118150,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -118112,7 +118197,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1816
+        "line": 1817
       },
       "handler": "inline",
       "controllerServices": [
@@ -118223,6 +118308,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -118269,7 +118355,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 777
+        "line": 778
       },
       "handler": "inline",
       "controllerServices": [
@@ -118395,6 +118481,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -118441,7 +118528,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1188
+        "line": 1189
       },
       "handler": "inline",
       "controllerServices": [
@@ -118549,6 +118636,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -118595,7 +118683,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1198
+        "line": 1199
       },
       "handler": "inline",
       "controllerServices": [
@@ -118712,6 +118800,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -118758,7 +118847,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1178
+        "line": 1179
       },
       "handler": "inline",
       "controllerServices": [
@@ -118865,6 +118954,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -118911,7 +119001,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1139
+        "line": 1140
       },
       "handler": "inline",
       "controllerServices": [
@@ -119023,6 +119113,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -119069,7 +119160,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1054
+        "line": 1055
       },
       "handler": "inline",
       "controllerServices": [
@@ -119211,6 +119302,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -119257,7 +119349,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1019
+        "line": 1020
       },
       "handler": "inline",
       "controllerServices": [
@@ -119383,6 +119475,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -119429,7 +119522,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1005
+        "line": 1006
       },
       "handler": "inline",
       "controllerServices": [
@@ -119541,6 +119634,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -119587,7 +119681,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 993
+        "line": 994
       },
       "handler": "inline",
       "controllerServices": [
@@ -119692,6 +119786,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -119738,7 +119833,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1258
+        "line": 1259
       },
       "handler": "inline",
       "controllerServices": [
@@ -119849,6 +119944,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -119895,7 +119991,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1278
+        "line": 1279
       },
       "handler": "inline",
       "controllerServices": [
@@ -120008,6 +120104,7 @@
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
@@ -120054,7 +120151,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1208
+        "line": 1209
       },
       "handler": "inline",
       "controllerServices": [
@@ -120163,7 +120260,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1036
+        "line": 1037
       },
       "handler": "inline",
       "controllerServices": [
@@ -120284,7 +120381,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 538
+        "line": 539
       },
       "handler": "inline",
       "controllerServices": [
@@ -120407,7 +120504,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 544
+        "line": 545
       },
       "handler": "inline",
       "controllerServices": [
@@ -120517,7 +120614,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 917
+        "line": 918
       },
       "handler": "inline",
       "controllerServices": [
@@ -120637,7 +120734,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 937
+        "line": 938
       },
       "handler": "inline",
       "controllerServices": [
@@ -120747,7 +120844,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 948
+        "line": 949
       },
       "handler": "inline",
       "controllerServices": [
@@ -120861,7 +120958,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 958
+        "line": 959
       },
       "handler": "inline",
       "controllerServices": [
@@ -132459,7 +132556,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 359
+        "line": 360
       },
       "handler": "inline",
       "controllerServices": [
@@ -132570,7 +132667,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 371
+        "line": 372
       },
       "handler": "inline",
       "controllerServices": [
@@ -142295,7 +142392,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 484
+        "line": 485
       },
       "handler": "inline",
       "controllerServices": [
@@ -142401,7 +142498,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 193
+        "line": 194
       },
       "handler": "inline",
       "controllerServices": [
@@ -142538,7 +142635,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 317
+        "line": 318
       },
       "handler": "inline",
       "controllerServices": [
@@ -142675,7 +142772,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 519
+        "line": 520
       },
       "handler": "inline",
       "controllerServices": [
@@ -143318,7 +143415,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 429
+        "line": 430
       },
       "handler": "inline",
       "controllerServices": [
@@ -143450,7 +143547,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 438
+        "line": 439
       },
       "handler": "inline",
       "controllerServices": [
@@ -143588,7 +143685,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 202
+        "line": 203
       },
       "handler": "inline",
       "controllerServices": [
@@ -143703,7 +143800,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 341
+        "line": 342
       },
       "handler": "inline",
       "controllerServices": [
@@ -144421,7 +144518,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 350
+        "line": 351
       },
       "handler": "inline",
       "controllerServices": [
@@ -144776,7 +144873,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 531
+        "line": 532
       },
       "handler": "inline",
       "controllerServices": [
@@ -144876,7 +144973,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 448
+        "line": 449
       },
       "handler": "inline",
       "controllerServices": [
@@ -144977,7 +145074,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 458
+        "line": 459
       },
       "handler": "inline",
       "controllerServices": [
@@ -145105,7 +145202,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 497
+        "line": 498
       },
       "handler": "inline",
       "controllerServices": [
@@ -145230,7 +145327,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 472
+        "line": 473
       },
       "handler": "inline",
       "controllerServices": [
@@ -147953,6 +148050,7 @@
           "services/greenfield-api/tests/forge-checklist-provenance.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/goals.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.apple-auth.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
@@ -148188,6 +148286,7 @@
           "services/greenfield-api/tests/forge-checklist-provenance.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/goals.integration.test.ts",
+          "services/greenfield-api/tests/governed-record-media.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.apple-auth.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
@@ -158576,6 +158675,7 @@
         "services/greenfield-api/src/domains/profiles/writes.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/modules/media-binding-service.ts",
+        "services/greenfield-api/src/modules/record-media.ts",
         "services/greenfield-worker/src/e2ee/sweep.ts",
         "services/greenfield-worker/src/media/cleanup.ts",
         "services/greenfield-worker/src/scheduled-posts/publish.ts"
@@ -184557,7 +184657,8 @@
       "sourceReads": [
         "services/greenfield-api/src/app/register-attachment-routes.ts",
         "services/greenfield-api/src/domains/comments/media.ts",
-        "services/greenfield-api/src/modules/media-binding-service.ts"
+        "services/greenfield-api/src/modules/media-binding-service.ts",
+        "services/greenfield-api/src/modules/record-media.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/modules/media-binding-service.ts"

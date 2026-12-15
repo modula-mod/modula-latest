@@ -4943,7 +4943,10 @@
   },
   "GET /v1/backend/products/:productId/records/:collection": {
     "reads": [
-      "greenfield_module_records"
+      "and",
+      "greenfield_module_records",
+      "query",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -16591,7 +16594,10 @@
   },
   "GET /v1/modules/:moduleId/records/:collection": {
     "reads": [
-      "greenfield_module_records"
+      "and",
+      "greenfield_module_records",
+      "query",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -16745,7 +16751,8 @@
       "greenfield_module_record_media_bindings",
       "greenfield_module_record_shares",
       "greenfield_module_records",
-      "greenfield_module_releases"
+      "greenfield_module_releases",
+      "the"
     ],
     "writes": [
       "attachments",

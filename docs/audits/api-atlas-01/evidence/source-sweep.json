@@ -2726,14 +2726,14 @@
     },
     {
       "file": "packages/greenfield-module-ui-contracts/src/host-capabilities.ts",
-      "line": 124,
+      "line": 128,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!validation.valid) throw new Error(validation.issues.map(issue => `${issue.path} ${issue.code}: ${issue.message}`).join('; '))"
     },
     {
       "file": "packages/greenfield-module-ui-contracts/src/host-capabilities.ts",
-      "line": 126,
+      "line": 130,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (seen.has(key)) throw new Error(`Duplicate host capability ${key}`)"
@@ -6774,14 +6774,14 @@
     },
     {
       "file": "packages/greenfield-module-ui-contracts/src/host-capabilities.ts",
-      "line": 124,
+      "line": 128,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!validation.valid) throw new Error(validation.issues.map(issue => `${issue.path} ${issue.code}: ${issue.message}`).join('; '))"
     },
     {
       "file": "packages/greenfield-module-ui-contracts/src/host-capabilities.ts",
-      "line": 126,
+      "line": 130,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (seen.has(key)) throw new Error(`Duplicate host capability ${key}`)"
