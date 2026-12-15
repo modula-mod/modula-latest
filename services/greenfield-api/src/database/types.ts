@@ -823,6 +823,8 @@ export interface Database {
     priority_scope: string | null
     digest_due_at: Date | null
     digest_bundled_at: Date | null
+    dismissed_at: Generated<Date | null>
+    snoozed_until: Generated<Date | null>
   }
   push_device_tokens: {
     id: string

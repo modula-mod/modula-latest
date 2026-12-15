@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T00:22:19.541Z",
+  "capturedAt": "2026-12-15T02:07:58.494Z",
   "source": {
-    "branch": "perf/council-batched-hydrateMany-1214",
-    "headAtCapture": "2ae3e44c644069cec65b09b956443dfcfa79dc31",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391"
+    "branch": "feat/x488-489-notification-tray-search-recovery-1215",
+    "headAtCapture": "f639ca1ba6d6dc28fc0910652255238fb7d2f76f",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "4708d6908a85bb77db1ae35bd208c2acd84fd384a47e640fb23021d980f85917"
   },
   "runtimeRoutes": [
     {
@@ -11380,6 +11380,69 @@
       "method": "POST",
       "url": "/v1/notifications/read-all",
       "path": "/v1/notifications/read-all",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/notifications/tray",
+      "path": "/v1/notifications/tray",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/notifications/tray",
+      "path": "/v1/notifications/tray",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/notifications/:notificationId/dismiss",
+      "path": "/v1/notifications/:notificationId/dismiss",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/notifications/:notificationId/restore",
+      "path": "/v1/notifications/:notificationId/restore",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/notifications/:notificationId/snooze",
+      "path": "/v1/notifications/:notificationId/snooze",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/notifications/:notificationId/unsnooze",
+      "path": "/v1/notifications/:notificationId/unsnooze",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/notifications/tray/preferences",
+      "path": "/v1/notifications/tray/preferences",
       "prefix": "",
       "schema": null,
       "config": null,

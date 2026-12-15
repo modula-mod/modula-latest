@@ -3267,6 +3267,77 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
 
 
+  // Find 488: recently cleared + snoozed tray, recipient-scoped.
+  // Clearing keeps the row for the short retention window unless
+  // history is off, when it is deleted at once; snoozing holds this
+  // one row out of the list (the find-30 rule holds future ones).
+  app.get('/v1/notifications/tray', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await notifications.tray(auth.actorId), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load notification tray')
+    }
+  })
+
+  app.post('/v1/notifications/:notificationId/dismiss', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const {notificationId} = request.params as {notificationId: string}
+    const result = await notifications.dismiss(auth.actorId, notificationId)
+    if (!result) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+    return reply.send(successEnvelope({dismissed: true, retained: result.retained}, request.id))
+  })
+
+  app.post('/v1/notifications/:notificationId/restore', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const {notificationId} = request.params as {notificationId: string}
+    const ok = await notifications.restore(auth.actorId, notificationId)
+    if (!ok) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+    return reply.send(successEnvelope({restored: true}, request.id))
+  })
+
+  app.post('/v1/notifications/:notificationId/snooze', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const {notificationId} = request.params as {notificationId: string}
+    const raw = (request.body as any)?.hours
+    const hours = raw === undefined ? 24 : Number(raw)
+    if (!Number.isInteger(hours) || hours < 1 || hours > 24 * 30) {
+      return sendError(reply, 'VALIDATION_FAILED', 'hours must be a whole number between 1 and 720', request.id)
+    }
+    const snoozedUntil = await notifications.snooze(auth.actorId, notificationId, hours)
+    if (!snoozedUntil) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+    return reply.send(successEnvelope({snoozedUntil}, request.id))
+  })
+
+  app.post('/v1/notifications/:notificationId/unsnooze', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const {notificationId} = request.params as {notificationId: string}
+    const ok = await notifications.unsnooze(auth.actorId, notificationId)
+    if (!ok) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+    return reply.send(successEnvelope({snoozed: false}, request.id))
+  })
+
+  app.patch('/v1/notifications/tray/preferences', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const enabled = (request.body as any)?.historyEnabled
+    if (typeof enabled !== 'boolean') {
+      return sendError(reply, 'VALIDATION_FAILED', 'historyEnabled must be true or false', request.id)
+    }
+    const historyEnabled = await notifications.setHistoryEnabled(auth.actorId, enabled)
+    return reply.send(successEnvelope({historyEnabled}, request.id))
+  })
+
   // Find 30: explicit per-identity corrections. The scope comes from the
   // recorded row, never the client; rules are listable and deletable.
   app.get('/v1/notifications/priority-rules', feedConfig, async (request, reply) => {
