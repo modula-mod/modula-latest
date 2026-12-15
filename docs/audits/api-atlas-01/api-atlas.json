@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/x401-404-407-quiet-registry-1215",
-      "sourceSha256": "f2b99eb8b2fc5aed43fd98845641e629484ca5621389b5c72e46719b3f301e7d",
-      "capturedAt": "2026-12-15T01:18:04.703Z",
+      "sourceSha256": "22565c36cbd4d069099e935be65bd4c9f6a0169e5d38750bed5635313be2aa19",
+      "capturedAt": "2026-12-15T01:37:55.050Z",
       "routeCount": 1835
     },
     "status": "PASS"
@@ -3141,6 +3141,7 @@
           "greenfield_account_data_requests",
           "greenfield_accounts",
           "greenfield_auth_identities",
+          "greenfield_author_content_quiet",
           "greenfield_comments",
           "greenfield_connections",
           "greenfield_developer_products",
@@ -3154,6 +3155,7 @@
           "greenfield_handle_watchlist",
           "greenfield_module_records",
           "greenfield_sessions",
+          "greenfield_topic_rests",
           "greenfield_usage_events",
           "posts",
           "profiles"
@@ -3168,6 +3170,7 @@
           "greenfield_accounts",
           "greenfield_auth_identities",
           "greenfield_authentication_methods",
+          "greenfield_author_content_quiet",
           "greenfield_comments",
           "greenfield_connection_credentials",
           "greenfield_connections",
@@ -3196,6 +3199,7 @@
           "greenfield_story_groups",
           "greenfield_story_highlights",
           "greenfield_story_reactions",
+          "greenfield_topic_rests",
           "greenfield_totp_credentials",
           "posts",
           "profiles"
@@ -89308,6 +89312,7 @@
           "greenfield_accounts",
           "greenfield_auth_identities",
           "greenfield_authentication_methods",
+          "greenfield_author_content_quiet",
           "greenfield_call_settings",
           "greenfield_comments",
           "greenfield_commerce_invoices",
@@ -89339,6 +89344,7 @@
           "greenfield_security_events",
           "greenfield_sessions",
           "greenfield_support_cases",
+          "greenfield_topic_rests",
           "mutes",
           "nodus_kaizen_settings",
           "notification_preferences",
@@ -165041,10 +165047,13 @@
       "timestamps": [],
       "migrationIntroduced": "188_quiet_rules.sql",
       "sourceReads": [
+        "services/greenfield-api/src/account-data/service.ts",
+        "services/greenfield-api/src/domains/account-export/service.ts",
         "services/greenfield-api/src/domains/quiet/service.ts",
         "services/greenfield-worker/src/notifications/social.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/account-data/service.ts",
         "services/greenfield-api/src/domains/quiet/service.ts"
       ],
       "jobReads": [
@@ -165052,10 +165061,13 @@
       ],
       "jobWrites": [],
       "routeReads": [
+        "POST /v1/account/data-requests/:requestId/advance",
+        "GET /v1/me/export",
         "GET /v1/me/quiet",
         "POST /v1/me/quiet/identities/:identityId/reposts"
       ],
       "routeWrites": [
+        "POST /v1/account/data-requests/:requestId/advance",
         "DELETE /v1/me/quiet/identities/:identityId/reposts",
         "POST /v1/me/quiet/identities/:identityId/reposts"
       ],
@@ -200065,19 +200077,25 @@
       "timestamps": [],
       "migrationIntroduced": "188_quiet_rules.sql",
       "sourceReads": [
+        "services/greenfield-api/src/account-data/service.ts",
+        "services/greenfield-api/src/domains/account-export/service.ts",
         "services/greenfield-api/src/domains/quiet/service.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/account-data/service.ts",
         "services/greenfield-api/src/domains/quiet/service.ts"
       ],
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "POST /v1/account/data-requests/:requestId/advance",
+        "GET /v1/me/export",
         "GET /v1/me/quiet",
         "POST /v1/me/quiet/topics/:tag/rest",
         "POST /v1/me/quiet/topics/rest-all"
       ],
       "routeWrites": [
+        "POST /v1/account/data-requests/:requestId/advance",
         "GET /v1/me/quiet",
         "DELETE /v1/me/quiet/topics/:tag/rest",
         "POST /v1/me/quiet/topics/:tag/rest",

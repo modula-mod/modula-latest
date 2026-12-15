@@ -1385,10 +1385,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `188_quiet_rules.sql`
-- Routes reading: `GET /v1/me/quiet`, `POST /v1/me/quiet/identities/:identityId/reposts`
-- Routes writing: `DELETE /v1/me/quiet/identities/:identityId/reposts`, `POST /v1/me/quiet/identities/:identityId/reposts`
-- API/worker source reads: `services/greenfield-api/src/domains/quiet/service.ts`, `services/greenfield-worker/src/notifications/social.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/quiet/service.ts`
+- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/export`, `GET /v1/me/quiet`, `POST /v1/me/quiet/identities/:identityId/reposts`
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/me/quiet/identities/:identityId/reposts`, `POST /v1/me/quiet/identities/:identityId/reposts`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/quiet/service.ts`, `services/greenfield-worker/src/notifications/social.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/quiet/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_backup_acl_reconciliation`
@@ -8287,10 +8287,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `188_quiet_rules.sql`
-- Routes reading: `GET /v1/me/quiet`, `POST /v1/me/quiet/topics/:tag/rest`, `POST /v1/me/quiet/topics/rest-all`
-- Routes writing: `GET /v1/me/quiet`, `DELETE /v1/me/quiet/topics/:tag/rest`, `POST /v1/me/quiet/topics/:tag/rest`, `POST /v1/me/quiet/topics/rest-all`
-- API/worker source reads: `services/greenfield-api/src/domains/quiet/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/quiet/service.ts`
+- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/export`, `GET /v1/me/quiet`, `POST /v1/me/quiet/topics/:tag/rest`, `POST /v1/me/quiet/topics/rest-all`
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/quiet`, `DELETE /v1/me/quiet/topics/:tag/rest`, `POST /v1/me/quiet/topics/:tag/rest`, `POST /v1/me/quiet/topics/rest-all`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/quiet/service.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/quiet/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_totp_credentials`

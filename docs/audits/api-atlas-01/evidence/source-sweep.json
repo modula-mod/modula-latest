@@ -3,7 +3,7 @@
   "findings": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 220,
+      "line": 226,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -4044,7 +4044,7 @@
   "productionReview": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 220,
+      "line": 226,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
