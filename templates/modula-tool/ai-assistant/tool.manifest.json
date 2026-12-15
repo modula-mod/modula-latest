@@ -206,7 +206,7 @@
         "id": "digital.modula.tool.vault-notes-ai.link.vault-notes",
         "title": "Open note",
         "route": "/module/digital.modula.vault-notes/note",
-        "deepLink": "modula://digital.modula.vault-notes/module/digital.modula.vault-notes/note?recordId=%7Brecord.id%7D",
+        "deepLink": "modula://module/digital.modula.vault-notes/note",
         "target": "digital.modula.vault-notes",
         "context": {
           "recordId": "{record.id}"
@@ -366,7 +366,7 @@
     ]
   },
   "integrity": {
-    "manifestSha256": "68b62d6701f11925ac404cde74bca03859b26b315b72f8234e9075b0247147bd",
-    "releaseSha256": "9af5754e7feb6190db5aff3612e1384d96d3ce310d089f0ec2814ce39e0565c4"
+    "manifestSha256": "1df9feed5246a3e4fd5502eb78ae2298d3ca05f1ad2fea7dbd38efc02bdf89f9",
+    "releaseSha256": "08ae84dcb8ce62054ac9f059f2675645b7609b54036c37b031c5177d9e9c8b2b"
   }
 }
