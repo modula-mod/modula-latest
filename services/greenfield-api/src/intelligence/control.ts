@@ -68,7 +68,7 @@ export class IntelligenceControlService {
     })
     return {
       ...(await this.status(accountId)),
-      honesty: 'No mission will start, be approved into dispatch, or run a tool while paused. A tool call already in flight may still finish; its mission record will show what actually happened.',
+      honesty: 'No mission will start, be approved into dispatch, or run a tool while paused. A tool call already in flight may still finish, and a mission caught between steps will fail rather than dispatch its next tool or resume later; its record will show what actually happened. Missions not yet dispatched simply wait.',
     }
   }
 
