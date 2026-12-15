@@ -306,8 +306,9 @@ export type SealMediaBlobInput = {
 /**
  * Seal one blob for one recipient node. Throws MediaBlobError on any policy
  * or shape failure; it never returns a partially sealed blob. The sender
- * key must be the source node's ACTIVE NODE_IDENTITY key - a delegation,
- * release or settlement key can never sign a blob header (D02 separation).
+ * key must be the source node's ACTIVE NODE_IDENTITY key inside its
+ * validity window - a delegation, release or settlement key can never
+ * sign a blob header (D02 separation).
  * Sealing to a ROTATED or REVOKED recipient key is refused: rotation grace
  * exists so old blobs can still be opened, not so new ones keep arriving.
  */
@@ -322,6 +323,9 @@ export function sealMediaBlob(
       'WRONG_KEY_PURPOSE',
       `Key ${senderKey.keyId} (purpose ${senderKey.purpose}, state ${senderKey.state}) may not sign media blobs; only an ACTIVE NODE_IDENTITY key may`,
     )
+  }
+  if (!usableAt(senderKey.validFrom, senderKey.validUntil, now.getTime())) {
+    throw new MediaBlobError('KEY_NOT_USABLE', `Sender identity key ${senderKey.keyId} is outside its validity window`)
   }
   const recipient = input.recipientKey
   if (recipient.purpose !== 'NODE_ENCRYPTION' || recipient.algorithm !== 'X25519') {
@@ -342,6 +346,8 @@ export function sealMediaBlob(
     ['principal_id', input.principalId],
     ['source_node_id', input.sourceNodeId],
     ['recipient_node_id', recipient.nodeId],
+    ['sender_key_id', senderKey.keyId],
+    ['recipient_key_id', recipient.keyId],
   ] as const) {
     if (typeof value !== 'string' || value.length === 0) {
       throw new MediaBlobError('MALFORMED', `${name} must be a non-empty string`)
