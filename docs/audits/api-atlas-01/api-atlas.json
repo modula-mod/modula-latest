@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feature/signing-recovery-status-20261215",
-      "sourceSha256": "444e8dc572045409289f50c2772dc9ae231c0317a2d17113e8c0564c6df9fac2",
-      "capturedAt": "2026-12-15T20:29:26.242Z",
+      "sourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc",
+      "capturedAt": "2026-12-15T20:39:45.063Z",
       "routeCount": 1841
     },
     "status": "PASS"
