@@ -5,6 +5,7 @@ import {
   validateDeclaredLabel,
   validateRules,
 } from '../src/domains/transparency/service.js'
+import {resolveActingActor, resolveManageActingActor} from '../src/domains/company-pages/service.js'
 
 describe('find 419 community rules', () => {
   it('accepts authored rules and trims them', () => {
@@ -76,5 +77,59 @@ describe('find 423 declared labels', () => {
     expect(validateDeclaredLabel('fan', null)).toEqual({label: 'fan', subject: null})
     expect(() => validateDeclaredLabel('verified', null)).toThrow()
     expect(() => validateDeclaredLabel('official', null)).toThrow()
+  })
+})
+
+describe('find 423 label authority (manage line, review 6342736226)', () => {
+  // Unit fakes, not DB integration: a minimal Kysely-shaped query
+  // builder over in-memory rows, exercising the real
+  // resolveActingActor + resolveManageActingActor code paths (the
+  // exact resolver both label PUT and DELETE call). DB integration
+  // for acting authority stays an owed gate.
+  function fakeDb(pageRole: 'admin' | 'editor' | null) {
+    const tables: Record<string, Array<Record<string, unknown>>> = {
+      actors: [
+        {id: 'caller', account_id: 'acct-caller', deleted_at: null},
+        {id: 'page', account_id: 'acct-owner', deleted_at: null},
+        {id: 'owned-secondary', account_id: 'acct-caller', deleted_at: null},
+      ],
+      greenfield_accounts: [{account_id: 'acct-caller', status: 'active'}],
+      greenfield_pages: [{actor_id: 'page'}],
+      greenfield_page_roles: pageRole ? [{page_actor_id: 'page', person_actor_id: 'caller', role: pageRole}] : [],
+    }
+    return {
+      selectFrom(table: string) {
+        const filters: Array<[string, unknown]> = []
+        const query = {
+          select: () => query,
+          selectAll: () => query,
+          where: (column: string, _op: string, value: unknown) => { filters.push([column, value]); return query },
+          executeTakeFirst: async () => tables[table]?.find(row => filters.every(([column, value]) => row[column] === value)),
+        }
+        return query
+      },
+    }
+  }
+  const manage = (role: 'admin' | 'editor' | null, header: unknown) =>
+    resolveManageActingActor(fakeDb(role) as never, 'acct-caller', header, 'caller')
+
+  it('refuses a Page Editor, even though the content line lets them act', async () => {
+    // The blocker exactly: resolveActingActor alone returns the page
+    // for an Editor (right for posts); the manage line must not.
+    await expect(resolveActingActor(fakeDb('editor') as never, 'acct-caller', 'page', 'caller')).resolves.toBe('page')
+    await expect(manage('editor', 'page')).rejects.toMatchObject({code: 'FORBIDDEN'})
+  })
+  it('allows a Page Admin', async () => {
+    await expect(manage('admin', 'page')).resolves.toBe('page')
+  })
+  it('allows an identity the caller owns outright, with no page role', async () => {
+    await expect(manage(null, 'owned-secondary')).resolves.toBe('owned-secondary')
+  })
+  it('allows the caller themselves and an absent header', async () => {
+    await expect(manage(null, 'caller')).resolves.toBe('caller')
+    await expect(manage(null, undefined)).resolves.toBe('caller')
+  })
+  it('refuses a foreign identity with no role at all', async () => {
+    await expect(manage(null, 'page')).rejects.toMatchObject({code: 'FORBIDDEN'})
   })
 })

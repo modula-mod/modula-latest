@@ -17,9 +17,10 @@ export {declaredLabelsForActors} from './labels.js'
  * verifies anyone, is never sold, and does not change impersonation
  * reporting or moderation in any way.
  *
- * Identity scope: declared labels honour the acting identity (the routes
- * resolve X-Acting-Actor through resolveActingActor, fail closed), so a
- * Page/Company can declare its own label. Search feedback is deliberately
+ * Identity scope: declared labels honour the acting identity at the
+ * manage line (the routes resolve X-Acting-Actor through
+ * resolveManageActingActor, fail closed: owner or Page Admin, never an
+ * Editor), so a Page/Company can declare its own label. Search feedback is deliberately
  * primary-identity only, not per acting identity: search itself runs as
  * the primary identity, so feedback stored under an acting identity would
  * never be read back, and a per-primary daily cap cannot be multiplied by
@@ -148,8 +149,10 @@ export class TransparencyService {
   async publishCommunityRules(communityId: string, actorId: string, value: unknown): Promise<CommunityRuleVersionDto> {
     const rules = validateRules(value)
     // One transaction under a per-community advisory lock: the deleted
-    // check and the membership authorisation are read inside it (no
-    // revocation race), and concurrent publishes queue on the lock and
+    // check and the membership authorisation are read inside it and
+    // held FOR SHARE to commit, so a soft-delete or self-leave cannot
+    // commit between check and insert, and concurrent publishes queue
+    // on the lock and
     // each compute the next version after the previous one commits,
     // instead of colliding on the primary key as an unmapped 500.
     // Immutable versions: publishing always inserts the next version,
@@ -158,10 +161,10 @@ export class TransparencyService {
       return await this.db.transaction().execute(async trx => {
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`community-rules:${communityId}`}, 0))`.execute(trx)
         const community = await trx.selectFrom('greenfield_communities').select('community_id')
-          .where('community_id', '=', communityId).where('deleted_at', 'is', null).executeTakeFirst()
+          .where('community_id', '=', communityId).where('deleted_at', 'is', null).forShare().executeTakeFirst()
         if (!community) throw domainError('NOT_FOUND', 'Community not found')
         const membership = await trx.selectFrom('greenfield_community_memberships').selectAll()
-          .where('community_id', '=', communityId).where('actor_id', '=', actorId).executeTakeFirst()
+          .where('community_id', '=', communityId).where('actor_id', '=', actorId).forShare().executeTakeFirst()
         if (!membership || membership.status !== 'active' || (membership.role !== 'owner' && membership.role !== 'admin')) {
           throw domainError('FORBIDDEN', 'Only the community owner or an admin can publish rules')
         }
@@ -204,15 +207,17 @@ export class TransparencyService {
     return this.db.transaction().execute(async trx => {
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`search-feedback:${actorId}`}, 0))`.execute(trx)
       // Public-only is verified, not assumed from the type: the entity
-      // must have an active public search document right now. Arbitrary
+      // must have an active public search document right now, held
+      // FOR SHARE (with the owner account row) to commit so a visibility
+      // flip cannot commit between check and insert. Arbitrary
       // ids, followers-only and private rows (including the giver's own)
       // and test-account rows are all refused the same way, so the answer
       // never confirms that a private entity exists.
       const document = await trx.selectFrom('search_documents').select('account_id')
         .where('entity_type', '=', entityType as 'post').where('entity_id', '=', entityId)
-        .where('visibility', '=', 'public').where('status', '=', 'active').executeTakeFirst()
+        .where('visibility', '=', 'public').where('status', '=', 'active').forShare().executeTakeFirst()
       const owner = document?.account_id
-        ? await trx.selectFrom('greenfield_accounts').select('is_test_account').where('account_id', '=', document.account_id).executeTakeFirst()
+        ? await trx.selectFrom('greenfield_accounts').select('is_test_account').where('account_id', '=', document.account_id).forShare().executeTakeFirst()
         : undefined
       if (!document || owner?.is_test_account) {
         throw domainError('VALIDATION_FAILED', 'Relevance feedback is only available for public search results')

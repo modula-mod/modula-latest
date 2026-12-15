@@ -2,7 +2,7 @@ import type {FastifyInstance, FastifyReply} from 'fastify'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {TransparencyService} from '../domains/transparency/service.js'
-import {resolveActingActor} from '../domains/company-pages/service.js'
+import {resolveManageActingActor} from '../domains/company-pages/service.js'
 import {requireAuth} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -110,9 +110,13 @@ export async function registerTransparencyRoutes(
     if (!auth) return
     try {
       const body = request.body as {label: unknown; subject?: unknown}
-      // Acting identity, fail closed: acting as a Page/Company labels
-      // that identity, never silently the person behind it.
-      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
+      // Acting identity at the MANAGE line, fail closed: a fan/parody
+      // declaration is identity management, not content, so the owner
+      // or a Page Admin may declare it and an Editor may not (the
+      // requireManager line updatePage and channel manage use).
+      // Acting as a Page/Company labels that identity, never silently
+      // the person behind it.
+      const actingActorId = await resolveManageActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
       return reply.send(successEnvelope({declaredLabel: await service.setDeclaredLabel(actingActorId, body.label, body.subject)}, request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to set declared label') }
   })
@@ -122,7 +126,9 @@ export async function registerTransparencyRoutes(
     const auth = requireAuth(request, reply)
     if (!auth) return
     try {
-      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
+      // Same manage line as PUT: clearing is the sensitive direction
+      // (an Editor must not silently remove a label the owner declared).
+      const actingActorId = await resolveManageActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
       return reply.send(successEnvelope(await service.clearDeclaredLabel(actingActorId), request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to clear declared label') }
   })
