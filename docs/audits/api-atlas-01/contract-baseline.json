@@ -55130,9 +55130,7 @@
           "{moduleId: string"
         ],
         "query": [],
-        "body": [
-          "{input?: unknown"
-        ],
+        "body": [],
         "explicitFastifySchema": false,
         "manualValidationObserved": false,
         "pagination": {
@@ -55150,7 +55148,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "81255d2633303d822efd3ff19f925204e779a735db901c1e4f8323f7b7c1e9e2"
+      "sourceContractSha256": "3b9fbaa36efeac27178f518fc3e214899c67933d67463ecb9ebf1e6759477cb3"
     },
     {
       "id": "GET /v1/modules/:moduleId/health",
