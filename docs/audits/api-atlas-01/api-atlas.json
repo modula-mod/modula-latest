@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/rn-frontend-server-1215",
-      "sourceSha256": "dddc6550426dda5c0e15a1f58eb110947d63793dc3b4546b013a1bc780749e7d",
-      "capturedAt": "2026-12-15T10:16:34.576Z",
+      "sourceSha256": "0786c84724e332669f23ad50d887bf53c6e8a8b97a5c0565a417555f4cbf94a0",
+      "capturedAt": "2026-12-15T10:33:26.652Z",
       "routeCount": 1838
     },
     "status": "PASS"
