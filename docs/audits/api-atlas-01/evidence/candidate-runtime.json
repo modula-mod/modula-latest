@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T01:13:21.550Z",
+  "capturedAt": "2026-12-15T01:18:04.703Z",
   "source": {
     "branch": "feat/x401-404-407-quiet-registry-1215",
-    "headAtCapture": "5dcd38f1a32ac4a33a7b67784916e409d787b349",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "914329e0b6c76ed4b2ccdfb0c4c7df76937bdb66fc936084de58c4b239ce0537"
+    "headAtCapture": "610d9edf08ea5e8b490a30ceebe49f66f738d8c2",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "f2b99eb8b2fc5aed43fd98845641e629484ca5621389b5c72e46719b3f301e7d"
   },
   "runtimeRoutes": [
     {

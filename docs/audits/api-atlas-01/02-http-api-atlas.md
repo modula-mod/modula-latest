@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-15T01:13:21.550Z for branch `feat/x401-404-407-quiet-registry-1215`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-15T01:18:04.703Z for branch `feat/x401-404-407-quiet-registry-1215`; this does not claim deployment.
 
 - Runtime method routes: 1835
 - Application routes: 1310
