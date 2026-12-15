@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-15T03:08:47.994Z for branch `merge/server-train-1215`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-15T14:50:40.928Z for branch `fix/e2ee-enable-guard-1215`; this does not claim deployment.
 
 - Runtime method routes: 1836
 - Application routes: 1307
@@ -448,9 +448,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/conversations/:id/archive` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:373` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/calls` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:154` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/disappearing` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:284` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/e2ee/enable` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:116` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/conversations/:id/e2ee/envelopes` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:140` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/e2ee/envelopes` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:128` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/e2ee/enable` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:117` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/conversations/:id/e2ee/envelopes` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:141` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/e2ee/envelopes` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:129` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/messages` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:197` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/messages` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:209` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/conversations/:id/messages/:messageId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:296` | candidate-registered-not-production-probed |
@@ -543,14 +543,14 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/directory/trust-roots/rollover` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:324` | candidate-registered-not-production-probed |
 | Discover | GET | `/v1/discover` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3512` | candidate-registered-not-production-probed |
 | Discover | GET | `/v1/discover/explore` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3598` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/e2ee/devices/:userId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:104` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/e2ee/envelopes/:envelopeId/read` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:153` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/e2ee/keys` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:37` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/e2ee/keys/:userId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:72` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/e2ee/keys/:userId/peek` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:88` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/e2ee/keys/count` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:59` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/e2ee/keys/rotate` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:48` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/e2ee/reports/disclosure` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:165` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/e2ee/devices/:userId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:105` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/e2ee/envelopes/:envelopeId/read` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:154` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/e2ee/keys` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:38` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/e2ee/keys/:userId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:73` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/e2ee/keys/:userId/peek` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:89` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/e2ee/keys/count` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:60` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/e2ee/keys/rotate` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:49` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/e2ee/reports/disclosure` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:166` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/effects` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:77` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/effects/:id` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:116` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/effects/:id/apply` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:187` | candidate-registered-not-production-probed |
@@ -21638,7 +21638,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/e2ee/enable`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/e2ee/enable`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:116`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:117`
 - Handler: inline
 - Controller/service calls: `service.enableForConversation`
 - Authentication: legacy or bridged bearer session
@@ -21654,7 +21654,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `greenfield_conversation_members`, `greenfield_conversations`
+- Database reads: `e2ee_device_keys`, `greenfield_conversation_members`, `greenfield_conversations`
 - Database writes: `greenfield_conversations`
 - Storage: none observed
 - Events produced: none observed
@@ -21687,7 +21687,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/e2ee/envelopes`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/e2ee/envelopes`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:140`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:141`
 - Handler: inline
 - Controller/service calls: `service.listEnvelopes`
 - Authentication: legacy or bridged bearer session
@@ -21736,7 +21736,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/e2ee/envelopes`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/e2ee/envelopes`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:128`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:129`
 - Handler: inline
 - Controller/service calls: `service.sendEnvelope`
 - Authentication: legacy or bridged bearer session
@@ -26293,7 +26293,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/e2ee/devices/:userId`
 - Public URL: `https://api.modula.digital/v1/e2ee/devices/:userId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:104`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:105`
 - Handler: inline
 - Controller/service calls: `service.listDevices`
 - Authentication: legacy or bridged bearer session
@@ -26342,7 +26342,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/e2ee/envelopes/:envelopeId/read`
 - Public URL: `https://api.modula.digital/v1/e2ee/envelopes/:envelopeId/read`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:153`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:154`
 - Handler: inline
 - Controller/service calls: `service.markRead`
 - Authentication: legacy or bridged bearer session
@@ -26391,7 +26391,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/e2ee/keys`
 - Public URL: `https://api.modula.digital/v1/e2ee/keys`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:37`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:38`
 - Handler: inline
 - Controller/service calls: `service.uploadBundle`
 - Authentication: legacy or bridged bearer session
@@ -26414,7 +26414,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/e2ee-dms.test.ts`, `services/greenfield-api/tests/e2ee-pqxdh-s1.test.ts`
+- Tests: `services/greenfield-api/tests/chat-media-e2ee.test.ts`, `services/greenfield-api/tests/e2ee-dms.test.ts`, `services/greenfield-api/tests/e2ee-pqxdh-s1.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -26440,7 +26440,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/e2ee/keys/:userId`
 - Public URL: `https://api.modula.digital/v1/e2ee/keys/:userId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:72`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:73`
 - Handler: inline
 - Controller/service calls: `service.fetchBundles`
 - Authentication: legacy or bridged bearer session
@@ -26463,7 +26463,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/e2ee-dms.test.ts`, `services/greenfield-api/tests/e2ee-pqxdh-s1.test.ts`
+- Tests: `services/greenfield-api/tests/chat-media-e2ee.test.ts`, `services/greenfield-api/tests/e2ee-dms.test.ts`, `services/greenfield-api/tests/e2ee-pqxdh-s1.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -26489,7 +26489,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/e2ee/keys/:userId/peek`
 - Public URL: `https://api.modula.digital/v1/e2ee/keys/:userId/peek`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:88`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:89`
 - Handler: inline
 - Controller/service calls: `service.fetchBundles`
 - Authentication: legacy or bridged bearer session
@@ -26512,7 +26512,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/e2ee-dms.test.ts`, `services/greenfield-api/tests/e2ee-pqxdh-s1.test.ts`
+- Tests: `services/greenfield-api/tests/chat-media-e2ee.test.ts`, `services/greenfield-api/tests/e2ee-dms.test.ts`, `services/greenfield-api/tests/e2ee-pqxdh-s1.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -26538,7 +26538,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/e2ee/keys/count`
 - Public URL: `https://api.modula.digital/v1/e2ee/keys/count`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:59`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:60`
 - Handler: inline
 - Controller/service calls: `service.opkCount`
 - Authentication: legacy or bridged bearer session
@@ -26587,7 +26587,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/e2ee/keys/rotate`
 - Public URL: `https://api.modula.digital/v1/e2ee/keys/rotate`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:48`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:49`
 - Handler: inline
 - Controller/service calls: `service.rotate`
 - Authentication: legacy or bridged bearer session
@@ -26636,7 +26636,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/e2ee/reports/disclosure`
 - Public URL: `https://api.modula.digital/v1/e2ee/reports/disclosure`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:165`
+- Source file: `services/greenfield-api/src/app/register-e2ee-routes.ts:166`
 - Handler: inline
 - Controller/service calls: `service.createDisclosure`
 - Authentication: legacy or bridged bearer session

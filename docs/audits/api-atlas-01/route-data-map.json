@@ -7310,6 +7310,7 @@
   },
   "POST /v1/conversations/:id/e2ee/enable": {
     "reads": [
+      "e2ee_device_keys",
       "greenfield_conversation_members",
       "greenfield_conversations"
     ],

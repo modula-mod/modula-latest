@@ -518,7 +518,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `165_p14_e2e_dms.sql`
-- Routes reading: `GET /v1/e2ee/devices/:userId`, `POST /v1/e2ee/keys`, `GET /v1/e2ee/keys/:userId`, `GET /v1/e2ee/keys/:userId/peek`, `GET /v1/e2ee/keys/count`, `POST /v1/e2ee/keys/rotate`
+- Routes reading: `POST /v1/conversations/:id/e2ee/enable`, `GET /v1/e2ee/devices/:userId`, `POST /v1/e2ee/keys`, `GET /v1/e2ee/keys/:userId`, `GET /v1/e2ee/keys/:userId/peek`, `GET /v1/e2ee/keys/count`, `POST /v1/e2ee/keys/rotate`
 - Routes writing: `POST /v1/e2ee/keys`, `POST /v1/e2ee/keys/rotate`
 - API/worker source reads: `services/greenfield-api/src/domains/e2ee/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/e2ee/service.ts`
