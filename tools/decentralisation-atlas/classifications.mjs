@@ -171,6 +171,7 @@ export const RULES = [
   {id: "R-call-settings", prefix: "greenfield_call_settings", owner: "calls", privacy: "account-private", replication: "replicable", notes: "Preferences move with the account."},
   {id: "R-call-push-tokens", prefix: "greenfield_call_push_tokens", owner: "calls", privacy: "secret", replication: "non-replicable"},
   {id: "R-call-ids", prefix: "greenfield_call_ids", owner: "calls", privacy: "account-private", replication: "non-replicable", notes: "Addressable call codes are re-issued at the destination."},
+  {id: "R-call-links", exact: "greenfield_call_links", owner: "calls", privacy: "secret", replication: "non-replicable", notes: "Reusable call-link token hashes (migration 188); the raw token is shown once and never stored."},
   {id: "R-calls", prefix: "greenfield_call", owner: "calls", privacy: "account-private", replication: "non-replicable"},
   {id: "R-greenfield-calls", prefix: "greenfield_calls", owner: "calls", privacy: "account-private", replication: "non-replicable"},
   // P1 LIVE streaming (migration 141). Streams are public and ephemeral

@@ -229,7 +229,17 @@ export class CallsService {
       if (members.length !== 2) notAllowed()
       return {kind: 'direct', members: members.map(m => ({actorId: m.actor_id, state: m.state}))}
     }
-    if (conversation!.kind !== 'group' || members.length < 2) notAllowed()
+    if (conversation!.kind === 'call_room') {
+      // Find 476: a call room calls like a group, but only while its link is
+      // live (not revoked, not 90-days-unused) and the caller is not blocked
+      // with the owner. Lobby people have no member row, so they never get here.
+      const {rows} = await sql<{owner_actor_id: string}>`SELECT owner_actor_id FROM greenfield_call_links
+        WHERE conversation_id = ${conversationId} AND revoked_at IS NULL
+          AND last_used_at > NOW() - INTERVAL '90 days'`.execute(db)
+      if (!rows[0]) notAllowed()
+      if (viewer !== rows[0]!.owner_actor_id && await this.blockedBetween(db, viewer, rows[0]!.owner_actor_id)) notAllowed()
+    } else if (conversation!.kind !== 'group') notAllowed()
+    if (members.filter(m => m.state === 'active').length < 2) notAllowed()
     return {kind: 'group', members: members.map(m => ({actorId: m.actor_id, state: m.state}))}
   }
 
@@ -905,6 +915,14 @@ export class CallsService {
       ? call.initiator_actor_id
       : call.initiator_actor_id === actorId ? call.recipient_actor_id! : call.initiator_actor_id
     if (await this.blockedBetween(this.db, actorId, counterpart)) return false
+    // Find 476: removing, blocking or revoking a call link drops room
+    // membership, so a live socket fails its next authorisation recheck.
+    const {rows: room} = await sql<{kind: string; state: string | null}>`
+      SELECT c.kind, m.state FROM greenfield_conversations c
+      LEFT JOIN greenfield_conversation_members m
+        ON m.conversation_id = c.conversation_id AND m.actor_id = ${actorId}
+      WHERE c.conversation_id = ${call.conversation_id}`.execute(this.db)
+    if (room[0]?.kind === 'call_room' && room[0].state !== 'active') return false
     return this.activeAccount(this.db, actorId)
   }
 
