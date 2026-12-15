@@ -65,8 +65,18 @@ export type ProfileTabDto = {
   updatedAt: string
 }
 
-/** One profile badge (Identity Transfer + Badges design section 7): a server-owned identity fact, actor-keyed. Distinct from the P19 publicIdentity block. */
-export type ProfileBadgeDto = {id: string; label: string; icon: string; kind: 'granted' | 'earned'}
+/** One profile badge (Identity Transfer + Badges design section 7): a server-owned identity fact, actor-keyed. Distinct from the P19 publicIdentity block. Find 196 adds the claim record additively: description is the definition's current criteria, awardedAt the award row's time, expiresAt null because no expiry is stored. Optional so older payloads and fixtures stay valid; absence must never be filled with invented values. A badge record is not identity verification. */
+export type ProfileBadgeDto = {
+  id: string
+  label: string
+  icon: string
+  kind: 'granted' | 'earned'
+  description?: string
+  awardedAt?: string
+  issuerLabel?: string
+  status?: 'active'
+  expiresAt?: string | null
+}
 
 /** Company Pages (design section 1.3): present only when the identity has a page record. `verifiedOrganisation` is derived at read time from the current owner's P19 organisation verification — never stored. `teamCount` counts only publicly displayed affiliations (section 2.3 display rule). */
 export type ProfilePageDto = {
