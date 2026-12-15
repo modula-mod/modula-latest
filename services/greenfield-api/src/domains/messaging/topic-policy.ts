@@ -35,13 +35,34 @@ export function topicName(value: unknown): string {
   return name
 }
 
-/** Optional short icon (an emoji in practice); null clears it. */
+/**
+ * Optional short icon (an emoji in practice); null clears it. An empty or
+ * whitespace-only string clears it too: returning the trimmed empty string
+ * would break the database icon length check as an unmapped 500.
+ */
 export function topicIcon(value: unknown): string | null {
-  if (value === undefined || value === null || value === '') return null
-  if (typeof value !== 'string' || value.trim().length > GROUP_TOPIC_ICON_MAX) {
+  if (value === undefined || value === null) return null
+  if (typeof value !== 'string') {
     fail('VALIDATION_FAILED', `Topic icon must be at most ${GROUP_TOPIC_ICON_MAX} characters`)
   }
-  return (value as string).trim()
+  const icon = (value as string).trim()
+  if (!icon) return null
+  if (icon.length > GROUP_TOPIC_ICON_MAX) {
+    fail('VALIDATION_FAILED', `Topic icon must be at most ${GROUP_TOPIC_ICON_MAX} characters`)
+  }
+  return icon
+}
+
+/**
+ * Topic state may only be written while topics are on. Turning topics off
+ * preserves every stored read point and notification choice, inactive,
+ * for when they come back; it does not leave a side door that keeps
+ * accepting per-topic state for a group that is one stream again. The
+ * legacy whole-chat read and the group notification level are the paths
+ * while topics are off.
+ */
+export function requireTopicsEnabled(topicsEnabled: boolean): void {
+  if (!topicsEnabled) fail('CONFLICT', 'Topics are not turned on for this group')
 }
 
 /**
@@ -75,15 +96,21 @@ export function topicStream(value: unknown): {scoped: boolean; topicId: string |
 
 /**
  * Whether a push may go out, given the group level and an optional topic
- * choice. The topic choice replaces the group level for that topic only;
- * a mute is handled by the caller and still lets a direct mention through.
+ * choice. While topics are on the topic choice replaces the group level
+ * for that topic only. While they are off the group is one stream and the
+ * group level alone governs: a General choice of none made while topics
+ * were on must not keep silencing the whole group, and a loud topic must
+ * not keep overriding a quiet group. The stored choice is preserved, not
+ * cleared, so turning topics back on restores it exactly. A mute is
+ * handled by the caller and still lets a direct mention through.
  */
 export function topicAllowsPush(
   groupLevel: TopicNotifyLevel,
   topicLevel: TopicNotifyLevel | null | undefined,
   isMention: boolean,
+  topicsEnabled: boolean,
 ): boolean {
-  const level = topicLevel ?? groupLevel
+  const level = topicsEnabled ? topicLevel ?? groupLevel : groupLevel
   if (level === 'none') return false
   if (level === 'mentions') return isMention
   return true

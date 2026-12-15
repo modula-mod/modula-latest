@@ -2589,7 +2589,7 @@ export class MessagingService {
 
   /** Push copy for one recipient after applying their notification preview preference. */
   async pushPlan(conversationId: string, senderActorId: string, message: MessageDto, mentionedActorIds: string[] = []): Promise<PushPlanItem[]> {
-    const convo = await this.db.selectFrom('greenfield_conversations').select(['kind', 'title']).where('conversation_id', '=', conversationId).executeTakeFirst()
+    const convo = await this.db.selectFrom('greenfield_conversations').select(['kind', 'title', 'topics_enabled']).where('conversation_id', '=', conversationId).executeTakeFirst()
     if (!convo) return []
     const members = await this.db
       .selectFrom('greenfield_conversation_members')
@@ -2601,9 +2601,12 @@ export class MessagingService {
     const blocked = await this.blockedSet(senderActorId)
     const eligible = members.filter(m => !blocked.has(m.actor_id))
     // Find 503: each member's own choice for this stream, where they made
-    // one. No row, or a null level, follows the group.
+    // one. No row, or a null level, follows the group. Only while topics
+    // are on: turned off, the group is one stream, the group level alone
+    // governs the push, and the stored choices wait inactive for topics
+    // to come back rather than silencing or amplifying the whole group.
     const topicLevels = new Map<string, TopicNotifyLevel | null>()
-    if (convo.kind === 'group' && eligible.length > 0) {
+    if (convo.kind === 'group' && convo.topics_enabled && eligible.length > 0) {
       const {rows: states} = await sql<{actor_id: string; notify_level: TopicNotifyLevel | null}>`
         SELECT actor_id, notify_level FROM greenfield_conversation_topic_state
         WHERE conversation_id = ${conversationId}
@@ -2629,8 +2632,9 @@ export class MessagingService {
       // Muted chats stay quiet until the mute ends; a direct @mention still notifies.
       if (muted && !isMention) continue
       // Per-chat level (capability `notificationLevels`), replaced for this
-      // stream only where the member chose a topic level (find 503).
-      if (!topicAllowsPush(m.notify_level, topicLevels.get(m.actor_id), isMention)) continue
+      // stream only where the member chose a topic level and topics are on
+      // (find 503).
+      if (!topicAllowsPush(m.notify_level, topicLevels.get(m.actor_id), isMention, convo.topics_enabled)) continue
       if (isGroup && m.state === 'pending') continue
       const preference = privacy.get(m.actor_id)!.notificationPreview
       let title: string

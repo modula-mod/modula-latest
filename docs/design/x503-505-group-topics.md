@@ -49,7 +49,13 @@ A plaintext group chat can now opt into topics:
   at all, which follows the group as the group changes. The push plan
   enforces it, so a quiet topic in a loud group and a loud topic in a quiet
   group are both real. A mute still wins except for a direct mention, as
-  before.
+  before. While topics are off the group is one stream and the group level
+  alone governs the push: a General choice of none does not keep silencing
+  the whole group, and a loud topic does not keep overriding a quiet one.
+  Stored read points and choices are preserved inactive, never cleared, so
+  turning topics back on restores them exactly; per-topic read and
+  notification writes are refused while off, where the legacy whole-chat
+  read and the group level are the paths.
 - Encrypted conversations are refused in the service and by a database
   check. Groups cannot be end-to-end encrypted today; if they ever can,
   topics need an encrypted protocol, never a plaintext table naming what

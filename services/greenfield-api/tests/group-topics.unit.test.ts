@@ -2,7 +2,8 @@ import {readFileSync} from 'node:fs'
 import {describe, expect, it} from 'vitest'
 
 import {
-  GROUP_TOPICS_MAX, parseTopicId, topicAllowsPush, topicIcon, topicName, topicNotifyLevel,
+  GROUP_TOPICS_MAX, parseTopicId, requireTopicsEnabled, topicAllowsPush, topicIcon,
+  topicName, topicNotifyLevel,
 } from '../src/domains/messaging/topic-policy.js'
 
 /**
@@ -37,6 +38,16 @@ describe('group topic icons and ids', () => {
     expect(() => topicIcon('x'.repeat(17))).toThrow()
   })
 
+  it('treats a whitespace-only icon as none, never the empty string', () => {
+    // The database icon check is 1-16 characters: an empty string here was
+    // an unmapped 23514 and a 500, where clearing the icon is the intent.
+    for (const icon of ['   ', '\t', '\n', ' \t\n ']) {
+      expect(topicIcon(icon)).toBeNull()
+    }
+    expect(topicIcon('x'.repeat(16))).toHaveLength(16)
+    expect(() => topicIcon(7)).toThrow()
+  })
+
   it('reads an absent topic id as General and refuses a malformed one', () => {
     expect(parseTopicId(undefined)).toBeNull()
     expect(parseTopicId(null)).toBeNull()
@@ -56,17 +67,51 @@ describe('per-topic notifications', () => {
   })
 
   it('follows the group only where the topic has no choice', () => {
-    expect(topicAllowsPush('all', null, false)).toBe(true)
-    expect(topicAllowsPush('none', null, true)).toBe(false)
-    expect(topicAllowsPush('mentions', undefined, false)).toBe(false)
-    expect(topicAllowsPush('mentions', undefined, true)).toBe(true)
+    expect(topicAllowsPush('all', null, false, true)).toBe(true)
+    expect(topicAllowsPush('none', null, true, true)).toBe(false)
+    expect(topicAllowsPush('mentions', undefined, false, true)).toBe(false)
+    expect(topicAllowsPush('mentions', undefined, true, true)).toBe(true)
   })
 
   it('lets one topic be quieter or louder than its group', () => {
-    expect(topicAllowsPush('all', 'none', true)).toBe(false)
-    expect(topicAllowsPush('all', 'mentions', false)).toBe(false)
-    expect(topicAllowsPush('none', 'all', false)).toBe(true)
-    expect(topicAllowsPush('none', 'mentions', true)).toBe(true)
+    expect(topicAllowsPush('all', 'none', true, true)).toBe(false)
+    expect(topicAllowsPush('all', 'mentions', false, true)).toBe(false)
+    expect(topicAllowsPush('none', 'all', false, true)).toBe(true)
+    expect(topicAllowsPush('none', 'mentions', true, true)).toBe(true)
+  })
+
+  it('on, off, on: the group alone governs while off and the choice returns', () => {
+    // A General choice of none in a loud group. Off must not keep the
+    // whole group silenced, and on again must restore the choice exactly,
+    // because turning topics off preserves state rather than clearing it.
+    const quietGeneral = 'none' as const
+    expect(topicAllowsPush('all', quietGeneral, true, true)).toBe(false)
+    expect(topicAllowsPush('all', quietGeneral, false, false)).toBe(true)
+    expect(topicAllowsPush('all', quietGeneral, true, false)).toBe(true)
+    expect(topicAllowsPush('all', quietGeneral, true, true)).toBe(false)
+    // The inverse: a loud topic in a quiet group goes quiet with the group
+    // while topics are off, mention or not, then is loud again.
+    expect(topicAllowsPush('none', 'all', false, true)).toBe(true)
+    expect(topicAllowsPush('none', 'all', false, false)).toBe(false)
+    expect(topicAllowsPush('none', 'all', true, false)).toBe(false)
+    expect(topicAllowsPush('none', 'all', false, true)).toBe(true)
+    // And a mentions-only group is mentions-only while off, whatever the
+    // stored topic choice says.
+    expect(topicAllowsPush('mentions', 'all', false, false)).toBe(false)
+    expect(topicAllowsPush('mentions', 'none', true, false)).toBe(true)
+  })
+
+  it('refuses topic-state writes while topics are off', () => {
+    // The one gate create, update, markRead and setNotificationLevel all
+    // pass: off preserves stored state inactive, it accepts no new state.
+    expect(() => requireTopicsEnabled(true)).not.toThrow()
+    expect(() => requireTopicsEnabled(false)).toThrow(/not turned on/)
+    try {
+      requireTopicsEnabled(false)
+      throw new Error('expected a refusal')
+    } catch (error: any) {
+      expect(error.code).toBe('CONFLICT')
+    }
   })
 })
 

@@ -3,8 +3,8 @@ import {sql} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
 import {
-  GROUP_TOPICS_MAX, parseTopicId, topicIcon, topicName, topicNotifyLevel,
-  upsertTopicState, type TopicNotifyLevel,
+  GROUP_TOPICS_MAX, parseTopicId, requireTopicsEnabled, topicIcon, topicName,
+  topicNotifyLevel, upsertTopicState, type TopicNotifyLevel,
 } from './topic-policy.js'
 
 /**
@@ -174,7 +174,7 @@ export class GroupTopicsService {
 
   async create(actorId: string, conversationId: string, input: Record<string, unknown>) {
     const member = await this.admin(conversationId, actorId)
-    if (!member.topics_enabled) fail('CONFLICT', 'Topics are not turned on for this group')
+    requireTopicsEnabled(member.topics_enabled)
     const name = topicName(input.name)
     const icon = topicIcon(input.icon)
     const topicId = randomUUID()
@@ -204,7 +204,7 @@ export class GroupTopicsService {
 
   async update(actorId: string, conversationId: string, topicId: string, input: Record<string, unknown>) {
     const member = await this.admin(conversationId, actorId)
-    if (!member.topics_enabled) fail('CONFLICT', 'Topics are not turned on for this group')
+    requireTopicsEnabled(member.topics_enabled)
     const allowed = new Set(['name', 'icon', 'pinned', 'closed'])
     for (const key of Object.keys(input)) if (!allowed.has(key)) fail('VALIDATION_FAILED', `Unknown field ${key}`)
     const current = await this.topic(conversationId, topicId)
@@ -231,9 +231,14 @@ export class GroupTopicsService {
     return {topic: list.topics.find(t => t.id === topicId)!, topicsEnabled: list.topicsEnabled}
   }
 
-  /** Read one stream only. Closed and turned-off topics can still be read. */
+  /**
+   * Read one stream only. A closed topic can still be read; while topics
+   * are off this is refused, because the group is one stream again and the
+   * legacy whole-chat read is the path that clears it.
+   */
   async markRead(actorId: string, conversationId: string, rawTopicId: unknown) {
-    await this.member(conversationId, actorId)
+    const member = await this.member(conversationId, actorId)
+    requireTopicsEnabled(member.topics_enabled)
     const topicId = parseTopicId(rawTopicId)
     if (topicId) await this.topic(conversationId, topicId)
     const now = new Date()
@@ -241,9 +246,15 @@ export class GroupTopicsService {
     return {ok: true, topicId, readAt: now.toISOString()}
   }
 
-  /** The member's own notification choice for one stream; null follows the group. */
+  /**
+   * The member's own notification choice for one stream; null follows the
+   * group. Refused while topics are off: the group level alone governs
+   * then, and a choice stored in that state would spring back unannounced
+   * when topics return.
+   */
   async setNotificationLevel(actorId: string, conversationId: string, input: Record<string, unknown>) {
-    await this.member(conversationId, actorId)
+    const member = await this.member(conversationId, actorId)
+    requireTopicsEnabled(member.topics_enabled)
     const topicId = parseTopicId(input.topicId)
     if (topicId) await this.topic(conversationId, topicId)
     const level = topicNotifyLevel(input.notificationLevel)
