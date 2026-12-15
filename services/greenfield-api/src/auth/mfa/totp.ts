@@ -43,7 +43,19 @@ export type TotpVerificationResult = {
   recoveryCodes: GeneratedRecoveryCodes
 }
 
-type TotpEnrollmentFailureCode = 'CHALLENGE_EXPIRED' | 'CHALLENGE_INVALID' | 'CHALLENGE_REPLAYED' | 'AUTH_METHOD_UNAVAILABLE'
+/** Own-account Security Center read. Never carries a secret, provisioning
+ * URI, recovery code, ciphertext, or method/totp identifier. */
+export type TotpStatus = {
+  enabled: boolean
+  confirmedAt: string | null
+  lastUsedAt: string | null
+  pendingEnrollment: boolean
+  pendingEnrollmentExpiresAt: string | null
+  recoveryCodesRemaining: number
+  recoveryCodesGeneratedAt: string | null
+}
+
+type TotpEnrollmentFailureCode = 'CHALLENGE_EXPIRED' | 'CHALLENGE_INVALID' | 'CHALLENGE_REPLAYED' | 'AUTH_METHOD_UNAVAILABLE' | 'CONFLICT'
 type TotpEnrollmentOutcome =
   | {ok: true; result: TotpVerificationResult}
   | {ok: false; code: TotpEnrollmentFailureCode}
@@ -94,6 +106,50 @@ export class TotpService {
     })
   }
 
+  async status(accountId: string): Promise<TotpStatus> {
+    const now = new Date()
+    const active = await this.db
+      .selectFrom('greenfield_totp_credentials')
+      .select(['confirmed_at', 'last_used_at'])
+      .where('account_id', '=', accountId)
+      .where('state', '=', 'active')
+      .where('revoked_at', 'is', null)
+      .executeTakeFirst()
+    // A pending credential counts only while its enrollment challenge is
+    // still pending and unexpired; an expired challenge is not a setup the
+    // person can resume, so reporting it would be a false status.
+    const pending = active
+      ? undefined
+      : await this.db
+          .selectFrom('greenfield_totp_credentials')
+          .innerJoin(
+            'greenfield_auth_challenges',
+            'greenfield_auth_challenges.method_id',
+            'greenfield_totp_credentials.method_id',
+          )
+          .select(['greenfield_auth_challenges.expires_at as expires_at'])
+          .where('greenfield_totp_credentials.account_id', '=', accountId)
+          .where('greenfield_totp_credentials.state', '=', 'pending')
+          .where('greenfield_totp_credentials.revoked_at', 'is', null)
+          .where('greenfield_auth_challenges.purpose', '=', 'totp_enrollment')
+          .where('greenfield_auth_challenges.state', '=', 'pending')
+          .where('greenfield_auth_challenges.expires_at', '>', now)
+          .orderBy('greenfield_auth_challenges.expires_at', 'desc')
+          .executeTakeFirst()
+    const recovery = await this.recoveryCodes.remaining(accountId)
+    return {
+      enabled: Boolean(active),
+      confirmedAt: active?.confirmed_at?.toISOString() ?? null,
+      lastUsedAt: active?.last_used_at?.toISOString() ?? null,
+      pendingEnrollment: Boolean(pending),
+      pendingEnrollmentExpiresAt: pending?.expires_at.toISOString() ?? null,
+      // Recovery codes belong to an enabled authenticator; never report a
+      // leftover set as usable when TOTP itself is off.
+      recoveryCodesRemaining: active ? recovery.remaining : 0,
+      recoveryCodesGeneratedAt: active ? recovery.generatedAt : null,
+    }
+  }
+
   async beginEnrollment(accountId: string, input: {label?: string | null; handle?: string | null} = {}): Promise<TotpEnrollment> {
     const account = await this.getActiveAccount(accountId)
     if (!account) throw authError('UNAUTHENTICATED')
@@ -101,6 +157,19 @@ export class TotpService {
     return this.executeWrite(async db => {
       const service = this.forDb(db)
       const now = new Date()
+      // Setup while an authenticator is on must never silently replace it
+      // (or its recovery codes on verify). Replacement is an explicit
+      // disable first, under the stronger disable step-up. The active row
+      // is locked so a concurrent disable/enroll serialises here.
+      const active = await db
+        .selectFrom('greenfield_totp_credentials')
+        .select(['totp_id'])
+        .where('account_id', '=', accountId)
+        .where('state', '=', 'active')
+        .where('revoked_at', 'is', null)
+        .forUpdate()
+        .executeTakeFirst()
+      if (active) throw authError('CONFLICT', {reason: 'totp_already_enabled'})
       await db
         .updateTable('greenfield_totp_credentials')
         .set({state: 'revoked', revoked_at: now, updated_at: now})
@@ -225,6 +294,19 @@ export class TotpService {
         .where('state', '=', 'pending')
         .executeTakeFirst()
       if (!totp) return {ok: false, code: 'AUTH_METHOD_UNAVAILABLE'}
+      // Defence in depth for a pending enrollment created before the enroll
+      // guard (or raced past it): verifying it must not revoke the active
+      // authenticator or regenerate its recovery codes.
+      const activeOther = await db
+        .selectFrom('greenfield_totp_credentials')
+        .select(['totp_id'])
+        .where('account_id', '=', input.accountId)
+        .where('state', '=', 'active')
+        .where('revoked_at', 'is', null)
+        .where('method_id', '!=', challenge.method_id)
+        .forUpdate()
+        .executeTakeFirst()
+      if (activeOther) return {ok: false, code: 'CONFLICT'}
       const secret = service.decryptSecret(totp)
       const result = await verify({
         secret,
@@ -240,21 +322,6 @@ export class TotpService {
         await service.recordEnrollmentAttempt(db, challenge, locked ? 'locked' : 'failed', 'CHALLENGE_INVALID', now)
         return {ok: false, code: 'CHALLENGE_INVALID'}
       }
-      await db
-        .updateTable('greenfield_totp_credentials')
-        .set({state: 'revoked', revoked_at: now, updated_at: now})
-        .where('account_id', '=', input.accountId)
-        .where('state', '=', 'active')
-        .where('method_id', '!=', challenge.method_id)
-        .execute()
-      await db
-        .updateTable('greenfield_authentication_methods')
-        .set({state: 'revoked', revoked_at: now, updated_at: now})
-        .where('account_id', '=', input.accountId)
-        .where('method_type', '=', 'totp')
-        .where('state', '=', 'active')
-        .where('method_id', '!=', challenge.method_id)
-        .execute()
       await db
         .updateTable('greenfield_auth_challenges')
         .set({
