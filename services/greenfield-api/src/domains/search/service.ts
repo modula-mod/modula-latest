@@ -93,7 +93,12 @@ export class GreenfieldSearchService {
       tookMs,
       resultCount: results.length,
     })
-    if (actor.accountId) await this.repository.recordRecent(actor.accountId, parsed, limits)
+    // Ephemeral searches (the chat composer's Moliboo sheet, above all
+    // in an end-to-end encrypted chat) must not leave the typed words
+    // in the account's search history. Recents only ever existed for a
+    // signed-in account, so anonymous ephemeral is a no-op, not an error.
+    // The metric above carries no query text either way.
+    if (actor.accountId && !parsed.ephemeral) await this.repository.recordRecent(actor.accountId, parsed, limits)
     return {
       results,
       // Totals share the page query's predicates, which since find 406
@@ -105,6 +110,10 @@ export class GreenfieldSearchService {
       nextCursor: page.nextCursor,
       requestId: actor.requestId,
       tookMs,
+      // Acknowledgement, not decoration: a server too old to know the
+      // field ignores it and records as usual, and the absence of this
+      // echo is how a client can honestly tell the person that happened.
+      ephemeral: parsed.ephemeral,
     }
   }
 
@@ -129,6 +138,7 @@ export class GreenfieldSearchService {
     const accountId = requireAccount(actor)
     const limits = searchLimitsFromConfig(this.config)
     const parsed = parseSearchRequest(body, limits)
+    if (parsed.ephemeral) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'ephemeral cannot be recorded as a recent search')
     await this.repository.recordRecent(accountId, parsed, limits)
     return {stored: true}
   }
@@ -154,6 +164,7 @@ export class GreenfieldSearchService {
     const name = textField(body.name, 120)
     if (!name) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'Saved search name is required')
     const parsed = parseSearchRequest(body, limits)
+    if (parsed.ephemeral) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'ephemeral cannot be saved')
     // The same account scope rule as running a search: without it a
     // saved search could carry somebody else's account id and then fail
     // every time it was opened.
@@ -168,6 +179,7 @@ export class GreenfieldSearchService {
     if (name) patch.name = name
     if (body.query || body.q) {
       const parsed = parseSearchRequest(body, searchLimitsFromConfig(this.config))
+      if (parsed.ephemeral) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'ephemeral cannot be saved')
       this.assertAccountScope(parsed.accountId, actor.accountId)
       patch.query = parsed.query
       patch.filters = filtersForPersistence(parsed)
