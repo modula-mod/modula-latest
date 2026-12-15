@@ -50,6 +50,25 @@ export interface GreenfieldSearchRequest {
   sort?: GreenfieldSearchSort
   limit?: number
   cursor?: string
+  /**
+   * Find 406 advanced social filters. All are optional and combine with
+   * AND. Post-only filters (mentionedHandles, hasMedia, hasLink,
+   * engagement minimums, postKinds) can only match posts, and every one
+   * is checked against the live rows at read time -- never a count or an
+   * audience copied into the index -- so a block, an audience change or
+   * a deletion takes effect on the next search, saved or not.
+   */
+  exactPhrase?: string
+  excludeWords?: string[]
+  /** Current handles, with or without a leading @. Resolved live, so a renamed identity is found by the name it has now. */
+  authorHandles?: string[]
+  mentionedHandles?: string[]
+  hasMedia?: boolean
+  hasLink?: boolean
+  minLikes?: number
+  minReplies?: number
+  minReposts?: number
+  postKinds?: Array<'text' | 'media' | 'link' | 'module' | 'long' | 'article'>
 }
 
 export interface GreenfieldSearchResult {

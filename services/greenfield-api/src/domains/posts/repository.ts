@@ -26,6 +26,32 @@ export type ProfileReplyDto = SocialPostDto & {
 export type ProfileLikedPostDto = SocialPostDto & {likedAt: string}
 
 /**
+ * One identity shelf, several honest views (find 399). A view is a
+ * server query, never a filter over whichever page a client already
+ * loaded: media means a media post carrying ready image/video content
+ * (or a legacy post_media photo), photos and videos name the ready
+ * content type, and text is the text/long kinds. There is deliberately
+ * no highlights view -- no curation or pinned-post producer exists --
+ * and no livestreams view, because live streams are not posts and have
+ * no VOD index here. Sort is named for what it does: recent, or most
+ * liked by the stored like count. No opaque popularity score.
+ */
+export type IdentityPostView = 'all' | 'text' | 'media' | 'photos' | 'videos'
+export type IdentityPostSort = 'recent' | 'most-liked'
+
+export function parseIdentityPostView(value: unknown): IdentityPostView {
+  if (value === undefined) return 'all'
+  if (value === 'all' || value === 'text' || value === 'media' || value === 'photos' || value === 'videos') return value
+  throw Object.assign(new Error('Invalid identity post view'), {code: 'VALIDATION_FAILED'})
+}
+
+export function parseIdentityPostSort(value: unknown): IdentityPostSort {
+  if (value === undefined) return 'recent'
+  if (value === 'recent' || value === 'most-liked') return value
+  throw Object.assign(new Error('Invalid identity post sort'), {code: 'VALIDATION_FAILED'})
+}
+
+/**
  * ranking-v1 score SQL, shared by listHomeForYou and listCustomFeed:
  * deterministic engagement + recency against a frozen reference time.
  * A fresh fragment per call — the same SQL text and the same bound ref,
@@ -566,6 +592,7 @@ export class PostRepository {
     limit: number,
     cursor: string | null,
     viewerActorId: string | null = null,
+    options: {view?: IdentityPostView; sort?: IdentityPostSort} = {},
   ): Promise<SocialPostDto[] | null> {
     // `getByHandle` already returns null when the viewer and author block each
     // other in either direction, so a blocked author's posts are unreachable here.
@@ -576,24 +603,61 @@ export class PostRepository {
       .select('actor_id')
       .where('id', '=', profile.id)
       .executeTakeFirstOrThrow()
+    const view = options.view ?? 'all'
+    const sort = options.sort ?? 'recent'
     let query = this.db
       .selectFrom('posts')
       .selectAll()
       .where('author_actor_id', '=', actor.actor_id)
       .where('deleted_at', 'is', null)
       .where('audience', '=', 'public')
-      .orderBy('created_at', 'desc')
-      .orderBy('id', 'desc')
       .limit(limit + 1)
+    if (view === 'text') {
+      query = query.where('kind', 'in', ['text', 'long'])
+    } else if (view !== 'all') {
+      // Kind media as well as the content: hydrate only carries
+      // content on a media post, so anything else would list a post
+      // whose picture or video the card cannot show.
+      query = query.where('kind', '=', 'media')
+      if (view === 'videos') {
+        query = query.where(sql<boolean>`exists (select 1 from post_content c inner join attachments a on a.attachment_id = c.attachment_id where c.post_id = posts.id and c.content_type = 'video' and a.status = 'ready')`)
+      } else if (view === 'photos') {
+        query = query.where(sql<boolean>`(exists (select 1 from post_content c inner join attachments a on a.attachment_id = c.attachment_id where c.post_id = posts.id and c.content_type = 'image' and a.status = 'ready') or exists (select 1 from post_media m where m.post_id = posts.id and m.deleted_at is null))`)
+      } else {
+        query = query.where(sql<boolean>`(exists (select 1 from post_content c inner join attachments a on a.attachment_id = c.attachment_id where c.post_id = posts.id and c.content_type in ('image', 'video') and a.status = 'ready') or exists (select 1 from post_media m where m.post_id = posts.id and m.deleted_at is null))`)
+      }
+    }
+    if (sort === 'most-liked') query = query.orderBy('like_count', 'desc')
+    query = query.orderBy('created_at', 'desc').orderBy('id', 'desc')
     if (cursor) {
-      const [createdAt, id] = cursor.split('|')
-      if (!createdAt || !id) throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
-      query = query.where(({eb, or, and}) =>
-        or([
-          eb('created_at', '<', new Date(createdAt)),
-          and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
-        ]),
-      )
+      const parts = cursor.split('|')
+      const invalid = () => { throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'}) }
+      if (sort === 'most-liked') {
+        // The cursor carries every ordering key, so a tie on likes
+        // pages on time and id instead of repeating or skipping.
+        if (parts.length !== 3) invalid()
+        const likes = Number(parts[0])
+        const createdAt = parts[1]!
+        const id = parts[2]!
+        if (!Number.isInteger(likes) || likes < 0 || !id || Number.isNaN(new Date(createdAt).getTime())) invalid()
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('like_count', '<', likes),
+            and([eb('like_count', '=', likes), eb('created_at', '<', new Date(createdAt))]),
+            and([eb('like_count', '=', likes), eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      } else {
+        if (parts.length !== 2) invalid()
+        const [createdAt, id] = parts as [string, string]
+        if (!createdAt || !id || Number.isNaN(new Date(createdAt).getTime())) invalid()
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      }
     }
     const rows = await query.execute()
     return Promise.all(rows.map(row => this.hydrate(row, viewerActorId)))
