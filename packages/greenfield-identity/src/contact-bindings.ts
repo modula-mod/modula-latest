@@ -60,6 +60,44 @@ const EMAIL_PATTERN = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i
 const PHONE_E164_PATTERN = /^\+[1-9]\d{7,14}$/
 
 /**
+ * Structural bounds the pattern above cannot express. The pattern alone
+ * accepted `.a..b.@-x..com`, empty domain labels, hyphen-edged labels, and
+ * addresses of any length; such an external address can never pass a
+ * destination node's re-verification, so accepting it here would store a
+ * continuity promise guaranteed to break on relocation. Refuse it where it
+ * is first asserted instead. The pattern is ASCII-only, so character counts
+ * equal the octet counts of the 64 / 63 / 254 limits. Structural validity
+ * only: this proves neither deliverability nor ownership.
+ */
+function hasValidEmailStructure(address: string): boolean {
+  if (address.length > 254) return false
+  const [localPart, domain] = address.split('@')
+  if (!localPart || !domain) return false
+  if (
+    localPart.length > 64 ||
+    localPart.startsWith('.') ||
+    localPart.endsWith('.') ||
+    localPart.includes('..')
+  ) {
+    return false
+  }
+  const labels = domain.split('.')
+  if (labels.length < 2) return false
+  for (const label of labels) {
+    if (
+      label.length < 1 ||
+      label.length > 63 ||
+      !/^[a-z0-9-]+$/i.test(label) ||
+      label.startsWith('-') ||
+      label.endsWith('-')
+    ) {
+      return false
+    }
+  }
+  return /^[a-z]{2,}$/i.test(labels[labels.length - 1] ?? '')
+}
+
+/**
  * True only for the exact `Date.prototype.toISOString()` form: UTC, three
  * millisecond digits, trailing `Z` (e.g. `2026-12-03T19:00:00.000Z`).
  * This strictness is deliberate, not an accident: canonical JSON signing
@@ -80,6 +118,9 @@ export function validateEmailBinding(value: unknown): GreenfieldEmailBinding {
   }
   const binding = value as Partial<GreenfieldEmailBinding>
   if (typeof binding.address !== 'string' || !EMAIL_PATTERN.test(binding.address)) {
+    throw new ContactBindingError('INVALID_EMAIL', 'Email binding address is malformed')
+  }
+  if (!hasValidEmailStructure(binding.address)) {
     throw new ContactBindingError('INVALID_EMAIL', 'Email binding address is malformed')
   }
   if (typeof binding.verifiedAt !== 'string' || !isIsoDateString(binding.verifiedAt)) {

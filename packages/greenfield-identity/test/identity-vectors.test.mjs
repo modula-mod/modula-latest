@@ -7,6 +7,7 @@ import {
   generateKeyPairSync,
 } from 'node:crypto'
 import {
+  ContactBindingError,
   GREENFIELD_IDENTITY_VECTORS,
   GREENFIELD_KEY_PURPOSES,
   HandleError,
@@ -766,6 +767,60 @@ test('contact bindings: @modula.digital address survives; malformed bindings rej
         phone: {numberE164: '07700900000', verifiedAt: '2026-11-27T10:00:00.000Z'},
       }),
     /E.164/,
+  )
+})
+
+test('contact bindings: structural email validation rejects malformed external addresses', () => {
+  const verifiedAt = '2026-11-27T10:00:00.000Z'
+  const email = address =>
+    validateContactBindings({email: {address, verifiedAt}}).email
+  const rejectsInvalidEmail = address =>
+    assert.throws(
+      () => email(address),
+      error =>
+        error instanceof ContactBindingError && error.code === 'INVALID_EMAIL',
+      address,
+    )
+
+  for (const address of [
+    '.a..b.@-x..com',
+    '.a@example.com',
+    'a.@example.com',
+    'a..b@example.com',
+    'a@example..com',
+    'a@-example.com',
+    'a@x-.com',
+    `${'a'.repeat(65)}@example.com`,
+    `a@${'b'.repeat(64)}.com`,
+  ]) {
+    rejectsInvalidEmail(address)
+  }
+
+  // Boundaries pass. The 254-character address stays within every part
+  // bound (64 local, labels 63/63/61) so it exercises the total alone;
+  // the 255-character address (labels 63/63/62) likewise isolates it.
+  assert.equal(email(`${'a'.repeat(64)}@example.com`).address.length, 76)
+  assert.ok(email(`a@${'b'.repeat(63)}.com`))
+  const longest = `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(61)}`
+  assert.equal(longest.length, 254)
+  assert.equal(email(longest).address, longest)
+  const tooLong = `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(62)}`
+  assert.equal(tooLong.length, 255)
+  rejectsInvalidEmail(tooLong)
+
+  // Regressions: accepted character sets, lowercasing, the
+  // @modula.digital handle rule, and phone bindings are unchanged.
+  assert.equal(
+    email('Valid+Tag@Example.CO.UK').address,
+    'valid+tag@example.co.uk',
+  )
+  assert.deepEqual(email(EMAIL_BINDING.address), EMAIL_BINDING)
+  rejectsInvalidEmail('ab@modula.digital')
+  assert.deepEqual(
+    validateContactBindings({
+      phone: {numberE164: '+447700900000', verifiedAt},
+    }).phone,
+    {numberE164: '+447700900000', verifiedAt},
   )
 })
 
