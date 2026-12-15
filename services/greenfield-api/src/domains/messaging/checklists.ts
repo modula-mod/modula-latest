@@ -54,8 +54,8 @@ export class ChecklistsService {
 
   /** Active members of direct/group/In-Mail only; strangers get 404. E2EE refused for writes. */
   private async member(db: Db, conversationId: string, actorId: string, write: boolean) {
-    const {rows} = await sql<{kind: string; encryption: string}>`
-      SELECT c.kind, c.encryption FROM greenfield_conversation_members m
+    const {rows} = await sql<{kind: string; encryption: string; disappearing_ttl_seconds: number | null}>`
+      SELECT c.kind, c.encryption, c.disappearing_ttl_seconds FROM greenfield_conversation_members m
       JOIN greenfield_conversations c ON c.conversation_id = m.conversation_id
       WHERE m.conversation_id = ${conversationId} AND m.actor_id = ${actorId} AND m.state = 'active'`.execute(db)
     const row = rows[0]
@@ -74,6 +74,7 @@ export class ChecklistsService {
     const query = sql<ChecklistRow>`SELECT cl.*, m.body FROM greenfield_message_checklists cl
       JOIN greenfield_conversation_messages m ON m.message_id = cl.message_id
       WHERE cl.message_id = ${messageId} AND cl.conversation_id = ${conversationId} AND m.deleted_at IS NULL
+      AND (m.expires_at IS NULL OR m.expires_at > NOW())
       ${lock ? sql`FOR UPDATE OF cl` : sql``}`
     const {rows} = await query.execute(db)
     return rows[0] ?? fail('NOT_FOUND', 'Checklist not found')
@@ -127,11 +128,12 @@ export class ChecklistsService {
     const canAdd = checklistPermission(body.canAdd, 'canAdd', 'members')
     const canTick = checklistPermission(body.canTick, 'canTick', 'members')
     return this.db.transaction().execute(async trx => {
-      await this.member(trx, conversationId, actorId, true)
+      const m = await this.member(trx, conversationId, actorId, true)
+      const expires = m.disappearing_ttl_seconds ? new Date(Date.now() + m.disappearing_ttl_seconds * 1000) : null
       const messageId = randomUUID()
       await sql`INSERT INTO greenfield_conversation_messages
-        (message_id, conversation_id, sender_actor_id, subject, body, message_kind)
-        VALUES (${messageId}, ${conversationId}, ${actorId}, NULL, ${title}, 'checklist')`.execute(trx)
+        (message_id, conversation_id, sender_actor_id, subject, body, message_kind, expires_at)
+        VALUES (${messageId}, ${conversationId}, ${actorId}, NULL, ${title}, 'checklist', ${expires})`.execute(trx)
       await sql`INSERT INTO greenfield_message_checklists
         (message_id, conversation_id, creator_actor_id, can_add, can_tick)
         VALUES (${messageId}, ${conversationId}, ${actorId}, ${canAdd}, ${canTick})`.execute(trx)
@@ -263,14 +265,15 @@ export class ChecklistsService {
   async replyToItem(actorId: string, conversationId: string, messageId: string, itemId: string, body: Record<string, unknown>) {
     const text = checklistText(body.body, 'body', 5000)
     return this.db.transaction().execute(async trx => {
-      await this.member(trx, conversationId, actorId, true)
+      const m = await this.member(trx, conversationId, actorId, true)
+      const expires = m.disappearing_ttl_seconds ? new Date(Date.now() + m.disappearing_ttl_seconds * 1000) : null
       const row = await this.load(trx, conversationId, messageId, true)
       const item = await this.item(trx, messageId, itemId)
       if (item.deleted_at) fail('CONFLICT', 'That checklist item was deleted')
       const replyId = randomUUID()
       await sql`INSERT INTO greenfield_conversation_messages
-        (message_id, conversation_id, sender_actor_id, subject, body, reply_to_message_id, message_kind)
-        VALUES (${replyId}, ${conversationId}, ${actorId}, NULL, ${text}, ${messageId}, 'text')`.execute(trx)
+        (message_id, conversation_id, sender_actor_id, subject, body, reply_to_message_id, message_kind, expires_at)
+        VALUES (${replyId}, ${conversationId}, ${actorId}, NULL, ${text}, ${messageId}, 'text', ${expires})`.execute(trx)
       await sql`INSERT INTO greenfield_message_checklist_item_replies (reply_message_id, item_id)
         VALUES (${replyId}, ${itemId})`.execute(trx)
       await sql`UPDATE greenfield_conversations SET last_message_at = NOW(), updated_at = NOW()
