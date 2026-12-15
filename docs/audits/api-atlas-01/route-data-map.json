@@ -377,7 +377,10 @@
     "reads": [
       "actors",
       "blocks",
-      "profiles"
+      "mutes",
+      "profiles",
+      "the",
+      "this"
     ],
     "writes": [],
     "emits": [],
@@ -385,7 +388,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/settings-v2/service.ts#blocks",
-      "services/greenfield-api/src/settings-v2/service.ts#mapRelations"
+      "services/greenfield-api/src/settings-v2/service.ts#mapRelations",
+      "services/greenfield-api/src/settings-v2/service.ts#relationPage"
     ]
   },
   "POST /v1/accounts/me/date-of-birth": {
@@ -486,8 +490,11 @@
   "GET /v1/accounts/me/mutes": {
     "reads": [
       "actors",
+      "blocks",
       "mutes",
-      "profiles"
+      "profiles",
+      "the",
+      "this"
     ],
     "writes": [],
     "emits": [],
@@ -495,7 +502,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/settings-v2/service.ts#mapRelations",
-      "services/greenfield-api/src/settings-v2/service.ts#mutes"
+      "services/greenfield-api/src/settings-v2/service.ts#mutes",
+      "services/greenfield-api/src/settings-v2/service.ts#relationPage"
     ]
   },
   "GET /v1/accounts/me/notification-preferences": {

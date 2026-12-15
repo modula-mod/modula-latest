@@ -19,7 +19,9 @@ export const IMPRESSION_BATCH_LIMIT = 100
 const IMPRESSION_RATE_LIMIT = 600
 const IMPRESSION_RATE_WINDOW_MS = 5 * 60_000
 
-type RelationRow = {profile_id: string; actor_id: string; handle: string; display_name: string; avatar_url: string | null; since: Date}
+type RelationRow = {relation_id: string; profile_id: string; actor_id: string; handle: string; display_name: string; avatar_url: string | null; since: string}
+export type RelationListKind = 'mutes' | 'blocks'
+export const RELATION_LIST_MAX_LIMIT = 500
 
 const STEP_UP_ATTEMPTS = 5
 const STEP_UP_WINDOW_MS = 15 * 60_000
@@ -86,29 +88,61 @@ export class SettingsV2Service {
   }
 
   // MARK: Mutes and blocks
+  //
+  // These lists used to stop silently at 500 rows, so an account with more
+  // mutes or blocks than that could neither see nor undo the rest, and a
+  // client had no way to find one person in a long list. They now accept
+  // ?limit (1-500), ?cursor and ?q (handle or display name), and answer
+  // {items, nextCursor, hasMore, total}. No query still returns the first
+  // 500 exactly as before, so existing clients keep working unchanged;
+  // the extra fields are additive. Ordering is (created_at, relation id)
+  // descending — the id breaks timestamp ties, and the cursor carries the
+  // timestamp at database (microsecond) precision, so pages can neither
+  // skip nor repeat a row that shares a millisecond with its neighbour.
 
-  async mutes(accountId: string) {
-    const rows = await sql<RelationRow>`
-      SELECT p.id AS profile_id, p.actor_id, p.handle, p.display_name, p.avatar_url, r.created_at AS since
-      FROM mutes r
-      JOIN actors me ON me.id = r.muter_actor_id AND me.account_id = ${accountId}
-      JOIN profiles p ON p.actor_id = r.muted_actor_id AND p.deleted_at IS NULL
-      WHERE r.deleted_at IS NULL
-      ORDER BY r.created_at DESC
-      LIMIT 500`.execute(this.db)
-    return {items: this.mapRelations(rows.rows)}
+  async mutes(accountId: string, query?: unknown) {
+    return this.relationPage('mutes', accountId, query)
   }
 
-  async blocks(accountId: string) {
+  async blocks(accountId: string, query?: unknown) {
+    return this.relationPage('blocks', accountId, query)
+  }
+
+  private async relationPage(kind: RelationListKind, accountId: string, queryInput: unknown) {
+    const {limit, cursor, search} = parseRelationListQuery(kind, queryInput)
+    // The table and its columns come from this fixed pair, never from the
+    // caller; account, search and cursor values stay bound parameters.
+    const source = kind === 'mutes'
+      ? sql`FROM mutes r
+          JOIN actors me ON me.id = r.muter_actor_id AND me.account_id = ${accountId}
+          JOIN profiles p ON p.actor_id = r.muted_actor_id AND p.deleted_at IS NULL`
+      : sql`FROM blocks r
+          JOIN actors me ON me.id = r.blocker_actor_id AND me.account_id = ${accountId}
+          JOIN profiles p ON p.actor_id = r.blocked_actor_id AND p.deleted_at IS NULL`
+    const matching = search
+      ? sql`AND (p.handle ILIKE ${likePattern(search)} ESCAPE '\\' OR p.display_name ILIKE ${likePattern(search)} ESCAPE '\\')`
+      : sql``
+    const counted = await sql<{total: number}>`
+      SELECT count(*)::int AS total ${source}
+      WHERE r.deleted_at IS NULL ${matching}`.execute(this.db)
     const rows = await sql<RelationRow>`
-      SELECT p.id AS profile_id, p.actor_id, p.handle, p.display_name, p.avatar_url, r.created_at AS since
-      FROM blocks r
-      JOIN actors me ON me.id = r.blocker_actor_id AND me.account_id = ${accountId}
-      JOIN profiles p ON p.actor_id = r.blocked_actor_id AND p.deleted_at IS NULL
-      WHERE r.deleted_at IS NULL
-      ORDER BY r.created_at DESC
-      LIMIT 500`.execute(this.db)
-    return {items: this.mapRelations(rows.rows)}
+      SELECT r.id AS relation_id, p.id AS profile_id, p.actor_id, p.handle, p.display_name, p.avatar_url,
+        to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS since
+      ${source}
+      WHERE r.deleted_at IS NULL ${matching}
+        ${cursor ? sql`AND (r.created_at, r.id) < (${cursor.since}::timestamptz, ${cursor.id})` : sql``}
+      ORDER BY r.created_at DESC, r.id DESC
+      LIMIT ${limit + 1}`.execute(this.db)
+    const hasMore = rows.rows.length > limit
+    const page = hasMore ? rows.rows.slice(0, limit) : rows.rows
+    const last = page[page.length - 1]
+    return {
+      items: this.mapRelations(page),
+      nextCursor: hasMore && last ? encodeRelationCursor(kind, last) : null,
+      hasMore,
+      // Everyone matching the search, not just what is left after the cursor.
+      total: Number(counted.rows[0]?.total ?? 0),
+    }
   }
 
   private mapRelations(rows: RelationRow[]) {
@@ -467,6 +501,68 @@ export function maskEmail(email: string): string {
   const [local = '', domain = ''] = email.split('@')
   if (!domain) return '***'
   return `${local.slice(0, 2)}***@${domain}`
+}
+
+export function parseRelationListQuery(kind: RelationListKind, query: unknown): {
+  limit: number
+  cursor: {since: string; id: string} | null
+  search: string | null
+} {
+  if (query === undefined || query === null) return {limit: RELATION_LIST_MAX_LIMIT, cursor: null, search: null}
+  if (typeof query !== 'object' || Array.isArray(query)) invalid('Invalid list query', 'query')
+  const input = query as Record<string, unknown>
+  // The account comes only from the session: an accountId (or anything else
+  // unexpected) is refused, never silently ignored.
+  const unknownField = Object.keys(input).find(key => !['limit', 'cursor', 'q'].includes(key))
+  if (unknownField) invalid(`Unknown field ${unknownField.slice(0, 60)}`, unknownField.slice(0, 60))
+
+  let limit = RELATION_LIST_MAX_LIMIT
+  if (input.limit !== undefined) {
+    const raw = typeof input.limit === 'number' ? String(input.limit) : input.limit
+    if (typeof raw !== 'string' || !/^[0-9]+$/.test(raw)) invalid('Page size must be a whole number', 'limit')
+    limit = Number(raw)
+    if (limit < 1 || limit > RELATION_LIST_MAX_LIMIT) invalid(`Page size must be between 1 and ${RELATION_LIST_MAX_LIMIT}`, 'limit')
+  }
+
+  let search: string | null = null
+  if (input.q !== undefined) {
+    if (typeof input.q !== 'string') invalid('Search must be text', 'q')
+    const trimmed = input.q.trim().replace(/^@/, '')
+    if (trimmed.length > 80) invalid('Search is too long', 'q')
+    search = trimmed || null
+  }
+
+  return {limit, cursor: decodeRelationCursor(kind, input.cursor), search}
+}
+
+function encodeRelationCursor(kind: RelationListKind, row: RelationRow): string {
+  return Buffer.from(JSON.stringify({v: 1, k: kind, s: row.since, i: row.relation_id})).toString('base64url')
+}
+
+function decodeRelationCursor(kind: RelationListKind, value: unknown): {since: string; id: string} | null {
+  if (value === undefined || value === null || value === '') return null
+  if (typeof value !== 'string' || value.length > 512) invalid('Invalid cursor', 'cursor')
+  let parsed: any
+  try {
+    parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'))
+  } catch {
+    invalid('Invalid cursor', 'cursor')
+  }
+  // A cursor belongs to the list that issued it, and only to the exact
+  // timestamp shape the server writes — anything else is refused before
+  // it can reach a cast in SQL.
+  if (!parsed || typeof parsed !== 'object' || parsed.v !== 1 || parsed.k !== kind
+    || typeof parsed.s !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(parsed.s)
+    || Number.isNaN(Date.parse(parsed.s))
+    || typeof parsed.i !== 'string' || !parsed.i || parsed.i.length > 128 || /[\u0000-\u001f]/.test(parsed.i)) {
+    invalid('Invalid cursor', 'cursor')
+  }
+  return {since: parsed.s, id: parsed.i}
+}
+
+function likePattern(search: string): string {
+  // A person called "100%" is searchable as text, not as a wildcard.
+  return `%${search.replace(/[\\%_]/g, '\\$&')}%`
 }
 
 function invalid(message: string, field: string): never {

@@ -288,4 +288,88 @@ describeIfDb('settings backend v2 (database)', () => {
     expect(invalid.headers['retry-after']).toBeUndefined()
     expect(invalid.json().error.details).toBeUndefined()
   })
+
+  it('pages and searches mute and block lists without skipping tied rows', async () => {
+    const now = new Date()
+    // Three more muted people sharing one timestamp, plus one whose mute was
+    // undone. The tie is the point: a cursor carrying only the timestamp
+    // would skip or repeat whoever shares it.
+    const people = [
+      {key: 'c', handle: `pagec${suffix}`, displayName: 'Page % Person'},
+      {key: 'd', handle: `paged${suffix}`, displayName: 'Page Other'},
+      {key: 'e', handle: `zebra${suffix}`, displayName: 'Zebra'},
+      {key: 'f', handle: `pagef${suffix}`, displayName: 'Page Gone'},
+    ]
+    await db.insertInto('greenfield_accounts').values(people.map(person => ({
+      account_id: `settings-${person.key}-${suffix}`, primary_handle: person.handle, status: 'active', created_at: now, updated_at: now,
+    }))).execute()
+    await db.insertInto('actors').values(people.map(person => ({
+      id: `actor-${person.key}-${suffix}`, account_id: `settings-${person.key}-${suffix}`, kind: 'person', created_at: now, updated_at: now, deleted_at: null, version: 1,
+    })) as any).execute()
+    await db.insertInto('profiles').values(people.map(person => ({
+      id: `profile-${person.key}-${suffix}`, actor_id: `actor-${person.key}-${suffix}`, handle: person.handle, display_name: person.displayName, kind: 'person', bio: '', avatar_url: null, cover_url: null, cover_colour: null, pronouns: null, location_label: null, location_visibility: null, website_label: null, website_url: null, website_domain: null, website_visibility: null, focus_status_id: 'available', focus_status_label: 'Available', focus_status_message: '', focus_status_updated_at: now, visibility: 'private', module_count: 0, featured_module_ids: [], identity_claims: [], joined_at: now, created_at: now, updated_at: now, deleted_at: null, version: 1,
+    }))).execute()
+    const tied = new Date('2026-01-01T00:00:00.123Z')
+    await db.insertInto('mutes').values(people.map((person, index) => ({
+      id: `mute-page-${index + 1}-${suffix}`, muter_actor_id: actorId, muted_actor_id: `actor-${person.key}-${suffix}`,
+      created_at: tied, updated_at: tied, deleted_at: person.key === 'f' ? now : null, version: 1,
+    }))).execute()
+    await db.insertInto('blocks').values(['c', 'd'].map((key, index) => ({
+      id: `block-page-${index + 1}-${suffix}`, blocker_actor_id: actorId, blocked_actor_id: `actor-${key}-${suffix}`,
+      created_at: tied, updated_at: tied, deleted_at: null, version: 1,
+    }))).execute()
+
+    // No query: the pre-pagination answer, plus the additive fields. The fan
+    // muted earlier in this suite is newest; the tied rows follow by id.
+    const all = await service.mutes(accountId)
+    expect(all.items.map(item => item.actorId)).toEqual([fanActorId, `actor-e-${suffix}`, `actor-d-${suffix}`, `actor-c-${suffix}`])
+    expect(all).toMatchObject({total: 4, hasMore: false, nextCursor: null})
+
+    const first = await service.mutes(accountId, {limit: '2'})
+    expect(first.items.map(item => item.actorId)).toEqual([fanActorId, `actor-e-${suffix}`])
+    expect(first).toMatchObject({total: 4, hasMore: true})
+    const second = await service.mutes(accountId, {limit: '2', cursor: first.nextCursor!})
+    expect(second.items.map(item => item.actorId)).toEqual([`actor-d-${suffix}`, `actor-c-${suffix}`])
+    expect(second).toMatchObject({total: 4, hasMore: false, nextCursor: null})
+    // One at a time through the tie: nobody skipped, nobody twice.
+    const walked: string[] = []
+    let cursor: string | undefined
+    do {
+      const page = await service.mutes(accountId, {limit: '1', ...(cursor ? {cursor} : {})})
+      walked.push(...page.items.map(item => item.actorId))
+      cursor = page.nextCursor ?? undefined
+    } while (cursor)
+    expect(walked).toEqual(all.items.map(item => item.actorId))
+
+    // Search by display name, by @handle, and literally: % is text, and the
+    // undone mute never comes back.
+    expect((await service.mutes(accountId, {q: 'page'})).items.map(item => item.actorId)).toEqual([`actor-d-${suffix}`, `actor-c-${suffix}`])
+    expect((await service.mutes(accountId, {q: `@zebra${suffix}`})).total).toBe(1)
+    expect((await service.mutes(accountId, {q: '%'})).items.map(item => item.actorId)).toEqual([`actor-c-${suffix}`])
+    expect((await service.mutes(accountId, {q: '_'})).total).toBe(0)
+    // Search and paging compose, and total counts the search, not the page.
+    const searched = await service.mutes(accountId, {q: 'page', limit: '1'})
+    expect(searched).toMatchObject({total: 2, hasMore: true})
+    expect((await service.mutes(accountId, {q: 'page', limit: '1', cursor: searched.nextCursor!})).items.map(item => item.actorId)).toEqual([`actor-c-${suffix}`])
+
+    // Blocks page the same way, stay account-scoped, and refuse a mute cursor.
+    const blockPage = await service.blocks(accountId, {limit: '1'})
+    expect(blockPage).toMatchObject({total: 2, hasMore: true})
+    expect((await service.blocks(accountId, {limit: '1', cursor: blockPage.nextCursor!})).items.map(item => item.actorId)).toEqual([`actor-c-${suffix}`])
+    expect((await service.mutes(fanAccountId, {q: 'page'})).total).toBe(0)
+    await expect(service.blocks(accountId, {cursor: first.nextCursor!})).rejects.toMatchObject({code: 'VALIDATION_FAILED', field: 'cursor'})
+
+    for (const query of [{limit: '0'}, {limit: '501'}, {limit: '1.5'}, {limit: '-1'}, {limit: ['2']}, {cursor: 'not-a-cursor'}, {cursor: Buffer.from('{"v":1}').toString('base64url')}, {q: 'x'.repeat(81)}, {accountId: fanAccountId}]) {
+      await expect(service.mutes(accountId, query)).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    }
+
+    const issued = await sessions.issue(accountId, {authenticationStrength: 'low', recentAuthenticationAt: new Date(0)} as any)
+    const headers = {authorization: `Bearer ${issued.accessToken}`}
+    const routed = await app.inject({method: 'GET', url: '/v1/accounts/me/mutes?limit=1&q=page', headers})
+    expect(routed.statusCode).toBe(200)
+    expect(routed.json().data).toMatchObject({total: 2, hasMore: true})
+    expect(routed.json().data.items).toHaveLength(1)
+    expect((await app.inject({method: 'GET', url: `/v1/accounts/me/blocks?accountId=${fanAccountId}`, headers})).statusCode).toBe(400)
+    expect((await app.inject({method: 'GET', url: '/v1/accounts/me/mutes?limit=2&limit=3', headers})).statusCode).toBe(400)
+  })
 })
