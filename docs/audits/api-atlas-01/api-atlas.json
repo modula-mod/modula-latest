@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/web-session-httponly-1215",
-      "sourceSha256": "67a2fe448f6793f8649e8196e40d4a1a62b213018550bf0d83926879cf89f591",
-      "capturedAt": "2026-12-15T20:17:53.616Z",
+      "sourceSha256": "7fa65d816de72c6891c46fc76792d5c4a5f98116b4f9b054e6cccdb5610761b6",
+      "capturedAt": "2026-12-15T20:42:20.749Z",
       "routeCount": 1845
     },
     "status": "PASS"
