@@ -6,8 +6,20 @@ import type {Database, GreenfieldSearchEntityType} from '../../database/types.js
 import type {ParsedSearchRequest, SearchActorContext, SearchCursor, SearchDocumentRow, SearchLimits, SearchReindexInput} from './contracts.js'
 import {decodeSearchCursor, encodeSearchCursor, filtersForPersistence} from './query-parser.js'
 import {entityRankingWeight} from './ranking.js'
+import {advancedSearchPredicates, liveSocialPredicates} from './advanced-filters.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
+
+/** Find 406: enough for a person's real searches, small enough that the list stays a list. */
+export const SAVED_SEARCH_LIMIT = 50
+
+function savedSearchNameTaken(error: unknown): boolean {
+  return Boolean(error && typeof error === 'object' && 'code' in error && (error as {code?: string}).code === '23505')
+}
+
+function nameTakenError(): Error {
+  return Object.assign(new Error('You already have a saved search with that name'), {code: 'CONFLICT'})
+}
 
 type SearchRows = {
   document_id: string
@@ -330,20 +342,38 @@ export class SearchRepository {
 
   async createSaved(accountId: string, input: {name: string; query: string; filters: Record<string, unknown>}) {
     const now = new Date()
-    const row = await this.db
-      .insertInto('saved_searches')
-      .values({
-        saved_search_id: `saved-search-${randomUUID()}`,
-        account_id: accountId,
-        name: input.name,
-        query: input.query,
-        filters: jsonb(input.filters),
-        created_at: now,
-        updated_at: now,
+    try {
+      return await this.db.transaction().execute(async trx => {
+        // One writer per account for the count, so two quick saves cannot
+        // both read 49 and land on 51.
+        await sql`SELECT pg_advisory_xact_lock(hashtext(${'saved-searches:' + accountId}))`.execute(trx)
+        const existing = await trx
+          .selectFrom('saved_searches')
+          .select(sql<number>`count(*)::int`.as('count'))
+          .where('account_id', '=', accountId)
+          .executeTakeFirst()
+        if ((existing?.count ?? 0) >= SAVED_SEARCH_LIMIT) {
+          throw Object.assign(new Error(`You can keep up to ${SAVED_SEARCH_LIMIT} saved searches. Remove one first.`), {code: 'CONFLICT'})
+        }
+        const row = await trx
+          .insertInto('saved_searches')
+          .values({
+            saved_search_id: `saved-search-${randomUUID()}`,
+            account_id: accountId,
+            name: input.name,
+            query: input.query,
+            filters: jsonb(input.filters),
+            created_at: now,
+            updated_at: now,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow()
+        return savedSearch(row)
       })
-      .returningAll()
-      .executeTakeFirstOrThrow()
-    return savedSearch(row)
+    } catch (error) {
+      if (savedSearchNameTaken(error)) throw nameTakenError()
+      throw error
+    }
   }
 
   async listSaved(accountId: string) {
@@ -352,7 +382,16 @@ export class SearchRepository {
   }
 
   async patchSaved(accountId: string, savedSearchId: string, input: {name?: string; query?: string; filters?: Record<string, unknown>}) {
-    const row = await this.db
+    const row = await this.patchSavedRow(accountId, savedSearchId, input).catch(error => {
+      if (savedSearchNameTaken(error)) throw nameTakenError()
+      throw error
+    })
+    if (!row) throw Object.assign(new Error('Saved search not found'), {code: 'NOT_FOUND'})
+    return savedSearch(row)
+  }
+
+  private async patchSavedRow(accountId: string, savedSearchId: string, input: {name?: string; query?: string; filters?: Record<string, unknown>}) {
+    return this.db
       .updateTable('saved_searches')
       .set({
         ...(input.name ? {name: input.name} : {}),
@@ -364,8 +403,6 @@ export class SearchRepository {
       .where('saved_search_id', '=', savedSearchId)
       .returningAll()
       .executeTakeFirst()
-    if (!row) throw Object.assign(new Error('Saved search not found'), {code: 'NOT_FOUND'})
-    return savedSearch(row)
   }
 
   async deleteSaved(accountId: string, savedSearchId: string): Promise<boolean> {
@@ -638,6 +675,8 @@ function searchPredicates(input: ParsedSearchRequest, actor: SearchActorContext)
           AND (${updatedAfter}::timestamptz IS NULL OR updated_at >= ${updatedAfter})
           AND (${updatedBefore}::timestamptz IS NULL OR updated_at <= ${updatedBefore})
           AND (${input.tags.length === 0} OR tags && ${tagFilter}::text[])
+          AND ${liveSocialPredicates(actor)}
+          AND ${advancedSearchPredicates(input)}
           AND (
             search_vector @@ websearch_to_tsquery('english', ${input.query})
             OR lower(coalesce(title, '')) LIKE ${likePattern}

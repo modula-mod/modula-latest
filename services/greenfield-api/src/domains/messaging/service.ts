@@ -9,6 +9,7 @@ import {recordTeenHeartbeat, TeenSafetyService} from '../teen-safety/service.js'
 import {displayableAffiliationsForPeople, type AffiliationByline} from '../company-pages/service.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
+import {plainMessagePreview} from './plain-message-preview.js'
 
 /** Escape LIKE wildcards so a user query matches literally. Mirrors the search repository's helper. */
 function escapeLike(value: string): string {
@@ -23,6 +24,17 @@ export type ConversationDto = {
   id: string
   /** `group` conversations carry `group`; pending invites and DM requests are `request`. */
   kind: 'direct' | 'request' | 'group'
+  /**
+   * Viewer-relative request state (C17). `pending` when the viewer is
+   * still pending, or when the other side of a direct conversation is
+   * not active; otherwise `active`. A declined, left or removed other
+   * side deliberately collapses to `pending`, and blocks are never
+   * consulted here, so this field can never disclose a decline or a
+   * block to the sender. Groups reflect only the viewer: one invitee
+   * still deciding does not make an active member's group pending, and
+   * other members' states are not exposed through this field.
+   */
+  requestState: 'active' | 'pending'
   participants: ParticipantDto[]
   group?: GroupSummaryDto | null
   lastMessage: MessagePreviewDto | null
@@ -376,7 +388,7 @@ export type ComposeInMailOptions = {
   allowSelfSend?: boolean
   /**
    * Optional Idempotency-Key (from the `Idempotency-Key` header or the
-   * body). Only the external send-as path honours it; the Newsroom
+   * body). Internal and external compose both honour it; the Newsroom
    * fan-out never passes one.
    */
   idempotencyKey?: string
@@ -552,10 +564,14 @@ function buildReplyThreading(sidecar: {
  * retention, request-hash check on reuse, response replay.
  *
  * The native client sends one UUID `Idempotency-Key` per submit (PR #364)
- * and reuses it across the 401 retry; the server honours it on the two
- * external send paths (compose + reply). Internal In-Mail compose/reply
- * create no mail job and ignore the key. The key is optional: without it
- * the request behaves exactly as before (no dedup).
+ * and reuses it across the 401 retry, and a failed reply card keeps its
+ * key for Retry (native #575); the server honours it on all four send
+ * paths, internal and external compose + reply. Internal sends create no
+ * mail job, but a response lost after the commit is exactly the case the
+ * key exists for, so they reserve in the same ledger. The key is
+ * optional: without it the request behaves exactly as before (no dedup).
+ * Mutable gates (membership, block, mailbox) still run before the replay
+ * check, as they always have on the external paths.
  *
  * Semantics, mirroring the stories reply:
  * - scope: per actor, namespaced per operation (`inmail-compose:` /
@@ -567,9 +583,16 @@ function buildReplyThreading(sidecar: {
  * - the same key with a different request is a 409 CONFLICT;
  * - a retry while the first attempt is still in flight is a 409
  *   CONFLICT ("still in progress");
- * - the reservation lives in the same transaction as the message + mail
- *   job inserts, so a failed attempt rolls the reservation back and the
- *   key stays usable.
+ * - the reservation lives in the same transaction as the message (+ mail
+ *   job, when there is one) inserts, so a failed attempt rolls the
+ *   reservation back and the key stays usable;
+ * - the request hash covers only what the caller asked for. A defaulted
+ *   external reply's recipients are derived from the thread's latest
+ *   sidecar, so hashing them would let a new inbound between a lost
+ *   response and its retry turn the replay into a permanent 409; the
+ *   hash records that the recipients were defaulted instead. Keys stored
+ *   under the old derived-recipients hash still replay while the derived
+ *   recipients are unchanged (the legacy hash is accepted on read).
  */
 const INMAIL_IDEMPOTENCY_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
@@ -592,6 +615,8 @@ async function reserveInMailIdempotency(
   actorId: string,
   ledgerKey: string,
   requestHash: string,
+  /** Hashes an earlier build may have stored for this same request; read-only acceptance, never written. */
+  legacyRequestHashes: string[] = [],
 ): Promise<InMailIdempotencyReservation> {
   // Serialise concurrent duplicates (the 85 ms double-submit): the loser
   // blocks here until the winner's transaction commits, then sees the
@@ -604,7 +629,7 @@ async function reserveInMailIdempotency(
     .where('key', '=', ledgerKey)
     .executeTakeFirst()
   if (previous) {
-    if (previous.request_hash !== requestHash) {
+    if (previous.request_hash !== requestHash && !legacyRequestHashes.includes(previous.request_hash)) {
       fail('CONFLICT', 'In-Mail idempotency key was reused with a different request')
     }
     if (previous.response_status === null || previous.response_body === null) {
@@ -771,6 +796,35 @@ export class MessagingService {
     return map
   }
 
+  /**
+   * Request state of direct conversations for an active viewer, from
+   * the other side's membership. Only `active` reads as active: pending,
+   * declined, left, removed and even a missing other row all read as
+   * `pending`, so the sender of a request is never told it was declined
+   * (C17). Blocks are deliberately not consulted — a block must not
+   * change what this field says either. One query for a whole page.
+   */
+  private async directRequestStates(conversationIds: string[], viewer: string): Promise<Map<string, 'active' | 'pending'>> {
+    const map = new Map<string, 'active' | 'pending'>(conversationIds.map(id => [id, 'pending' as const]))
+    if (conversationIds.length === 0) return map
+    const rows = await this.db
+      .selectFrom('greenfield_conversation_members')
+      .select(['conversation_id', 'state'])
+      .where('conversation_id', 'in', conversationIds)
+      .where('actor_id', '!=', viewer)
+      .execute()
+    const states = new Map<string, string[]>()
+    for (const row of rows) {
+      const list = states.get(row.conversation_id) ?? []
+      list.push(row.state)
+      states.set(row.conversation_id, list)
+    }
+    for (const [id, others] of states) {
+      if (others.length > 0 && others.every(state => state === 'active')) map.set(id, 'active')
+    }
+    return map
+  }
+
   private async latestMessages(conversationIds: string[], hiddenSenders: string[] = []) {
     const map = new Map<string, {message_id: string; body: string; preview: string; created_at: Date; sender_actor_id: string | null; sender_mail_address: string | null; send_status: 'queued' | 'sending' | 'sent' | 'failed' | null; send_error: string | null; deleted_at: Date | null; message_kind: MessageKind}>()
     if (conversationIds.length === 0) return map
@@ -887,6 +941,14 @@ export class MessagingService {
       ttlSeconds?: number | null
       /** Internal-only (Drafts Sync S2): runs inside the insert transaction; throwing rolls the insert back. */
       finalizeInTransaction?: (trx: Transaction<Database>, messageId: string, now: Date) => Promise<void>
+      /**
+       * Internal-only (In-Mail idempotency): runs first inside the insert
+       * transaction. Returning a message id replays that already-committed
+       * message and inserts nothing (no row, no attachment claim, no
+       * conversation touch, no finalize); returning null proceeds, and any
+       * reservation it wrote commits or rolls back with the insert.
+       */
+      replayInTransaction?: (trx: Transaction<Database>) => Promise<string | null>
     } = {},
   ) {
     const now = new Date()
@@ -897,7 +959,11 @@ export class MessagingService {
       .where('conversation_id', '=', conversationId)
       .executeTakeFirst()
     assertConversationAcceptsPlaintext(conversation?.encryption)
-    await this.db.transaction().execute(async trx => {
+    const replayMessageId = await this.db.transaction().execute(async trx => {
+      if (extra.replayInTransaction) {
+        const replay = await extra.replayInTransaction(trx)
+        if (replay) return replay
+      }
       await trx
         .insertInto('greenfield_conversation_messages')
         .values({
@@ -943,8 +1009,9 @@ export class MessagingService {
         .where('actor_id', '=', sender)
         .execute()
       if (extra.finalizeInTransaction) await extra.finalizeInTransaction(trx, messageId, now)
+      return null
     })
-    return {messageId, now}
+    return {messageId: replayMessageId ?? messageId, now, created: replayMessageId === null}
   }
 
   /**
@@ -1114,11 +1181,14 @@ export class MessagingService {
     const {page, hasMore, nextCursor} = await this.listForViewer(viewer, 'chat', 'active', cursor, limit, archived === 'true' || archived === true)
     const ids = page.map(row => row.conversation_id)
     const groupIds = page.filter(row => row.kind === 'group').map(row => row.conversation_id)
-    const [others, latest, unread, counts] = await Promise.all([
+    const [others, latest, unread, counts, requestStates] = await Promise.all([
       this.otherMembers(ids, viewer),
       this.latestPreviews(page, viewer),
       this.unreadCounts(page, viewer),
       this.activeMemberCounts(groupIds),
+      // The list only carries active viewers, so a group is active and
+      // only a direct conversation can still be a pending request.
+      this.directRequestStates(page.filter(row => row.kind !== 'group').map(row => row.conversation_id), viewer),
     ])
     const people = await this.participants([...others.values()].flat())
     const items = page.map(row => {
@@ -1127,6 +1197,7 @@ export class MessagingService {
       return {
         id: row.conversation_id,
         kind: isGroup ? 'group' as const : 'direct' as const,
+        requestState: isGroup ? 'active' as const : requestStates.get(row.conversation_id) ?? 'pending' as const,
         participants: (others.get(row.conversation_id) ?? []).map(id => people.get(id)!),
         group: isGroup ? {title: row.title ?? 'Group', description: row.description ?? null, memberCount: counts.get(row.conversation_id) ?? 1, myRole: row.role} : null,
         lastMessage: lastRow
@@ -1280,9 +1351,15 @@ export class MessagingService {
     const lastRow = latest.get(conversationId)
     const isGroup = member.kind === 'group'
     const counts = isGroup ? await this.activeMemberCounts([conversationId]) : new Map<string, number>()
+    const requestState = member.state === 'pending'
+      ? 'pending' as const
+      : isGroup
+        ? 'active' as const
+        : (await this.directRequestStates([conversationId], viewer)).get(conversationId) ?? 'pending' as const
     return {
       id: conversationId,
       kind: member.state === 'pending' ? 'request' : isGroup ? 'group' : 'direct',
+      requestState,
       participants: (others.get(conversationId) ?? []).map(id => people.get(id)!),
       group: isGroup ? {title: member.title ?? 'Group', description: member.description ?? null, memberCount: counts.get(conversationId) ?? 1, myRole: member.role} : null,
       lastMessage: lastRow
@@ -2548,7 +2625,7 @@ export class MessagingService {
     const groupTitle = convo.title ?? 'Group'
     const text = message.kind === 'voice'
       ? 'Voice message'
-      : message.kind === 'media' ? mediaAttachmentPreview((message.attachments ?? []).map(item => item.kind)) : message.body.trim().replace(/\s+/g, ' ').slice(0, 160) || 'sent you a message'
+      : message.kind === 'media' ? mediaAttachmentPreview((message.attachments ?? []).map(item => item.kind)) : plainMessagePreview(message.body) || 'sent you a message'
     const plan: PushPlanItem[] = []
     for (const m of eligible) {
       const isMention = mentioned.has(m.actor_id) && m.state === 'active'
@@ -2608,31 +2685,51 @@ export class MessagingService {
     return {items}
   }
 
-  private async pendingRequest(viewer: string, requestId: string) {
-    const member = await this.membership(requestId, viewer, 'chat')
-    if (member.state !== 'pending') fail('NOT_FOUND', 'Request not found')
-    return member
+  /**
+   * Answer a request exactly once (C17). The old shape checked `pending`
+   * and then updated unconditionally, so a concurrent accept and decline
+   * could both succeed and the last writer silently won. The transition
+   * itself is now the gate: one conditional update that only matches a
+   * still-pending membership, so of any number of racing answers exactly
+   * one updates a row and every other one is a 409.
+   *
+   * The read before it only chooses the error, from the viewer's OWN
+   * membership: no membership, a non-chat conversation, or a membership
+   * that left or was removed stays a 404 (ids never confirm existence to
+   * a stranger or a former member), while an own membership that is
+   * already active or declined is a 409 — the request was already
+   * answered, possibly on another device. Nothing here tells the other
+   * side anything; the sender still reads `pending` (see requestState).
+   */
+  private async answerRequest(viewer: string, requestId: string, next: 'active' | 'declined'): Promise<void> {
+    const member = await this.db
+      .selectFrom('greenfield_conversation_members as m')
+      .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
+      .select(['m.state', 'c.kind'])
+      .where('m.conversation_id', '=', requestId)
+      .where('m.actor_id', '=', viewer)
+      .executeTakeFirst()
+    if (!member || (member.kind !== 'direct' && member.kind !== 'group') || member.state === 'left' || member.state === 'removed') {
+      fail('NOT_FOUND', 'Request not found')
+    }
+    if (member!.state !== 'pending') fail('CONFLICT', 'This request has already been answered')
+    const updated = await this.db
+      .updateTable('greenfield_conversation_members')
+      .set({state: next, updated_at: new Date()})
+      .where('conversation_id', '=', requestId)
+      .where('actor_id', '=', viewer)
+      .where('state', '=', 'pending')
+      .executeTakeFirst()
+    if (Number(updated.numUpdatedRows) !== 1) fail('CONFLICT', 'This request has already been answered')
   }
 
   async acceptRequest(viewer: string, requestId: string): Promise<ConversationDto> {
-    await this.pendingRequest(viewer, requestId)
-    await this.db
-      .updateTable('greenfield_conversation_members')
-      .set({state: 'active', updated_at: new Date()})
-      .where('conversation_id', '=', requestId)
-      .where('actor_id', '=', viewer)
-      .execute()
+    await this.answerRequest(viewer, requestId, 'active')
     return this.conversationFor(viewer, requestId)
   }
 
   async declineRequest(viewer: string, requestId: string): Promise<void> {
-    await this.pendingRequest(viewer, requestId)
-    await this.db
-      .updateTable('greenfield_conversation_members')
-      .set({state: 'declined', updated_at: new Date()})
-      .where('conversation_id', '=', requestId)
-      .where('actor_id', '=', viewer)
-      .execute()
+    await this.answerRequest(viewer, requestId, 'declined')
   }
 
   // ---- In-Mail ---------------------------------------------------------
@@ -2744,7 +2841,27 @@ export class MessagingService {
     const draftAttachments = opts.draftAttachments ?? []
     const senderAccountId = draftAttachments.length > 0 ? await this.accountIdForViewer(viewer) : null
     if (draftAttachments.length > 0 && !senderAccountId) fail('NOT_FOUND', 'Account not found')
-    await this.db.transaction().execute(async trx => {
+    // The same ledger as the external compose, in this transaction: a
+    // response lost after the commit replays this thread instead of
+    // creating a second one. Send-from-draft already passes a per-draft
+    // key, and its caller treats a replay without the finalize hook as the
+    // winning send, exactly as on the external path.
+    const idempotencyKey = normalizeInMailIdempotencyKey(opts.idempotencyKey)
+    const ledgerKey = idempotencyKey ? `inmail-compose:${idempotencyKey}` : null
+    const requestHash = idempotencyKey
+      ? inMailRequestHash({internal: true, recipient, subject, body, attachments: draftAttachments, broadcastCategory: opts.broadcastCategory ?? null})
+      : null
+    const outcome = await this.db.transaction().execute(async trx => {
+      let reservationId: string | null = null
+      if (ledgerKey && requestHash) {
+        const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash)
+        if ('replay' in reserved) {
+          const replayThreadId = parseStoredInMailId(reserved.replay, 'threadId')
+          if (!replayThreadId) fail('CONFLICT', 'In-Mail retry is still in progress')
+          return {threadId: replayThreadId, created: false}
+        }
+        reservationId = reserved.reservationId
+      }
       await trx
         .insertInto('greenfield_conversations')
         .values({conversation_id: threadId, kind: 'inmail', subject, direct_key: null, created_by_actor_id: viewer, created_at: now, updated_at: now, last_message_at: now})
@@ -2775,8 +2892,12 @@ export class MessagingService {
         await this.bindDraftAttachmentsInTransaction(trx, senderAccountId!, messageId, draftAttachments, now)
       }
       if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId})
+      if (reservationId) {
+        await storeInMailIdempotencyResponse(trx, reservationId, {threadId})
+      }
+      return {threadId, created: true}
     })
-    return {thread: await this.threadDto(viewer, threadId, false), created: true}
+    return {thread: await this.threadDto(viewer, outcome.threadId, false), created: outcome.created}
   }
 
   private async accountIdForViewer(viewer: string): Promise<string | null> {
@@ -2993,22 +3114,58 @@ export class MessagingService {
     const draftAttachments = opts.draftAttachments ?? []
     const senderAccountId = draftAttachments.length > 0 ? await this.accountIdForViewer(viewer) : null
     if (draftAttachments.length > 0 && !senderAccountId) fail('NOT_FOUND', 'Account not found')
-    const {messageId, now} = await this.insertMessage(threadId, viewer, body, subject, opts.draftReplyToMessageId ?? null, {
+    // The same ledger as the external reply, inside insertMessage's
+    // transaction (native #575's prerequisite): a reply that landed with
+    // its response lost replays on Retry instead of posting a second copy.
+    // The hash is the caller's request only — thread, words, reply linkage
+    // and attachments — never anything derived from the thread's current
+    // state, so nothing that happens between attempts can 409 the retry.
+    const idempotencyKey = normalizeInMailIdempotencyKey(opts.idempotencyKey)
+    const ledgerKey = idempotencyKey ? `inmail-reply:${idempotencyKey}` : null
+    const requestHash = idempotencyKey
+      ? inMailRequestHash({internal: true, threadId, body, replyTo: opts.draftReplyToMessageId ?? null, attachments: draftAttachments})
+      : null
+    let reservationId: string | null = null
+    const {messageId, now, created} = await this.insertMessage(threadId, viewer, body, subject, opts.draftReplyToMessageId ?? null, {
       attachments: draftAttachments.map(attachmentId => ({attachmentId, durationMs: null, waveform: null})),
       senderAccountId: senderAccountId ?? undefined,
-      finalizeInTransaction: opts.draftFinalize
-        ? (trx, insertedMessageId) => opts.draftFinalize!(trx, {threadId, messageId: insertedMessageId})
+      replayInTransaction: ledgerKey && requestHash
+        ? async trx => {
+            const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash)
+            if ('replay' in reserved) {
+              const replayMessageId = parseStoredInMailId(reserved.replay, 'messageId')
+              if (!replayMessageId) fail('CONFLICT', 'In-Mail retry is still in progress')
+              return replayMessageId
+            }
+            reservationId = reserved.reservationId
+            return null
+          }
         : undefined,
+      finalizeInTransaction: async (trx, insertedMessageId) => {
+        if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId: insertedMessageId})
+        if (reservationId) await storeInMailIdempotencyResponse(trx, reservationId, {messageId: insertedMessageId})
+      },
     })
     const people = await this.participants([viewer])
-    return {
-      message: this.messageDto(
-        {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now},
-        viewer,
-        people,
-      ),
-      created: true,
+    if (created) {
+      return {
+        message: this.messageDto(
+          {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now},
+          viewer,
+          people,
+        ),
+        created: true,
+      }
     }
+    // Replay: rebuild the DTO from the stored message, in this thread.
+    const existing = await this.db
+      .selectFrom('greenfield_conversation_messages')
+      .selectAll()
+      .where('message_id', '=', messageId)
+      .where('conversation_id', '=', threadId)
+      .executeTakeFirst()
+    if (!existing) fail('CONFLICT', 'In-Mail retry target is no longer available')
+    return {message: this.messageDto(existing, viewer, people), created: false}
   }
 
   private async latestThreadSidecar(db: ModulaDb | Transaction<Database>, threadId: string) {
@@ -3132,15 +3289,26 @@ export class MessagingService {
     const sendBody = quotedHistory ? `${body}\n\n${quotedHistory}` : body
     const idempotencyKey = normalizeInMailIdempotencyKey(idempotencyKeyValue)
     const ledgerKey = idempotencyKey ? `inmail-reply:${idempotencyKey}` : null
+    // Supplied recipients are the caller's request and stay in the hash
+    // (unchanged shape). Defaulted recipients are derived from the latest
+    // sidecar, so they are recorded as defaulted: a new inbound between a
+    // lost response and its retry must replay, not 409 the key forever.
+    // A key stored by the old build under the derived hash still replays
+    // while the derived recipients are the same.
     const requestHash = idempotencyKey
-      ? inMailRequestHash({threadId, to: recipients.to, cc: recipients.cc, subject, body})
+      ? inMailRequestHash(supplied
+          ? {threadId, to: recipients.to, cc: recipients.cc, subject, body}
+          : {threadId, to: null, cc: null, subject, body})
       : null
+    const legacyRequestHashes = idempotencyKey && !supplied
+      ? [inMailRequestHash({threadId, to: recipients.to, cc: recipients.cc, subject, body})]
+      : []
     const messageId = randomUUID()
     const now = new Date()
     const outcome = await this.db.transaction().execute(async trx => {
       let reservationId: string | null = null
       if (ledgerKey && requestHash) {
-        const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash)
+        const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash, legacyRequestHashes)
         if ('replay' in reserved) {
           const replayMessageId = parseStoredInMailId(reserved.replay, 'messageId')
           if (!replayMessageId) fail('CONFLICT', 'In-Mail retry is still in progress')
@@ -3238,6 +3406,7 @@ export class MessagingService {
       .selectFrom('greenfield_conversation_messages')
       .selectAll()
       .where('message_id', '=', outcome.messageId)
+      .where('conversation_id', '=', threadId)
       .executeTakeFirst()
     if (!existing) fail('CONFLICT', 'In-Mail retry target is no longer available')
     return {message: this.messageDto(existing, viewer, people), created: false}

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T23:26:22.184Z",
+  "capturedAt": "2026-12-15T03:08:47.994Z",
   "source": {
-    "branch": "fix/find150a-reply-permission-1212",
-    "headAtCapture": "6c2da1eaf7b2f51543525c5084745ec980125dc2",
+    "branch": "merge/server-train-1215",
+    "headAtCapture": "a48b87d5343166c65e24607620fe8f77213ff608",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b07dd91316c05b4dd71b06c2bcb43503713e3b1b477e21482b8b33a3cd9b5c85"
+    "apiSourceSha256": "674b7e9574283c3b7aa52402ebdce89184d44be7a41a96598dd2e27760f55d3e"
   },
   "runtimeRoutes": [
     {
@@ -4557,6 +4557,46 @@
         "body": {
           "type": "object",
           "additionalProperties": false
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/scheduled-posts/:scheduledPostId/retry",
+      "path": "/v1/me/scheduled-posts/:scheduledPostId/retry",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scheduledPostId"
+          ],
+          "properties": {
+            "scheduledPostId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "expectedVersion"
+          ],
+          "properties": {
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "publishAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
         }
       },
       "config": null,
@@ -9363,6 +9403,24 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/auth/totp/status",
+      "path": "/v1/auth/totp/status",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/auth/totp/status",
+      "path": "/v1/auth/totp/status",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "POST",
       "url": "/v1/auth/totp/enroll",
       "path": "/v1/auth/totp/enroll",
@@ -11387,6 +11445,24 @@
     },
     {
       "method": "GET",
+      "url": "/v1/notifications/:notificationId/actors",
+      "path": "/v1/notifications/:notificationId/actors",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/notifications/:notificationId/actors",
+      "path": "/v1/notifications/:notificationId/actors",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/notifications/priority-rules",
       "path": "/v1/notifications/priority-rules",
       "prefix": "",
@@ -12382,6 +12458,58 @@
       "path": "/v1/posts/:postId/quote",
       "prefix": "",
       "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/quotes",
+      "path": "/v1/posts/:postId/quotes",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/quotes",
+      "path": "/v1/posts/:postId/quotes",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
       "config": null,
       "handler": ""
     },
@@ -21096,6 +21224,24 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/me/identities/:actorId/summary",
+      "path": "/v1/me/identities/:actorId/summary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/identities/:actorId/summary",
+      "path": "/v1/me/identities/:actorId/summary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "POST",
       "url": "/v1/me/identities/:actorId/transfers",
       "path": "/v1/me/identities/:actorId/transfers",
@@ -21387,6 +21533,24 @@
       "method": "PATCH",
       "url": "/v1/me/affiliations/:id",
       "path": "/v1/me/affiliations/:id",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -29751,6 +29915,24 @@
       "method": "POST",
       "url": "/v1/account/deletion-requests",
       "path": "/v1/account/deletion-requests",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/account/data-exports/current",
+      "path": "/v1/account/data-exports/current",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/account/data-exports/current",
+      "path": "/v1/account/data-exports/current",
       "prefix": "",
       "schema": null,
       "config": null,

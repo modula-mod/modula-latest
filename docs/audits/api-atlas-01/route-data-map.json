@@ -38,6 +38,18 @@
       "services/greenfield-api/src/account-data/service.ts#requestExport"
     ]
   },
+  "GET /v1/account/data-exports/current": {
+    "reads": [
+      "greenfield_account_data_requests"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/account-data/service.ts#currentExport"
+    ]
+  },
   "GET /v1/account/data-requests/:requestId": {
     "reads": [
       "greenfield_account_data_request_domains",
@@ -117,7 +129,9 @@
       "greenfield_story_reactions",
       "greenfield_totp_credentials",
       "posts",
-      "profiles"
+      "profiles",
+      "recent_searches",
+      "saved_searches"
     ],
     "emits": [],
     "jobs": [],
@@ -4566,6 +4580,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
@@ -4658,7 +4673,8 @@
   },
   "POST /v1/auth/totp/enroll": {
     "reads": [
-      "greenfield_accounts"
+      "greenfield_accounts",
+      "greenfield_totp_credentials"
     ],
     "writes": [
       "greenfield_authentication_methods",
@@ -4672,6 +4688,19 @@
       "services/greenfield-api/src/auth/mfa/totp.ts#executeWrite",
       "services/greenfield-api/src/auth/mfa/totp.ts#forDb",
       "services/greenfield-api/src/auth/mfa/totp.ts#getActiveAccount"
+    ]
+  },
+  "GET /v1/auth/totp/status": {
+    "reads": [
+      "greenfield_auth_challenges",
+      "greenfield_totp_credentials"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/auth/mfa/totp.ts#status"
     ]
   },
   "POST /v1/auth/totp/verify": {
@@ -7165,7 +7194,8 @@
   },
   "POST /v1/connectors/:providerId/authorise": {
     "reads": [
-      "greenfield_connector_oauth_states"
+      "greenfield_connector_oauth_states",
+      "the"
     ],
     "writes": [
       "greenfield_connector_oauth_states"
@@ -9243,8 +9273,9 @@
     "evidence": [
       "services/greenfield-api/src/domains/moderation/repository.ts#blockedSet",
       "services/greenfield-api/src/domains/moderation/repository.ts#mutedSet",
-      "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrateMany",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/repository.ts#listHome",
       "services/greenfield-api/src/domains/posts/repository.ts#listHomeForYou"
     ]
@@ -9267,7 +9298,9 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/repository.ts#listForHandle"
     ]
   },
@@ -10725,6 +10758,24 @@
     "confidence": "method-level-static",
     "evidence": []
   },
+  "GET /v1/identities/:handle/about": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_handle_history",
+      "greenfield_trusted_verifier_orgs",
+      "greenfield_verification_statuses"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/about.ts#about",
+      "services/greenfield-api/src/domains/profiles/about.ts#handleHistory",
+      "services/greenfield-api/src/domains/profiles/about.ts#verificationBasis"
+    ]
+  },
   "GET /v1/in-mail": {
     "reads": [
       "greenfield_inmail_folders"
@@ -10959,6 +11010,7 @@
   "POST /v1/intelligence/circuits": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -10989,6 +11041,7 @@
   "DELETE /v1/intelligence/circuits/:circuitId": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_revisions",
       "intelligence_circuits"
     ],
@@ -11029,6 +11082,7 @@
   "POST /v1/intelligence/circuits/:circuitId/activate": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -11062,6 +11116,7 @@
   "POST /v1/intelligence/circuits/:circuitId/deprecate": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -11106,6 +11161,7 @@
   "POST /v1/intelligence/circuits/:circuitId/quarantine": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -11133,6 +11189,7 @@
   "POST /v1/intelligence/circuits/:circuitId/reuse": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_revisions",
       "intelligence_circuits",
@@ -11163,6 +11220,7 @@
   "POST /v1/intelligence/circuits/:circuitId/revisions": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -11197,6 +11255,7 @@
   "POST /v1/intelligence/circuits/:circuitId/validate": {
     "reads": [
       "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
       "intelligence_circuit_provenance",
       "intelligence_circuit_reuses",
       "intelligence_circuit_revisions",
@@ -13761,6 +13820,26 @@
       "services/greenfield-api/src/domains/identity-transfer/service.ts#attachPublisherToIdentity"
     ]
   },
+  "GET /v1/me/identities/:actorId/summary": {
+    "reads": [
+      "actors",
+      "follows",
+      "greenfield_broadcast_channels",
+      "greenfield_communities",
+      "greenfield_publisher_owners",
+      "posts",
+      "profiles",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/identity-transfer/service.ts#identitySummary",
+      "services/greenfield-api/src/domains/identity-transfer/service.ts#summaryForActor"
+    ]
+  },
   "POST /v1/me/identities/:actorId/transfers": {
     "reads": [
       "actors",
@@ -15067,6 +15146,23 @@
       "services/greenfield-api/src/domains/posts/scheduling.ts#update"
     ]
   },
+  "POST /v1/me/scheduled-posts/:scheduledPostId/retry": {
+    "reads": [
+      "greenfield_scheduled_posts"
+    ],
+    "writes": [
+      "greenfield_scheduled_posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/scheduling.ts#get",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#retry",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
   "POST /v1/me/scheduled-posts/:scheduledPostId/send-now": {
     "reads": [
       "greenfield_scheduled_posts"
@@ -15332,8 +15428,10 @@
     "confidence": "partial-static",
     "evidence": [
       "services/greenfield-api/src/domains/media/post-media-storage.ts#readPostMedia",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
-      "services/greenfield-api/src/domains/posts/repository.ts#hydrate"
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows"
     ]
   },
   "GET /v1/media/stories/:mediaFile": {
@@ -18303,8 +18401,29 @@
   "GET /v1/notifications": {
     "reads": [
       "blocks",
+      "greenfield_reactions",
       "mutes",
       "notifications",
+      "profiles",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/repository.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/notifications/repository.ts#listForActor",
+      "services/greenfield-api/src/domains/notifications/repository.ts#reactionCounts"
+    ]
+  },
+  "GET /v1/notifications/:notificationId/actors": {
+    "reads": [
+      "blocks",
+      "greenfield_reactions",
+      "mutes",
+      "notifications",
+      "posts",
       "profiles"
     ],
     "writes": [],
@@ -18313,7 +18432,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/notifications/repository.ts#excludedActorIds",
-      "services/greenfield-api/src/domains/notifications/repository.ts#listForActor"
+      "services/greenfield-api/src/domains/notifications/repository.ts#groupActors",
+      "services/greenfield-api/src/domains/notifications/repository.ts#reactionCounts"
     ]
   },
   "POST /v1/notifications/:notificationId/priority-correction": {
@@ -18565,8 +18685,10 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
-      "services/greenfield-api/src/domains/posts/repository.ts#hydrate"
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows"
     ]
   },
   "PATCH /v1/posts/:postId": {
@@ -18815,8 +18937,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -18847,8 +18971,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -18964,6 +19090,22 @@
       "services/greenfield-api/src/domains/quotes/service.ts#getQuotedPreview"
     ]
   },
+  "GET /v1/posts/:postId/quotes": {
+    "reads": [
+      "blocks",
+      "greenfield_quote_posts",
+      "mutes",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/quotes/service.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/quotes/service.ts#listQuotes"
+    ]
+  },
   "DELETE /v1/posts/:postId/reaction": {
     "reads": [
       "greenfield_reactions",
@@ -19053,8 +19195,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19085,8 +19229,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19117,8 +19263,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19149,8 +19297,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19350,6 +19500,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getRawByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#resolveByHandle",
@@ -19391,6 +19542,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getRawByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#listFollowers",
@@ -19417,6 +19569,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getRawByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#listFollowing",
@@ -19485,9 +19638,11 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#excludedActorIds",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/repository.ts#listLikedForHandle",
       "services/greenfield-api/src/domains/posts/repository.ts#parseCreatedAtCursor"
     ]
@@ -19510,7 +19665,9 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/repository.ts#listForHandle"
     ]
   },
@@ -19589,6 +19746,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getById",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
@@ -19617,6 +19775,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getById",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
@@ -19682,6 +19841,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getByActorId",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
@@ -20298,8 +20458,10 @@
   "POST /v1/reels/:id/remix": {
     "reads": [
       "actors",
+      "attachments",
       "greenfield_reel_remixes",
       "greenfield_reel_settings",
+      "post_content",
       "posts"
     ],
     "writes": [
@@ -20310,6 +20472,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#assertClipFitsSource",
       "services/greenfield-api/src/domains/reels/service.ts#createRemix",
       "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
       "services/greenfield-api/src/domains/reels/service.ts#loadReel",
@@ -20367,8 +20530,10 @@
   "POST /v1/reels/:id/remixes": {
     "reads": [
       "actors",
+      "attachments",
       "greenfield_reel_remixes",
       "greenfield_reel_settings",
+      "post_content",
       "posts"
     ],
     "writes": [
@@ -20379,6 +20544,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#assertClipFitsSource",
       "services/greenfield-api/src/domains/reels/service.ts#createRemix",
       "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
       "services/greenfield-api/src/domains/reels/service.ts#loadReel",
@@ -21526,6 +21692,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/search/service.ts#assertAccountScope",
       "services/greenfield-api/src/domains/search/service.ts#createSaved"
     ]
   },
@@ -21548,6 +21715,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/search/service.ts#assertAccountScope",
       "services/greenfield-api/src/domains/search/service.ts#patchSaved"
     ]
   },

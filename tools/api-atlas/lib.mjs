@@ -146,7 +146,10 @@ function routeAuth(handlerText, path, file, extraCapabilities = []) {
   const serviceOperations = [...handlerText.matchAll(/requireAssertionOperation\s*\([^,]+,\s*['"]([^'"]+)['"]/g)].map(match => match[1])
   const admin = path.startsWith('/v1/admin') || capabilities.some(value => value.startsWith('admin:'))
   const backendAssertion = /requireServiceAssertion|verifyAssertion|requireAssertionOperation|serviceRoute\s*\(/.test(handlerText) || path.startsWith('/v1/backend/')
-  const signedModuleIngress = /backendEvents\.ingest|backendWebhooks\.receive|signatureHeader\s*\(/.test(handlerText)
+  // Only a signature/credential header read through the helper is signed
+  // ingress; reusing the helper for an ordinary header (e.g. an acting
+  // actor on a bearer-authenticated route) must not relabel the route.
+  const signedModuleIngress = /backendEvents\.ingest|backendWebhooks\.receive|signatureHeader\s*\([^)]*['"][^'"]*(?:signature|credential)[^'"]*['"]/.test(handlerText)
   const wrappedGreenfield = /\baction\s*\(/.test(handlerText) && /\/(account-data|developers|entitlements|providers|settings-v2|support)\/routes\.ts$/.test(file)
   const adminWrapper = path.startsWith('/v1/admin/') && /(?:releaseAdminAction|publisherAdminAction|\baction)\s*\(/.test(handlerText)
   const internalBuildService = path.startsWith('/v1/internal/build-service/')

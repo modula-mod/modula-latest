@@ -192,6 +192,8 @@ function validate(input: AggregateReconciliationInput): ReconciliationIssue[] {
     else if (!DIGEST_PATTERN.test(o.digest)) bad('observation digest is not a lowercase SHA-256 hex digest', o.sequence)
     else if (o.payloadDigest !== undefined && !DIGEST_PATTERN.test(o.payloadDigest)) {
       bad('observation payloadDigest is not a lowercase SHA-256 hex digest', o.sequence)
+    } else if (o.status !== 'applied' && o.status !== 'held' && o.status !== 'received') {
+      bad('observation status must be applied, held or received', o.sequence)
     }
   }
   return issues

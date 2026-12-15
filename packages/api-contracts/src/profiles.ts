@@ -65,8 +65,18 @@ export type ProfileTabDto = {
   updatedAt: string
 }
 
-/** One profile badge (Identity Transfer + Badges design section 7): a server-owned identity fact, actor-keyed. Distinct from the P19 publicIdentity block. */
-export type ProfileBadgeDto = {id: string; label: string; icon: string; kind: 'granted' | 'earned'}
+/** One profile badge (Identity Transfer + Badges design section 7): a server-owned identity fact, actor-keyed. Distinct from the P19 publicIdentity block. Find 196 adds the claim record additively: description is the definition's current criteria, awardedAt the award row's time, expiresAt null because no expiry is stored. Optional so older payloads and fixtures stay valid; absence must never be filled with invented values. A badge record is not identity verification. */
+export type ProfileBadgeDto = {
+  id: string
+  label: string
+  icon: string
+  kind: 'granted' | 'earned'
+  description?: string
+  awardedAt?: string
+  issuerLabel?: string
+  status?: 'active'
+  expiresAt?: string | null
+}
 
 /** Company Pages (design section 1.3): present only when the identity has a page record. `verifiedOrganisation` is derived at read time from the current owner's P19 organisation verification — never stored. `teamCount` counts only publicly displayed affiliations (section 2.3 display rule). */
 export type ProfilePageDto = {
@@ -159,6 +169,43 @@ export type ModulaProfileDto = {
   page?: ProfilePageDto
   /** Publicly displayable affiliations of this identity (section 2.4), present only when at least one row passes the display rule. Additive. */
   affiliations?: ProfileAffiliationDto[]
+}
+
+/**
+ * Find 408: About this identity, coarse transparency only
+ * (GET /v1/identities/:handle/about). The same viewer rule as the
+ * identity itself decides whether this answers at all. Dates are months,
+ * former handles are never named (a count and a month are the most a
+ * stranger learns), and there is no location, no contact detail, no
+ * account id and no subscription in here: premium is not verification,
+ * and verification is never sold, so only the identity verification
+ * itself and its basis appear.
+ */
+export type IdentityAboutDto = {
+  handle: string
+  displayName: string
+  /** The identity's own kind, as its page already shows it. */
+  kind: ProfileKind
+  /** YYYY-MM. Coarse on purpose: the day somebody joined is nobody's business. */
+  joinedMonth: string
+  verification: {
+    status: 'unverified' | 'verified'
+    type: PublicVerificationType | null
+    /**
+     * How a verified identity was verified: an application Modula
+     * reviewed, or a named trusted verifier. Null while unverified, and
+     * null when the record predates a recorded basis -- never guessed.
+     */
+    basis: {via: 'application'} | {via: 'trusted_verifier'; verifierName: string | null} | null
+  }
+  /** Present only for a page identity. verifiedOrganisation is derived live from the current owner's organisation verification. */
+  page?: {category: string; verifiedOrganisation: boolean}
+  /** Only affiliations that pass the full public display rule: active, not hidden by the person, and the page owner organisation-verified. */
+  affiliations: Array<{pageHandle: string; pageDisplayName: string; title: string; basis: 'dual_consent_verified_organisation'}>
+  handleHistory:
+    | {recorded: true; changes: number; lastChangedMonth: string | null}
+    /** Secondary identities have no handle-change record yet; that is said, not rounded down to zero changes. */
+    | {recorded: false}
 }
 
 /**

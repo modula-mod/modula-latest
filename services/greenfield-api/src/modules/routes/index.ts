@@ -1708,19 +1708,32 @@ export async function registerModuleRoutes(
     }
   })
 
-  app.post('/v1/modules/:moduleId/functions/:functionId/:version/invoke', routeConfig.writeConfig, async (request, reply) => {
+  // Governed function.invoke (contract v1): the write rate limit, plus a
+  // body limit just above the 256,000-byte canonical input bound, so an
+  // oversized payload is refused before it is parsed into a handler.
+  app.post('/v1/modules/:moduleId/functions/:functionId/:version/invoke', {...routeConfig.writeConfig, bodyLimit: 327_680}, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply, sessions)
     if (!auth) return
     const params = request.params as {moduleId: string; functionId: string; version: string}
-    const body = (request.body as {input?: unknown; mutationId?: string} | null) ?? {}
     try {
+      // Installations and module records are account-scoped, so an acting
+      // identity other than the caller's primary actor is refused rather
+      // than silently writing to the personal account behind a Page.
+      // A plain header read: this is a bearer-authenticated user route,
+      // not signed module ingress, and must not read as one.
+      const actingRaw = request.headers['x-acting-actor']
+      const acting = (Array.isArray(actingRaw) ? actingRaw[0] : actingRaw)?.trim() || undefined
+      if (acting && acting !== actorIdForAccount(auth.accountId)) {
+        throw moduleError('FORBIDDEN', 'Module functions run for the personal account, not an acting identity')
+      }
+      const body = functionInvokeBody(request.body)
       return reply.send(successEnvelope(await governedFunctions.invoke(
         auth.accountId,
         params.moduleId,
         params.functionId,
         params.version,
-        body.input ?? {},
-        {mutationId: stringOrUndefined(body.mutationId) ?? idempotencyKey(request, body), requestId: request.id},
+        body.input,
+        {mutationId: body.mutationId ?? idempotencyKey(request, body.raw), requestId: request.id},
       ), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Governed module function invocation failed')
@@ -2101,6 +2114,34 @@ function signatureHeader(request: FastifyRequest, name: string): string | undefi
   const rawHeader = request.headers[name.toLowerCase()]
   const header = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader
   return typeof header === 'string' && header.trim().length > 0 ? header.trim() : undefined
+}
+
+/**
+ * The governed invoke body, exactly: an optional input (defaulted only
+ * when omitted, never when null) and an optional mutation identity.
+ * Unknown fields and non-string identities are refused instead of being
+ * ignored or coerced, so a caller cannot believe a field took effect when
+ * the service never read it.
+ */
+function functionInvokeBody(value: unknown): {input: unknown; mutationId?: string; raw: Record<string, unknown>} {
+  if (value === undefined || value === null) return {input: {}, raw: {}}
+  if (typeof value !== 'object' || Array.isArray(value)) throw moduleError('VALIDATION_FAILED', 'Function invocation body must be an object')
+  const body = value as Record<string, unknown>
+  for (const key of Object.keys(body)) {
+    if (key !== 'input' && key !== 'mutationId' && key !== 'idempotencyKey') {
+      throw moduleError('VALIDATION_FAILED', `Unknown function invocation field: ${key}`)
+    }
+  }
+  for (const key of ['mutationId', 'idempotencyKey'] as const) {
+    if (body[key] !== undefined && typeof body[key] !== 'string') {
+      throw moduleError('VALIDATION_FAILED', `${key} must be a string`)
+    }
+  }
+  return {
+    input: body.input === undefined ? {} : body.input,
+    mutationId: stringOrUndefined(body.mutationId),
+    raw: body,
+  }
 }
 
 function idempotencyKey(request: FastifyRequest, body: unknown): string {

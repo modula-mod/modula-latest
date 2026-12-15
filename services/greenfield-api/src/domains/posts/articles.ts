@@ -182,6 +182,10 @@ export class PostArticleService {
     const headerImageUrl = row.header_image_attachment_id
       ? urls.get(row.header_image_attachment_id)
       : undefined
+    // Find 226: native block renderers cannot read renderedHtml, so the
+    // URLs already resolved for it and the header also go out as a map.
+    // Blocks themselves stay raw (attachmentId XOR url on input).
+    const imageUrls = urls.size > 0 ? Object.fromEntries(urls) : undefined
     return {
       postId: row.post_id,
       title: row.title,
@@ -190,6 +194,7 @@ export class PostArticleService {
       readingTimeMinutes: row.reading_time_minutes,
       wordCount: row.word_count,
       body,
+      imageUrls,
       renderedHtml: renderArticleHtml(body, id => urls.get(id)),
       version: row.version,
       createdAt: row.created_at.toISOString(),
