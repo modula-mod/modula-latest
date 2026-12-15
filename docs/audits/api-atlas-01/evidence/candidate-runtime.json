@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T00:22:19.541Z",
+  "capturedAt": "2026-12-15T01:37:55.050Z",
   "source": {
-    "branch": "perf/council-batched-hydrateMany-1214",
-    "headAtCapture": "2ae3e44c644069cec65b09b956443dfcfa79dc31",
+    "branch": "feat/x401-404-407-quiet-registry-1215",
+    "headAtCapture": "0fbfff2c5633f95f509201c1a2e9f81414877669",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391"
+    "apiSourceSha256": "22565c36cbd4d069099e935be65bd4c9f6a0169e5d38750bed5635313be2aa19"
   },
   "runtimeRoutes": [
     {
@@ -24453,6 +24453,114 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/quiet",
+      "path": "/v1/me/quiet",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/quiet",
+      "path": "/v1/me/quiet",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/quiet/topics/:tag/rest",
+      "path": "/v1/me/quiet/topics/:tag/rest",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/quiet/topics/rest-all",
+      "path": "/v1/me/quiet/topics/rest-all",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/quiet/topics/:tag/rest",
+      "path": "/v1/me/quiet/topics/:tag/rest",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/quiet/identities/:identityId/reposts",
+      "path": "/v1/me/quiet/identities/:identityId/reposts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/quiet/identities/:identityId/reposts",
+      "path": "/v1/me/quiet/identities/:identityId/reposts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/pin-registry",
+      "path": "/v1/me/pin-registry",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/pin-registry",
+      "path": "/v1/me/pin-registry",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/pin-registry/:kind/:targetId",
+      "path": "/v1/me/pin-registry/:kind/:targetId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/pin-registry/:kind/:targetId",
+      "path": "/v1/me/pin-registry/:kind/:targetId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/pin-registry/order",
+      "path": "/v1/me/pin-registry/order",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

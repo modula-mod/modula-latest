@@ -1364,6 +1364,8 @@ export interface Database {
   greenfield_topic_feeds: {slug: string; title: string; description: string; icon: string | null; kind: 'hashtag' | 'local'; tags: string[]; sort_order: number; enabled: boolean; created_at: Generated<Date>; updated_at: Generated<Date>; deleted_at: Date | null}
   greenfield_hashtag_follows: {account_id: string; tag: string; created_at: Generated<Date>}
   greenfield_algorithm_topic_controls: {account_id: string; tag: string; preference: 'more' | 'less' | 'muted'; updated_at: Generated<Date>}
+  greenfield_topic_rests: {account_id: string; tag: string; rests_until: Date; created_at: Generated<Date>; updated_at: Generated<Date>}
+  greenfield_author_content_quiet: {viewer_actor_id: string; author_actor_id: string; content_type: 'reposts'; created_at: Generated<Date>}
   greenfield_starter_packs: {id: string; owner_account_id: string; title: string; description: string; icon: string | null; created_at: Date; updated_at: Date}
   greenfield_starter_pack_members: {pack_id: string; member_actor_id: string; position: number}
   greenfield_starter_pack_feeds: {pack_id: string; feed_id: string; position: number}

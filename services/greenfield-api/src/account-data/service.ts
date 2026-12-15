@@ -129,7 +129,13 @@ export class GreenfieldAccountDataService {
     // other accounts' ids. See domains/account-export/moliboo-data.ts.
     const moliboo = (await readMolibooAccountData(this.db, accountId, null)).data
     const handleWatchlist = await this.db.selectFrom('greenfield_handle_watchlist').select(['handle','created_at']).where('account_id', '=', accountId).orderBy('created_at', 'asc').execute()
-    await this.storeArtifact(requestId, domainId, 'greenfield.core', jsonSafe({account, identities, profiles, posts, comments, developer, products, connections, entitlements, usage, finance, moliboo, handleWatchlist}))
+    // Topic rests and reposts-only quiet rules (provisional migration
+    // 188), same sections as the on-demand export: the account's own
+    // rests as stored, and only the quiet rules it made -- a rule
+    // someone else made about it is that person's private choice.
+    const topicRests = await this.db.selectFrom('greenfield_topic_rests').select(['tag','rests_until','created_at','updated_at']).where('account_id', '=', accountId).orderBy('created_at', 'asc').execute()
+    const authorContentQuiet = actorIds.length ? await this.db.selectFrom('greenfield_author_content_quiet').select(['viewer_actor_id','author_actor_id','content_type','created_at']).where('viewer_actor_id', 'in', actorIds).orderBy('created_at', 'asc').execute() : []
+    await this.storeArtifact(requestId, domainId, 'greenfield.core', jsonSafe({account, identities, profiles, posts, comments, developer, products, connections, entitlements, usage, finance, moliboo, handleWatchlist, topicRests, authorContentQuiet}))
   }
 
   private async exportRecords(requestId: string, domain: Database['greenfield_account_data_request_domains'], accountId: string) {
@@ -221,6 +227,14 @@ export class GreenfieldAccountDataService {
       // nothing is rewritten to look deleted.
       await deleteMolibooPersonalData(trx, accountId, now)
       await trx.deleteFrom('greenfield_handle_watchlist').where('account_id', '=', accountId).execute()
+      // Topic rests and quiet rules (provisional migration 188) are
+      // hard-deleted here: deletion only soft-deletes the account and
+      // its actors above, so neither ON DELETE CASCADE ever fires.
+      // Quiet rules go on both sides -- the ones this account made and
+      // the ones made about its identities, which would otherwise keep
+      // pointing at a deleted identity forever.
+      await trx.deleteFrom('greenfield_topic_rests').where('account_id', '=', accountId).execute()
+      if (actorIds.length) await trx.deleteFrom('greenfield_author_content_quiet').where(eb => eb.or([eb('viewer_actor_id', 'in', actorIds), eb('author_actor_id', 'in', actorIds)])).execute()
       await trx.deleteFrom('greenfield_email_verifications').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_recovery_tokens').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_recovery_codes').where('account_id', '=', accountId).execute()

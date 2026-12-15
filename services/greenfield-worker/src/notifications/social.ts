@@ -64,6 +64,10 @@ export async function handleSocialNotification(
   }
   if (actorId && actorId === recipientActorId) return
   if (actorId && await blockedEitherDirection(db, actorId, recipientActorId)) return
+  // Find 407: reposts-only quiet. Checked here, where the kind is exact,
+  // because quote notifications share the legacy 'repost' type in the
+  // table and a quote is the author's own post -- never caught by this.
+  if (kind === 'repost' && actorId && await repostsQuieted(db, recipientActorId, actorId)) return
 
   const category = kind === 'extension' ? 'module' : 'social'
   const prefs = await db
@@ -245,4 +249,12 @@ async function blockedEitherDirection(db: ModulaWorkerDb, actorA: string, actorB
 function categoryDisabled(value: unknown, category: string): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   return (value as Record<string, unknown>)[category] === false
+}
+
+async function repostsQuieted(db: ModulaWorkerDb, viewerActorId: string, authorActorId: string): Promise<boolean> {
+  const result = await sql<{viewer_actor_id: string}>`
+    SELECT viewer_actor_id FROM greenfield_author_content_quiet
+    WHERE viewer_actor_id = ${viewerActorId} AND author_actor_id = ${authorActorId} AND content_type = 'reposts'
+  `.execute(db)
+  return result.rows.length > 0
 }

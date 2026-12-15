@@ -143,6 +143,8 @@ export type AccountExport = {
     snapshots: Record<string, unknown>[]
   }
   handleWatchlist: {handle: string; addedAt: string | null}[]
+  topicRests: {tag: string; restsUntil: string | null; createdAt: string | null; updatedAt: string | null}[]
+  authorContentQuiet: {viewerActorId: string; authorActorId: string; authorHandle: string | null; contentType: string; createdAt: string | null}[]
   counts: Record<string, number>
   truncated: Record<string, boolean>
 }
@@ -298,7 +300,7 @@ export class AccountExportService {
         .execute(),
     ])
 
-    const [followingRows, followerRows, followRequests, blocks, mutes] = await Promise.all([
+    const [followingRows, followerRows, followRequests, blocks, mutes, authorContentQuiet] = await Promise.all([
       actorIds.length === 0 ? Promise.resolve([]) : this.db
         .selectFrom('follows')
         .select(['id', 'follower_actor_id', 'followed_actor_id', 'created_at', 'updated_at', 'deleted_at'])
@@ -336,6 +338,16 @@ export class AccountExportService {
         .where('deleted_at', 'is', null)
         .orderBy('created_at', 'desc')
         .execute(),
+      // Reposts-only quiet rules (provisional migration 188): only the
+      // rules this account made. A rule someone else made about this
+      // account is that person's private choice and is never exported
+      // here, exactly as only outgoing blocks and mutes appear above.
+      actorIds.length === 0 ? Promise.resolve([]) : this.db
+        .selectFrom('greenfield_author_content_quiet')
+        .select(['viewer_actor_id', 'author_actor_id', 'content_type', 'created_at'])
+        .where('viewer_actor_id', 'in', actorIds)
+        .orderBy('created_at', 'asc')
+        .execute(),
     ])
     await resolveHandles([
       ...followingRows.map(row => row.followed_actor_id),
@@ -344,6 +356,7 @@ export class AccountExportService {
       ...followRequests.map(row => row.target_actor_id),
       ...blocks.map(row => row.blocked_actor_id),
       ...mutes.map(row => row.muted_actor_id),
+      ...authorContentQuiet.map(row => row.author_actor_id),
     ])
 
     const conversationMemberships = actorIds.length === 0 ? [] : await this.db
@@ -590,6 +603,18 @@ export class AccountExportService {
       .orderBy('created_at', 'asc')
       .execute()
 
+    // Topic rests (provisional migration 188): private, account-scoped,
+    // and read exactly as stored -- this export is read-only, so an
+    // expired rest not yet pruned on a quiet read is reported, not
+    // silently dropped or deleted here. Both sections go through take()
+    // below, so a capped section is reported, never silently cut.
+    const topicRests = await this.db
+      .selectFrom('greenfield_topic_rests')
+      .select(['tag', 'rests_until', 'created_at', 'updated_at'])
+      .where('account_id', '=', accountId)
+      .orderBy('created_at', 'asc')
+      .execute()
+
     const counts: Record<string, number> = {
       handles: handles.length,
       profiles: profiles.length,
@@ -617,6 +642,8 @@ export class AccountExportService {
       securityEvents: securityEvents.length,
       nodusSnapshots: nodusSnapshots.length,
       handleWatchlist: handleWatchlist.length,
+      topicRests: topicRests.length,
+      authorContentQuiet: authorContentQuiet.length,
     }
 
     return {
@@ -1083,6 +1110,19 @@ export class AccountExportService {
         })),
       },
       handleWatchlist: handleWatchlist.map(row => ({handle: row.handle, addedAt: iso(row.created_at)})),
+      topicRests: (await take(topicRests, 'topicRests')).map(row => ({
+        tag: row.tag,
+        restsUntil: iso(row.rests_until),
+        createdAt: iso(row.created_at),
+        updatedAt: iso(row.updated_at),
+      })),
+      authorContentQuiet: (await take(authorContentQuiet, 'authorContentQuiet')).map(row => ({
+        viewerActorId: row.viewer_actor_id,
+        authorActorId: row.author_actor_id,
+        authorHandle: handleByActorId.get(row.author_actor_id) ?? null,
+        contentType: row.content_type,
+        createdAt: iso(row.created_at),
+      })),
       counts,
       truncated,
     }

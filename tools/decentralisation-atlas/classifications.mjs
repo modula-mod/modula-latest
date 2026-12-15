@@ -446,6 +446,8 @@ export const RULES = [
   {id: "R-activity-items", prefix: "activity_items", owner: "discovery", privacy: "public", replication: "replicable", notes: "Public activity feed entries."},
   {id: "R-topic-feeds", prefix: "greenfield_topic_feeds", owner: "discovery", privacy: "public", replication: "replicable", notes: "Curated topic feeds (P10): STEM/Local — server-curated public feed definitions."},
   {id: "R-algorithm-topic-controls", prefix: "greenfield_algorithm_topic_controls", owner: "discovery", privacy: "account-private", replication: "replicable", notes: "\"Your Algorithm\" topic controls move with the account (in-app copy)."},
+  {id: "R-topic-rests", prefix: "greenfield_topic_rests", owner: "discovery", privacy: "account-private", replication: "replicable", notes: "24-hour topic rests move with the account; expiry travels with the row."},
+  {id: "R-author-content-quiet", prefix: "greenfield_author_content_quiet", owner: "social", privacy: "account-private", replication: "replicable", notes: "Reposts-only quiet rules move with the account, like mutes."},
   {id: "R-reels", prefix: "reels", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only public reels replicate"},
   {id: "R-forge-drafts", prefix: "forge_drafts", owner: "modules", privacy: "account-private", replication: "replicable", notes: "The author-owned unpublished module drafts move with the author."},
   {id: "R-forge-draft-assets", prefix: "forge_draft_assets", owner: "modules", privacy: "account-private", replication: "replicable", notes: "Author-owned opening-media uploads for an unpublished draft; the bytes move with the draft."},

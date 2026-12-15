@@ -60,6 +60,7 @@
       "greenfield_account_data_requests",
       "greenfield_accounts",
       "greenfield_auth_identities",
+      "greenfield_author_content_quiet",
       "greenfield_comments",
       "greenfield_connections",
       "greenfield_developer_products",
@@ -73,6 +74,7 @@
       "greenfield_handle_watchlist",
       "greenfield_module_records",
       "greenfield_sessions",
+      "greenfield_topic_rests",
       "greenfield_usage_events",
       "posts",
       "profiles"
@@ -87,6 +89,7 @@
       "greenfield_accounts",
       "greenfield_auth_identities",
       "greenfield_authentication_methods",
+      "greenfield_author_content_quiet",
       "greenfield_comments",
       "greenfield_connection_credentials",
       "greenfield_connections",
@@ -115,6 +118,7 @@
       "greenfield_story_groups",
       "greenfield_story_highlights",
       "greenfield_story_reactions",
+      "greenfield_topic_rests",
       "greenfield_totp_credentials",
       "posts",
       "profiles"
@@ -8512,7 +8516,9 @@
     ]
   },
   "GET /v1/discover/explore": {
-    "reads": [],
+    "reads": [
+      "Explore"
+    ],
     "writes": [],
     "emits": [],
     "jobs": [],
@@ -9235,7 +9241,8 @@
       "post_media",
       "post_reposts",
       "post_saves",
-      "posts"
+      "posts",
+      "ranked"
     ],
     "writes": [],
     "emits": [],
@@ -9439,7 +9446,8 @@
   "GET /v1/feeds/:feedId/items": {
     "reads": [
       "greenfield_custom_feeds",
-      "greenfield_news_items"
+      "greenfield_news_items",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -12930,6 +12938,7 @@
       "greenfield_accounts",
       "greenfield_auth_identities",
       "greenfield_authentication_methods",
+      "greenfield_author_content_quiet",
       "greenfield_call_settings",
       "greenfield_comments",
       "greenfield_commerce_invoices",
@@ -12961,6 +12970,7 @@
       "greenfield_security_events",
       "greenfield_sessions",
       "greenfield_support_cases",
+      "greenfield_topic_rests",
       "mutes",
       "nodus_kaizen_settings",
       "notification_preferences",
@@ -14521,6 +14531,79 @@
       "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
     ]
   },
+  "GET /v1/me/pin-registry": {
+    "reads": [
+      "greenfield_broadcast_channels",
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_topic_feeds"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#channelItems",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#communityItems",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#registry",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#topicItems"
+    ]
+  },
+  "DELETE /v1/me/pin-registry/:kind/:targetId": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#unpin"
+    ]
+  },
+  "POST /v1/me/pin-registry/:kind/:targetId": {
+    "reads": [
+      "greenfield_broadcast_channels",
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_feed_pins",
+      "greenfield_topic_feeds"
+    ],
+    "writes": [
+      "greenfield_feed_pins"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#channelItems",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#communityItems",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#insertPin",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#pin",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#registry",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#topicItems"
+    ]
+  },
+  "PUT /v1/me/pin-registry/order": {
+    "reads": [
+      "greenfield_broadcast_channels",
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_feed_pins",
+      "greenfield_topic_feeds"
+    ],
+    "writes": [
+      "greenfield_feed_pins"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#channelItems",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#communityItems",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#registry",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#reorder",
+      "services/greenfield-api/src/domains/feeds/pin-registry.ts#topicItems"
+    ]
+  },
   "GET /v1/me/profile-tabs": {
     "reads": [
       "greenfield_profile_tabs"
@@ -14739,6 +14822,97 @@
       "services/greenfield-api/src/domains/profile-packages/service.ts#exportDocument",
       "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow",
       "services/greenfield-api/src/domains/profile-packages/service.ts#tabsToSection"
+    ]
+  },
+  "GET /v1/me/quiet": {
+    "reads": [
+      "greenfield_author_content_quiet",
+      "greenfield_topic_rests",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_topic_rests"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/quiet/service.ts#listAuthorQuiet",
+      "services/greenfield-api/src/domains/quiet/service.ts#listRests"
+    ]
+  },
+  "DELETE /v1/me/quiet/identities/:identityId/reposts": {
+    "reads": [
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_author_content_quiet"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/quiet/service.ts#identity",
+      "services/greenfield-api/src/domains/quiet/service.ts#unquietReposts"
+    ]
+  },
+  "POST /v1/me/quiet/identities/:identityId/reposts": {
+    "reads": [
+      "greenfield_author_content_quiet",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_author_content_quiet"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/quiet/service.ts#identity",
+      "services/greenfield-api/src/domains/quiet/service.ts#quietReposts"
+    ]
+  },
+  "DELETE /v1/me/quiet/topics/:tag/rest": {
+    "reads": [],
+    "writes": [
+      "greenfield_topic_rests"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/quiet/service.ts#wakeTopic"
+    ]
+  },
+  "POST /v1/me/quiet/topics/:tag/rest": {
+    "reads": [
+      "greenfield_topic_rests",
+      "now"
+    ],
+    "writes": [
+      "greenfield_topic_rests"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/quiet/service.ts#restTopic",
+      "services/greenfield-api/src/domains/quiet/service.ts#restTopics"
+    ]
+  },
+  "POST /v1/me/quiet/topics/rest-all": {
+    "reads": [
+      "greenfield_topic_rests",
+      "now"
+    ],
+    "writes": [
+      "greenfield_topic_rests"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/quiet/service.ts#restTopics"
     ]
   },
   "GET /v1/me/recap": {
