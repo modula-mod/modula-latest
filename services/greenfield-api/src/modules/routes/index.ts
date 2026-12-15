@@ -17,6 +17,7 @@ import {GreenfieldModulePublisherService} from '../publisher-service.js'
 import {GreenfieldModuleRecordService} from '../record-service.js'
 import {GreenfieldPluginHostService} from '../plugin-host-service.js'
 import {GreenfieldModuleMediaBindingService} from '../media-binding-service.js'
+import {parseMediaRolesParam} from '../record-media.js'
 import {GreenfieldModuleRecordSharingService} from '../record-sharing-service.js'
 import type {ModuleRecordQuery} from '../record-service.js'
 import {GreenfieldModuleRegistryService} from '../registry-service.js'
@@ -1455,7 +1456,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
-      return reply.send(successEnvelope(await records.get(auth.accountId, params.moduleId, params.collection, params.recordId), request.id))
+      return reply.send(successEnvelope(await records.get(auth.accountId, params.moduleId, params.collection, params.recordId, {mediaRoles: parseMediaRolesParam((request.query as Record<string, unknown>).mediaRoles)}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module record lookup failed')
     }
@@ -2164,7 +2165,7 @@ function withRecordMutationId(body: Record<string, unknown>, request: FastifyReq
 }
 
 function normalizeRecordQuery(query: Record<string, unknown>): ModuleRecordQuery {
-  const reserved = new Set(['cursor', 'limit', 'sort', 'direction', 'q', 'folder', 'createdFrom', 'createdTo', 'updatedFrom', 'updatedTo', 'recordState'])
+  const reserved = new Set(['cursor', 'limit', 'sort', 'direction', 'q', 'folder', 'createdFrom', 'createdTo', 'updatedFrom', 'updatedTo', 'recordState', 'mediaRoles', 'continueWatching'])
   // Null-prototype maps: field names are caller-controlled, so __proto__,
   // constructor, and toString must land as ordinary own keys the service
   // then refuses as unsupported fields. A plain object would let
@@ -2174,6 +2175,14 @@ function normalizeRecordQuery(query: Record<string, unknown>): ModuleRecordQuery
   const filters: Record<string, unknown> = Object.create(null)
   const contains: Record<string, unknown> = Object.create(null)
   const ranges: NonNullable<ModuleRecordQuery['ranges']> = Object.create(null)
+  const references: Record<string, unknown> = Object.create(null)
+  if (query.continueWatching !== undefined) {
+    // Governed Record Media v1 gate, stated rather than faked: account
+    // progress needs a host-owned table and no migration number is safe
+    // today, so there is no progress to continue from. Refusing here
+    // beats returning an unscoped list a host would label as such.
+    throw moduleError('CAPABILITY_UNAVAILABLE', 'continueWatching is gated on the account progress migration')
+  }
   for (const [key, value] of Object.entries(query ?? {})) {
     if (key.startsWith('range.')) {
       // range.<field>.<op>=<canonical value>, parsed explicitly before the
@@ -2191,6 +2200,16 @@ function normalizeRecordQuery(query: Record<string, unknown>): ModuleRecordQuery
       const bounds = Object.prototype.hasOwnProperty.call(ranges, field) ? ranges[field] : Object.create(null)
       bounds[op as 'gt' | 'gte' | 'lt' | 'lte'] = value
       ranges[field] = bounds
+    } else if (key.startsWith('reference.')) {
+      // reference.<field>=<JSON {moduleId, recordType, recordId}>; the
+      // service re-validates the field and identity fail-closed.
+      const field = key.slice('reference.'.length)
+      if (!field || typeof value !== 'string' || value.length > 1_000) throw moduleError('VALIDATION_FAILED', 'Invalid module record reference filter')
+      try {
+        references[field] = JSON.parse(value)
+      } catch {
+        throw moduleError('VALIDATION_FAILED', 'Invalid module record reference filter')
+      }
     } else if (key.startsWith('contains.')) {
       const field = key.slice('contains.'.length)
       if (!field || typeof value !== 'string') throw moduleError('VALIDATION_FAILED', 'Invalid encoded module record filter')
@@ -2232,6 +2251,8 @@ function normalizeRecordQuery(query: Record<string, unknown>): ModuleRecordQuery
     filters,
     contains,
     ranges,
+    mediaRoles: parseMediaRolesParam(query.mediaRoles),
+    references,
   }
 }
 

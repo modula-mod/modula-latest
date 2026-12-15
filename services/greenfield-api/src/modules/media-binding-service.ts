@@ -9,6 +9,7 @@ import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from './module-errors.js'
 import {GreenfieldModuleRecordAccessService} from './record-access-service.js'
 import {collectionPermission, GreenfieldModuleRuntimeAccessService, mediaPermission, type GreenfieldModuleRuntimeContext} from './runtime-access.js'
+import {canonicalMediaFields, GOVERNED_MEDIA_ROLE_PATTERN} from './record-media.js'
 
 type RecordTarget = {
   ownerAccountId: string
@@ -34,11 +35,13 @@ export class GreenfieldModuleMediaBindingService {
       .where('record_type', '=', recordType)
       .where('record_id', '=', recordId)
       .orderBy('order_index').execute()
-    return {record: {moduleId: runtime.moduleId, recordType, recordId}, bindings: rows.map(toBinding)}
+    const canonical = await canonicalMediaFields(this.db, rows.map(row => row.asset_id))
+    return {record: {moduleId: runtime.moduleId, recordType, recordId}, bindings: rows.map(row => toBinding(row, canonical.get(row.asset_id)))}
   }
 
   async bind(accountId: string, moduleId: string, recordType: string, recordId: string, input: {
     bindingId?: unknown; assetId?: unknown; fieldPath?: unknown; role?: unknown; order?: unknown; caption?: unknown; mediaType?: unknown
+    accept?: unknown; replaceRole?: unknown
   }, actor: {actorId?: string; requestId?: string} = {}) {
     const runtime = await this.requireRuntime(accountId, moduleId, recordType, 'write')
     const target = await this.requireRecordAccess(accountId, runtime.moduleId, recordType, recordId, true)
@@ -49,6 +52,24 @@ export class GreenfieldModuleMediaBindingService {
     const caption = optionalText(input.caption, 'caption', 2_000)
     const mediaType = optionalText(input.mediaType, 'mediaType', 100)
     const requestedOrder = input.order === undefined ? null : nonNegativeInteger(input.order, 'order')
+    // Governed Record Media v1 bind: the host sends accept (and
+    // replaceRole only for cardinality "one", after its own replacement
+    // confirmation). Detection is explicit, never guessed from the role,
+    // so legacy attachment binds keep their exact old behaviour. A
+    // governed bind requires a governed role, checks the probed asset
+    // kind against accept, and ignores mediaType input entirely.
+    const governed = input.accept !== undefined || input.replaceRole !== undefined
+    let accept: GovernedAccept | null = null
+    let replaceRole = false
+    if (governed) {
+      if (!role || !GOVERNED_MEDIA_ROLE_PATTERN.test(role)) throw moduleError('VALIDATION_FAILED', 'A governed media bind requires a governed role')
+      if (input.accept !== 'image' && input.accept !== 'video' && input.accept !== 'audio' && input.accept !== 'file') {
+        throw moduleError('VALIDATION_FAILED', 'A governed media bind requires accept image, video, audio or file')
+      }
+      accept = input.accept
+      if (input.replaceRole !== undefined && typeof input.replaceRole !== 'boolean') throw moduleError('VALIDATION_FAILED', 'replaceRole must be a boolean')
+      replaceRole = input.replaceRole === true
+    }
 
     return this.db.transaction().execute(async trx => {
       const record = await trx.selectFrom('greenfield_module_records').select(['revision', 'installation_id'])
@@ -59,33 +80,49 @@ export class GreenfieldModuleMediaBindingService {
       const asset = await trx.selectFrom('attachments').selectAll().where('attachment_id', '=', assetId).forUpdate().executeTakeFirst()
       if (!asset || asset.owner_account_id !== accountId) throw moduleError('NOT_FOUND', 'Media asset not found')
       if (asset.status !== 'ready') throw moduleError('CONFLICT', 'Media asset is not ready')
-      const existing = await trx.selectFrom('greenfield_module_record_media_bindings').selectAll()
+      if (accept && !assetKindMatchesAccept(asset.kind, accept)) {
+        throw moduleError('VALIDATION_FAILED', `Media asset kind ${asset.kind} does not match accept ${accept}`)
+      }
+      const bindings = await trx.selectFrom('greenfield_module_record_media_bindings').selectAll()
         .where('record_owner_account_id', '=', target.ownerAccountId).where('module_id', '=', runtime.moduleId)
-        .where('record_type', '=', recordType).where('record_id', '=', recordId).where('asset_id', '=', assetId).executeTakeFirst()
-      if (existing) return toBinding(existing)
-      const maximum = await trx.selectFrom('greenfield_module_record_media_bindings')
-        .select(({fn}) => fn.max<number>('order_index').as('maximum'))
-        .where('record_owner_account_id', '=', target.ownerAccountId).where('module_id', '=', runtime.moduleId)
-        .where('record_type', '=', recordType).where('record_id', '=', recordId).executeTakeFirst()
-      const order = requestedOrder ?? Number(maximum?.maximum ?? -1) + 1
-      const occupied = await trx.selectFrom('greenfield_module_record_media_bindings').select('binding_id')
-        .where('record_owner_account_id', '=', target.ownerAccountId).where('module_id', '=', runtime.moduleId)
-        .where('record_type', '=', recordType).where('record_id', '=', recordId).where('order_index', '=', order).executeTakeFirst()
-      if (occupied) throw moduleError('CONFLICT', 'Media binding order is already occupied')
+        .where('record_type', '=', recordType).where('record_id', '=', recordId)
+        .orderBy('order_index').forUpdate().execute()
+      const existing = bindings.find(row => row.asset_id === assetId)
+      // replaceRole: exactly one binding keeps the role, the new ready
+      // asset. The old same-role bindings (and this asset's own binding
+      // under another role) are removed in this same transaction, so a
+      // failure anywhere below leaves the old binding untouched. The old
+      // asset is never deleted and its attached_at is never cleared.
+      const replaced = replaceRole
+        ? bindings.filter(row => row.role === role || row.asset_id === assetId)
+        : []
+      if (existing && !replaceRole) return toBinding(existing, canonicalFromAsset(asset))
+      if (existing && existing.role === role && replaced.length === 1) return toBinding(existing, canonicalFromAsset(asset))
+      const remaining = bindings.filter(row => !replaced.some(item => item.binding_id === row.binding_id))
+      const order = requestedOrder
+        ?? replaced[0]?.order_index
+        ?? Math.max(-1, ...remaining.map(row => row.order_index)) + 1
+      if (remaining.some(row => row.order_index === order)) throw moduleError('CONFLICT', 'Media binding order is already occupied')
       const now = new Date()
+      for (const row of replaced) {
+        await trx.deleteFrom('greenfield_module_record_media_bindings').where('binding_id', '=', row.binding_id).execute()
+      }
       await trx.insertInto('greenfield_module_record_media_bindings').values({
         binding_id: bindingId, record_owner_account_id: target.ownerAccountId, module_id: runtime.moduleId,
         record_type: recordType, record_id: recordId, asset_id: assetId, asset_owner_account_id: accountId,
         source_installation_id: runtime.installationId, field_path: fieldPath, role, order_index: order, caption,
-        media_type: mediaType ?? asset.kind, filename: asset.original_filename, size: asset.byte_size,
+        media_type: governed ? asset.kind : mediaType ?? asset.kind, filename: asset.original_filename, size: asset.byte_size,
         content_type: asset.mime_type, created_at: now, updated_at: now,
       }).execute()
       await trx.updateTable('attachments').set({attached_at: asset.attached_at ?? now, updated_at: now}).where('attachment_id', '=', assetId).execute()
-      await this.emitChange(trx, runtime, target, recordType, recordId, record.revision, 'bind', {bindingId})
-      await new AuditRepository(trx).append('module.record.media.bound', {moduleId: runtime.moduleId, recordType, bindingId}, {type: 'moduleRecord', id: recordId, actorId: actor.actorId ?? null}, {accountId: target.ownerAccountId, requestId: actor.requestId})
-      await this.publishChange(trx, runtime, recordType, recordId, record.revision, 'bind', {bindingId})
+      const details = replaced.length
+        ? {bindingId, role, replacedBindingIds: replaced.map(row => row.binding_id), replacedAssetIds: replaced.map(row => row.asset_id)}
+        : {bindingId}
+      await this.emitChange(trx, runtime, target, recordType, recordId, record.revision, 'bind', details)
+      await new AuditRepository(trx).append('module.record.media.bound', {moduleId: runtime.moduleId, recordType, ...details}, {type: 'moduleRecord', id: recordId, actorId: actor.actorId ?? null}, {accountId: target.ownerAccountId, requestId: actor.requestId})
+      await this.publishChange(trx, runtime, recordType, recordId, record.revision, 'bind', details)
       const created = await trx.selectFrom('greenfield_module_record_media_bindings').selectAll().where('binding_id', '=', bindingId).executeTakeFirstOrThrow()
-      return toBinding(created)
+      return toBinding(created, canonicalFromAsset(asset))
     })
   }
 
@@ -153,7 +190,7 @@ export class GreenfieldModuleMediaBindingService {
       await this.emitChange(trx, runtime, target, recordType, recordId, target.revision, 'metadata', {bindingId})
       await new AuditRepository(trx).append('module.record.media.updated', {moduleId: runtime.moduleId, recordType, bindingId}, {type: 'moduleRecord', id: recordId, actorId: actor.actorId ?? null}, {accountId: target.ownerAccountId, requestId: actor.requestId})
       await this.publishChange(trx, runtime, recordType, recordId, target.revision, 'metadata', {bindingId})
-      return toBinding(row)
+      return toBinding(row, (await canonicalMediaFields(trx, [row.asset_id])).get(row.asset_id))
     })
   }
 
@@ -218,13 +255,40 @@ export class GreenfieldModuleMediaBindingService {
   }
 }
 
-function toBinding(row: Database['greenfield_module_record_media_bindings']) {
+type GovernedAccept = 'image' | 'video' | 'audio' | 'file'
+
+/** file is the document family only: image/video/audio declare their own
+ * accept, and the opaque encrypted-blob kind is never module media. */
+function assetKindMatchesAccept(kind: string, accept: GovernedAccept): boolean {
+  return accept === 'file' ? kind === 'pdf' || kind === 'document' : kind === accept
+}
+
+function canonicalFromAsset(asset: Database['attachments']) {
+  return {
+    kind: asset.kind as string,
+    contentType: asset.mime_type,
+    size: Number(asset.byte_size),
+    width: asset.width,
+    height: asset.height,
+    durationSeconds: asset.duration_seconds === null ? null : Number(asset.duration_seconds),
+    hasThumbnail: asset.thumbnail_key !== null,
+    hasPreview: asset.preview_key !== null,
+  }
+}
+
+function toBinding(
+  row: Database['greenfield_module_record_media_bindings'],
+  canonical?: ReturnType<typeof canonicalFromAsset>,
+) {
   return {
     bindingId: row.binding_id,
     record: {moduleId: row.module_id, recordType: row.record_type, recordId: row.record_id},
     assetId: row.asset_id, fieldPath: row.field_path ?? undefined, role: row.role ?? undefined,
     order: row.order_index, caption: row.caption ?? undefined, mediaType: row.media_type ?? undefined,
     filename: row.filename, size: Number(row.size), contentType: row.content_type, createdAt: row.created_at.toISOString(),
+    // Governed Record Media v1, additive: probed attachment facts, never
+    // bind input. Absent only when the asset row itself is gone.
+    ...(canonical ?? {}),
   }
 }
 

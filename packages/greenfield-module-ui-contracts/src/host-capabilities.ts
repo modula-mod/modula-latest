@@ -24,6 +24,10 @@ export const MODULA_HOST_CAPABILITY_IDS = [
   'ui.record-board',
   'ui.command-menu',
   'media.attachment-picker',
+  // Governed Record Media v1: bound record images and video playback.
+  // Neither is inert UI; declaration is compatibility, never permission.
+  'media.recordImage',
+  'media.playback',
   'share',
   'intelligence.local',
   'biometrics',

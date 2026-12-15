@@ -11,7 +11,8 @@ import {GreenfieldEventBus} from '../events/index.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from './module-errors.js'
 import {isCanonicalDate, isCanonicalDateTime} from './typed-date.js'
-import {collectionPermission, GreenfieldModuleRuntimeAccessService, type GreenfieldModuleRuntimeContext} from './runtime-access.js'
+import {collectionPermission, GreenfieldModuleRuntimeAccessService, mediaPermission, type GreenfieldModuleRuntimeContext} from './runtime-access.js'
+import {governedMediaForRecords, validateMediaRoles} from './record-media.js'
 import {GreenfieldModuleViewService} from './view-service.js'
 import {GreenfieldModuleIdentityMigrationService} from './identity-migration-service.js'
 
@@ -53,6 +54,10 @@ export type ModuleRecordQuery = {
   contains?: Record<string, unknown>
   ranges?: Record<string, ModuleRecordRange>
   recordState?: 'active' | 'deleted'
+  /** Governed Record Media v1: 1-4 roles joined onto each item as media. */
+  mediaRoles?: string[]
+  /** Single-recordReference filters: field -> {moduleId, recordType, recordId}. */
+  references?: Record<string, unknown>
 }
 
 /** Typed bounds over one filterable date/dateTime field. Values must be canonical (see typed-date.ts). */
@@ -93,6 +98,12 @@ export class GreenfieldModuleRecordService {
       if (!definition.filterableFields.includes(key)) throw moduleError('VALIDATION_FAILED', `Unsupported filter field ${key}`)
     }
     const ranges = validateRecordRanges(definition, input.ranges)
+    const mediaRoles = validateMediaRoles(input.mediaRoles)
+    // Media read is its own grant, checked once before any join; no
+    // roles requested means no join and no behaviour change.
+    if (mediaRoles) this.access.enforceCapability(context.runtime, mediaPermission(context.runtime.moduleId, collection, 'read'))
+    const referenceFilters = validateReferenceFilters(definition, input.references)
+    const fieldsByName = new Map(definition.fields.map(field => [field.name, field]))
 
     let query = this.db
       .selectFrom('greenfield_module_records')
@@ -106,9 +117,50 @@ export class GreenfieldModuleRecordService {
       : query.where('deleted_at', 'is', null)
 
     for (const [field, value] of Object.entries(filters)) {
-      query = value === null
-        ? query.where(sql`greenfield_module_records.data ->> ${field}`, 'is', null) as typeof query
-        : query.where(sql`greenfield_module_records.data ->> ${field}`, '=', String(value)) as typeof query
+      // Typed equality from the collection definition only (Governed
+      // Record Media v1 query extension). A field the definition does
+      // not type keeps the legacy text comparison; a typed field fails
+      // closed on a wrong-type value instead of comparing JSON text.
+      const definitionField = fieldsByName.get(field)
+      if (value === null) {
+        query = query.where(sql`greenfield_module_records.data ->> ${field}`, 'is', null) as typeof query
+      } else if (!definitionField) {
+        query = query.where(sql`greenfield_module_records.data ->> ${field}`, '=', String(value)) as typeof query
+      } else if (definitionField.type === 'number') {
+        const numeric = typeof value === 'number' ? value
+          : typeof value === 'string' && /^-?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(value) ? Number(value) : NaN
+        if (!Number.isFinite(numeric)) throw moduleError('VALIDATION_FAILED', `Filter ${field} must be numeric`)
+        query = query.where(sql<boolean>`(jsonb_typeof(greenfield_module_records.data -> ${field}) = 'number' AND (greenfield_module_records.data ->> ${field})::numeric = ${numeric})`) as typeof query
+      } else if (definitionField.type === 'boolean') {
+        if (value !== true && value !== false && value !== 'true' && value !== 'false') throw moduleError('VALIDATION_FAILED', `Filter ${field} must be boolean`)
+        query = query.where(sql`greenfield_module_records.data ->> ${field}`, '=', String(value === true || value === 'true')) as typeof query
+      } else if (definitionField.type === 'recordReference') {
+        // A bare record id only means something when the definition names
+        // the target collection; module and type then come from the
+        // definition, never from the caller. Anything else must use the
+        // explicit reference.<field> form.
+        if (typeof value !== 'string' || !value || value.length > 512 || !definitionField.referenceCollection) {
+          throw moduleError('VALIDATION_FAILED', `Filter ${field} is a record reference; use reference.${field} with module, type and id`)
+        }
+        const reference = JSON.stringify({record: {moduleId: context.runtime.moduleId, recordType: definitionField.referenceCollection, recordId: value}})
+        query = query.where(sql<boolean>`((greenfield_module_records.data -> ${field}) @> ${reference}::jsonb)`) as typeof query
+      } else if (definitionField.type === 'date' || definitionField.type === 'dateTime') {
+        const isCanonical = definitionField.type === 'date' ? isCanonicalDate : isCanonicalDateTime
+        if (!isCanonical(value)) throw moduleError('VALIDATION_FAILED', `Filter ${field} must be a canonical ${definitionField.type}`)
+        query = query.where(sql`greenfield_module_records.data ->> ${field}`, '=', value) as typeof query
+      } else if (['text', 'multilineText', 'url', 'assetReference', 'singleSelect'].includes(definitionField.type)) {
+        if (typeof value !== 'string') throw moduleError('VALIDATION_FAILED', `Filter ${field} must be text`)
+        query = query.where(sql`greenfield_module_records.data ->> ${field}`, '=', value) as typeof query
+      } else {
+        throw moduleError('VALIDATION_FAILED', `Filter ${field} is ${definitionField.type}; equality is not supported (membership is contains.${field})`)
+      }
+    }
+    for (const [field, identity] of Object.entries(referenceFilters)) {
+      // One structured reference, matched on module, type and id
+      // together: a record id alone never scopes across collections,
+      // and an array field never matches a single-reference filter.
+      const reference = JSON.stringify({record: identity})
+      query = query.where(sql<boolean>`((greenfield_module_records.data -> ${field}) @> ${reference}::jsonb)`) as typeof query
     }
     for (const [field, value] of Object.entries(contains)) {
       // Membership: the field holds an array; a record matches when an element
@@ -150,7 +202,11 @@ export class GreenfieldModuleRecordService {
 
     if (sortField === 'createdAt') query = query.orderBy('created_at', direction)
     else if (sortField === 'updatedAt') query = query.orderBy('updated_at', direction)
-    else query = query.orderBy(sql`greenfield_module_records.data ->> ${sortField}`, direction)
+    else if (fieldsByName.get(sortField)?.type === 'number') {
+      // Typed numeric ordering: episode 2 before 10. A missing or
+      // non-number legacy value sorts as NULL, never as a cast error.
+      query = query.orderBy(sql`(CASE WHEN jsonb_typeof(greenfield_module_records.data -> ${sortField}) = 'number' THEN (greenfield_module_records.data ->> ${sortField})::numeric END)`, direction)
+    } else query = query.orderBy(sql`greenfield_module_records.data ->> ${sortField}`, direction)
     // Deterministic tie-break on every ordering, so offset pagination over
     // equal sort values (e.g. equal start times) is stable within a snapshot.
     // Honest limit: offset cursors still shift under concurrent inserts; a
@@ -158,7 +214,16 @@ export class GreenfieldModuleRecordService {
     query = query.orderBy('record_id', 'asc') as typeof query
 
     const rows = await query.limit(limit + 1).offset(offset).execute()
-    const items = rows.slice(0, limit)
+    const page = rows.slice(0, limit)
+    // One join query for the page, owner-scoped; the records themselves
+    // stay caller-only, so media can never widen record access.
+    const media = mediaRoles
+      ? await governedMediaForRecords(this.db, {
+        ownerAccountId: accountId, moduleIds: [...moduleIdFamily(moduleId)], recordType: collection,
+        recordIds: page.map(row => row.record_id), roles: mediaRoles,
+      })
+      : null
+    const items = media ? page.map(row => ({...row, media: media.get(row.record_id) ?? []})) : page
     return {
       moduleId,
       collection,
@@ -168,11 +233,18 @@ export class GreenfieldModuleRecordService {
     }
   }
 
-  async get(accountId: string, moduleId: string, collection: string, recordId: string) {
-    await this.resolveRecordContext(accountId, moduleId, collection, 'read')
+  async get(accountId: string, moduleId: string, collection: string, recordId: string, options: {mediaRoles?: string[]} = {}) {
+    const context = await this.resolveRecordContext(accountId, moduleId, collection, 'read')
+    const mediaRoles = validateMediaRoles(options.mediaRoles)
+    if (mediaRoles) this.access.enforceCapability(context.runtime, mediaPermission(context.runtime.moduleId, collection, 'read'))
     const record = await this.findRecord(accountId, moduleId, collection, recordId, false)
     if (!record) throw moduleError('NOT_FOUND', 'Module record not found')
-    return record
+    if (!mediaRoles) return record
+    const media = await governedMediaForRecords(this.db, {
+      ownerAccountId: accountId, moduleIds: [...moduleIdFamily(moduleId)], recordType: collection,
+      recordIds: [record.record_id], roles: mediaRoles,
+    })
+    return {...record, media: media.get(record.record_id) ?? []}
   }
 
   private async findRecord(accountId: string, moduleId: string, collection: string, recordId: string, includeDeleted: boolean) {
@@ -1156,6 +1228,37 @@ export class GreenfieldModuleRecordService {
       metadata: {source: 'greenfield.module-records', schemaRef: input.schemaRef},
     })
   }
+}
+
+/**
+ * Fail-closed single-reference filters: the field must be declared
+ * filterable AND typed recordReference, and the value is exactly one
+ * {moduleId, recordType, recordId} identity (canonicalised like a
+ * written reference), never a bare id or an expression.
+ */
+function validateReferenceFilters(
+  definition: GreenfieldModuleCollectionDefinition,
+  input: Record<string, unknown> | undefined,
+): Record<string, RecordIdentity> {
+  if (input === undefined) return {}
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length > 6) {
+    throw moduleError('VALIDATION_FAILED', 'Invalid module record reference filter')
+  }
+  const fieldsByName = new Map(definition.fields.map(field => [field.name, field]))
+  const references: Record<string, RecordIdentity> = Object.create(null)
+  for (const [name, value] of Object.entries(input)) {
+    if (!definition.filterableFields.includes(name) || fieldsByName.get(name)?.type !== 'recordReference') {
+      throw moduleError('VALIDATION_FAILED', `Unsupported reference filter field ${name}`)
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)
+      || Object.keys(value).sort().join(',') !== 'moduleId,recordId,recordType') {
+      throw moduleError('VALIDATION_FAILED', `Reference filter ${name} must be exactly moduleId, recordType and recordId`)
+    }
+    const identity = parseRecordReference({record: value})
+    if (!identity) throw moduleError('VALIDATION_FAILED', `Invalid reference filter ${name}`)
+    references[name] = identity
+  }
+  return references
 }
 
 const RANGE_OPERATORS = ['gt', 'gte', 'lt', 'lte'] as const

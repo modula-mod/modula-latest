@@ -168,17 +168,32 @@ export function validateMpsFrontendArtifact(input: {
     if (typeof route.path === 'string') routePaths.add(route.path)
     if (route.viewId && !viewIds.has(route.viewId)) diagnostics.push(error('MPS-FRONTEND-104', `routes/${index}/viewId`, 'Frontend route references an unknown view.'))
   }
-  const declaredCapabilities = validateCapabilities(artifact.capabilities, diagnostics)
+  const capabilities = validateCapabilities(artifact.capabilities, diagnostics)
+  const declaredCapabilities = capabilities.declared
+  const routeParamNames = new Set<string>()
+  for (const route of routePaths) for (const name of routeParameters(route)) routeParamNames.add(name)
   const utilities: UtilityRegistry = {ids: new Set(), count: 0}
   for (const [index, view] of views.entries()) {
     if (!VIEW_KINDS.has(String(view.kind))) diagnostics.push(error('MPS-FRONTEND-105', `views/${index}/kind`, 'Frontend view kind is unsupported.'))
     const bindings = Array.isArray(view.bindings) ? view.bindings.filter(isRecord) : []
+    const media: MediaViewContext = {
+      bindings: new Map(),
+      required: capabilities.required,
+      optional: capabilities.optional,
+      governed: declaredCapabilities.has(MEDIA_RECORD_IMAGE_CAPABILITY) || declaredCapabilities.has(MEDIA_PLAYBACK_CAPABILITY),
+      playback: {count: 0},
+    }
     for (const [bindingIndex, binding] of bindings.entries()) {
       if (!DATA_SOURCES.has(String(binding.source))) diagnostics.push(error('MPS-FRONTEND-106', `views/${index}/bindings/${bindingIndex}`, 'Frontend data binding source is unsupported.'))
-      inspectRecordQuery(binding.query, `views/${index}/bindings/${bindingIndex}/query`, diagnostics)
+      const mediaRoles = inspectRecordQuery(binding.query, String(binding.source), routeParamNames, `views/${index}/bindings/${bindingIndex}/query`, diagnostics)
+      if (typeof binding.id === 'string') {
+        // A duplicated id is ambiguous, so governed media can never
+        // resolve through it (null), however the legacy host treats it.
+        media.bindings.set(binding.id, media.bindings.has(binding.id) ? null : {source: String(binding.source), mediaRoles})
+      }
     }
-    inspectComponent(view.root, `views/${index}/root`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false)
-    if (isRecord(view.states)) for (const [state, component] of Object.entries(view.states)) inspectComponent(component, `views/${index}/states/${state}`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false)
+    inspectComponent(view.root, `views/${index}/root`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false, media)
+    if (isRecord(view.states)) for (const [state, component] of Object.entries(view.states)) inspectComponent(component, `views/${index}/states/${state}`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false, media)
   }
   for (const [index, action] of actions.entries()) {
     if (!ACTIONS.has(String(action.family))) diagnostics.push(error('MPS-FRONTEND-107', `actions/${index}/family`, 'Frontend action family is unsupported.'))
@@ -190,6 +205,7 @@ export function validateMpsFrontendArtifact(input: {
     if (action.family === 'function.invoke') {
       inspectFunctionInvoke(action, `actions/${index}`, artifact.productId, fieldIds, routePaths, diagnostics)
     }
+    if (action.mediaAttach !== undefined) inspectMediaAttach(action, `actions/${index}`, diagnostics)
     inspectActionInput(action.input, fieldIds, `actions/${index}/input`, diagnostics)
   }
   for (const [index, resource] of resources.entries()) {
@@ -434,22 +450,247 @@ function collectFieldIds(value: unknown, ids: Set<string>): void {
   if (value.fallback !== undefined) collectFieldIds(value.fallback, ids)
 }
 
-function inspectRecordQuery(value: unknown, path: string, diagnostics: IngestDiagnostic[]): void {
-  if (value === undefined) return
+// Governed Record Media v1 (2026-12-15), styled exactly like
+// function.invoke v1: a nested versioned object, exhaustive keys, one
+// diagnostic code, fail closed, no defaults invented by either side. A
+// package never names a URL, host, path, asset id or code; it names a
+// binding, a role and bounded presentation. The server supplies ids and
+// the host builds every request from its configured origin. The native
+// parser enforces this exact contract again. Account progress and
+// continue-watching declarations are part of the contract shape, but
+// their server table/endpoints are gated on a migration number (188/189
+// are provisional on several open PRs and 187 is the fenced tip), so the
+// record route refuses a continueWatching request explicitly rather
+// than pretending to serve it; see docs/modules/governed-record-media-v1.md.
+const MEDIA_CODE = 'MPS-FRONTEND-MEDIA-001'
+const MEDIA_RECORD_IMAGE_CAPABILITY = 'media.recordImage@1'
+const MEDIA_PLAYBACK_CAPABILITY = 'media.playback@1'
+const MEDIA_ROLE_PATTERN = /^[a-z][a-z0-9-]{0,31}$/
+const MEDIA_QUERY_KEYS = ['mediaRoles', 'sort', 'direction', 'continueWatching'] as const
+
+type MediaViewContext = {
+  bindings: Map<string, {source: string; mediaRoles: string[]} | null>
+  required: Set<string>
+  optional: Set<string>
+  governed: boolean
+  playback: {count: number}
+}
+
+/**
+ * Validates a binding query and returns its declared mediaRoles (empty
+ * when none). Legacy queries keep their exact old rules; the governed
+ * extension (mediaRoles / sort / direction / continueWatching, or a
+ * routeParam filter value) is strict: at most 6 top-level-field filters,
+ * scalar equality or {"routeParam": <declared parameter>}, never an
+ * expression. The server re-checks every field against the collection
+ * definition (filterable/sortable/typed) on each request.
+ */
+function inspectRecordQuery(
+  value: unknown,
+  source: string,
+  routeParamNames: Set<string>,
+  path: string,
+  diagnostics: IngestDiagnostic[],
+): string[] {
+  if (value === undefined) return []
+  const fail = (at: string, message: string) => diagnostics.push(error(MEDIA_CODE, at, message))
   if (!isRecord(value)) {
     diagnostics.push(error('MPS-FRONTEND-138', path, 'Record query must be an object.'))
-    return
+    return []
   }
   if (value.recordState !== undefined && value.recordState !== 'active' && value.recordState !== 'deleted') {
     diagnostics.push(error('MPS-FRONTEND-138', `${path}/recordState`, 'Record state must be active or deleted.'))
   }
+  const governed = MEDIA_QUERY_KEYS.some(key => value[key] !== undefined)
+    || (isRecord(value.filters) && Object.values(value.filters).some(child => isRecord(child) && 'routeParam' in child))
+  let mediaRoles: string[] = []
+  if (value.mediaRoles !== undefined) {
+    if (source !== 'record.query' && source !== 'record.detail') {
+      fail(`${path}/mediaRoles`, 'mediaRoles is only declared on a record.query or record.detail binding.')
+    } else if (!Array.isArray(value.mediaRoles) || value.mediaRoles.length < 1 || value.mediaRoles.length > 4
+      || new Set(value.mediaRoles).size !== value.mediaRoles.length
+      || value.mediaRoles.some(role => typeof role !== 'string' || !MEDIA_ROLE_PATTERN.test(role))) {
+      fail(`${path}/mediaRoles`, 'mediaRoles must be 1-4 unique governed media roles.')
+    } else {
+      mediaRoles = value.mediaRoles as string[]
+    }
+  }
+  for (const key of ['sort', 'direction', 'continueWatching'] as const) {
+    if (value[key] !== undefined && source !== 'record.query') {
+      fail(`${path}/${key}`, `${key} is only declared on a record.query binding.`)
+    }
+  }
+  if (value.sort !== undefined && !isFunctionProperty(value.sort)) {
+    fail(`${path}/sort`, 'sort is one top-level record field name; paths are forbidden.')
+  }
+  if (value.direction !== undefined && value.direction !== 'asc' && value.direction !== 'desc') {
+    fail(`${path}/direction`, 'direction must be asc or desc.')
+  }
+  if (value.limit !== undefined && (typeof value.limit !== 'number' || !Number.isInteger(value.limit) || value.limit < 1 || value.limit > 100)) {
+    fail(`${path}/limit`, 'limit must be an integer from 1 to 100.')
+  }
+  if (value.continueWatching !== undefined) {
+    if (value.continueWatching !== true) fail(`${path}/continueWatching`, 'continueWatching is only ever declared as true.')
+    else if (value.sort !== undefined || value.direction !== undefined) {
+      fail(`${path}/continueWatching`, 'continueWatching is newest progress first; it cannot also declare a sort.')
+    } else if (mediaRoles.length === 0) {
+      fail(`${path}/continueWatching`, 'continueWatching must declare the mediaRoles it renders.')
+    }
+  }
   if (value.filters !== undefined) {
-    if (!isRecord(value.filters) || Object.keys(value.filters).length > 24) diagnostics.push(error('MPS-FRONTEND-138', `${path}/filters`, 'Record query filters exceed bounded literal semantics.'))
+    if (governed) {
+      if (!isRecord(value.filters) || Object.keys(value.filters).length > 6) {
+        fail(`${path}/filters`, 'A governed query declares at most 6 filters.')
+      } else for (const [key, child] of Object.entries(value.filters)) {
+        if (!isFunctionProperty(key)) {
+          fail(`${path}/filters/${key}`, 'A governed filter names one top-level record field; paths are forbidden.')
+        } else if (isRecord(child)) {
+          if (!exactKeys(child, ['routeParam']) || typeof child.routeParam !== 'string' || !routeParamNames.has(child.routeParam)) {
+            fail(`${path}/filters/${key}`, 'A governed filter object is exactly {"routeParam": <parameter of a declared route>}.')
+          }
+        } else if (!isBoundedScalar(child)) {
+          fail(`${path}/filters/${key}`, 'A governed filter is one bounded scalar or a routeParam; expressions are forbidden.')
+        }
+      }
+    } else if (!isRecord(value.filters) || Object.keys(value.filters).length > 24) diagnostics.push(error('MPS-FRONTEND-138', `${path}/filters`, 'Record query filters exceed bounded literal semantics.'))
     else for (const [key, child] of Object.entries(value.filters)) {
       if (!/^[a-zA-Z][a-zA-Z0-9_.]{0,159}$/.test(key) || !(child === null || ['string', 'number', 'boolean'].includes(typeof child))) {
         diagnostics.push(error('MPS-FRONTEND-138', `${path}/filters/${key}`, 'Record query filters must use safe scalar literals.'))
       }
     }
+  }
+  return mediaRoles
+}
+
+function inspectRecordMedia(
+  value: Record<string, unknown>,
+  path: string,
+  media: MediaViewContext,
+  diagnostics: IngestDiagnostic[],
+): void {
+  const fail = (at: string, message: string) => diagnostics.push(error(MEDIA_CODE, at, message))
+  const type = value.type as string
+  if (type !== 'image' && type !== 'media') {
+    if (value.recordMedia !== undefined) fail(`${path}/recordMedia`, 'recordMedia is only declared on an image or media node.')
+    return
+  }
+  if (value.recordMedia === undefined) {
+    if (value.capability === MEDIA_RECORD_IMAGE_CAPABILITY || value.capability === MEDIA_PLAYBACK_CAPABILITY) {
+      fail(`${path}/recordMedia`, 'A governed media capability requires the explicit v1 recordMedia contract.')
+    }
+    // Governed media is never mixed with arbitrary fetching: in an
+    // artifact declaring either capability, a url or a URL-shaped
+    // valuePath on an image/media node is rejected. Verified package
+    // resources stay legal, and artifacts that declare no governed
+    // media capability are not changed by this contract at all.
+    if (media.governed) {
+      if (value.url !== undefined) fail(`${path}/url`, 'A governed-media artifact never names a URL; use recordMedia or a verified package resource.')
+      if (typeof value.valuePath === 'string' && isUrlShapedValuePath(value.valuePath)) {
+        fail(`${path}/valuePath`, 'A governed-media artifact never fetches a record URL field; use recordMedia or a verified package resource.')
+      }
+    }
+    return
+  }
+  const capability = type === 'image' ? MEDIA_RECORD_IMAGE_CAPABILITY : MEDIA_PLAYBACK_CAPABILITY
+  if (value.capability !== capability) {
+    fail(`${path}/capability`, `A ${type} recordMedia node declares capability ${capability} exactly.`)
+  }
+  const required = media.required.has(capability)
+  const optional = media.optional.has(capability)
+  if (!required && !optional) fail(`${path}/capability`, `Capability ${capability} must be declared required or optional by the frontend artifact.`)
+  const keys = optional ? ['type', 'capability', 'recordMedia', 'fallback'] : ['type', 'capability', 'recordMedia']
+  if (!exactKeys(value, keys)) {
+    fail(path, optional
+      ? 'An optional governed media node declares exactly type, capability, recordMedia and a fallback; no other media source.'
+      : 'A governed media node declares exactly type, capability and recordMedia; no resource, url, valuePath, children or fallback.')
+  }
+  if (type === 'media') {
+    media.playback.count += 1
+    if (media.playback.count > 1) fail(path, 'At most one media.playback@1 node per view in v1; a feed of players is a later contract.')
+  }
+  const contract = value.recordMedia
+  const at = `${path}/recordMedia`
+  if (!isRecord(contract)) {
+    fail(at, 'recordMedia must be the explicit v1 contract object.')
+    return
+  }
+  const expected = type === 'image'
+    ? ['contractVersion', 'binding', 'role', 'variant', 'aspect', 'altField']
+    : ['contractVersion', 'binding', 'role', 'posterRole', 'presentation', 'autoplay', 'loop', 'miniPlayer', 'pictureInPicture', 'progress', 'titleField']
+  if (!exactKeys(contract, expected)) {
+    fail(at, `recordMedia must declare exactly ${expected.join(', ')}.`)
+    return
+  }
+  if (contract.contractVersion !== '1') fail(`${at}/contractVersion`, 'recordMedia contractVersion must be "1".')
+  const binding = typeof contract.binding === 'string' ? media.bindings.get(contract.binding) : undefined
+  if (!binding || (binding.source !== 'record.query' && binding.source !== 'record.detail')) {
+    fail(`${at}/binding`, 'recordMedia binding must be a record.query or record.detail binding declared once in the same view.')
+  }
+  for (const key of type === 'image' ? ['role'] : ['role', 'posterRole']) {
+    const role = contract[key]
+    if (typeof role !== 'string' || !MEDIA_ROLE_PATTERN.test(role)) {
+      fail(`${at}/${key}`, `${key} must be a governed media role.`)
+    } else if (binding && !binding.mediaRoles.includes(role)) {
+      fail(`${at}/${key}`, `${key} ${role} is not covered by the binding query mediaRoles, so the server would never join it.`)
+    }
+  }
+  if (type === 'image') {
+    if (contract.variant !== 'thumbnail' && contract.variant !== 'preview') fail(`${at}/variant`, 'variant must be thumbnail or preview; lists never load an original.')
+    if (!['portrait', 'landscape', 'square', 'natural'].includes(contract.aspect as string)) fail(`${at}/aspect`, 'aspect must be portrait, landscape, square or natural; the host owns ratios and crop.')
+    if (!isFunctionProperty(contract.altField)) fail(`${at}/altField`, 'altField is one top-level record field name; paths are forbidden.')
+    return
+  }
+  if (contract.presentation !== 'inline' && contract.presentation !== 'fullscreen') fail(`${at}/presentation`, 'presentation must be inline or fullscreen.')
+  if (contract.autoplay !== 'never' && contract.autoplay !== 'muted') fail(`${at}/autoplay`, 'autoplay must be never or muted.')
+  if (contract.autoplay === 'muted' && contract.presentation !== 'inline') fail(`${at}/autoplay`, 'Muted autoplay is only declared for inline presentation.')
+  for (const key of ['loop', 'miniPlayer', 'pictureInPicture'] as const) {
+    if (typeof contract[key] !== 'boolean') fail(`${at}/${key}`, `${key} must be a boolean.`)
+  }
+  if (!['none', 'device', 'account'].includes(contract.progress as string)) fail(`${at}/progress`, 'progress must be none, device or account.')
+  if (!isFunctionProperty(contract.titleField)) fail(`${at}/titleField`, 'titleField is one top-level record field name; paths are forbidden.')
+}
+
+/** The record fields the legacy host would fetch as a third-party URL. */
+function isUrlShapedValuePath(valuePath: string): boolean {
+  const leaf = valuePath.split('.').pop() ?? ''
+  return /url$/i.test(leaf) || valuePath.includes('://')
+}
+
+function inspectMediaAttach(
+  action: Record<string, unknown>,
+  path: string,
+  diagnostics: IngestDiagnostic[],
+): void {
+  const fail = (at: string, message: string) => diagnostics.push(error(MEDIA_CODE, at, message))
+  if (action.family !== 'media.attach') {
+    fail(`${path}/mediaAttach`, 'mediaAttach is only declared on a media.attach action.')
+    return
+  }
+  for (const key of Object.keys(action)) {
+    if (!['id', 'family', 'label', 'icon', 'recordType', 'mediaAttach'].includes(key)) {
+      fail(`${path}/${key}`, `Governed media.attach action field ${key} is not part of contract v1; declare everything under mediaAttach.`)
+    }
+  }
+  if (typeof action.recordType !== 'string' || !action.recordType) fail(`${path}/recordType`, 'Governed media.attach requires a record type.')
+  if (action.icon !== undefined
+    && (typeof action.icon !== 'string' || action.icon.length < 1 || action.icon.length > 80
+      || /^(?:https?:|data:|javascript:)/i.test(action.icon))) {
+    fail(`${path}/icon`, 'media.attach icon must be a bounded host icon name, never a URL.')
+  }
+  const contract = action.mediaAttach
+  const at = `${path}/mediaAttach`
+  if (!isRecord(contract) || !exactKeys(contract, ['contractVersion', 'role', 'accept', 'cardinality', 'source'])) {
+    fail(at, 'mediaAttach must declare exactly contractVersion, role, accept, cardinality and source.')
+    return
+  }
+  if (contract.contractVersion !== '1') fail(`${at}/contractVersion`, 'mediaAttach contractVersion must be "1".')
+  if (typeof contract.role !== 'string' || !MEDIA_ROLE_PATTERN.test(contract.role)) fail(`${at}/role`, 'role must be a governed media role.')
+  if (!['image', 'video', 'audio', 'file'].includes(contract.accept as string)) fail(`${at}/accept`, 'accept must be image, video, audio or file.')
+  if (contract.cardinality !== 'one' && contract.cardinality !== 'many') fail(`${at}/cardinality`, 'cardinality must be one or many.')
+  if (!['files', 'photos', 'photosOrFiles'].includes(contract.source as string)) {
+    fail(`${at}/source`, 'source must be files, photos or photosOrFiles.')
+  } else if (contract.source !== 'files' && contract.accept !== 'image' && contract.accept !== 'video') {
+    fail(`${at}/source`, 'The photo library is only a source for image or video.')
   }
 }
 
@@ -504,7 +745,7 @@ function inspectForbiddenFields(value: unknown, path: string, diagnostics: Inges
   }
 }
 
-function inspectComponent(value: unknown, path: string, actions: Set<string>, resources: Set<string>, capabilities: Set<string>, diagnostics: IngestDiagnostic[], counter: {nodes: number}, depth: number, utilities: UtilityRegistry, inTemplate: boolean): void {
+function inspectComponent(value: unknown, path: string, actions: Set<string>, resources: Set<string>, capabilities: Set<string>, diagnostics: IngestDiagnostic[], counter: {nodes: number}, depth: number, utilities: UtilityRegistry, inTemplate: boolean, media: MediaViewContext): void {
   counter.nodes += 1
   if (depth > 24 || counter.nodes > 2_048) {
     diagnostics.push(error('MPS-FRONTEND-114', path, 'Frontend component tree exceeds safety limits.'))
@@ -518,6 +759,7 @@ function inspectComponent(value: unknown, path: string, actions: Set<string>, re
     return
   }
   const componentType = value.type
+  inspectRecordMedia(value, path, media, diagnostics)
   if ((PRODUCT_UI_PRIMITIVES as readonly string[]).includes(componentType)) {
     const validation = validateProductUiNode(value)
     for (const issue of validation.issues) diagnostics.push(error('MPS-FRONTEND-SEMANTIC-001', `${path}${issue.path.slice(1)}`, `${issue.code}: ${issue.message}`))
@@ -563,15 +805,16 @@ function inspectComponent(value: unknown, path: string, actions: Set<string>, re
   }
   if (typeof value.resource === 'string' && !resources.has(value.resource)) diagnostics.push(error('MPS-FRONTEND-117', `${path}/resource`, 'Frontend component references an unknown resource.'))
   if (typeof value.icon === 'string' && /^(?:https?:|data:|javascript:)/i.test(value.icon)) diagnostics.push(error('MPS-FRONTEND-SECURITY-002', `${path}/icon`, 'Remote and executable icon URLs are forbidden.'))
-  if (Array.isArray(value.children)) value.children.forEach((child, index) => inspectComponent(child, `${path}/children/${index}`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate || UTILITY_TEMPLATE_TYPES.has(componentType)))
-  if (value.fallback !== undefined) inspectComponent(value.fallback, `${path}/fallback`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate)
+  if (Array.isArray(value.children)) value.children.forEach((child, index) => inspectComponent(child, `${path}/children/${index}`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate || UTILITY_TEMPLATE_TYPES.has(componentType), media))
+  if (value.fallback !== undefined) inspectComponent(value.fallback, `${path}/fallback`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate, media)
 }
 
 function validateCapabilities(
   input: MpsFrontendArtifact['capabilities'],
   diagnostics: IngestDiagnostic[],
-): Set<string> {
+): {declared: Set<string>; required: Set<string>; optional: Set<string>} {
   const declared = new Set<string>()
+  const byKind = {required: new Set<string>(), optional: new Set<string>()}
   for (const [kind, values] of [['required', input?.required ?? []], ['optional', input?.optional ?? []]] as const) {
     if (!Array.isArray(values) || values.length > 80) {
       diagnostics.push(error('MPS-FRONTEND-110', `capabilities/${kind}`, 'Frontend capabilities must be a bounded array.'))
@@ -587,9 +830,10 @@ function validateCapabilities(
       const key = formatHostCapabilityReference(requirement)
       if (declared.has(key)) diagnostics.push(error('MPS-FRONTEND-110', `capabilities/${kind}/${index}`, `Duplicate frontend capability ${key}.`))
       declared.add(key)
+      byKind[kind].add(key)
     }
   }
-  return declared
+  return {declared, required: byKind.required, optional: byKind.optional}
 }
 
 function error(code: string, path: string, message: string): IngestDiagnostic {

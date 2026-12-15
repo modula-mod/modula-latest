@@ -648,6 +648,7 @@ jobs:
           tests/module-platform-02.records.test.ts
           tests/permission-reconciliation.test.ts
           tests/module-platform-02b.media-sharing.test.ts
+          tests/governed-record-media.test.ts
           tests/module-platform-02b.functions-actions.test.ts
           tests/module-platform-02b.search-contract.test.ts
           tests/module-platform-02b.canonical-mutations.test.ts
@@ -658,6 +659,7 @@ jobs:
           tests/module-platform-02.records.test.ts
           tests/permission-reconciliation.test.ts
           tests/module-platform-02b.media-sharing.test.ts
+          tests/governed-record-media.test.ts
           tests/module-platform-02b.functions-actions.test.ts
           tests/module-platform-02b.search-contract.test.ts
           tests/module-platform-02b.canonical-mutations.test.ts
