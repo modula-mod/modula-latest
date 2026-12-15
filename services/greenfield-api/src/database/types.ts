@@ -2888,4 +2888,7 @@ export interface Database {
   forge_draft_declarations: {draft_id: string; owner_account_id: string; collects_data: boolean; data_categories: unknown; privacy_policy_url: string | null; licence_spdx: string; copyright_holder: string; rights_attested: boolean; revision: number; created_at: Date; updated_at: Date}
   ai_answer_corrections: {correction_id: string; execution_id: string; owner_account_id: string; source_type: string | null; source_id: string | null; note: string; state: 'open' | 'withdrawn'; created_at: Date; updated_at: Date}
   ai_answer_correction_events: {event_id: string; correction_id: string; execution_id: string; owner_account_id: string; event_type: 'correction.opened' | 'correction.withdrawn'; created_at: Date}
+  intelligence_taught_routines: {routine_id: string; owner_account_id: string; title: string; status: 'draft' | 'ready'; latest_revision_id: string; created_at: Date; updated_at: Date}
+  intelligence_taught_revisions: {revision_id: string; routine_id: string; version: number; card: unknown; created_by_account_id: string; created_at: Date}
+  intelligence_taught_trials: {trial_id: string; routine_id: string; revision_id: string; kind: 'fresh' | 'exception'; expected_outcome: 'valid' | 'invalid'; expected_result: string; passed: boolean; detail: unknown; created_at: Date}
 }
