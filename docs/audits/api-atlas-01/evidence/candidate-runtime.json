@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T03:08:47.994Z",
+  "capturedAt": "2026-12-15T10:16:34.576Z",
   "source": {
-    "branch": "merge/server-train-1215",
-    "headAtCapture": "a48b87d5343166c65e24607620fe8f77213ff608",
+    "branch": "feat/rn-frontend-server-1215",
+    "headAtCapture": "bea31524394f8c026433a2b80a9ad26e576e7ca4",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "674b7e9574283c3b7aa52402ebdce89184d44be7a41a96598dd2e27760f55d3e"
+    "apiSourceSha256": "dddc6550426dda5c0e15a1f58eb110947d63793dc3b4546b013a1bc780749e7d"
   },
   "runtimeRoutes": [
     {
@@ -5401,6 +5401,24 @@
       "method": "HEAD",
       "url": "/v1/registry/releases/:releaseId/descriptor",
       "path": "/v1/registry/releases/:releaseId/descriptor",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/registry/releases/:releaseId/revocation",
+      "path": "/v1/registry/releases/:releaseId/revocation",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/registry/releases/:releaseId/revocation",
+      "path": "/v1/registry/releases/:releaseId/revocation",
       "prefix": "",
       "schema": null,
       "config": null,

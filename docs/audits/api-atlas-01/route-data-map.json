@@ -21404,6 +21404,14 @@
       "services/greenfield-api/src/modules/distribution-service.ts#releaseDescriptorById"
     ]
   },
+  "GET /v1/registry/releases/:releaseId/revocation": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
   "POST /v1/reports": {
     "reads": [
       "greenfield_comments",
