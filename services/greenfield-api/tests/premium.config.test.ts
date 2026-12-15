@@ -21,6 +21,7 @@ describe('Premium and Verification feature configuration', () => {
       enabled: false,
       qaAssignmentsEnabled: false,
       verificationEnabled: false,
+      verificationReviewerHandles: [],
       verificationQaReviewEnabled: false,
       verificationPaidTierBillingEnabled: false,
       appleSandbox: {
@@ -30,6 +31,12 @@ describe('Premium and Verification feature configuration', () => {
         onlineChecks: true,
       },
     })
+  })
+
+  it('parses the dedicated verification reviewer allowlist without touching admin handles', () => {
+    const config = loadConfig(configEnv({MODULA_VERIFICATION_REVIEWER_HANDLES: ' @Reviewer.One, reviewer.two ,reviewer.one,'}))
+    expect(config.premium.verificationReviewerHandles).toEqual(['reviewer.one', 'reviewer.two'])
+    expect(config.adminHandles).toEqual([])
   })
 
   it('refuses synthetic assignment and review operations in production', () => {

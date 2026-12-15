@@ -3236,6 +3236,57 @@
       "services/greenfield-api/src/publisher/signing-grant-service.ts#withGrantor"
     ]
   },
+  "GET /v1/admin/verification/applications": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_verification_applications"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/premium/verification-service.ts#reviewListApplications"
+    ]
+  },
+  "GET /v1/admin/verification/applications/:applicationId": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_verification_applications",
+      "greenfield_verification_events"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/premium/verification-service.ts#reviewApplicationDetail",
+      "services/greenfield-api/src/premium/verification-service.ts#reviewApplicationRow"
+    ]
+  },
+  "POST /v1/admin/verification/applications/:applicationId/transitions": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_verification_applications",
+      "greenfield_verification_statuses",
+      "the"
+    ],
+    "writes": [
+      "greenfield_verification_applications",
+      "greenfield_verification_events",
+      "greenfield_verification_statuses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/premium/verification-service.ts#insertEvent",
+      "services/greenfield-api/src/premium/verification-service.ts#invalidateAccount",
+      "services/greenfield-api/src/premium/verification-service.ts#reviewApplicationRow",
+      "services/greenfield-api/src/premium/verification-service.ts#reviewTransition"
+    ]
+  },
   "POST /v1/ads/fill": {
     "reads": [
       "greenfield_module_releases"

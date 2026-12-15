@@ -2,6 +2,7 @@ import type {FastifyInstance} from 'fastify'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {requireAuth, requireCapability} from '../security/auth-context.js'
+import {requireStepUp} from '../auth/step-up/http.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 import {ImpersonationService} from './impersonation.js'
 import {PaidVerifiedTierService} from './paid-verified-tier.js'
@@ -24,6 +25,21 @@ function rejectUnknownBody(allowed: string[]) {
       return reply.code(400).send(failureEnvelope('VALIDATION_FAILED', `Unknown request field: ${unknown[0]}`, request.id))
     }
   }
+}
+
+function rejectUnknownQuery(allowed: string[]) {
+  const fields = new Set(allowed)
+  return async (request: any, reply: any) => {
+    const unknown = Object.keys(request.query ?? {}).filter(key => !fields.has(key))
+    if (unknown.length > 0) {
+      return reply.code(400).send(failureEnvelope('VALIDATION_FAILED', `Unknown query field: ${unknown[0]}`, request.id))
+    }
+  }
+}
+
+/** Review responses carry applicant statements: never cached, errors included. */
+async function noStore(_request: any, reply: any) {
+  reply.header('Cache-Control', 'no-store')
 }
 
 function fail(reply: any, error: any, requestId: string, fallback: string) {
@@ -297,6 +313,58 @@ export async function registerPremiumRoutes(
       const auth = requireAuth(request, reply); if (!auth) return
       try { return reply.send(successEnvelope(await paidTier.cancel(auth.accountId, auth.actorId), request.id)) }
       catch (error) { return fail(reply, error, request.id, 'Unable to cancel paid verified tier') }
+    })
+
+    // Production verification review (verify.modula.digital). Registered
+    // whenever verification itself is enabled — never behind the QA flag —
+    // and fail-closed: only the dedicated verification:review capability
+    // (MODULA_VERIFICATION_REVIEWER_HANDLES) reaches any of these routes,
+    // broad admin handles included. Transitions additionally need recent
+    // medium authentication. Appeals are explicitly out of v1, and no
+    // notification is sent on a decision yet.
+    app.get('/v1/admin/verification/applications', {
+      ...routeConfig.profileConfig,
+      onRequest: noStore,
+      preValidation: rejectUnknownQuery(['state', 'limit', 'cursor']),
+      schema: {querystring: {type: 'object', additionalProperties: false, properties: {
+        state: {type: 'string', enum: ['pending', 'under_review', 'verified', 'paused', 'denied', 'revoked']},
+        limit: {type: 'string', pattern: '^(100|[1-9][0-9]?)$'},
+        cursor: {type: 'string', minLength: 1, maxLength: 512, pattern: '^[A-Za-z0-9_-]+$'},
+      }}},
+    }, async (request, reply) => {
+      const auth = requireCapability(request, reply, 'verification:review'); if (!auth) return
+      try { return reply.send(successEnvelope(await verification.reviewListApplications(auth.accountId, (request.query ?? {}) as Record<string, unknown>), request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to list verification applications') }
+    })
+
+    app.get('/v1/admin/verification/applications/:applicationId', {
+      ...routeConfig.profileConfig,
+      onRequest: noStore,
+      schema: {params: {type: 'object', additionalProperties: false, required: ['applicationId'], properties: {applicationId: {type: 'string', minLength: 10, maxLength: 80}}}},
+    }, async (request, reply) => {
+      const auth = requireCapability(request, reply, 'verification:review'); if (!auth) return
+      try { return reply.send(successEnvelope(await verification.reviewApplicationDetail(auth.accountId, (request.params as {applicationId: string}).applicationId), request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to load verification application') }
+    })
+
+    app.post('/v1/admin/verification/applications/:applicationId/transitions', {
+      ...routeConfig.writeConfig,
+      onRequest: noStore,
+      preValidation: rejectUnknownBody(['action', 'reason', 'reverificationDueAt', 'expectedRevision']),
+      schema: {
+        params: {type: 'object', additionalProperties: false, required: ['applicationId'], properties: {applicationId: {type: 'string', minLength: 10, maxLength: 80}}},
+        body: {type: 'object', additionalProperties: false, required: ['action', 'expectedRevision'], properties: {
+          action: {type: 'string', enum: ['start_review', 'approve', 'deny', 'pause', 'resume', 'reopen', 'revoke']},
+          reason: {type: ['string', 'null'], maxLength: 1000},
+          reverificationDueAt: {type: ['string', 'null'], maxLength: 64},
+          expectedRevision: {type: 'integer', minimum: 1},
+        }},
+      },
+    }, async (request, reply) => {
+      const auth = requireCapability(request, reply, 'verification:review'); if (!auth) return
+      if (!requireStepUp('verification_review', auth, reply, request.id)) return
+      try { return reply.send(successEnvelope(await verification.reviewTransition({accountId: auth.accountId, actorId: auth.actorId}, (request.params as {applicationId: string}).applicationId, (request.body ?? {}) as Record<string, unknown>, request.id), request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to review verification application') }
     })
 
     if (config.premium.verificationQaReviewEnabled) {
