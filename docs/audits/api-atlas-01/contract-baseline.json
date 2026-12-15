@@ -56392,7 +56392,7 @@
           "any"
         ],
         "query": [
-          "Record<string, unknown>).mediaRoles)}), request.id))"
+          "Record<string, unknown>"
         ],
         "body": [],
         "explicitFastifySchema": false,
@@ -56412,7 +56412,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "d4ad34b7dd86e7e923b6ed6ca1d6687e5a3df619156e65d03bf1bc26911f4c50"
+      "sourceContractSha256": "c780d9f466d3fe94bd0689f9bfbf6fb2c7f014475024affc8980928265f57681"
     },
     {
       "id": "PATCH /v1/modules/:moduleId/records/:collection/:recordId",

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T02:01:05.348Z",
+  "capturedAt": "2026-12-15T02:32:55.272Z",
   "source": {
     "branch": "feat/governed-record-media-v1-1215",
-    "headAtCapture": "b8db598e04daa3d7167abfbe0b5b8493db59cbb4",
+    "headAtCapture": "63d5cbcbeeab55d779480c07a83ab3d40a1cba5c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "048f23a87c5418b270da394463f137529629805dca4180e018abf32fd87de40c"
+    "apiSourceSha256": "44ed7b0ac2e6c0c7224de1049488f119eee61ae542b4ae5c1e6f850a8d9b1db9"
   },
   "runtimeRoutes": [
     {
