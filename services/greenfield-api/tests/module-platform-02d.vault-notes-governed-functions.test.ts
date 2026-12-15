@@ -233,6 +233,54 @@ describeIf('MODULE-PLATFORM-02D Vault Notes governed functions (D1)', () => {
     expect(ledger).toEqual([])
   })
 
+  it('accepts the primary acting actor, refuses oversized bodies and duplicate declarations (contract v1)', async () => {
+    const primary = await app.inject({
+      method: 'POST',
+      url: `/v1/modules/${moduleId}/functions/${noteCreateDailyId}/${functionVersion}/invoke`,
+      headers: {authorization: `Bearer ${token}`, 'x-acting-actor': `actor-${accountId}`},
+      payload: {mutationId: 'v1-primary-actor', input: {idempotencyKey: 'v1-primary-actor'}},
+    })
+    expect(primary.statusCode, primary.body).toBe(200)
+    expect(primary.json().data.status).toBe('completed')
+
+    const oversized = await app.inject({
+      method: 'POST',
+      url: `/v1/modules/${moduleId}/functions/${noteCreateDailyId}/${functionVersion}/invoke`,
+      headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json'},
+      payload: JSON.stringify({mutationId: 'v1-oversized', input: {idempotencyKey: 'v1-oversized', pad: 'x'.repeat(330_000)}}),
+    })
+    expect(oversized.statusCode).toBe(413)
+
+    const declared = await db.selectFrom('greenfield_module_contributions').selectAll()
+      .where('release_id', '=', fixture.releaseId).where('module_id', '=', moduleId)
+      .where('contribution_type', '=', 'function').execute()
+    const original = declared.find(row => (row.manifest as Record<string, unknown>).functionId === noteCreateDailyId)
+    expect(original).toBeDefined()
+    const duplicateId = `${original!.contribution_id}-v1-duplicate`
+    const manifest = original!.manifest as Record<string, unknown>
+    try {
+      await db.insertInto('greenfield_module_contributions').values({
+        ...original!,
+        contribution_id: duplicateId,
+        contribution_key: `${original!.contribution_key}-v1-duplicate`,
+        manifest: jsonb(manifest),
+      }).execute()
+      const duplicate = await invoke(noteCreateDailyId, {mutationId: 'v1-duplicate', input: {idempotencyKey: 'v1-duplicate'}})
+      expect(duplicate.statusCode).toBe(400)
+      expect(duplicate.json().error.code).toBe('VALIDATION_FAILED')
+
+      // An invalid execution mode on the duplicate must not filter it away.
+      await db.updateTable('greenfield_module_contributions')
+        .set({manifest: jsonb({...manifest, executionMode: 'bogus'})})
+        .where('contribution_id', '=', duplicateId).execute()
+      const invalidDuplicate = await invoke(noteCreateDailyId, {mutationId: 'v1-duplicate-bogus', input: {idempotencyKey: 'v1-duplicate-bogus'}})
+      expect(invalidDuplicate.statusCode).toBe(400)
+      expect(invalidDuplicate.json().error.code).toBe('VALIDATION_FAILED')
+    } finally {
+      await db.deleteFrom('greenfield_module_contributions').where('contribution_id', '=', duplicateId).execute()
+    }
+  })
+
   async function registerAccount(email: string, handle: string) {
     const password = 'secure-pass-word-1'
     const register = await app.inject({method: 'POST', url: '/v1/accounts/register', payload: {

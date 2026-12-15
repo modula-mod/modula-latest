@@ -274,13 +274,16 @@ export class GreenfieldGovernedFunctionService {
       .where('contribution_type', '=', 'function').where('registration_status', 'in', ['declared', 'registered']).execute()
     const matches = rows
       .map(row => row.manifest as Record<string, unknown>)
-      .filter(manifest => manifest.functionId === functionId && manifest.version === version && isExecutionMode(manifest.executionMode))
+      .filter(manifest => manifest.functionId === functionId && manifest.version === version)
     if (!matches.length) throw moduleError('FUNCTION_NOT_AVAILABLE', 'Function is not declared by the exact installed release')
     // Two declarations of one id+version could carry different schemas,
     // capabilities or execution modes; picking whichever row the database
     // returned first would make governance a coin toss.
     if (matches.length > 1) throw moduleError('VALIDATION_FAILED', 'Function is declared more than once by the exact installed release')
     const manifest = matches[0]!
+    // Checked only after counting, so a duplicate with an invalid mode
+    // still counts as a duplicate rather than being filtered away.
+    if (!isExecutionMode(manifest.executionMode)) throw moduleError('FUNCTION_NOT_AVAILABLE', 'Function is not declared by the exact installed release')
     if (typeof manifest.mutating !== 'boolean') throw moduleError('VALIDATION_FAILED', 'Function declaration mutating flag is invalid')
     return {
       moduleId: context.moduleId,

@@ -1719,7 +1719,10 @@ export async function registerModuleRoutes(
       // Installations and module records are account-scoped, so an acting
       // identity other than the caller's primary actor is refused rather
       // than silently writing to the personal account behind a Page.
-      const acting = signatureHeader(request, 'x-acting-actor')
+      // A plain header read: this is a bearer-authenticated user route,
+      // not signed module ingress, and must not read as one.
+      const actingRaw = request.headers['x-acting-actor']
+      const acting = (Array.isArray(actingRaw) ? actingRaw[0] : actingRaw)?.trim() || undefined
       if (acting && acting !== actorIdForAccount(auth.accountId)) {
         throw moduleError('FORBIDDEN', 'Module functions run for the personal account, not an acting identity')
       }

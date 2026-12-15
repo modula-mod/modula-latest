@@ -156,7 +156,10 @@ export function validateMpsFrontendArtifact(input: {
   const actionIds = uniqueIds(actions, 'actions', diagnostics)
   const resourceIds = uniqueIds(resources, 'resources', diagnostics)
   const fieldIds = new Set<string>()
-  for (const view of views) collectFieldIds(view.root, fieldIds)
+  for (const view of views) {
+    collectFieldIds(view.root, fieldIds)
+    if (isRecord(view.states)) for (const component of Object.values(view.states)) collectFieldIds(component, fieldIds)
+  }
   uniqueIds(contributions, 'contributions', diagnostics)
   const routePaths = new Set<string>()
   for (const [index, route] of routes.entries()) {
@@ -428,6 +431,7 @@ function collectFieldIds(value: unknown, ids: Set<string>): void {
   if (!isRecord(value)) return
   if (value.type === 'field' && isRecord(value.field) && typeof value.field.id === 'string') ids.add(value.field.id)
   if (Array.isArray(value.children)) value.children.forEach(child => collectFieldIds(child, ids))
+  if (value.fallback !== undefined) collectFieldIds(value.fallback, ids)
 }
 
 function inspectRecordQuery(value: unknown, path: string, diagnostics: IngestDiagnostic[]): void {

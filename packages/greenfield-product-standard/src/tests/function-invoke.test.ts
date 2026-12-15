@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 // reference module (productId digital.modula.reference-notes, fields
 // title/body, routes / and /note/:noteId). Every rejection below is a
 // shape a host must never guess its way through.
-function validateWithAction(action: Record<string, unknown>) {
+function validateWithAction(action: Record<string, unknown>, mutate?: (artifact: Record<string, any>) => void) {
   const product = ingestProductManifest({
     filename: 'modula.product.json',
     bytes: readFileSync(join(here, '../../../..', 'fixtures/mps/reference-module/modula.product.json'), 'utf8'),
@@ -22,6 +22,7 @@ function validateWithAction(action: Record<string, unknown>) {
     readFileSync(join(here, '../../../..', 'fixtures/mps/reference-module/frontend/frontend.manifest.json'), 'utf8'),
   ) as Record<string, unknown>
   ;(artifact.actions as Record<string, unknown>[]).push(action)
+  mutate?.(artifact as Record<string, any>)
   const bytes = Buffer.from(`${JSON.stringify(artifact)}\n`)
   return validateMpsFrontendArtifact({
     bytes,
@@ -175,4 +176,17 @@ test('function.invoke v1 rejects unbounded success mappings', () => {
     routeParams: [{name: 'other', source: {kind: 'recordId'}}],
   }), 'wrong route param name')
   expectRejected(success('refresh'), 'string onSuccess')
+})
+
+test('function.invoke v1 accepts a field declared only in a view state', () => {
+  const result = validateWithAction(
+    action(validContract({inputBindings: [{target: 'note', source: {kind: 'formField', fieldId: 'stateNote'}}]})),
+    artifact => {
+      artifact.views[0].states.empty.children.push({
+        type: 'field',
+        field: {id: 'stateNote', label: 'Note', type: 'text'},
+      })
+    },
+  )
+  assert.equal(result.ok, true, result.diagnostics.map(item => `${item.code} ${item.message}`).join('; '))
 })
