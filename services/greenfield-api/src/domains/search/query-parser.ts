@@ -1,5 +1,6 @@
 import type {AppConfig} from '../../config/index.js'
 import type {GreenfieldSearchEntityType, GreenfieldSearchSort, ParsedSearchRequest, SearchCursor, SearchLimits} from './contracts.js'
+import {advancedFiltersForPersistence, parseAdvancedSearchFilters} from './advanced-filters.js'
 
 const ENTITY_TYPES = new Set<GreenfieldSearchEntityType>(['post', 'profile', 'module', 'module-release', 'note', 'vault-folder', 'module-record'])
 const SORTS = new Set<GreenfieldSearchSort>(['relevance', 'recent', 'oldest'])
@@ -29,6 +30,19 @@ export function parseSearchRequest(raw: Record<string, unknown>, limits: SearchL
   const limit = normalizeLimit(raw.limit, limits)
   const cursor = firstString(raw.cursor)
   if (cursor) decodeSearchCursor(cursor)
+  const createdAfter = validDateString(raw.createdAfter, 'createdAfter')
+  const createdBefore = validDateString(raw.createdBefore, 'createdBefore')
+  const updatedAfter = validDateString(raw.updatedAfter, 'updatedAfter')
+  const updatedBefore = validDateString(raw.updatedBefore, 'updatedBefore')
+  // A backwards range is a mistake to name, not an empty result to
+  // puzzle over (find 406: the date fields are reachable from the app
+  // now, so people will really set them).
+  if (createdAfter && createdBefore && createdAfter > createdBefore) {
+    throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'createdAfter must not be after createdBefore')
+  }
+  if (updatedAfter && updatedBefore && updatedAfter > updatedBefore) {
+    throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'updatedAfter must not be after updatedBefore')
+  }
 
   return {
     query,
@@ -37,13 +51,14 @@ export function parseSearchRequest(raw: Record<string, unknown>, limits: SearchL
     tags,
     ownerId: firstString(raw.ownerId),
     accountId: firstString(raw.accountId),
-    createdAfter: validDateString(raw.createdAfter, 'createdAfter'),
-    createdBefore: validDateString(raw.createdBefore, 'createdBefore'),
-    updatedAfter: validDateString(raw.updatedAfter, 'updatedAfter'),
-    updatedBefore: validDateString(raw.updatedBefore, 'updatedBefore'),
+    createdAfter,
+    createdBefore,
+    updatedAfter,
+    updatedBefore,
     sort,
     limit,
     cursor,
+    ...parseAdvancedSearchFilters(raw),
   }
 }
 
@@ -99,6 +114,7 @@ export function filtersForPersistence(input: ParsedSearchRequest): Record<string
     updatedBefore: input.updatedBefore,
     sort: input.sort,
     limit: input.limit,
+    ...advancedFiltersForPersistence(input),
   }
 }
 

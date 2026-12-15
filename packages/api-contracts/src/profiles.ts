@@ -162,6 +162,43 @@ export type ModulaProfileDto = {
 }
 
 /**
+ * Find 408: About this identity, coarse transparency only
+ * (GET /v1/identities/:handle/about). The same viewer rule as the
+ * identity itself decides whether this answers at all. Dates are months,
+ * former handles are never named (a count and a month are the most a
+ * stranger learns), and there is no location, no contact detail, no
+ * account id and no subscription in here: premium is not verification,
+ * and verification is never sold, so only the identity verification
+ * itself and its basis appear.
+ */
+export type IdentityAboutDto = {
+  handle: string
+  displayName: string
+  /** The identity's own kind, as its page already shows it. */
+  kind: ProfileKind
+  /** YYYY-MM. Coarse on purpose: the day somebody joined is nobody's business. */
+  joinedMonth: string
+  verification: {
+    status: 'unverified' | 'verified'
+    type: PublicVerificationType | null
+    /**
+     * How a verified identity was verified: an application Modula
+     * reviewed, or a named trusted verifier. Null while unverified, and
+     * null when the record predates a recorded basis -- never guessed.
+     */
+    basis: {via: 'application'} | {via: 'trusted_verifier'; verifierName: string | null} | null
+  }
+  /** Present only for a page identity. verifiedOrganisation is derived live from the current owner's organisation verification. */
+  page?: {category: string; verifiedOrganisation: boolean}
+  /** Only affiliations that pass the full public display rule: active, not hidden by the person, and the page owner organisation-verified. */
+  affiliations: Array<{pageHandle: string; pageDisplayName: string; title: string; basis: 'dual_consent_verified_organisation'}>
+  handleHistory:
+    | {recorded: true; changes: number; lastChangedMonth: string | null}
+    /** Secondary identities have no handle-change record yet; that is said, not rounded down to zero changes. */
+    | {recorded: false}
+}
+
+/**
  * Actor identity and ownership fields are never accepted here — the profile
  * to patch is always resolved from the authenticated session.
  */
