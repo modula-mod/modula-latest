@@ -103,7 +103,7 @@ export class AuthenticationService {
     email: string,
     challengeId: string,
     code: string,
-    context?: {userAgent?: string; ipHash?: string; correlationId?: string},
+    context?: {userAgent?: string; ipHash?: string; correlationId?: string; platform?: string | null; clientName?: string | null},
   ) {
     const normalizedEmail = email.trim().toLowerCase()
     const verified = await this.challenges.verifyCode({
@@ -161,7 +161,7 @@ export class AuthenticationService {
   async loginWithRecoveryCode(
     email: string,
     code: string,
-    context?: {userAgent?: string; ipHash?: string; correlationId?: string},
+    context?: {userAgent?: string; ipHash?: string; correlationId?: string; platform?: string | null; clientName?: string | null},
   ) {
     const normalizedEmail = email.trim().toLowerCase()
     const identity = await this.db
@@ -201,7 +201,7 @@ export class AuthenticationService {
   async login(
     email: string,
     password: string,
-    context?: {userAgent?: string; ipHash?: string; correlationId?: string},
+    context?: {userAgent?: string; ipHash?: string; correlationId?: string; platform?: string | null; clientName?: string | null},
     verification?: {ipHash?: string},
   ) {
     const identity = await this.db
