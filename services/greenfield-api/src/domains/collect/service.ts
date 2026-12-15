@@ -159,6 +159,11 @@ export class CollectService {
     const token = newCollectToken()
     const linkId = uuidv7()
     const row = await this.db.transaction().execute(async trx => {
+      // Lock the owner account row first: counting alone under read
+      // committed lets concurrent creates all pass the active-links cap.
+      const account = await trx.selectFrom('greenfield_accounts').select('account_id')
+        .where('account_id', '=', ownerAccountId).forUpdate().executeTakeFirst()
+      if (!account) fail('NOT_FOUND', 'Account not found')
       const active = await trx.selectFrom('greenfield_collect_links').select('link_id')
         .where('owner_account_id', '=', ownerAccountId).where('revoked_at', 'is', null)
         .where('expires_at', '>', now).execute()
@@ -240,6 +245,28 @@ export class CollectService {
       if (!attachment || attachment.owner_account_id !== submitterAccountId) fail('NOT_FOUND', 'Attachment not found')
       if (attachment.status !== 'ready') fail('CONFLICT', 'Attachment upload has not completed')
       if (attachment.attached_at) fail('CONFLICT', 'Attachment is already published somewhere; upload a private copy')
+      // attached_at null is not free: drafts and scheduled posts reserve
+      // without setting it (the same reservations removeOrphan refuses),
+      // and bound rows are checked too in case attached_at was ever cleared
+      // under one. A reserved file must not be submitted.
+      const reserved = await sql<{found: boolean}>`SELECT (
+        EXISTS (SELECT 1 FROM greenfield_post_draft_content WHERE attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_inmail_draft_attachments WHERE attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_story_drafts WHERE media_attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_scheduled_post_content WHERE attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM post_content WHERE attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM profile_media WHERE attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_story_items WHERE attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_message_attachments WHERE attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_module_record_media_bindings WHERE asset_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_post_articles WHERE header_image_attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_finance_entries WHERE receipt_attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_communities WHERE icon_attachment_id = ${attachment.attachment_id} OR cover_attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_community_events WHERE cover_attachment_id = ${attachment.attachment_id})
+        OR EXISTS (SELECT 1 FROM greenfield_comments WHERE deleted_at IS NULL
+             AND media @> ${JSON.stringify([{type: 'attachment', attachmentId: attachment.attachment_id}])}::jsonb)
+      ) AS found`.execute(trx)
+      if (reserved.rows[0]?.found) fail('CONFLICT', 'Attachment is reserved by a draft, scheduled post or another surface; upload a private copy')
       const allowed = link.allowed_mime_types as string[]
       if (!allowed.includes(attachment.mime_type)) fail('VALIDATION_FAILED', 'That file type is not accepted by this Collect link')
       const bytes = Number(attachment.byte_size)
@@ -260,6 +287,17 @@ export class CollectService {
       if (existing.reduce((sum, s) => sum + Number(s.byte_size), 0) + bytes > Number(link.max_total_bytes)) {
         fail('CONFLICT', 'This Collect link has reached its total size limit')
       }
+      // Reserve atomically in this transaction. attached_at is what posts,
+      // stories, comments, drafts, scheduling, messages and the worker
+      // orphan cleanup all treat as bound, so a quarantined file cannot be
+      // published, storied, scheduled or expired out from under the inbox.
+      // It grants no view access: canViewAttachment authorises by binding
+      // rows, and a Collect submission is not one of them.
+      const bound = await trx.updateTable('attachments').set({attached_at: now, updated_at: now})
+        .where('attachment_id', '=', attachment.attachment_id)
+        .where('status', '=', 'ready').where('attached_at', 'is', null)
+        .returning('attachment_id').executeTakeFirst()
+      if (!bound) fail('CONFLICT', 'Attachment is already published somewhere; upload a private copy')
       const submissionId = uuidv7()
       await trx.insertInto('greenfield_collect_submissions').values({
         submission_id: submissionId, link_id: link.link_id,

@@ -2,7 +2,15 @@ import {randomUUID} from 'node:crypto'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
+import {mkdtemp} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {loadConfig} from '../src/config/env.js'
 import {CollectService, hashCollectToken, parseCreateCollectLink} from '../src/domains/collect/service.js'
+import {expireUnreferencedCommentAttachments, normalizeCommentMedia} from '../src/domains/comments/media.js'
+import {ScheduledPostService} from '../src/domains/posts/scheduling.js'
+import {PostWriteService} from '../src/domains/posts/writes.js'
+import {StoryService} from '../src/domains/stories/service.js'
 
 describe('collect link validation (find 498)', () => {
   it('refuses archives, opaque blobs, Office and unknown fields', () => {
@@ -89,5 +97,86 @@ describeIfDb('collect links DB (find 498)', () => {
     await expect(collect.resolveToken({token: link.token})).rejects.toThrow(/not found/)
     await expect(collect.submit(guest, {token: link.token, attachmentId: await attachment(guest)})).rejects.toThrow(/not found/)
     await expect(collect.resolveToken({token: 'x'.repeat(43)})).rejects.toThrow(/not found/)
+  })
+
+  it('reserves the submitted file, refuses reserved files, and serialises the link cap', async () => {
+    const now = new Date()
+    const actorId = `collect-actor-${suffix}`
+    await db.insertInto('actors').values({id: actorId, account_id: guest, kind: 'person', created_at: now, updated_at: now, deleted_at: null, version: 1}).execute()
+    const root = await mkdtemp(join(tmpdir(), 'modula-collect-'))
+    const config = loadConfig({
+      NODE_ENV: 'test', MODULA_ENVIRONMENT: 'development', MODULA_API_HOST: '127.0.0.1', MODULA_API_PORT: '4031',
+      MODULA_PUBLIC_API_URL: 'https://api.example.test', MODULA_DATABASE_URL: databaseUrl!,
+      MODULA_ALLOWED_ORIGINS: 'https://modula.digital', MODULA_MEDIA_ROOT: root,
+      MODULA_PREVIEW_WRITES_ENABLED: 'true', MODULA_RATE_LIMIT_ENABLED: 'false',
+    })
+    const link = await collect.createLink(owner, {title: 'Reserve', allowedMimeTypes: ['image/png']})
+
+    // Files already reserved by a draft, a scheduled post, an in-mail draft
+    // or a story draft cannot be submitted.
+    const draftId = randomUUID(), schedId = randomUUID(), inmailId = randomUUID(), storyDraftId = randomUUID()
+    const draftFile = await attachment(guest)
+    await db.insertInto('greenfield_post_drafts').values({draft_id: draftId, owner_actor_id: actorId, idempotency_key: null,
+      text: 'draft', feed: 'following', audience: 'public', reply_permission: 'everyone', publish_to_atproto: false,
+      state: 'editing', published_post_id: null, created_at: now, updated_at: now, deleted_at: null, version: 1}).execute()
+    await db.insertInto('greenfield_post_draft_content').values({draft_id: draftId, attachment_id: draftFile,
+      content_type: 'image', caption: null, position: 0, created_at: now}).execute()
+    const scheduledFile = await attachment(guest)
+    await db.insertInto('greenfield_scheduled_posts').values({scheduled_post_id: schedId, owner_actor_id: actorId,
+      idempotency_key: null, text: 'later', feed: 'following', audience: 'public', reply_permission: 'everyone',
+      publish_to_atproto: false, state: 'pending', publish_at: new Date(now.getTime() + 3_600_000), published_post_id: null,
+      failure_reason: null, attempts: 0, background_job_id: null, created_at: now, updated_at: now, version: 1}).execute()
+    await db.insertInto('greenfield_scheduled_post_content').values({scheduled_post_id: schedId, attachment_id: scheduledFile,
+      content_type: 'image', caption: null, position: 0, created_at: now}).execute()
+    const inmailFile = await attachment(guest)
+    await db.insertInto('greenfield_inmail_drafts').values({draft_id: inmailId, owner_actor_id: actorId, idempotency_key: null,
+      recipients: '[]' as never, subject: null, body: '', thread_id: null, reply_to_message_id: null, state: 'editing',
+      sent_message_id: null, created_at: now, updated_at: now, deleted_at: null, version: 1}).execute()
+    await db.insertInto('greenfield_inmail_draft_attachments').values({draft_id: inmailId, attachment_id: inmailFile,
+      position: 0, created_at: now}).execute()
+    const storyDraftFile = await attachment(guest)
+    await db.insertInto('greenfield_story_drafts').values({draft_id: storyDraftId, owner_actor_id: actorId, idempotency_key: null,
+      media_attachment_id: storyDraftFile, media_kind: 'image', overlay_schema_version: 1, overlay_document: '{}' as never,
+      visibility: 'public', state: 'editing', published_story_id: null, created_at: now, updated_at: now, deleted_at: null, version: 1}).execute()
+    for (const reserved of [draftFile, scheduledFile, inmailFile, storyDraftFile]) {
+      await expect(collect.submit(guest, {token: link.token, attachmentId: reserved})).rejects.toThrow(/reserved/)
+    }
+
+    // A submitted file is bound: the real post, story, scheduling and
+    // comment surfaces all refuse it, and comment cleanup cannot expire it.
+    const fileId = await attachment(guest)
+    const sub = await collect.submit(guest, {token: link.token, attachmentId: fileId})
+    const boundRow = await db.selectFrom('attachments').select(['attached_at', 'status']).where('attachment_id', '=', fileId).executeTakeFirstOrThrow()
+    expect(boundRow.attached_at).not.toBeNull()
+    await expect(new PostWriteService(db, config).create(actorId, {
+      text: 'steal it back', audience: 'public', content: [{type: 'image', attachmentId: fileId}]})).rejects.toThrow(/not ready/)
+    await expect(new StoryService(db, config).create(actorId, {mediaKind: 'image', attachmentId: fileId, visibility: 'public'}))
+      .rejects.toThrow(/not ready/)
+    await expect(new ScheduledPostService(db, config).create(actorId, {
+      text: 'later', publishAt: new Date(now.getTime() + 3_600_000).toISOString(),
+      content: [{type: 'image', attachmentId: fileId}]})).rejects.toThrow(/not ready/)
+    await expect(normalizeCommentMedia(db, guest, [{type: 'attachment', attachmentId: fileId}])).rejects.toThrow(/bound/)
+    expect(await expireUnreferencedCommentAttachments(db, [fileId], 'no-such-comment', new Date())).toBe(0)
+    const after = await db.selectFrom('attachments').select(['attached_at', 'status']).where('attachment_id', '=', fileId).executeTakeFirstOrThrow()
+    expect(after.status).toBe('ready')
+    expect(after.attached_at).not.toBeNull()
+    await collect.decide(owner, sub.submissionId, 'accepted')
+    expect((await collect.acceptedAttachment(owner, sub.submissionId)).attachmentId).toBe(fileId)
+
+    // The 50 active links cap holds under concurrency (owner row locked).
+    const capOwner = other
+    for (let i = 0; i < 49; i++) {
+      await db.insertInto('greenfield_collect_links').values({
+        link_id: `cap-${suffix}-${i}`, owner_account_id: capOwner, title: 'cap', instructions: null,
+        token_hash: hashCollectToken(`cap-token-${suffix}-${i}`), allowed_mime_types: '["image/png"]' as never,
+        max_file_bytes: '1000', max_files: 1, max_total_bytes: '1000',
+        expires_at: new Date(now.getTime() + 86_400_000), revoked_at: null, created_at: now, updated_at: now}).execute()
+    }
+    const attempts = await Promise.allSettled(Array.from({length: 5}, (_, i) =>
+      collect.createLink(capOwner, {title: `race ${i}`, allowedMimeTypes: ['image/png']})))
+    expect(attempts.filter(a => a.status === 'fulfilled')).toHaveLength(1)
+    const active = await db.selectFrom('greenfield_collect_links').select('link_id')
+      .where('owner_account_id', '=', capOwner).where('revoked_at', 'is', null).where('expires_at', '>', new Date()).execute()
+    expect(active).toHaveLength(50)
   })
 })
