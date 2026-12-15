@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "6ad955b40e668e6cb6b9d1e3152b1f687cf406fb",
-    "migrationTip": "187_founder_signing_approval",
-    "migrationCount": 187,
+    "migrationsTreeSha": "09116642023ba962bf6290710d0397947e76ae30",
+    "migrationTip": "188_safety_review_burst_calming_stop_ladder",
+    "migrationCount": 188,
     "counts": {
-      "tables": 592,
+      "tables": 597,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
+        "account-private": 289,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 162,
+        "replicable": 163,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 340
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 462,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -39,7 +39,7 @@
         "developer": 19,
         "discovery": 7,
         "gubic": 10,
-        "intelligence": 43,
+        "intelligence": 45,
         "live": 11,
         "mail": 11,
         "media": 2,
@@ -47,12 +47,12 @@
         "modules": 98,
         "moliboo": 33,
         "newsroom": 3,
-        "notifications": 12,
+        "notifications": 14,
         "platform": 26,
         "registry": 47,
         "search": 7,
         "social": 105,
-        "safety": 3,
+        "safety": 4,
         "support": 1,
         "system": 4
       },
@@ -6712,6 +6712,30 @@
       "classificationSource": "rule"
     },
     {
+      "table": "intelligence_control_events",
+      "introducedIn": "188_safety_review_burst_calming_stop_ladder.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_dispatch_control",
+      "introducedIn": "188_safety_review_burst_calming_stop_ladder.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
       "table": "intelligence_evidence",
       "introducedIn": "056_gai01_governed_intelligence.sql",
       "source": "migration",
@@ -7259,6 +7283,32 @@
       "classificationSource": "rule"
     },
     {
+      "table": "notification_burst_calming",
+      "introducedIn": "188_safety_review_burst_calming_stop_ladder.sql",
+      "source": "migration",
+      "owner": "notifications",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-notification-burst-calming",
+      "classificationSource": "rule",
+      "notes": "Opt-in per-identity burst calming preference (find 472)."
+    },
+    {
+      "table": "notification_burst_windows",
+      "introducedIn": "188_safety_review_burst_calming_stop_ladder.sql",
+      "source": "migration",
+      "owner": "notifications",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-notification-burst-windows",
+      "classificationSource": "rule",
+      "notes": "Live coalescing window pointing at a queued push; node-local delivery state."
+    },
+    {
       "table": "notification_preferences",
       "introducedIn": "002_phase6_social_atproto.sql",
       "source": "migration",
@@ -7554,6 +7604,19 @@
       "classificationRule": "R-reports",
       "classificationSource": "rule",
       "notes": "Abuse reports are node-local; they never move."
+    },
+    {
+      "table": "safety_review_receipts",
+      "introducedIn": "188_safety_review_burst_calming_stop_ladder.sql",
+      "source": "migration",
+      "owner": "safety",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-safety-review-receipts",
+      "classificationSource": "rule",
+      "notes": "What a safety reset stopped and what remains; private safety history stays on the home node."
     },
     {
       "table": "saved_searches",

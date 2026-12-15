@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T00:22:19.541Z",
+  "capturedAt": "2026-12-15T01:42:37.220Z",
   "source": {
-    "branch": "perf/council-batched-hydrateMany-1214",
-    "headAtCapture": "2ae3e44c644069cec65b09b956443dfcfa79dc31",
+    "branch": "feat/x471-472-478-safety-calm-stop-1215",
+    "headAtCapture": "f8a30b5013ecd9aa5f617dab75bd610027efaf32",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391"
+    "apiSourceSha256": "f0f1e88cf4dd3d674f2904c10ce4278cf551b54b019ab0f7cdee2217faf5ff39"
   },
   "runtimeRoutes": [
     {
@@ -6921,6 +6921,60 @@
       "method": "POST",
       "url": "/v1/intelligence/missions/:missionId/proposals/:proposalId/execute",
       "path": "/v1/intelligence/missions/:missionId/proposals/:proposalId/execute",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/missions/:missionId/steer",
+      "path": "/v1/intelligence/missions/:missionId/steer",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/missions/:missionId/answer-now",
+      "path": "/v1/intelligence/missions/:missionId/answer-now",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/dispatch-control",
+      "path": "/v1/intelligence/dispatch-control",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/dispatch-control",
+      "path": "/v1/intelligence/dispatch-control",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/pause-everything",
+      "path": "/v1/intelligence/pause-everything",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/resume-everything",
+      "path": "/v1/intelligence/resume-everything",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -20591,6 +20645,96 @@
       "method": "HEAD",
       "url": "/v1/me/export",
       "path": "/v1/me/export",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/safety-review",
+      "path": "/v1/me/safety-review",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/safety-review",
+      "path": "/v1/me/safety-review",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/safety-review/stop-sharing-now",
+      "path": "/v1/me/safety-review/stop-sharing-now",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/safety-review/revoke",
+      "path": "/v1/me/safety-review/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/safety-review/receipts",
+      "path": "/v1/me/safety-review/receipts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/safety-review/receipts",
+      "path": "/v1/me/safety-review/receipts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/notifications/burst-calming",
+      "path": "/v1/notifications/burst-calming",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/notifications/burst-calming",
+      "path": "/v1/notifications/burst-calming",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/notifications/burst-calming",
+      "path": "/v1/notifications/burst-calming",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/notifications/burst-calming/end",
+      "path": "/v1/notifications/burst-calming/end",
       "prefix": "",
       "schema": null,
       "config": null,
