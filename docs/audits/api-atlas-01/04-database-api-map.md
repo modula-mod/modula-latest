@@ -9579,7 +9579,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: deleted_at
 - Timestamps: `read_at`, `created_at`, `updated_at`, `deleted_at`, `aggregate_window_started_at`, `last_aggregated_at`
 - Migration introduced: `002_phase6_social_atproto.sql`
-- Routes reading: `GET /v1/notifications`, `POST /v1/notifications/:notificationId/dismiss`, `POST /v1/notifications/:notificationId/priority-correction`, `GET /v1/notifications/tray`
+- Routes reading: `GET /v1/notifications`, `POST /v1/notifications/:notificationId/dismiss`, `POST /v1/notifications/:notificationId/priority-correction`, `POST /v1/notifications/:notificationId/restore`, `GET /v1/notifications/tray`, `PATCH /v1/notifications/tray/preferences`
 - Routes writing: `POST /v1/conversations/:id/notifications`, `GET /v1/notifications`, `POST /v1/notifications/:notificationId/dismiss`, `POST /v1/notifications/:notificationId/read`, `POST /v1/notifications/:notificationId/restore`, `POST /v1/notifications/:notificationId/snooze`, `POST /v1/notifications/:notificationId/unsnooze`, `POST /v1/notifications/read-all`, `GET /v1/notifications/tray`, `PATCH /v1/notifications/tray/preferences`
 - API/worker source reads: `services/greenfield-api/src/domains/notifications/priority-rules.ts`, `services/greenfield-api/src/domains/notifications/repository.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/digests/notification-digest.ts`, `services/greenfield-worker/src/notifications/create.ts`, `services/greenfield-worker/src/push/dispatch.ts`
 - API/worker source writes: `services/greenfield-api/src/app/register-messaging-features-routes.ts`, `services/greenfield-api/src/domains/notifications/repository.ts`, `services/greenfield-worker/src/digests/notification-digest.ts`, `services/greenfield-worker/src/notifications/create.ts`, `services/greenfield-worker/src/notifications/live.ts`, `services/greenfield-worker/src/notifications/social.ts`
@@ -9801,9 +9801,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Timestamps: none observed
 - Migration introduced: `080_push_notifications.sql`
 - Routes reading: `GET /v1/admin/push/rules/:key/fires`, `GET /v1/admin/push/sends/:id`
-- Routes writing: none observed
+- Routes writing: `GET /v1/notifications`, `POST /v1/notifications/:notificationId/dismiss`, `POST /v1/notifications/:notificationId/restore`, `GET /v1/notifications/tray`, `PATCH /v1/notifications/tray/preferences`
 - API/worker source reads: `services/greenfield-api/src/domains/push/admin-sends.ts`, `services/greenfield-api/src/domains/push/rules.ts`, `services/greenfield-worker/src/push/dispatch.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/push/service.ts`, `services/greenfield-worker/src/digests/notification-digest.ts`, `services/greenfield-worker/src/push/dispatch.ts`, `services/greenfield-worker/src/push/rules.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/notifications/repository.ts`, `services/greenfield-api/src/domains/push/service.ts`, `services/greenfield-worker/src/digests/notification-digest.ts`, `services/greenfield-worker/src/push/dispatch.ts`, `services/greenfield-worker/src/push/rules.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `push_device_tokens`
