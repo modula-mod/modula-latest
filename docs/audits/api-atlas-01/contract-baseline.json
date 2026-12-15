@@ -64185,7 +64185,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "a798b3d04b36c01fd1d09a223ae271d2f74b723aedd912d048ef5588e2ec3a49"
+      "sourceContractSha256": "10372fe097f1c23ccd279d21c6d678a4dffc5039e2f8673ed468cf833f2f86f9"
     },
     {
       "id": "GET /v1/profiles/:handle/following",
@@ -64480,7 +64480,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "8c26964dda8e905fe0a6da07c6a05678ba0eacefac7a0fdb6df63745e6864f1d"
+      "sourceContractSha256": "4cf0c9278b74e85be685c3a640dd79223c4e4bf30ae75a33270b3e5ed3e1e3be"
     },
     {
       "id": "GET /v1/profiles/:handle/replies",
