@@ -277,7 +277,10 @@ export class E2eeService {
       .where('actor_id', '=', targetActorId)
       .orderBy('created_at', 'asc')
       .execute()
-    if (devices.length === 0) fail('NOT_FOUND', 'No device keys found for this user')
+    // Same 404 as before, distinct code. An unknown actor and a known
+    // actor with no enrolled device deliberately get the identical
+    // refusal: the key server is not an account-existence oracle.
+    if (devices.length === 0) fail('E2EE_DEVICE_KEYS_NOT_FOUND', 'No device keys found for this user')
     const bundles = []
     for (const device of devices) {
       let oneTimePrekey: {keyId: number; publicKey: string} | null = null
@@ -362,16 +365,69 @@ export class E2eeService {
     return {conversation, otherActorId: other!.actor_id}
   }
 
+  /**
+   * Flip a direct conversation to E2EE, but only once both participants
+   * can actually use it.
+   *
+   * The flip is one-way by design (plaintext writes into an e2ee
+   * conversation are refused with CONVERSATION_ENCRYPTED), so flipping
+   * while either party has no enrolled device traps the chat: the
+   * enrolled side cannot fetch a bundle to encrypt to, and plaintext is
+   * refused. That is exactly what happened in production on 2026-12-15.
+   * The guard therefore sits on the plaintext-to-e2ee transition and
+   * nowhere else:
+   *
+   * - The caller is checked first, because that is the side the caller
+   *   can fix by enrolling; the native client enrols before enabling,
+   *   so in the real flow the recipient refusal is the one that surfaces.
+   * - An enrolled device is a device-key row, nothing more. Upload
+   *   already validates the identity, signing and signed-prekey material;
+   *   one-time prekeys can legitimately be exhausted and a v1 device has
+   *   no KEM prekey, so requiring either would refuse chats that work.
+   * - A conversation that is already e2ee stays e2ee and enabling again
+   *   stays the idempotent success it always was, keys or no keys. There
+   *   is no downgrade and no plaintext fallback: a chat trapped before
+   *   this guard is freed by the other participant enrolling, never by
+   *   the server un-encrypting it.
+   *
+   * Refusing reveals nothing new about the other participant: the bundle
+   * read already answers the same question for any signed-in caller, and
+   * only an active participant in this conversation reaches the check.
+   */
   async enableForConversation(actorId: string, conversationId: string) {
-    const {conversation} = await this.directConversation(conversationId, actorId)
-    if (conversation.encryption !== 'e2ee') {
-      await this.db
+    // Authorise before taking any lock, so a non-participant who knows a
+    // conversation id cannot lock its row, then re-validate under the
+    // lock: membership, encryption state and both key checks are read in
+    // the same transaction that flips the row, so two overlapping enables
+    // serialise and the second one sees the finished transition.
+    await this.directConversation(conversationId, actorId)
+    return this.db.transaction().execute(async trx => {
+      await trx
+        .selectFrom('greenfield_conversations')
+        .select('conversation_id')
+        .where('conversation_id', '=', conversationId)
+        .forUpdate()
+        .executeTakeFirst()
+      const {conversation, otherActorId} = await this.directConversation(conversationId, actorId, trx)
+      if (conversation.encryption === 'e2ee') return {conversationId, encryption: 'e2ee' as const}
+      const hasEnrolledDevice = async (id: string) => Boolean(await trx
+        .selectFrom('e2ee_device_keys')
+        .select('device_key_id')
+        .where('actor_id', '=', id)
+        .executeTakeFirst())
+      if (!await hasEnrolledDevice(actorId)) {
+        fail('E2EE_SENDER_KEYS_MISSING', 'Enrol this device before enabling end-to-end encryption')
+      }
+      if (!await hasEnrolledDevice(otherActorId)) {
+        fail('E2EE_RECIPIENT_KEYS_MISSING', 'The other participant has not enrolled a device for end-to-end encryption yet')
+      }
+      await trx
         .updateTable('greenfield_conversations')
         .set({encryption: 'e2ee', updated_at: new Date()})
         .where('conversation_id', '=', conversationId)
         .execute()
-    }
-    return {conversationId, encryption: 'e2ee' as const}
+      return {conversationId, encryption: 'e2ee' as const}
+    })
   }
 
   async sendEnvelope(actorId: string, conversationId: string, input: {

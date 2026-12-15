@@ -7,7 +7,8 @@ import {failureEnvelope, statusForError, successEnvelope} from '../transport/env
 
 function mapDomainError(reply: any, error: any, requestId: string, fallback: string) {
   const code = error?.code
-  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'INVALID_CURSOR' || code === 'CONVERSATION_ENCRYPTED') {
+  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'INVALID_CURSOR' || code === 'CONVERSATION_ENCRYPTED'
+    || code === 'E2EE_SENDER_KEYS_MISSING' || code === 'E2EE_RECIPIENT_KEYS_MISSING' || code === 'E2EE_DEVICE_KEYS_NOT_FOUND') {
     return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId))
   }
   reply.log?.error?.({requestId, error: {name: error?.name, message: error?.message}}, fallback)

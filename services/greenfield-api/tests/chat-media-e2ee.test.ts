@@ -31,6 +31,8 @@ const M4A = iso('M4A ')
 // TEST FIXTURE ciphertext and blob bytes: opaque stand-ins, no real keys.
 const fixtureCiphertext = (text: string) => Buffer.from(`test-fixture-ciphertext:${text}`, 'utf8').toString('base64')
 const BLOB = Buffer.from('test-fixture-encrypted-blob-bytes-0123456789', 'utf8')
+// TEST FIXTURES ONLY: deterministic stand-ins for public key material.
+const fixtureKey = (byte: number) => Buffer.alloc(32, byte).toString('base64')
 
 describeIfDb('Chat photo, video, file and E2EE media', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
@@ -256,9 +258,24 @@ describeIfDb('Chat photo, video, file and E2EE media', () => {
     expect(row.attached_at).toBeNull()
   })
 
+  // Enabling encryption requires an enrolled device on both sides, so the
+  // helper enrols both identities through the real key-server route.
+  async function enrolDevice(who: User, byte: number) {
+    const upload = await authed(who, 'POST', '/v1/e2ee/keys', {
+      deviceId: `device-${byte}`,
+      identityKeyPublic: fixtureKey(byte),
+      identitySigningPublic: fixtureKey(byte + 40),
+      signedPrekey: {keyId: 1, publicKey: fixtureKey(byte + 10), signature: Buffer.alloc(64, 7).toString('base64')},
+      oneTimePrekeys: [{keyId: 1, publicKey: fixtureKey(byte + 20)}],
+    })
+    expect(upload.statusCode, upload.body).toBe(201)
+  }
+
   async function e2eeConversation(a: User, b: User): Promise<string> {
     await follow(b, a)
     const conversationId = await direct(a, b)
+    await enrolDevice(a, 11)
+    await enrolDevice(b, 12)
     const enabled = await authed(a, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`, {})
     expect(enabled.statusCode, enabled.body).toBe(200)
     return conversationId
