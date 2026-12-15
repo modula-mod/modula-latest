@@ -1617,7 +1617,10 @@ export interface Database {
     disappearing_ttl_seconds: Generated<number | null>
     theme: Generated<string | null>
     encryption: Generated<'plaintext' | 'e2ee'>
+    topics_enabled: Generated<boolean>
   }
+  greenfield_conversation_topics: {topic_id: string; conversation_id: string; name: string; icon: string | null; pinned_at: Generated<Date | null>; closed_at: Generated<Date | null>; created_by_actor_id: string; created_at: Generated<Date>; updated_at: Generated<Date>}
+  greenfield_conversation_topic_state: {conversation_id: string; topic_id: string | null; actor_id: string; last_read_at: Date | null; notify_level: 'all' | 'mentions' | 'none' | null; updated_at: Generated<Date>}
   greenfield_conversation_members: {
     conversation_id: string
     actor_id: string
@@ -1713,6 +1716,7 @@ export interface Database {
     forwarded_from_actor_id: Generated<string | null>
     forwarded_from_sent_at: Generated<Date | null>
     expires_at: Generated<Date | null>
+    topic_id: Generated<string | null>
   }
   greenfield_message_pins: {conversation_id: string; message_id: string; pinned_by_actor_id: string; pinned_at: Generated<Date>}
   greenfield_saved_messages: {actor_id: string; message_id: string; conversation_id: string; saved_at: Generated<Date>}
