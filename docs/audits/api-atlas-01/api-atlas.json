@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/x471-472-478-safety-calm-stop-1215",
-      "sourceSha256": "1ccb5d267bfa0cb7805c6291611ff887ecfd8d684ab00bfd90455a23d63610fa",
-      "capturedAt": "2026-12-15T01:36:49.537Z",
+      "sourceSha256": "f0f1e88cf4dd3d674f2904c10ce4278cf551b54b019ab0f7cdee2217faf5ff39",
+      "capturedAt": "2026-12-15T01:42:37.220Z",
       "routeCount": 1839
     },
     "status": "PASS"

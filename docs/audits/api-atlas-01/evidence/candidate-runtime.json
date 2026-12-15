@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T01:36:49.537Z",
+  "capturedAt": "2026-12-15T01:42:37.220Z",
   "source": {
     "branch": "feat/x471-472-478-safety-calm-stop-1215",
-    "headAtCapture": "5cb32655971283f5943a1564281d7a4c9b29e4a7",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "1ccb5d267bfa0cb7805c6291611ff887ecfd8d684ab00bfd90455a23d63610fa"
+    "headAtCapture": "f8a30b5013ecd9aa5f617dab75bd610027efaf32",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "f0f1e88cf4dd3d674f2904c10ce4278cf551b54b019ab0f7cdee2217faf5ff39"
   },
   "runtimeRoutes": [
     {
