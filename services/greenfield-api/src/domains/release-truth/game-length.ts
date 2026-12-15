@@ -19,8 +19,8 @@ function percentile(sorted: number[], fraction: number): number {
 export function summarisePlayTimes(minutes: number[], weeklyMinutes?: number | null) {
   const clean = minutes.filter(value => Number.isInteger(value) && value > 0).sort((a, b) => a - b)
   return summarisePlayTimeStats(clean.length >= GAME_LENGTH_MINIMUM_SAMPLE
-    ? {sampleCount: stats.sampleCount, median: percentile(clean, 0.5), q1: percentile(clean, 0.25), q3: percentile(clean, 0.75)}
-    : {sampleCount: stats.sampleCount, median: null, q1: null, q3: null}, weeklyMinutes)
+    ? {sampleCount: clean.length, median: percentile(clean, 0.5), q1: percentile(clean, 0.25), q3: percentile(clean, 0.75)}
+    : {sampleCount: clean.length, median: null, q1: null, q3: null}, weeklyMinutes)
 }
 
 /** Same summary from SQL percentile_cont stats, so aggregates never load every submission. */
