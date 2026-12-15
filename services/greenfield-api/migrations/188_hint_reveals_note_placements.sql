@@ -48,3 +48,10 @@ WHERE n.module_id = 'digital.modula.vault-notes'
   AND n.deleted_at IS NULL
   AND n.record_id <> f.record_id
 ON CONFLICT DO NOTHING;
+
+REVOKE ALL ON greenfield_gubic_hint_reveals, greenfield_vault_note_placements FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_gubic_hint_reveals, greenfield_vault_note_placements TO modula_api;
+GRANT SELECT ON greenfield_gubic_hint_reveals, greenfield_vault_note_placements TO modula_backup;
+
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '188')
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

@@ -29,7 +29,7 @@ export function hintAbsence(gameId: string, gameVersion: string) {
     gameId,
     gameVersion,
     objectives: [],
-    reason: 'The developer has not published a hint pack for this exact game version. Modula does not invent walkthroughs.',
+    reason: 'No developer hint pack is available to your account for this exact game version. Modula does not invent walkthroughs.',
   }
 }
 

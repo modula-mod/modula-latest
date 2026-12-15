@@ -1,5 +1,7 @@
+import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import {validateGubicManifest} from '../../gubic/manifest.js'
+import {GreenfieldGubicService} from '../../modules/gubic-service.js'
 import {moduleError} from '../../modules/module-errors.js'
 import {VAULT_NOTES_MODULE_ID} from '../../modules/vault-notes-functions.js'
 import {deleteImpact, hintAbsence, presentObjective, sharingWarning, type PlacementHome} from './logic.js'
@@ -20,7 +22,11 @@ function recordName(data: unknown, fallback: string): string {
 }
 
 export class HintsPlacementsService {
-  constructor(private readonly db: ModulaDb) {}
+  readonly catalogue: GreenfieldGubicService
+
+  constructor(private readonly db: ModulaDb, config: AppConfig) {
+    this.catalogue = new GreenfieldGubicService(db, config)
+  }
 
   // ---- 495: developer hint ladder, exact version, one level at a time ----
   // The pack lives in the reviewed Gubic submission manifest, so Forge/Gubic
@@ -30,15 +36,18 @@ export class HintsPlacementsService {
   // Native namespaced game storage (#767) and game length (#510) are
   // untouched; the client passes an objective id only when the player asks.
 
-  private async pack(gameId: string, gameVersion: string) {
+  private async pack(accountId: string, gameId: string, gameVersion: string) {
     if (!SEMVER.test(gameVersion)) throw bad('version must be the exact semver of the installed game')
+    // Access first, before any pack row is read: published catalogue game,
+    // currently available, paid entitlement held, and that exact version a
+    // verified unrevoked registry release. An approved submission for an
+    // unreleased version, a revoked release, a region-restricted game or a
+    // paid game the caller does not own all read as plain absence.
+    if (!await this.catalogue.exactVersionAccess(accountId, gameId, gameVersion)) return null
     const row = await this.db.selectFrom('greenfield_gubic_submissions')
       .select(['manifest', 'version']).where('game_id', '=', gameId)
       .where('version', '=', gameVersion).where('status', '=', 'approved').executeTakeFirst()
     if (!row) return null
-    const entry = await this.db.selectFrom('greenfield_game_catalogue_entries').select('publication_status')
-      .where('game_id', '=', gameId).executeTakeFirst()
-    if (entry?.publication_status !== 'published') return null
     let manifest
     try { manifest = validateGubicManifest(row.manifest) } catch { return null }
     // validateGubicManifest already binds hintPack.gameVersion to the
@@ -49,7 +58,7 @@ export class HintsPlacementsService {
 
   async hints(accountId: string, gameId: string, query: Record<string, unknown>) {
     const gameVersion = text(query.version, 'version', 80)
-    const pack = await this.pack(gameId, gameVersion)
+    const pack = await this.pack(accountId, gameId, gameVersion)
     if (!pack) return hintAbsence(gameId, gameVersion)
     const state = await this.db.selectFrom('greenfield_gubic_hint_reveals').selectAll()
       .where('account_id', '=', accountId).where('game_id', '=', gameId)
@@ -63,7 +72,7 @@ export class HintsPlacementsService {
 
   async reveal(accountId: string, gameId: string, objectiveId: string, body: Record<string, unknown>) {
     const gameVersion = text(body.version, 'version', 80)
-    const pack = await this.pack(gameId, gameVersion)
+    const pack = await this.pack(accountId, gameId, gameVersion)
     if (!pack) return hintAbsence(gameId, gameVersion)
     const objective = pack.objectives.find(item => item.id === objectiveId)
     if (!objective) throw moduleError('NOT_FOUND', 'That objective is not in the developer hint pack for this version')
