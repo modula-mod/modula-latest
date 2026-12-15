@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T02:48:39.552Z",
+  "capturedAt": "2026-12-15T02:13:50.589Z",
   "source": {
-    "branch": "feat/x488-489-notification-tray-search-recovery-1215",
-    "headAtCapture": "31a098567919b8c2de523f7ff8d15f1956a22df4",
+    "branch": "feat/x406-408-saved-search-about-1215",
+    "headAtCapture": "56b0577be6f503ffaca32f2cdedef5a8d636e5dd",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fbff18c76daac7eb3dfc7cc6550eb14aa000d801dbb7086a5a153219c15f11e1"
+    "apiSourceSha256": "37b386376fd4c821ece3425386e5c4ec8c9ee0dcef8bf8997f83dfd8134f5dc8"
   },
   "runtimeRoutes": [
     {
@@ -11387,69 +11387,6 @@
     },
     {
       "method": "GET",
-      "url": "/v1/notifications/tray",
-      "path": "/v1/notifications/tray",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "HEAD",
-      "url": "/v1/notifications/tray",
-      "path": "/v1/notifications/tray",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/notifications/:notificationId/dismiss",
-      "path": "/v1/notifications/:notificationId/dismiss",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/notifications/:notificationId/restore",
-      "path": "/v1/notifications/:notificationId/restore",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/notifications/:notificationId/snooze",
-      "path": "/v1/notifications/:notificationId/snooze",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/notifications/:notificationId/unsnooze",
-      "path": "/v1/notifications/:notificationId/unsnooze",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "PATCH",
-      "url": "/v1/notifications/tray/preferences",
-      "path": "/v1/notifications/tray/preferences",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "GET",
       "url": "/v1/notifications/priority-rules",
       "path": "/v1/notifications/priority-rules",
       "prefix": "",
@@ -21450,6 +21387,24 @@
       "method": "PATCH",
       "url": "/v1/me/affiliations/:id",
       "path": "/v1/me/affiliations/:id",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
       "prefix": "",
       "schema": null,
       "config": null,

@@ -111,6 +111,7 @@ import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
 import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
+import {registerIdentityAboutRoutes} from './register-identity-about-routes.js'
 import {resolveActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
@@ -4262,6 +4263,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerCompanyPagesRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerIdentityAboutRoutes(app, db, {profileConfig})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })
