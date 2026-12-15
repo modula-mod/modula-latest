@@ -248,6 +248,56 @@ describe('GF-D08-01 sealed media blobs', () => {
       recipientKey: {...recipient.descriptor, state: 'ROTATED', validUntil: '2026-12-16T00:00:00.000Z'},
     }).valid).toBe(true)
   })
+
+  it('seal refuses what open would refuse: sender validity window and empty key ids', () => {
+    const {sender, recipient} = sealedFixture()
+    const sealWith = (
+      senderDescriptor = sender.descriptor,
+      recipientDescriptor = recipient.descriptor,
+    ) =>
+      sealMediaBlob(
+        {
+          plaintext: Buffer.from('coherence'), blobId: uuidv7(), contextId: 'migration-1',
+          principalId, sourceNodeId, recipientKey: recipientDescriptor, now: NOW,
+        },
+        sender.privateKey, senderDescriptor,
+      )
+    const reasonOf = (run: () => unknown) => {
+      try {
+        run()
+      } catch (error) {
+        return error instanceof MediaBlobError ? error.reason : 'unexpected error'
+      }
+      return null
+    }
+    expect(reasonOf(() => sealWith({...sender.descriptor, validFrom: '2026-12-15T00:00:01.000Z'})))
+      .toBe('KEY_NOT_USABLE')
+    expect(reasonOf(() => sealWith({...sender.descriptor, validUntil: '2026-12-14T23:59:59.000Z'})))
+      .toBe('KEY_NOT_USABLE')
+    expect(reasonOf(() => sealWith({...sender.descriptor, validFrom: 'not-a-date'})))
+      .toBe('KEY_NOT_USABLE')
+    expect(reasonOf(() => sealWith({...sender.descriptor, keyId: ''}))).toBe('MALFORMED')
+    expect(reasonOf(() => sealWith(sender.descriptor, {...recipient.descriptor, keyId: ''})))
+      .toBe('MALFORMED')
+    // The window boundaries themselves are usable, on seal and on open.
+    for (const descriptor of [
+      {...sender.descriptor, validFrom: NOW.toISOString()},
+      {...sender.descriptor, validUntil: NOW.toISOString()},
+    ]) {
+      const sealed = sealWith(descriptor)
+      const opened = openMediaBlob({
+        header: sealed.header,
+        ciphertext: sealed.ciphertext,
+        senderDirectory: {nodeId: sourceNodeId, keys: [descriptor]},
+        recipientKey: recipient.descriptor,
+        recipientPrivateKey: recipient.privateKey,
+        expectedContextId: 'migration-1',
+        observedAt: NOW,
+      })
+      expect(opened.valid).toBe(true)
+      if (opened.valid) expect(opened.plaintext).toEqual(Buffer.from('coherence'))
+    }
+  })
 })
 
 const MANIFEST = `sha256:${'a'.repeat(64)}`
