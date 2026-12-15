@@ -8,6 +8,8 @@ import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {handleSocialNotification} from '../../greenfield-worker/src/notifications/social.js'
 import {restedTagForText, scanWithoutRestedTopics} from '../src/domains/quiet/service.js'
+import {GreenfieldAccountDataService} from '../src/account-data/service.js'
+import {AccountExportService} from '../src/domains/account-export/service.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -283,5 +285,73 @@ describeIfDb('Quiet rules and pin registry (401/404/407)', () => {
     const stale = pinned.find((p: {key: string}) => p.key === `channel:${channelId}`)
     expect(stale.stale).toBe(true)
     expect((await authed(owner, 'DELETE', `/v1/me/pin-registry/channel/${channelId}`)).json().data.unpinned).toBe(true)
+  })
+
+  it('export and deletion cover both quiet tables, both sides, nobody else', async () => {
+    const viewer = await createVerifiedUser(`qdv${suffix}`.slice(0, 20), 'Quiet Data Viewer')
+    const author = await createVerifiedUser(`qda${suffix}`.slice(0, 20), 'Quiet Data Author')
+    const third = await createVerifiedUser(`qdt${suffix}`.slice(0, 20), 'Quiet Data Third')
+    const tag = `data${suffix}`
+    expect((await authed(viewer, 'POST', `/v1/me/quiet/topics/${tag}/rest`, {})).statusCode).toBe(200)
+    expect((await authed(third, 'POST', `/v1/me/quiet/topics/${tag}/rest`, {})).statusCode).toBe(200)
+    // The viewer's own rule, a rule about the viewer, and an unrelated one.
+    expect((await authed(viewer, 'POST', `/v1/me/quiet/identities/${author.profileId}/reposts`, {})).statusCode).toBe(200)
+    expect((await authed(third, 'POST', `/v1/me/quiet/identities/${viewer.profileId}/reposts`, {})).statusCode).toBe(200)
+    expect((await authed(author, 'POST', `/v1/me/quiet/identities/${third.profileId}/reposts`, {})).statusCode).toBe(200)
+
+    // On-demand export: own rest and own rule only. The rule the third
+    // account made about the viewer is that account's private choice.
+    const exported = await new AccountExportService(db).getAccountExport(viewer.accountId)
+    expect(exported.topicRests).toHaveLength(1)
+    expect(exported.topicRests[0]).toMatchObject({tag})
+    expect(exported.topicRests[0]!.restsUntil).not.toBeNull()
+    expect(exported.authorContentQuiet).toEqual([
+      expect.objectContaining({
+        viewerActorId: viewer.actorId, authorActorId: author.actorId,
+        authorHandle: author.handle, contentType: 'reposts',
+      }),
+    ])
+    expect(exported.counts.topicRests).toBe(1)
+    expect(exported.counts.authorContentQuiet).toBe(1)
+
+    // The Greenfield core artifact carries the same two sections.
+    const service = new GreenfieldAccountDataService(db)
+    const exportRequest = await service.requestExport(viewer.accountId, `quiet-export-${suffix}`)
+    await service.advance(viewer.accountId, exportRequest.data_request_id)
+    const {artifacts} = await service.artifacts(viewer.accountId, exportRequest.data_request_id)
+    const payload = artifacts.find(artifact => artifact.domainKey === 'greenfield.core')!.payload as any
+    expect(payload.topicRests).toHaveLength(1)
+    expect(payload.topicRests[0]).toMatchObject({tag})
+    expect(payload.authorContentQuiet).toEqual([
+      expect.objectContaining({
+        viewer_actor_id: viewer.actorId, author_actor_id: author.actorId, content_type: 'reposts',
+      }),
+    ])
+
+    // Deletion soft-deletes the account and actors, so the cascades never
+    // fire: both tables must be erased by deleteCore itself, quiet rules
+    // on the viewer side and the author side alike.
+    const deletion = await service.requestDeletion(
+      viewer.accountId, `quiet-delete-${suffix}`, {at: new Date(), strength: 'strong'}, true,
+    )
+    await db.updateTable('greenfield_account_data_requests').set({not_before: new Date(0)})
+      .where('data_request_id', '=', deletion.data_request_id).execute()
+    const completed = await service.advance(viewer.accountId, deletion.data_request_id)
+    expect(completed.request.state).toBe('COMPLETED')
+
+    expect(await db.selectFrom('greenfield_topic_rests').selectAll()
+      .where('account_id', '=', viewer.accountId).execute()).toEqual([])
+    expect(await db.selectFrom('greenfield_author_content_quiet').selectAll()
+      .where(eb => eb.or([
+        eb('viewer_actor_id', '=', viewer.actorId),
+        eb('author_actor_id', '=', viewer.actorId),
+      ])).execute()).toEqual([])
+    // Nobody else loses anything: the third account's rest and the
+    // unrelated rule both survive.
+    expect(await db.selectFrom('greenfield_topic_rests').selectAll()
+      .where('account_id', '=', third.accountId).execute()).toHaveLength(1)
+    expect(await db.selectFrom('greenfield_author_content_quiet').selectAll()
+      .where('viewer_actor_id', '=', author.actorId)
+      .where('author_actor_id', '=', third.actorId).execute()).toHaveLength(1)
   })
 })
