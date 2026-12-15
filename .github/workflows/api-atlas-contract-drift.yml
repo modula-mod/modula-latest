@@ -541,7 +541,7 @@ jobs:
       # (same pattern as GF-D05-01) with the zero-skip guard and an
       # exact-count check, so a describe.skip in CI fails the job instead
       # of passing silently. The D05 step above is untouched (still 9).
-      - name: GF-D06-01 quota, verification, outage and directory proof (29 tests, zero skips)
+      - name: GF-D06-01 quota, verification, outage and directory proof (30 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
@@ -561,8 +561,8 @@ jobs:
           tests/gf-d06-verify-outage.integration.test.ts
           tests/gf-d06-directory.integration.test.ts
           && node -e "const report=require('/tmp/gf-d06-proof-vitest.json');
-          if(report.numTotalTests!==29||report.numPassedTests!==29||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected GF-D06-01 proof result 29 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==30||report.numPassedTests!==30||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected GF-D06-01 proof result 30 passed, 0 skipped, 0 failed');process.exit(1)}"
       # Two communicating Children: real ops/node first-boot identities,
       # two fully migrated databases, the node runtime seam and the D05
       # engine/inbox over loopback (disposable test trust domain; the
