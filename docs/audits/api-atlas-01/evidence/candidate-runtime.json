@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T01:34:29.145Z",
+  "capturedAt": "2026-12-15T01:23:29.987Z",
   "source": {
-    "branch": "feat/function-invoke-contract-1214",
-    "headAtCapture": "c52e9acefa2ee540f19ef5f9022da28ef6c6e82e",
+    "branch": "feat/identity-tabs-look-mutuals-1215",
+    "headAtCapture": "b243963f4e3fddb06bb70469bcb0c67ae808dc22",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b5be6e94df25b3e4c8fa6ed753c7dc6dd36d5e50f5eaa947fe3f3f88cff75c3d"
+    "apiSourceSha256": "26d7f25118715e08c540d5579f3bfe647e59b3d152cb8328fc6afee2e7fc04c1"
   },
   "runtimeRoutes": [
     {

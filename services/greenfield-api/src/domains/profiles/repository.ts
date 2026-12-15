@@ -147,7 +147,18 @@ export class ProfileRepository {
     return Promise.all(rows.map(row => this.hydrate(row, viewerActorId)))
   }
 
-  async listFollowers(handle: string, limit: number, cursor: string | null, viewerActorId: string | null = null) {
+  /**
+   * Followers, optionally people-you-know first (find 410): the
+   * followers the viewer themselves follows lead, by the viewer's own
+   * real follow edges, then everyone else in the standing order.
+   * Never verified-first and never paid prioritisation -- no badge,
+   * entitlement or count enters the ordering. The target must be
+   * viewable, only public follower identities list, and blocks in
+   * either direction stay excluded, exactly as the plain list.
+   * Opt-in, so the plain list and its id cursor are unchanged; the
+   * known-first cursor carries the known flag beside the id.
+   */
+  async listFollowers(handle: string, limit: number, cursor: string | null, viewerActorId: string | null = null, knownFirst = false) {
     const target = await this.getRawByHandle(handle)
     if (!target) return null
     if (!(await this.canView(target, viewerActorId))) return null
@@ -160,10 +171,31 @@ export class ProfileRepository {
       .where('follows.deleted_at', 'is', null)
       .where('profiles.deleted_at', 'is', null)
       .where('profiles.visibility', '=', 'public')
-      .orderBy('profiles.id', 'desc')
       .limit(limit + 1)
     if (excluded.length > 0) query = query.where('profiles.actor_id', 'not in', excluded)
-    if (cursor) query = query.where('profiles.id', '<', cursor)
+    // A fresh fragment per use, never a shared parameter node. Signed
+    // out, nobody is known and the order is the standing one.
+    const knownSql = () => viewerActorId
+      ? sql<number>`(case when exists (select 1 from follows vf where vf.follower_actor_id = ${viewerActorId} and vf.followed_actor_id = profiles.actor_id and vf.deleted_at is null and profiles.actor_id <> ${viewerActorId}) then 1 else 0 end)`
+      : sql<number>`0`
+    if (knownFirst) query = query.orderBy(knownSql(), 'desc')
+    query = query.orderBy('profiles.id', 'desc')
+    if (cursor && knownFirst) {
+      const parts = cursor.split('|')
+      if (parts.length !== 2 || (parts[0] !== '0' && parts[0] !== '1') || !parts[1]) {
+        throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+      }
+      const known = Number(parts[0])
+      const id = parts[1]!
+      query = query.where(({eb, or, and}) =>
+        or([
+          eb(knownSql(), '<', known),
+          and([eb(knownSql(), '=', known), eb('profiles.id', '<', id)]),
+        ]),
+      )
+    } else if (cursor) {
+      query = query.where('profiles.id', '<', cursor)
+    }
     const rows = await query.execute()
     const items = await Promise.all(rows.map(row => this.hydrate(row, viewerActorId)))
     return {items}
