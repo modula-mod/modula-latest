@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-15T15:07:13.142Z for branch `fix/e2ee-enable-guard-1215`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-15T20:09:39.764Z for branch `fix/x430-432-safety-defaults-1215`; this does not claim deployment.
 
 - Runtime method routes: 1839
 - Application routes: 1309
