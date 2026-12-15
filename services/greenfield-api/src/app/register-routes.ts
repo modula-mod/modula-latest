@@ -45,6 +45,7 @@ import {ModerationRepository} from '../domains/moderation/repository.js'
 import {PostMediaStorage} from '../domains/media/post-media-storage.js'
 import {NotificationPreferencesService} from '../domains/notifications/preferences.js'
 import {NotificationRepository} from '../domains/notifications/repository.js'
+import {applyNotificationFallback, parseSupportedNotificationTypes, resolveNotificationLocale} from '../domains/notifications/fallback.js'
 import {NotificationPriorityRules} from '../domains/notifications/priority-rules.js'
 import {retryReactionNotificationDeadLetter} from '../domains/notifications/reaction-dead-letter-retry.js'
 import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
@@ -3242,7 +3243,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const items = await notifications.listForActor(auth.actorId, limit, cursor)
+      // Find 449: optional supported-types negotiation. Absent keeps the
+      // legacy shape; present replaces unknown/unsupported types with a
+      // redacted server fallback card (see domains/notifications/fallback).
+      const supportedTypes = parseSupportedNotificationTypes(query.supportedTypes)
+      const locale = resolveNotificationLocale(query.locale, request.headers['accept-language'])
+      const rows = await notifications.listForActor(auth.actorId, limit, cursor)
+      const items = rows.map(item => applyNotificationFallback(item, supportedTypes, locale))
       const page = toCursorPage(items, limit, item => `${item.createdAt}|${item.id}`)
       return reply.send(successEnvelope(page, request.id))
     } catch (error: any) {
@@ -3266,6 +3273,28 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope({updated: count}, request.id))
   })
 
+
+  // Find 450: the expandable actor list behind a grouped reaction
+  // summary. Canonical counts, cursor pagination, blocks/mutes excluded;
+  // a reply or mention is never a group, and another identity's group
+  // is a plain 404.
+  app.get('/v1/notifications/:notificationId/actors', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const {notificationId} = request.params as {notificationId: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const result = await notifications.groupActors(auth.actorId, notificationId, limit, cursor)
+      if (!result) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+      if (!result.grouped) return sendError(reply, 'VALIDATION_FAILED', 'This notification is not a group', request.id)
+      const page = toCursorPage(result.actors, limit, item => `${item.reactedAt}|${item.reactionId}`)
+      return reply.send(successEnvelope({group: result.group, ...page}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load notification actors')
+    }
+  })
 
   // Find 30: explicit per-identity corrections. The scope comes from the
   // recorded row, never the client; rules are listable and deletable.
