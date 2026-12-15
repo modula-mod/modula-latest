@@ -232,7 +232,7 @@ function gcmEncrypt(key: Buffer, nonce: Buffer, aad: Buffer, plaintext: Uint8Arr
 }
 
 function gcmDecrypt(key: Buffer, nonce: Buffer, aad: Buffer, sealed: Buffer): Buffer {
-  if (sealed.length < GCM_TAG_BYTES) throw new Error('sealed bytes shorter than the GCM tag')
+  if (sealed.length < GCM_TAG_BYTES) throw new MediaBlobError('DECRYPTION_FAILED', 'sealed bytes shorter than the GCM tag')
   const decipher = createDecipheriv('aes-256-gcm', key, nonce, {authTagLength: GCM_TAG_BYTES})
   decipher.setAAD(aad)
   decipher.setAuthTag(sealed.subarray(sealed.length - GCM_TAG_BYTES))
