@@ -10729,6 +10729,24 @@
     "confidence": "method-level-static",
     "evidence": []
   },
+  "GET /v1/identities/:handle/about": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_handle_history",
+      "greenfield_trusted_verifier_orgs",
+      "greenfield_verification_statuses"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/about.ts#about",
+      "services/greenfield-api/src/domains/profiles/about.ts#handleHistory",
+      "services/greenfield-api/src/domains/profiles/about.ts#verificationBasis"
+    ]
+  },
   "GET /v1/in-mail": {
     "reads": [
       "greenfield_inmail_folders"
@@ -21556,6 +21574,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/search/service.ts#assertAccountScope",
       "services/greenfield-api/src/domains/search/service.ts#createSaved"
     ]
   },
@@ -21578,6 +21597,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/search/service.ts#assertAccountScope",
       "services/greenfield-api/src/domains/search/service.ts#patchSaved"
     ]
   },

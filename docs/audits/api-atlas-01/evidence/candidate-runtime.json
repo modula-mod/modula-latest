@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T00:22:19.541Z",
+  "capturedAt": "2026-12-15T01:09:32.236Z",
   "source": {
-    "branch": "perf/council-batched-hydrateMany-1214",
-    "headAtCapture": "2ae3e44c644069cec65b09b956443dfcfa79dc31",
+    "branch": "feat/x406-408-saved-search-about-1215",
+    "headAtCapture": "8487315c62f755f8136b0c699bf7ebe15c5d3ae9",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391"
+    "apiSourceSha256": "19835a8fc53999f260133347b61d59df832a1d4374cf4f8afafb136634427307"
   },
   "runtimeRoutes": [
     {
@@ -21387,6 +21387,24 @@
       "method": "PATCH",
       "url": "/v1/me/affiliations/:id",
       "path": "/v1/me/affiliations/:id",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
       "prefix": "",
       "schema": null,
       "config": null,
