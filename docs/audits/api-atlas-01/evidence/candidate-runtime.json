@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T19:32:53.294Z",
+  "capturedAt": "2026-12-15T00:22:19.541Z",
   "source": {
-    "branch": "fix/chat-media-e2ee-server-1214",
-    "headAtCapture": "c27d5afb1af3873b5b576aba96d9d9673cfaa80e",
+    "branch": "perf/council-batched-hydrateMany-1214",
+    "headAtCapture": "2ae3e44c644069cec65b09b956443dfcfa79dc31",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b379be21e58929c1238b6d5a872982c0c521a15b605fb8b55349bfe38a9af8fd"
+    "apiSourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391"
   },
   "runtimeRoutes": [
     {
@@ -10437,6 +10437,15 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId",
       "path": "/v1/posts/:postId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/posts/:postId/reply-permission",
+      "path": "/v1/posts/:postId/reply-permission",
       "prefix": "",
       "schema": null,
       "config": null,
