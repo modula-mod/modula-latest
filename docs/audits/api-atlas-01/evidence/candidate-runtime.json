@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:14:23.410Z",
+  "capturedAt": "2026-12-15T21:56:07.926Z",
   "source": {
-    "branch": "fix/search-ephemeral-1212",
-    "headAtCapture": "76ab890a175e2c74bd5475968fef0e982a95c473",
+    "branch": "feat/gf-search-feeds-1215-2144",
+    "headAtCapture": "928f51d9365fee10c1c3d3b6c8fb10377b0c9eec",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "54401998cf81a0e6d62eaf45c440e2335d96e262d7a644c089cfe08d99a75809"
+    "apiSourceSha256": "ee9c02ee596d3c60bf6d5aa0352978c262123f3140aed2c5d6577f8d9cac9786"
   },
   "runtimeRoutes": [
     {
@@ -20788,6 +20788,24 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/search/hydrated",
+      "path": "/v1/search/hydrated",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/search/hydrated",
+      "path": "/v1/search/hydrated",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
