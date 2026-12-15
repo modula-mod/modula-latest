@@ -10,6 +10,8 @@ import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {AuditRepository} from '../audit/repository.js'
+import {disclosuresFromRow, normalizeDisclosures} from './disclosures.js'
+import type {PostDisclosures} from '@modula/api-contracts'
 
 /**
  * Post scheduling (P13, migration 149).
@@ -94,7 +96,8 @@ export class ScheduledPostService {
         await trx.insertInto('greenfield_scheduled_posts').values({
           scheduled_post_id: id, owner_actor_id: actorId, idempotency_key: normalized.idempotencyKey,
           text: normalized.text, feed: normalized.feed, audience: normalized.audience,
-          reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
+          reply_permission: normalized.replyPermission, disclosure_ai_made: normalized.disclosures.aiMade,
+          disclosure_paid_partnership: normalized.disclosures.paidPartnership, publish_to_atproto: normalized.publishToAtproto,
           state: 'pending', publish_at: normalized.publishAt, published_post_id: null,
           failure_reason: null, attempts: 0, background_job_id: jobId,
           created_at: now, updated_at: now, version: 1,
@@ -143,6 +146,7 @@ export class ScheduledPostService {
           feed: input.feed ?? row.feed,
           audience: input.audience ?? row.audience,
           replyPermission: input.replyPermission ?? row.reply_permission,
+          disclosures: input.disclosures ?? disclosuresFromRow(row),
           content: input.content ?? currentContent,
           publishToAtproto: input.publishToAtproto ?? row.publish_to_atproto,
           publishAt: input.publishAt ?? row.publish_at.toISOString(),
@@ -150,7 +154,8 @@ export class ScheduledPostService {
         const now = new Date()
         await trx.updateTable('greenfield_scheduled_posts').set({
           text: normalized.text, feed: normalized.feed, audience: normalized.audience,
-          reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
+          reply_permission: normalized.replyPermission, disclosure_ai_made: normalized.disclosures.aiMade,
+          disclosure_paid_partnership: normalized.disclosures.paidPartnership, publish_to_atproto: normalized.publishToAtproto,
           publish_at: normalized.publishAt, updated_at: now, version: row.version + 1,
         }).where('scheduled_post_id', '=', scheduledPostId).where('version', '=', input.expectedVersion).executeTakeFirstOrThrow()
         await replaceScheduledContent(trx, actorId, scheduledPostId, normalized.content, now)
@@ -234,7 +239,7 @@ export class ScheduledPostService {
   private async toDto(row: Database['greenfield_scheduled_posts']): Promise<ScheduledPostDto> {
     return {
       id: row.scheduled_post_id, idempotencyKey: row.idempotency_key, text: row.text, feed: row.feed,
-      audience: row.audience, replyPermission: row.reply_permission,
+      audience: row.audience, replyPermission: row.reply_permission, disclosures: disclosuresFromRow(row),
       content: await scheduledContent(this.db, row.scheduled_post_id),
       publishToAtproto: row.publish_to_atproto, publishAt: row.publish_at.toISOString(),
       state: row.state, publishedPostId: row.published_post_id, failureReason: row.failure_reason,
@@ -264,6 +269,7 @@ type NormalizedScheduled = {
   feed: Database['greenfield_scheduled_posts']['feed']
   audience: Database['greenfield_scheduled_posts']['audience']
   replyPermission: Database['greenfield_scheduled_posts']['reply_permission']
+  disclosures: PostDisclosures
   content: CreatePostContentInput[]
   publishToAtproto: boolean
   publishAt: Date
@@ -286,7 +292,8 @@ function normalizeScheduled(input: CreateScheduledPostInput | ScheduledPostDto, 
   const idempotencyKey = 'idempotencyKey' in input && typeof input.idempotencyKey === 'string'
     ? input.idempotencyKey.trim() : null
   if (idempotencyKey && idempotencyKey.length > 200) throw domainError('Scheduled post idempotency key is too long', 'VALIDATION_FAILED')
-  return {idempotencyKey: idempotencyKey || null, text, feed, audience, replyPermission, content, publishToAtproto, publishAt}
+  return {idempotencyKey: idempotencyKey || null, text, feed, audience, replyPermission,
+    disclosures: normalizeDisclosures(input.disclosures), content, publishToAtproto, publishAt}
 }
 
 function parsePublishAt(raw: unknown, validateLead = true): Date {
@@ -389,7 +396,8 @@ async function enqueuePublishJob(
 
 function payloadIdentity(value: NormalizedScheduled) {
   return {text: value.text, feed: value.feed, audience: value.audience, replyPermission: value.replyPermission,
-    content: value.content, publishToAtproto: value.publishToAtproto, publishAt: value.publishAt.toISOString()}
+    disclosures: value.disclosures, content: value.content, publishToAtproto: value.publishToAtproto,
+    publishAt: value.publishAt.toISOString()}
 }
 
 function decodeCursor(cursor: string | null): {updatedAt: Date; id: string} | null {
