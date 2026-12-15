@@ -18333,13 +18333,38 @@
       "notifications",
       "profiles"
     ],
-    "writes": [],
+    "writes": [
+      "notifications",
+      "push_deliveries"
+    ],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/notifications/repository.ts#excludedActorIds",
-      "services/greenfield-api/src/domains/notifications/repository.ts#listForActor"
+      "services/greenfield-api/src/domains/notifications/repository.ts#hardDelete",
+      "services/greenfield-api/src/domains/notifications/repository.ts#listForActor",
+      "services/greenfield-api/src/domains/notifications/repository.ts#purgeExpiredHistory",
+      "services/greenfield-api/src/domains/notifications/repository.ts#toDto"
+    ]
+  },
+  "POST /v1/notifications/:notificationId/dismiss": {
+    "reads": [
+      "notification_tray_preferences",
+      "notifications"
+    ],
+    "writes": [
+      "notifications",
+      "push_deliveries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/repository.ts#dismiss",
+      "services/greenfield-api/src/domains/notifications/repository.ts#hardDelete",
+      "services/greenfield-api/src/domains/notifications/repository.ts#historyEnabled",
+      "services/greenfield-api/src/domains/notifications/repository.ts#purgeExpiredHistory"
     ]
   },
   "POST /v1/notifications/:notificationId/priority-correction": {
@@ -18370,6 +18395,47 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/notifications/repository.ts#markRead"
+    ]
+  },
+  "POST /v1/notifications/:notificationId/restore": {
+    "reads": [
+      "notifications"
+    ],
+    "writes": [
+      "notifications",
+      "push_deliveries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/repository.ts#hardDelete",
+      "services/greenfield-api/src/domains/notifications/repository.ts#purgeExpiredHistory",
+      "services/greenfield-api/src/domains/notifications/repository.ts#restore"
+    ]
+  },
+  "POST /v1/notifications/:notificationId/snooze": {
+    "reads": [],
+    "writes": [
+      "notifications"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/repository.ts#snooze"
+    ]
+  },
+  "POST /v1/notifications/:notificationId/unsnooze": {
+    "reads": [],
+    "writes": [
+      "notifications"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/repository.ts#unsnooze"
     ]
   },
   "GET /v1/notifications/priority-rules": {
@@ -18410,6 +18476,48 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/notifications/repository.ts#markAllRead"
+    ]
+  },
+  "GET /v1/notifications/tray": {
+    "reads": [
+      "blocks",
+      "mutes",
+      "notification_tray_preferences",
+      "notifications",
+      "profiles"
+    ],
+    "writes": [
+      "notifications",
+      "push_deliveries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/repository.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/notifications/repository.ts#hardDelete",
+      "services/greenfield-api/src/domains/notifications/repository.ts#historyEnabled",
+      "services/greenfield-api/src/domains/notifications/repository.ts#purgeExpiredHistory",
+      "services/greenfield-api/src/domains/notifications/repository.ts#toDto",
+      "services/greenfield-api/src/domains/notifications/repository.ts#tray",
+      "services/greenfield-api/src/domains/notifications/repository.ts#trayRows"
+    ]
+  },
+  "PATCH /v1/notifications/tray/preferences": {
+    "reads": [
+      "notifications"
+    ],
+    "writes": [
+      "notification_tray_preferences",
+      "notifications",
+      "push_deliveries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/repository.ts#hardDelete",
+      "services/greenfield-api/src/domains/notifications/repository.ts#setHistoryEnabled"
     ]
   },
   "POST /v1/pages/:actorId/affiliations": {
@@ -21526,6 +21634,10 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/search/service.ts#assertAccountScope",
+      "services/greenfield-api/src/domains/search/service.ts#authorisedTotals",
+      "services/greenfield-api/src/domains/search/service.ts#canReadForCount",
+      "services/greenfield-api/src/domains/search/service.ts#recovery",
+      "services/greenfield-api/src/domains/search/service.ts#resultPolicyInput",
       "services/greenfield-api/src/domains/search/service.ts#search"
     ]
   },

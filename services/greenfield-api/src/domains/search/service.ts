@@ -3,7 +3,8 @@ import type {ModulaDb} from '../../database/client.js'
 import {GreenfieldEventBus} from '../../events/index.js'
 import {AuditRepository} from '../audit/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
-import type {SearchActorContext, SearchReindexInput} from './contracts.js'
+import type {GreenfieldSearchEntityType, ParsedSearchRequest, SearchActorContext, SearchDocumentRow, SearchLimits, SearchReindexInput} from './contracts.js'
+import type {GreenfieldSearchRecovery, GreenfieldSearchRecoveryOption} from '@modula/api-contracts'
 import {filtersForPersistence, normalizeSearchQuery, parseSearchRequest, searchLimitsFromConfig, searchValidation} from './query-parser.js'
 import {excerptFor, matchedFieldsFor} from './ranking.js'
 import {SearchRepository} from './repository.js'
@@ -11,6 +12,10 @@ import {resourceTypeForSearch, toSearchResult} from './visibility.js'
 import {ModuleRecordSearchAccessEvaluator} from './module-record-access.js'
 import {publicIdentitiesForActors, type PublicIdentitySummary} from '../../premium/badges.js'
 import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
+
+/** Find 489: candidates examined per recovery option before the count becomes a floor. */
+const RECOVERY_CANDIDATE_CAP = 100
+const ALL_SEARCH_TYPES: GreenfieldSearchEntityType[] = ['post', 'profile', 'module', 'module-release', 'note', 'vault-folder', 'module-record']
 
 export class GreenfieldSearchService {
   private readonly repository: SearchRepository
@@ -48,19 +53,7 @@ export class GreenfieldSearchService {
         results.push(withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined))
         continue
       }
-      const decision = await this.policy.evaluateAndAudit({
-        actorId: actor.actorId,
-        accountId: actor.accountId ?? undefined,
-        action: 'search.result.read',
-        resource: {
-          type: resourceTypeForSearch(row.entityType),
-          id: row.entityId,
-          ownerActorId: row.ownerId ?? undefined,
-          ownerAccountId: row.accountId ?? undefined,
-          visibility: row.visibility,
-        },
-        requestContext: {requestId: actor.requestId, correlationId: actor.correlationId},
-      })
+      const decision = await this.policy.evaluateAndAudit(this.resultPolicyInput(row, actor))
       if (!decision.allowed) continue
       const matchedFields = matchedFieldsFor(row, parsed.normalizedQuery, parsed.tags)
       const result = withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined)
@@ -94,18 +87,123 @@ export class GreenfieldSearchService {
       resultCount: results.length,
     })
     if (actor.accountId) await this.repository.recordRecent(actor.accountId, parsed, limits)
+    // Find 489: a true zero only -- first page, nothing the caller may
+    // read, and no further page that could still hold a readable row.
+    // A page emptied by the policy check with more pages behind it is
+    // not a zero and gets no recovery claim.
+    const recovery = results.length === 0 && !parsed.cursor && !page.nextCursor
+      ? await this.recovery(parsed, actor, limits)
+      : undefined
+    // A recovery response must not leak through totals what its options
+    // were careful not to say: the SQL totals count public blocked posts
+    // and unentitled module records, so on a true zero they are replaced
+    // with counts taken only after the same per-row checks.
+    const totals = recovery ? await this.authorisedTotals(parsed, actor, limits) : page.totals
     return {
       results,
+      ...(recovery ? {recovery} : {}),
       // Totals share the page query's predicates, which since find 406
       // include the live block, audience, community and deletion checks,
       // so a row the viewer may not see is not announced as a number
       // either. The per-row policy check above stays as the backstop for
-      // documents with no live social row (modules, records).
-      totals: page.totals,
+      // documents with no live social row (modules, records), and a
+      // recovery response goes further: its totals are counted only after
+      // that per-row check, so an unentitled record moves nothing.
+      totals,
       nextCursor: page.nextCursor,
       requestId: actor.requestId,
       tookMs,
     }
+  }
+
+  private resultPolicyInput(row: SearchDocumentRow, actor: SearchActorContext) {
+    return {
+      actorId: actor.actorId,
+      accountId: actor.accountId ?? undefined,
+      action: 'search.result.read',
+      resource: {
+        type: resourceTypeForSearch(row.entityType),
+        id: row.entityId,
+        ownerActorId: row.ownerId ?? undefined,
+        ownerAccountId: row.accountId ?? undefined,
+        visibility: row.visibility,
+      },
+      requestContext: {requestId: actor.requestId, correlationId: actor.correlationId},
+    }
+  }
+
+  /**
+   * Find 489: may this caller read this candidate? The same checks a
+   * returned result passes -- module-record runtime, share and grant
+   * re-evaluation, or the policy engine (audience and blocks) -- minus
+   * the per-result audit row, because a count discloses no record.
+   */
+  private async canReadForCount(row: SearchDocumentRow, actor: SearchActorContext): Promise<boolean> {
+    if (row.entityType === 'module-record') {
+      return this.moduleRecordAccess.canRead(row.metadata, row.accountId, actor.accountId)
+    }
+    return (await this.policy.evaluate(this.resultPolicyInput(row, actor))).allowed
+  }
+
+  /**
+   * Find 489: each filter removed in turn, plus all of them, counted
+   * only after authorisation. The pre-policy SQL totals are never
+   * used here: a private, blocked or unentitled record must not move
+   * a recovery count, and an option that would still show nothing is
+   * omitted, so the panel cannot hint that hidden records exist.
+   * Candidates are capped; a capped count is a floor and says so.
+   * No spelling correction is invented -- the query stays the
+   * person's own words, and exact handles already rank first in the
+   * page query.
+   */
+  /**
+   * Per-type totals for a recovery response, counted only after
+   * authorisation over the same predicates the SQL totals use (all entity
+   * types, the request's other filters). Candidates share the recovery
+   * cap, so a capped total is a floor; a hidden record never moves it.
+   */
+  private async authorisedTotals(parsed: ParsedSearchRequest, actor: SearchActorContext, limits: SearchLimits) {
+    const totals = Object.fromEntries(ALL_SEARCH_TYPES.map(type => [type, 0])) as Record<GreenfieldSearchEntityType, number>
+    const {rows} = await this.repository.candidateRows(
+      {...parsed, entityTypes: ALL_SEARCH_TYPES}, actor, limits, RECOVERY_CANDIDATE_CAP)
+    for (const row of rows) {
+      if (await this.canReadForCount(row, actor)) totals[row.entityType] += 1
+    }
+    return totals
+  }
+
+  private async recovery(parsed: ParsedSearchRequest, actor: SearchActorContext, limits: SearchLimits): Promise<GreenfieldSearchRecovery> {
+    const allTypes = ALL_SEARCH_TYPES
+    const variants: Array<{remove: GreenfieldSearchRecoveryOption['remove']; value?: string; input: ParsedSearchRequest}> = []
+    if (parsed.entityTypes.length < allTypes.length) {
+      variants.push({remove: 'entityTypes', input: {...parsed, entityTypes: allTypes}})
+    }
+    for (const tag of parsed.tags) {
+      variants.push({remove: 'tag', value: tag, input: {...parsed, tags: parsed.tags.filter(t => t !== tag)}})
+    }
+    const scalar = ['ownerId', 'accountId', 'createdAfter', 'createdBefore', 'updatedAfter', 'updatedBefore'] as const
+    for (const field of scalar) {
+      if (parsed[field]) variants.push({remove: field, input: {...parsed, [field]: undefined}})
+    }
+    if (variants.length > 1) {
+      variants.push({
+        remove: 'allFilters',
+        input: {...parsed, entityTypes: allTypes, tags: [], ownerId: undefined, accountId: undefined,
+          createdAfter: undefined, createdBefore: undefined, updatedAfter: undefined, updatedBefore: undefined},
+      })
+    }
+    const options: GreenfieldSearchRecoveryOption[] = []
+    for (const variant of variants) {
+      const {rows, capped} = await this.repository.candidateRows(variant.input, actor, limits, RECOVERY_CANDIDATE_CAP)
+      let count = 0
+      for (const row of rows) {
+        if (await this.canReadForCount(row, actor)) count += 1
+      }
+      if (count > 0) {
+        options.push({remove: variant.remove, ...(variant.value ? {value: variant.value} : {}), count, countIsExact: !capped})
+      }
+    }
+    return {query: parsed.query, options}
   }
 
   async suggestions(raw: Record<string, unknown>, actor: SearchActorContext) {

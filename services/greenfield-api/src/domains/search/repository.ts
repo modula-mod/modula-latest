@@ -199,6 +199,21 @@ export class SearchRepository {
     return totals
   }
 
+  /**
+   * Find 489: candidate rows for a recovery count, through the exact
+   * page query (same match and visibility predicates, same entity
+   * types), capped. These are candidates only -- the service counts
+   * nothing until each row passes the same policy and entitlement
+   * checks a returned result passes.
+   */
+  async candidateRows(input: ParsedSearchRequest, actor: SearchActorContext, limits: SearchLimits, cap: number): Promise<{rows: SearchDocumentRow[]; capped: boolean}> {
+    return this.db.transaction().execute(async trx => {
+      await sql`SET LOCAL statement_timeout = ${sql.raw(String(limits.timeoutMs))}`.execute(trx)
+      const rows = await this.searchRows({...input, cursor: undefined}, actor, 0, cap + 1, trx as ModulaDb)
+      return {rows: rows.slice(0, cap).map(toSearchDocumentRow), capped: rows.length > cap}
+    })
+  }
+
   async suggestions(input: {query: string; accountId: string | null; actorId: string | null; limit: number}): Promise<Array<{query: string; label: string; entityType?: GreenfieldSearchEntityType; entityId?: string; source: 'profile-handle' | 'module-name' | 'recent-search'}>> {
     const pattern = `${escapeLike(input.query.toLowerCase())}%`
     let documentQuery = this.db

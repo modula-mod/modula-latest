@@ -19,6 +19,11 @@ import type {ModulaWorkerDb} from '../database.js'
  * Due rows already read are stamped bundled without a push: the person has
  * seen them, so a summary would be noise.
  *
+ * The tray holds its rows out of the digest too (find 488): a cleared row
+ * (dismissed_at) and a row snoozed past now are neither claimed nor
+ * stamped, so clearing or snoozing never produces a summary push, and a
+ * restored or unsnoozed row simply joins the next due pass.
+ *
  * Admin announcement mirrors never digest-push: admin-sends.ts enqueued
  * the broadcast push directly and the Activity copy is in-app only. The
  * migration-185 classifier gives them no digest_due_at; this pass also
@@ -40,6 +45,7 @@ export async function runNotificationDigestPass(
         WHERE type = 'admin_announcement'
           AND digest_due_at IS NOT NULL AND digest_bundled_at IS NULL
           AND digest_due_at <= ${now} AND deleted_at IS NULL
+          AND dismissed_at IS NULL AND (snoozed_until IS NULL OR snoozed_until <= ${now})
         LIMIT ${limit} FOR UPDATE SKIP LOCKED
       )`.execute(trx)
 
@@ -49,6 +55,7 @@ export async function runNotificationDigestPass(
         SELECT id FROM notifications
         WHERE digest_due_at IS NOT NULL AND digest_bundled_at IS NULL
           AND digest_due_at <= ${now} AND type <> 'admin_announcement' AND read_at IS NOT NULL AND deleted_at IS NULL
+          AND dismissed_at IS NULL AND (snoozed_until IS NULL OR snoozed_until <= ${now})
         LIMIT ${limit} FOR UPDATE SKIP LOCKED
       ) RETURNING id`.execute(trx)
 
@@ -58,6 +65,7 @@ export async function runNotificationDigestPass(
         SELECT id FROM notifications
         WHERE digest_due_at IS NOT NULL AND digest_bundled_at IS NULL
           AND digest_due_at <= ${now} AND type <> 'admin_announcement' AND read_at IS NULL AND deleted_at IS NULL
+          AND dismissed_at IS NULL AND (snoozed_until IS NULL OR snoozed_until <= ${now})
         ORDER BY digest_due_at, id
         LIMIT ${limit} FOR UPDATE SKIP LOCKED
       ) RETURNING id, recipient_actor_id`.execute(trx)

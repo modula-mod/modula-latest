@@ -64,6 +64,32 @@ export interface GreenfieldSearchResponse {
   nextCursor?: string
   requestId: string
   tookMs: number
+  /** Find 489: present only on a true zero (first page, nothing the
+   *  caller may read, no further page). */
+  recovery?: GreenfieldSearchRecovery
+}
+
+/**
+ * Find 489: one way back from a zero-results search -- the same query
+ * with one filter removed (or all of them). `count` is counted only
+ * after the same audience, block and entitlement checks a returned
+ * result passes, never from the pre-policy SQL totals, so a private,
+ * blocked or unentitled record can never move it. Options that would
+ * still show nothing are omitted rather than shown as zero. When the
+ * candidate cap was reached `countIsExact` is false and `count` is a
+ * floor, not a total.
+ */
+export interface GreenfieldSearchRecoveryOption {
+  remove: 'entityTypes' | 'tag' | 'ownerId' | 'accountId' | 'createdAfter' | 'createdBefore' | 'updatedAfter' | 'updatedBefore' | 'allFilters'
+  /** The removed tag, for `remove: 'tag'` only. */
+  value?: string
+  count: number
+  countIsExact: boolean
+}
+
+export interface GreenfieldSearchRecovery {
+  query: string
+  options: GreenfieldSearchRecoveryOption[]
 }
 
 export interface GreenfieldSearchSuggestion {

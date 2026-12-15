@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "6ad955b40e668e6cb6b9d1e3152b1f687cf406fb",
-    "migrationTip": "187_founder_signing_approval",
-    "migrationCount": 187,
+    "migrationsTreeSha": "94474b287ff72ae7cf6421055e20756e3a46906b",
+    "migrationTip": "188_notification_tray",
+    "migrationCount": 188,
     "counts": {
-      "tables": 592,
+      "tables": 593,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
+        "account-private": 285,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 162,
+        "replicable": 163,
         "metadata-only": 94,
         "non-replicable": 336
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 458,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -47,7 +47,7 @@
         "modules": 98,
         "moliboo": 33,
         "newsroom": 3,
-        "notifications": 12,
+        "notifications": 13,
         "platform": 26,
         "registry": 47,
         "search": 7,
@@ -7307,6 +7307,19 @@
       "replication": "metadata-only",
       "classificationRule": "R-notification-rules",
       "classificationSource": "rule"
+    },
+    {
+      "table": "notification_tray_preferences",
+      "introducedIn": "188_notification_tray.sql",
+      "source": "migration",
+      "owner": "notifications",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-notification-tray-prefs",
+      "classificationSource": "rule",
+      "notes": "Whether cleared notifications are kept briefly; the rows themselves stay non-replicable."
     },
     {
       "table": "notifications",
