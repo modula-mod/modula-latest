@@ -47,6 +47,11 @@ export class AttachmentPolicy {
   static readonly uploadSessionTtlMs = 30 * 60 * 1000
   static readonly absoluteMaxBytes = 100 * MiB
 
+  /** Copies of the definitions for these kinds, for capability responses. */
+  static definitionsForKinds(kinds: readonly AttachmentKind[]): AttachmentDefinition[] {
+    return definitions.filter(item => kinds.includes(item.kind)).map(item => ({...item}))
+  }
+
   static definition(mimeType: string): AttachmentDefinition {
     const normalized = mimeType.toLowerCase().split(';', 1)[0]?.trim() ?? ''
     const found = definitions.find(item => item.mimeType === normalized)
@@ -62,7 +67,9 @@ export class AttachmentPolicy {
 
   static safeFilename(value: string): string {
     const leaf = value.replace(/\\/g, '/').split('/').pop()?.trim() ?? ''
-    const cleaned = leaf.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 240)
+    // Code points, not UTF-16 units, and no lone surrogates, so a long
+    // name can never be stored as half a surrogate pair.
+    const cleaned = [...leaf.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')].slice(0, 240).join('')
     if (!cleaned || cleaned === '.' || cleaned === '..') throw domainError('Valid filename required', 'VALIDATION_FAILED')
     return cleaned
   }

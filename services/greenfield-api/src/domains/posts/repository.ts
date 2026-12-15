@@ -10,7 +10,6 @@ import {authorIsNotTestAccount} from '../discovery/test-accounts.js'
 import type {CustomFeedRule} from '../feeds/custom-feeds.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
-import {publicIdentitiesForActors} from '../../premium/badges.js'
 import {excerptFor} from './article-content.js'
 
 type PostRow = Database['posts']
@@ -25,6 +24,32 @@ export type ProfileReplyDto = SocialPostDto & {
 
 /** A liked post with the time the owner liked it (SERVER-REQUIREMENTS §5.2). */
 export type ProfileLikedPostDto = SocialPostDto & {likedAt: string}
+
+/**
+ * One identity shelf, several honest views (find 399). A view is a
+ * server query, never a filter over whichever page a client already
+ * loaded: media means a media post carrying ready image/video content
+ * (or a legacy post_media photo), photos and videos name the ready
+ * content type, and text is the text/long kinds. There is deliberately
+ * no highlights view -- no curation or pinned-post producer exists --
+ * and no livestreams view, because live streams are not posts and have
+ * no VOD index here. Sort is named for what it does: recent, or most
+ * liked by the stored like count. No opaque popularity score.
+ */
+export type IdentityPostView = 'all' | 'text' | 'media' | 'photos' | 'videos'
+export type IdentityPostSort = 'recent' | 'most-liked'
+
+export function parseIdentityPostView(value: unknown): IdentityPostView {
+  if (value === undefined) return 'all'
+  if (value === 'all' || value === 'text' || value === 'media' || value === 'photos' || value === 'videos') return value
+  throw Object.assign(new Error('Invalid identity post view'), {code: 'VALIDATION_FAILED'})
+}
+
+export function parseIdentityPostSort(value: unknown): IdentityPostSort {
+  if (value === undefined) return 'recent'
+  if (value === 'recent' || value === 'most-liked') return value
+  throw Object.assign(new Error('Invalid identity post sort'), {code: 'VALIDATION_FAILED'})
+}
 
 /**
  * ranking-v1 score SQL, shared by listHomeForYou and listCustomFeed:
@@ -567,6 +592,7 @@ export class PostRepository {
     limit: number,
     cursor: string | null,
     viewerActorId: string | null = null,
+    options: {view?: IdentityPostView; sort?: IdentityPostSort} = {},
   ): Promise<SocialPostDto[] | null> {
     // `getByHandle` already returns null when the viewer and author block each
     // other in either direction, so a blocked author's posts are unreachable here.
@@ -577,24 +603,61 @@ export class PostRepository {
       .select('actor_id')
       .where('id', '=', profile.id)
       .executeTakeFirstOrThrow()
+    const view = options.view ?? 'all'
+    const sort = options.sort ?? 'recent'
     let query = this.db
       .selectFrom('posts')
       .selectAll()
       .where('author_actor_id', '=', actor.actor_id)
       .where('deleted_at', 'is', null)
       .where('audience', '=', 'public')
-      .orderBy('created_at', 'desc')
-      .orderBy('id', 'desc')
       .limit(limit + 1)
+    if (view === 'text') {
+      query = query.where('kind', 'in', ['text', 'long'])
+    } else if (view !== 'all') {
+      // Kind media as well as the content: hydrate only carries
+      // content on a media post, so anything else would list a post
+      // whose picture or video the card cannot show.
+      query = query.where('kind', '=', 'media')
+      if (view === 'videos') {
+        query = query.where(sql<boolean>`exists (select 1 from post_content c inner join attachments a on a.attachment_id = c.attachment_id where c.post_id = posts.id and c.content_type = 'video' and a.status = 'ready')`)
+      } else if (view === 'photos') {
+        query = query.where(sql<boolean>`(exists (select 1 from post_content c inner join attachments a on a.attachment_id = c.attachment_id where c.post_id = posts.id and c.content_type = 'image' and a.status = 'ready') or exists (select 1 from post_media m where m.post_id = posts.id and m.deleted_at is null))`)
+      } else {
+        query = query.where(sql<boolean>`(exists (select 1 from post_content c inner join attachments a on a.attachment_id = c.attachment_id where c.post_id = posts.id and c.content_type in ('image', 'video') and a.status = 'ready') or exists (select 1 from post_media m where m.post_id = posts.id and m.deleted_at is null))`)
+      }
+    }
+    if (sort === 'most-liked') query = query.orderBy('like_count', 'desc')
+    query = query.orderBy('created_at', 'desc').orderBy('id', 'desc')
     if (cursor) {
-      const [createdAt, id] = cursor.split('|')
-      if (!createdAt || !id) throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
-      query = query.where(({eb, or, and}) =>
-        or([
-          eb('created_at', '<', new Date(createdAt)),
-          and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
-        ]),
-      )
+      const parts = cursor.split('|')
+      const invalid = () => { throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'}) }
+      if (sort === 'most-liked') {
+        // The cursor carries every ordering key, so a tie on likes
+        // pages on time and id instead of repeating or skipping.
+        if (parts.length !== 3) invalid()
+        const likes = Number(parts[0])
+        const createdAt = parts[1]!
+        const id = parts[2]!
+        if (!Number.isInteger(likes) || likes < 0 || !id || Number.isNaN(new Date(createdAt).getTime())) invalid()
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('like_count', '<', likes),
+            and([eb('like_count', '=', likes), eb('created_at', '<', new Date(createdAt))]),
+            and([eb('like_count', '=', likes), eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      } else {
+        if (parts.length !== 2) invalid()
+        const [createdAt, id] = parts as [string, string]
+        if (!createdAt || !id || Number.isNaN(new Date(createdAt).getTime())) invalid()
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      }
     }
     const rows = await query.execute()
     return Promise.all(rows.map(row => this.hydrate(row, viewerActorId)))
@@ -832,6 +895,7 @@ export class PostRepository {
         repostCount: 0,
         quoteCount: 0,
         audience: parent.audience,
+        replyPermission: parent.reply_permission,
         version: row.version,
         parentPostId: row.post_id,
         rootPostId: row.post_id,
@@ -906,101 +970,184 @@ export class PostRepository {
   }
 
   
+  /**
+   * A page of posts in a fixed number of queries. The sequential code
+   * this replaced measured 22 queries per signed-in post (44 for 2, 220
+   * for 10, 440 for a full 20-post page, on a 10-connection pool); a
+   * common page now costs the same however many posts or distinct
+   * authors it holds, which the council equivalence suite asserts.
+   * Per-item work remains only where semantics require it: one
+   * evaluateAndAudit per quoted post (denied decisions still write their
+   * audit row, in input order), built-in tab materialisation for an
+   * author missing built-ins, and page-owner verification inside the
+   * company-pages helpers. Rows with a missing or blocked author are
+   * skipped so one bad seed cannot 500 the feed, in input order.
+   */
   private async hydrateMany(rows: PostRow[], viewerActorId: string | null): Promise<SocialPostDto[]> {
-    // Pre-warm the bounded identity cache with one batched lookup so feed
-    // hydration never adds one membership/verification query per author.
-    await publicIdentitiesForActors(this.db, rows.map(row => row.author_actor_id))
-    const items: SocialPostDto[] = []
-    for (const row of rows) {
-      try {
-        items.push(await this.hydrate(row, viewerActorId))
-      } catch (error: any) {
-        // Skip rows with deleted/blocked authors so one bad seed cannot 500 the feed.
-        if (error?.code === 'NOT_FOUND' || String(error?.message || '').startsWith('Missing author')) {
-          continue
-        }
-        throw error
-      }
-    }
-    return items
+    const hydrated = await this.hydrateRows(rows, viewerActorId, 0)
+    return hydrated.flatMap(entry => ('post' in entry ? [entry.post] : []))
   }
 
   private async hydrate(row: PostRow, viewerActorId: string | null = null, depth = 0): Promise<SocialPostDto> {
-    const author = await this.profiles.getAuthorForReadablePost(row.author_actor_id, viewerActorId)
-    if (!author) {
-      throw Object.assign(new Error(`Missing author for post ${row.id}`), {code: 'NOT_FOUND'})
+    const [entry] = await this.hydrateRows([row], viewerActorId, depth)
+    if (!entry || !('post' in entry)) {
+      throw Object.assign(new Error(`Missing author for post ${entry?.missingAuthorPostId ?? row.id}`), {code: 'NOT_FOUND'})
     }
-    const media = await this.db
-      .selectFrom('post_media')
-      .selectAll()
-      .where('post_id', '=', row.id)
-      .where('deleted_at', 'is', null)
-      .orderBy('sort_order', 'asc')
-      .execute()
-    const richRows = await this.db
-      .selectFrom('post_content as content')
-      .innerJoin('attachments as attachment', 'attachment.attachment_id', 'content.attachment_id')
-      .select([
-        'content.content_id', 'content.content_type', 'content.sort_order', 'content.caption',
-        'attachment.attachment_id', 'attachment.kind', 'attachment.mime_type', 'attachment.original_filename',
-        'attachment.byte_size', 'attachment.checksum', 'attachment.status', 'attachment.width', 'attachment.height',
-        'attachment.duration_seconds', 'attachment.page_count', 'attachment.preview_key', 'attachment.thumbnail_key',
-      ])
-      .where('content.post_id', '=', row.id)
-      .orderBy('content.sort_order', 'asc')
-      .execute()
-    const content: PostContentDto[] = richRows.map(item => ({
-      id: item.content_id, type: item.content_type, order: item.sort_order,
-      caption: item.caption ?? undefined,
-      attachment: attachmentDto(item, this.publicApiUrl),
-    }))
+    return entry.post
+  }
 
-    let viewerReaction: Database['greenfield_reactions']['reaction_type'] | null = null
-    let saved = false
-    let reposted = false
-    if (viewerActorId) {
-      const [reaction, save, repost] = await Promise.all([
-        this.db.selectFrom('greenfield_reactions').select('reaction_type').where('actor_id', '=', viewerActorId).where('post_id', '=', row.id).executeTakeFirst(),
-        this.db.selectFrom('post_saves').select('id').where('actor_id', '=', viewerActorId).where('post_id', '=', row.id).where('deleted_at', 'is', null).executeTakeFirst(),
-        this.db.selectFrom('post_reposts').select('id').where('actor_id', '=', viewerActorId).where('post_id', '=', row.id).where('deleted_at', 'is', null).executeTakeFirst(),
-      ])
-      viewerReaction = reaction?.reaction_type ?? null
-      saved = Boolean(save)
-      reposted = Boolean(repost)
-    }
+  /**
+   * The one hydration path for a single post, a feed page and a quoted
+   * post alike, aligned with the input rows. An entry is a DTO, or the
+   * id of the post whose author is missing or blocked (the row itself,
+   * or its quoted post) so the single-post caller can throw exactly the
+   * NOT_FOUND the sequential code threw.
+   */
+  private async hydrateRows(
+    rows: PostRow[],
+    viewerActorId: string | null,
+    depth: number,
+  ): Promise<Array<{post: SocialPostDto} | {missingAuthorPostId: string}>> {
+    if (rows.length === 0) return []
+    const authors = await this.profiles.getAuthorsForReadablePosts(rows.map(row => row.author_actor_id), viewerActorId)
+    const readable = rows.filter(row => authors.has(row.author_actor_id))
+    if (readable.length === 0) return rows.map(row => ({missingAuthorPostId: row.id}))
+    const postIds = [...new Set(readable.map(row => row.id))]
+    const articleIds = [...new Set(readable.filter(row => row.kind === 'article').map(row => row.id))]
 
-    let quotedPost: SocialPostDto | null | undefined
-    if (depth === 0) {
-      const quoteLink = await this.db
-        .selectFrom('greenfield_quote_posts')
-        .select(['quoted_post_id'])
-        .where('post_id', '=', row.id)
-        .executeTakeFirst()
-      if (quoteLink) {
-        const quotedRow = await this.db
-          .selectFrom('posts')
-          .selectAll()
-          .where('id', '=', quoteLink.quoted_post_id)
-          .where('deleted_at', 'is', null)
-          .executeTakeFirst()
-        if (!quotedRow) {
-          quotedPost = null
-        } else {
-          const quotedDecision = await this.policies.evaluateAndAudit({
-            actorId: viewerActorId,
-            action: 'post.read',
-            resource: {
-              type: 'post',
-              id: quotedRow.id,
-              ownerActorId: quotedRow.author_actor_id,
-              visibility: quotedRow.audience,
-            },
-          })
-          quotedPost = quotedDecision.allowed ? await this.hydrate(quotedRow, viewerActorId, depth + 1) : null
-        }
+    const [mediaRows, richRows, reactionRows, saveRows, repostRows, quoteLinks, articleRows] = await Promise.all([
+      this.db.selectFrom('post_media').selectAll()
+        .where('post_id', 'in', postIds).where('deleted_at', 'is', null)
+        .orderBy('sort_order', 'asc').execute(),
+      this.db
+        .selectFrom('post_content as content')
+        .innerJoin('attachments as attachment', 'attachment.attachment_id', 'content.attachment_id')
+        .select([
+          'content.post_id', 'content.content_id', 'content.content_type', 'content.sort_order', 'content.caption',
+          'attachment.attachment_id', 'attachment.kind', 'attachment.mime_type', 'attachment.original_filename',
+          'attachment.byte_size', 'attachment.checksum', 'attachment.status', 'attachment.width', 'attachment.height',
+          'attachment.duration_seconds', 'attachment.page_count', 'attachment.preview_key', 'attachment.thumbnail_key',
+        ])
+        .where('content.post_id', 'in', postIds)
+        .orderBy('content.sort_order', 'asc')
+        .execute(),
+      viewerActorId
+        ? this.db.selectFrom('greenfield_reactions').select(['post_id', 'reaction_type']).where('actor_id', '=', viewerActorId).where('post_id', 'in', postIds).execute()
+        : Promise.resolve([]),
+      viewerActorId
+        ? this.db.selectFrom('post_saves').select('post_id').where('actor_id', '=', viewerActorId).where('post_id', 'in', postIds).where('deleted_at', 'is', null).execute()
+        : Promise.resolve([]),
+      viewerActorId
+        ? this.db.selectFrom('post_reposts').select('post_id').where('actor_id', '=', viewerActorId).where('post_id', 'in', postIds).where('deleted_at', 'is', null).execute()
+        : Promise.resolve([]),
+      depth === 0
+        ? this.db.selectFrom('greenfield_quote_posts').select(['post_id', 'quoted_post_id']).where('post_id', 'in', postIds).execute()
+        : Promise.resolve([]),
+      articleIds.length > 0
+        ? this.db.selectFrom('greenfield_post_articles').selectAll().where('post_id', 'in', articleIds).execute()
+        : Promise.resolve([]),
+    ])
+
+    const headerIds = [...new Set(articleRows.map(row => row.header_image_attachment_id).filter((x): x is string => Boolean(x)))]
+    const headerRows = headerIds.length > 0
+      ? await this.db.selectFrom('attachments').selectAll().where('attachment_id', 'in', headerIds).execute()
+      : []
+    const headerById = new Map(headerRows.map(row => [row.attachment_id, row]))
+    const articleByPost = new Map(articleRows.map(row => [row.post_id, row]))
+
+    // Quotes: the links and quoted rows are batched, but the read policy
+    // is still evaluated (and audited) once per quoting row, in input
+    // order, and only for rows whose own author is readable, exactly as
+    // the sequential code reached it. Allowed quoted posts then go
+    // through this same hydration at depth + 1.
+    const linkByPost = new Map(quoteLinks.map(row => [row.post_id, row.quoted_post_id]))
+    const quotedIds = [...new Set(quoteLinks.map(row => row.quoted_post_id))]
+    const quotedRows = quotedIds.length > 0
+      ? await this.db.selectFrom('posts').selectAll().where('id', 'in', quotedIds).where('deleted_at', 'is', null).execute()
+      : []
+    const quotedById = new Map(quotedRows.map(row => [row.id, row]))
+    type QuoteState = {quotedPost: SocialPostDto | null | undefined} | {missingAuthorPostId: string}
+    const quoteByIndex = new Map<number, QuoteState>()
+    const allowed: Array<{index: number; row: PostRow}> = []
+    for (const [index, row] of rows.entries()) {
+      if (!authors.has(row.author_actor_id) || depth !== 0) continue
+      const quotedId = linkByPost.get(row.id)
+      if (!quotedId) continue
+      const quotedRow = quotedById.get(quotedId)
+      if (!quotedRow) {
+        quoteByIndex.set(index, {quotedPost: null})
+        continue
       }
+      const decision = await this.policies.evaluateAndAudit({
+        actorId: viewerActorId,
+        action: 'post.read',
+        resource: {
+          type: 'post',
+          id: quotedRow.id,
+          ownerActorId: quotedRow.author_actor_id,
+          visibility: quotedRow.audience,
+        },
+      })
+      if (decision.allowed) allowed.push({index, row: quotedRow})
+      else quoteByIndex.set(index, {quotedPost: null})
+    }
+    const hydratedQuoted = await this.hydrateRows(allowed.map(entry => entry.row), viewerActorId, depth + 1)
+    for (const [position, entry] of allowed.entries()) {
+      const quoted = hydratedQuoted[position]!
+      quoteByIndex.set(entry.index, 'post' in quoted ? {quotedPost: quoted.post} : quoted)
     }
 
+    const mediaByPost = new Map<string, typeof mediaRows>()
+    for (const item of mediaRows) mediaByPost.set(item.post_id, [...(mediaByPost.get(item.post_id) ?? []), item])
+    const contentByPost = new Map<string, PostContentDto[]>()
+    for (const item of richRows) {
+      const content: PostContentDto = {
+        id: item.content_id, type: item.content_type, order: item.sort_order,
+        caption: item.caption ?? undefined,
+        attachment: attachmentDto(item, this.publicApiUrl),
+      }
+      contentByPost.set(item.post_id, [...(contentByPost.get(item.post_id) ?? []), content])
+    }
+    const reactionByPost = new Map(reactionRows.map(row => [row.post_id, row.reaction_type]))
+    const savedPosts = new Set(saveRows.map(row => row.post_id))
+    const repostedPosts = new Set(repostRows.map(row => row.post_id))
+
+    return rows.map((row, index) => {
+      const author = authors.get(row.author_actor_id)
+      if (!author) return {missingAuthorPostId: row.id}
+      const quote = quoteByIndex.get(index)
+      if (quote && 'missingAuthorPostId' in quote) return quote
+      const article = articleByPost.get(row.id)
+      const header = article?.header_image_attachment_id ? headerById.get(article.header_image_attachment_id) : undefined
+      return {
+        post: this.assemblePost(row, {
+          author,
+          media: mediaByPost.get(row.id) ?? [],
+          content: contentByPost.get(row.id) ?? [],
+          viewerReaction: reactionByPost.get(row.id) ?? null,
+          saved: savedPosts.has(row.id),
+          reposted: repostedPosts.has(row.id),
+          quotedPost: quote?.quotedPost,
+          article,
+          headerImageUrl: header ? attachmentDto(header, this.publicApiUrl).originalURL : undefined,
+        }),
+      }
+    })
+  }
+
+  /** The one post DTO assembly: every hydration path above ends here. */
+  private assemblePost(row: PostRow, parts: {
+    author: Awaited<ReturnType<ProfileRepository['getAuthorForReadablePost']>> & {}
+    media: Array<Database['post_media']>
+    content: PostContentDto[]
+    viewerReaction: Database['greenfield_reactions']['reaction_type'] | null
+    saved: boolean
+    reposted: boolean
+    quotedPost: SocialPostDto | null | undefined
+    article: Database['greenfield_post_articles'] | undefined
+    headerImageUrl: string | undefined
+  }): SocialPostDto {
+    const {author, media, content, viewerReaction, saved, reposted, quotedPost, article, headerImageUrl} = parts
     const base = {
       id: row.id,
       author,
@@ -1017,6 +1164,7 @@ export class PostRepository {
       repostCount: row.repost_count,
       quoteCount: row.quote_count,
       audience: row.audience,
+      replyPermission: row.reply_permission,
       version: row.version,
       edited: (row.edit_count ?? 0) > 0,
       editedAt: row.edited_at ? row.edited_at.toISOString() : null,
@@ -1074,22 +1222,8 @@ export class PostRepository {
     // full body is behind GET /v1/posts/:postId/article, and `text` is
     // the same excerpt so existing clients degrade to a card.
     if (row.kind === 'article') {
-      const article = await this.db
-        .selectFrom('greenfield_post_articles')
-        .selectAll()
-        .where('post_id', '=', row.id)
-        .executeTakeFirst()
       if (!article) {
         return {...base, kind: 'article', text: excerptFor(row.text ?? '')}
-      }
-      let headerImageUrl: string | undefined
-      if (article.header_image_attachment_id) {
-        const attachment = await this.db
-          .selectFrom('attachments')
-          .selectAll()
-          .where('attachment_id', '=', article.header_image_attachment_id)
-          .executeTakeFirst()
-        if (attachment) headerImageUrl = attachmentDto(attachment, this.publicApiUrl).originalURL
       }
       return {
         ...base,

@@ -239,8 +239,17 @@ export class DiscoveryRepository {
       this.db.selectFrom('greenfield_reel_trials').select(['reel_id', 'trial_ends_at'])
         .where('reel_id', 'in', ids).where('status', '=', 'trial')
         .where('trial_ends_at', '>', new Date()).execute(),
-      this.db.selectFrom('greenfield_reel_remixes').select(['remix_reel_id', 'source_reel_id', 'kind'])
-        .where('remix_reel_id', 'in', ids).where('deleted_at', 'is', null).execute(),
+      // Find 427 deletion/privacy cascade at read: provenance is only
+      // named while the source itself is still public and undeleted.
+      // The remix post is the remixer's own upload and is not silently
+      // deleted here; the source creator can remove the link outright
+      // (DELETE remixes/:id), and withdrawing the source stops this DTO
+      // pointing anyone at it.
+      this.db.selectFrom('greenfield_reel_remixes as r')
+        .innerJoin('posts as source', 'source.id', 'r.source_reel_id')
+        .select(['r.remix_reel_id as remix_reel_id', 'r.source_reel_id as source_reel_id', 'r.kind as kind', 'r.clip_start_ms as clip_start_ms', 'r.clip_end_ms as clip_end_ms'])
+        .where('r.remix_reel_id', 'in', ids).where('r.deleted_at', 'is', null)
+        .where('source.deleted_at', 'is', null).where('source.audience', '=', 'public').execute(),
     ])
     const byId = new Map(items.map(item => [item.id, item]))
     for (const trial of trials) {
@@ -249,7 +258,11 @@ export class DiscoveryRepository {
     }
     for (const remix of remixes) {
       const item = byId.get(remix.remix_reel_id)
-      if (item) item.remixOf = {sourceReelId: remix.source_reel_id, kind: remix.kind}
+      if (item) item.remixOf = {
+        sourceReelId: remix.source_reel_id, kind: remix.kind,
+        ...(remix.clip_start_ms !== null && remix.clip_end_ms !== null
+          ? {clipStartMs: remix.clip_start_ms, clipEndMs: remix.clip_end_ms} : {}),
+      }
     }
   }
 

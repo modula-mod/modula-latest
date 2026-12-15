@@ -307,6 +307,45 @@ describe('D05-VEC- quotas (D05-7, AC6)', () => {
     assert.equal(bucket.tryConsume(100), true)
     assert.equal(bucket.tryConsume(100), false)
   })
+
+  it('invalid bucket configuration or start time throws RangeError', () => {
+    for (const capacity of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      assert.throws(() => new TokenBucket(capacity, 1, 0), RangeError)
+    }
+    for (const refill of [-1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      assert.throws(() => new TokenBucket(1, refill, 0), RangeError)
+    }
+    for (const nowMs of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      assert.throws(() => new TokenBucket(1, 1, nowMs), RangeError)
+    }
+    assert.equal(new TokenBucket(1, 0, 0).tryConsume(0), true)
+  })
+
+  it('a non-finite clock fails closed without poisoning later refill', () => {
+    const bucket = new TokenBucket(1, 1, 0)
+    assert.equal(bucket.tryConsume(0), true)
+    for (const nowMs of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      assert.equal(bucket.tryConsume(nowMs), false)
+    }
+    assert.equal(bucket.tryConsume(500), false)
+    assert.equal(bucket.tryConsume(1000), true)
+    assert.equal(bucket.tryConsume(1000), false)
+  })
+
+  it('a backwards clock earns no refill twice but may spend tokens present', () => {
+    const bucket = new TokenBucket(1, 1, 0)
+    assert.equal(bucket.tryConsume(0), true)
+    assert.equal(bucket.tryConsume(1000), true)
+    assert.equal(bucket.tryConsume(0), false)
+    assert.equal(bucket.tryConsume(1000), false)
+    assert.equal(bucket.tryConsume(2000), true)
+
+    const stocked = new TokenBucket(2, 1, 1000)
+    assert.equal(stocked.tryConsume(0), true)
+    assert.equal(stocked.tryConsume(0), true)
+    assert.equal(stocked.tryConsume(1000), false)
+    assert.equal(stocked.tryConsume(2000), true)
+  })
 })
 
 describe('D05-VEC- retry policy (D05-5, U7)', () => {

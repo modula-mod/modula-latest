@@ -22,8 +22,8 @@ if (batchSize !== undefined && (!Number.isSafeInteger(batchSize) || batchSize < 
   throw new Error('--batch-size must be an integer between 1 and 10000')
 }
 const unknown = args.filter((arg, index) =>
-  arg !== '--apply' && arg !== '--batch-size' && index !== batchIndex + 1)
-if (unknown.length) throw new Error(`unknown arguments: ${unknown.join(' ')}`)
+  arg !== '--apply' && arg !== '--batch-size' && (batchIndex < 0 || index !== batchIndex + 1))
+if (unknown.length) throw new Error('unknown arguments, expected [--apply] [--batch-size N]')
 
 const databaseUrl = process.env.MODULA_DATABASE_MIGRATOR_URL ?? process.env.MODULA_DATABASE_URL
 if (!databaseUrl) throw new Error('MODULA_DATABASE_MIGRATOR_URL or MODULA_DATABASE_URL is required')

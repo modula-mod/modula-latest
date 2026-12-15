@@ -170,6 +170,61 @@
       "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
+      "id": "GET /v1/account/data-exports/current",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": false,
+        "workspaceScoped": false,
+        "parameterizedResource": false,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
       "id": "GET /v1/account/data-requests/:requestId",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -15781,6 +15836,61 @@
       "sourceContractSha256": "ee7e5cc18a1fd200b68690ffec938d54e8f32583e7ec87bba38e83b6f8e42c86"
     },
     {
+      "id": "GET /v1/auth/totp/status",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": false,
+        "workspaceScoped": false,
+        "parameterizedResource": false,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "f9c9b7630bab4448d54c33368159f0db0cb14f6c32049e73a61a5a87f07ceb43"
+    },
+    {
       "id": "POST /v1/auth/totp/verify",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -19454,11 +19564,11 @@
     {
       "id": "GET /v1/channels",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
-        "optionalSession": true,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -19467,21 +19577,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -19563,7 +19673,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "ad720675fd07efa1635ea56d302807ae64fbd1f62103dafeb8564e239e21c54e"
+      "sourceContractSha256": "007bf8dd1706f41e076fa10916ac52554b5396e9020e69197cc6882e9e187ca0"
     },
     {
       "id": "DELETE /v1/channels/:channelId",
@@ -19625,11 +19735,11 @@
     {
       "id": "GET /v1/channels/:channelId",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
-        "optionalSession": true,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -19638,21 +19748,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -19736,7 +19846,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "c7a2035de94df38511374f863c1a52c9e5c970e90da64a13e6ed1fe7e8d85c85"
+      "sourceContractSha256": "fb94f6123c941afdca90c7a9f56d87c223538de1c1180c1b1b8d005765685f0d"
     },
     {
       "id": "DELETE /v1/channels/:channelId/follow",
@@ -19855,11 +19965,11 @@
     {
       "id": "GET /v1/channels/:channelId/messages",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
-        "optionalSession": true,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -19868,21 +19978,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -19968,7 +20078,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "d6595e9ebae700b76cc18a5c6eb560254ef8294d34a624279ba186c99ba8df02"
+      "sourceContractSha256": "f447006f9cb7a9049a38d3f38ae2b6bddd23f3ec7a53fa1a5ecdaaff1b0ebadd"
     },
     {
       "id": "DELETE /v1/channels/:channelId/messages/:messageId",
@@ -20030,11 +20140,11 @@
     {
       "id": "GET /v1/channels/:channelId/messages/:messageId/poll",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
-        "optionalSession": true,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -20043,21 +20153,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -20141,7 +20251,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "c080731b874838ec15c240a10528198eb7332e44e780f3d04bf08bbb10cdb65d"
+      "sourceContractSha256": "fcec6a809522714f192c18b6d98fc2062dea8b12f9df0593633b9d83e54f8f65"
     },
     {
       "id": "POST /v1/channels/:channelId/messages/:messageId/poll",
@@ -20200,7 +20310,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "1e26ea1aba409ec8fbaed71f8e33e1db2f90020ed7e374a3754e4950ddcd5392"
+      "sourceContractSha256": "012fffdcd8a24231602982e00632e2a936e581991c889b2b8641b5c1c19695d6"
     },
     {
       "id": "POST /v1/channels/:channelId/messages/:messageId/poll/vote",
@@ -20319,11 +20429,11 @@
     {
       "id": "GET /v1/channels/:channelId/messages/:messageId/reactions",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
-        "optionalSession": true,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -20332,21 +20442,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -23246,7 +23356,7 @@
           "any) ?? {}"
         ],
         "explicitFastifySchema": false,
-        "manualValidationObserved": false,
+        "manualValidationObserved": true,
         "pagination": {
           "style": "none observed",
           "defaultPageSize": null,
@@ -23615,6 +23725,65 @@
       "sourceContractSha256": "1916543d5bd0034dec2709238a1c38474d4d5665d6fc640906ab221bc80e2296"
     },
     {
+      "id": "POST /v1/conversations/:id/e2ee/disable",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:engage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated actor id is passed into the service/repository scope",
+        "accountScoped": false,
+        "actorScoped": true,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [
+          "{id: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "00b913cb5d2694790dc4fc75e3690bb1e33db3e9202eb3bc400904fa38de9274"
+    },
+    {
       "id": "POST /v1/conversations/:id/e2ee/enable",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -23671,7 +23840,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "1fe516cf2c2819666ca3e033220e98a586a8f45aa171987b284f6d66bbb8c9d5"
+      "sourceContractSha256": "00b913cb5d2694790dc4fc75e3690bb1e33db3e9202eb3bc400904fa38de9274"
     },
     {
       "id": "GET /v1/conversations/:id/e2ee/envelopes",
@@ -23752,6 +23921,67 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [
+          "{id: string}"
+        ],
+        "query": [],
+        "body": [
+          "never, {accountId: auth.accountId}), request.id))"
+        ],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "b528717be5353676302fcc3aa813e8367d81b4b4f8626adb26bc9f83239d1bd9"
+    },
+    {
+      "id": "GET /v1/conversations/:id/e2ee/events",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
           "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
           "actorScoped": true,
@@ -23773,9 +24003,7 @@
           "{id: string}"
         ],
         "query": [],
-        "body": [
-          "never), request.id))"
-        ],
+        "body": [],
         "explicitFastifySchema": false,
         "manualValidationObserved": false,
         "pagination": {
@@ -23793,7 +24021,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "6102b16497692ce30f914bcaac743469626faa655dd614c4d0c7801cef375fb2"
+      "sourceContractSha256": "b1b3b11818399c8234135e221b0e0570e552e061063051152e043df191c3569e"
     },
     {
       "id": "GET /v1/conversations/:id/messages",
@@ -36208,6 +36436,63 @@
       "sourceContractSha256": "510588126f25248f5a6c8d914d6fbfa36ba08a8cf5966c67bade045569836dab"
     },
     {
+      "id": "GET /v1/identities/:handle/about",
+      "authorization": {
+        "visibility": "PUBLIC",
+        "anonymousAllowed": true,
+        "optionalSession": true,
+        "sessionRequired": false,
+        "sessionKind": "none",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "ownership": {
+        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "accountScoped": false,
+        "actorScoped": false,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "downstream-or-none"
+      },
+      "request": {
+        "params": [
+          "{handle: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "155d10611b54ffa999259f3bb73246a816ea89f1c72973ec2aca92631fec3c8e"
+    },
+    {
       "id": "GET /v1/in-mail",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -46746,6 +47031,63 @@
       "sourceContractSha256": "6b3c3a26095a546dae0610a87dab5fec9ee28950a94007872bc5f15ebf4351ae"
     },
     {
+      "id": "GET /v1/me/identities/:actorId/summary",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": false,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "a877ec29f15cb51a3c4d0307acc4cbf03064af1557566ddaea603d56a34e24e8"
+    },
+    {
       "id": "POST /v1/me/identities/:actorId/transfers",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -50982,6 +51324,67 @@
       "sourceContractSha256": "e0e36ff86f061076fca5918fc01622f6b6f5c5e954948f9855fcd92838a4310a"
     },
     {
+      "id": "POST /v1/me/scheduled-posts/:scheduledPostId/retry",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:create"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated actor id is passed into the service/repository scope",
+        "accountScoped": false,
+        "actorScoped": true,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [
+          "{scheduledPostId: string}"
+        ],
+        "query": [],
+        "body": [
+          "RetryScheduledPostInput, contextFor(request))"
+        ],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "f898877d3f8be3ed476def7a421c1d2002442071f6e7fee34685a9dbeb3a53f1"
+    },
+    {
       "id": "POST /v1/me/scheduled-posts/:scheduledPostId/send-now",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -55073,9 +55476,7 @@
           "{moduleId: string"
         ],
         "query": [],
-        "body": [
-          "{input?: unknown"
-        ],
+        "body": [],
         "explicitFastifySchema": false,
         "manualValidationObserved": false,
         "pagination": {
@@ -55093,7 +55494,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "81255d2633303d822efd3ff19f925204e779a735db901c1e4f8323f7b7c1e9e2"
+      "sourceContractSha256": "3b9fbaa36efeac27178f518fc3e214899c67933d67463ecb9ebf1e6759477cb3"
     },
     {
       "id": "GET /v1/modules/:moduleId/health",
@@ -61041,6 +61442,67 @@
       "sourceContractSha256": "fe3a126edb302f88f586dd34667a0b755da7c4a2805616eda5b890306f520b18"
     },
     {
+      "id": "GET /v1/notifications/:notificationId/actors",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated actor id is passed into the service/repository scope",
+        "accountScoped": false,
+        "actorScoped": true,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [
+          "{notificationId: string}"
+        ],
+        "query": [
+          "Record<string, unknown>"
+        ],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "cursor",
+          "defaultPageSize": 20,
+          "maximumPageSize": 50,
+          "nextCursor": true,
+          "previousCursor": false,
+          "stability": "route-specific stable ordering; inspect repository order fields"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "7d8d4884b09867d7630339cc316f6f905b2e230d8983c9a461da6ca814b6e37d"
+    },
+    {
       "id": "POST /v1/notifications/:notificationId/priority-correction",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -62914,6 +63376,65 @@
       "sourceContractSha256": "4999497216a7d0a6a89589635312e55c02c5e2312995c9d0bdc174eb681d70bc"
     },
     {
+      "id": "GET /v1/posts/:postId/quotes",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated actor id is passed into the service/repository scope",
+        "accountScoped": false,
+        "actorScoped": true,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [
+          "{postId: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "cursor",
+          "defaultPageSize": 20,
+          "maximumPageSize": 50,
+          "nextCursor": true,
+          "previousCursor": false,
+          "stability": "route-specific stable ordering; inspect repository order fields"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "6d860b615d85313330c268b9c2a09410c92e7723ff21aa002b23d2012884dd67"
+    },
+    {
       "id": "DELETE /v1/posts/:postId/reaction",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -63089,6 +63610,67 @@
       },
       "contract": null,
       "sourceContractSha256": "95c1bf551af8fe607376ff20bbabc9a924e4e7625ad0a90524a61235bc08648f"
+    },
+    {
+      "id": "PATCH /v1/posts/:postId/reply-permission",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:update"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [
+          "{postId: string}"
+        ],
+        "query": [],
+        "body": [
+          "any)"
+        ],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "6882c47d1f4cacc0bcc80ee19e45f2a212c2d610a4077e151b32f36e722c6703"
     },
     {
       "id": "DELETE /v1/posts/:postId/repost",
@@ -64124,7 +64706,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "a798b3d04b36c01fd1d09a223ae271d2f74b723aedd912d048ef5588e2ec3a49"
+      "sourceContractSha256": "10372fe097f1c23ccd279d21c6d678a4dffc5039e2f8673ed468cf833f2f86f9"
     },
     {
       "id": "GET /v1/profiles/:handle/following",
@@ -64419,7 +65001,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "8c26964dda8e905fe0a6da07c6a05678ba0eacefac7a0fdb6df63745e6864f1d"
+      "sourceContractSha256": "4cf0c9278b74e85be685c3a640dd79223c4e4bf30ae75a33270b3e5ed3e1e3be"
     },
     {
       "id": "GET /v1/profiles/:handle/replies",

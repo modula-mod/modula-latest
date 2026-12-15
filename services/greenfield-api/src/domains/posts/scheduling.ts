@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import type {
   CreatePostContentInput,
   CreateScheduledPostInput,
+  RetryScheduledPostInput,
   ScheduledPostDto,
   UpdateScheduledPostInput,
 } from '@modula/api-contracts'
@@ -183,7 +184,12 @@ export class ScheduledPostService {
         .where('scheduled_post_id', '=', scheduledPostId).where('owner_actor_id', '=', actorId)
         .forUpdate().executeTakeFirst()
       if (!row) throw domainError('Scheduled post not found', 'NOT_FOUND')
-      if (row.state !== 'pending') throw domainError('Only a pending scheduled post can be cancelled', 'CONFLICT')
+      // Find 179: a failed row can be discarded too. Before this it could
+      // not be retried, rescheduled or removed, and sat in the Failed
+      // filter forever. Publishing/sent/cancelled still refuse.
+      if (row.state !== 'pending' && row.state !== 'failed') {
+        throw domainError('Only a pending or failed scheduled post can be cancelled', 'CONFLICT')
+      }
       if (row.version !== expectedVersion) throw domainError('Scheduled post version conflict', 'CONFLICT')
       const now = new Date()
       // The queued publish job is left in place on purpose: the worker
@@ -192,7 +198,64 @@ export class ScheduledPostService {
       await trx.updateTable('greenfield_scheduled_posts')
         .set({state: 'cancelled', updated_at: now, version: row.version + 1})
         .where('scheduled_post_id', '=', scheduledPostId).execute()
-      await new AuditRepository(trx).append('post-scheduled.cancelled', {expectedVersion},
+      await new AuditRepository(trx).append('post-scheduled.cancelled',
+        {expectedVersion, previousState: row.state},
+        {type: 'scheduledPost', id: scheduledPostId, actorId}, auditContext(context))
+    })
+    return this.get(actorId, scheduledPostId)
+  }
+
+  /**
+   * Find 179: failed is no longer a dead end. Only a failed row can be
+   * retried; its attachments go through the same ownership/ready/kind
+   * checks as create, so a row that would fail identically is refused by
+   * name here instead of being re-queued to fail again. Attempts and the
+   * failure reason reset, and a NEW publish job is enqueued and recorded
+   * (the old job is finished, so moving only QUEUED rows the way update
+   * and send-now do would leave the retry to the 60 s safety-net pass).
+   * The pending cap is checked under the same advisory lock as create, so
+   * a retry cannot race a create past 50. Publishing stays idempotent on
+   * `scheduled-post:<id>`, so a retry can never publish twice.
+   */
+  async retry(
+    actorId: string,
+    scheduledPostId: string,
+    input: RetryScheduledPostInput,
+    context: ScheduledPostRequestContext = {},
+  ): Promise<ScheduledPostDto> {
+    await this.db.transaction().execute(async trx => {
+      // Advisory lock before the row lock: create takes the advisory lock
+      // and never a scheduled row, update/cancel/send-now take the row and
+      // never the advisory lock, so this order cannot cycle.
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${'scheduled-post:' + actorId}))`.execute(trx)
+      const row = await trx.selectFrom('greenfield_scheduled_posts').selectAll()
+        .where('scheduled_post_id', '=', scheduledPostId).where('owner_actor_id', '=', actorId)
+        .forUpdate().executeTakeFirst()
+      if (!row) throw domainError('Scheduled post not found', 'NOT_FOUND')
+      if (row.state !== 'failed') throw domainError('Only a failed scheduled post can be retried', 'CONFLICT')
+      // REVISION_CONFLICT, not the CONFLICT the older mutations use: the
+      // native client only keeps the error code, and a retry has three
+      // other 409s (not failed, dead attachment, pending cap) it must not
+      // misreport as "this schedule changed".
+      if (row.version !== input.expectedVersion) throw domainError('Scheduled post version conflict', 'REVISION_CONFLICT')
+      const now = new Date()
+      const publishAt = input.publishAt === undefined ? now : parsePublishAt(input.publishAt)
+      const pending = await trx.selectFrom('greenfield_scheduled_posts').select(eb => eb.fn.countAll<number>().as('count'))
+        .where('owner_actor_id', '=', actorId).where('state', '=', 'pending').executeTakeFirst()
+      if (Number(pending?.count ?? 0) >= SCHEDULED_POST_PENDING_MAX) {
+        throw domainError('Too many scheduled posts', 'CONFLICT')
+      }
+      const content = await scheduledContent(trx, scheduledPostId)
+      await replaceScheduledContent(trx, actorId, scheduledPostId, content, now)
+      const jobId = `job-${randomUUID()}`
+      await trx.updateTable('greenfield_scheduled_posts').set({
+        state: 'pending', publish_at: publishAt, failure_reason: null, attempts: 0,
+        background_job_id: jobId, updated_at: now, version: row.version + 1,
+      }).where('scheduled_post_id', '=', scheduledPostId).execute()
+      await enqueuePublishJob(trx, jobId, scheduledPostId, publishAt, now)
+      await new AuditRepository(trx).append('post-scheduled.retried',
+        {expectedVersion: input.expectedVersion, publishAt: publishAt.toISOString(),
+          previousFailureReason: row.failure_reason, previousAttempts: row.attempts},
         {type: 'scheduledPost', id: scheduledPostId, actorId}, auditContext(context))
     })
     return this.get(actorId, scheduledPostId)
@@ -406,6 +469,6 @@ function auditContext(context: ScheduledPostRequestContext) {
     correlationId: context.correlationId ?? context.requestId ?? null}
 }
 
-function domainError(message: string, code: 'VALIDATION_FAILED' | 'NOT_FOUND' | 'FORBIDDEN' | 'CONFLICT') {
+function domainError(message: string, code: 'VALIDATION_FAILED' | 'NOT_FOUND' | 'FORBIDDEN' | 'CONFLICT' | 'REVISION_CONFLICT') {
   return Object.assign(new Error(message), {code})
 }

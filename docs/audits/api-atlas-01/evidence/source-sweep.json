@@ -3,7 +3,7 @@
   "findings": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 220,
+      "line": 247,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -310,6 +310,13 @@
       "excerpt": "refuse('placeholder database credentials are not allowed')"
     },
     {
+      "file": "services/greenfield-api/src/connectors/external-mail-policy.ts",
+      "line": 251,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* without a scope parameter. Nobody invents a fake scope to register."
+    },
+    {
       "file": "services/greenfield-api/src/database/migrate.ts",
       "line": 64,
       "marker": "throw new Error",
@@ -493,17 +500,24 @@
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 229,
+      "line": 233,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 232,
+      "line": 236,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/e2ee/service.ts",
+      "line": 412,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* foreign key and its own index. A fake text message was rejected: no"
     },
     {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
@@ -611,6 +625,13 @@
       "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"
     },
     {
+      "file": "services/greenfield-api/src/domains/notifications/fallback.ts",
+      "line": 14,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* fallback carries no actions, so it can never fake one it cannot perform."
+    },
+    {
       "file": "services/greenfield-api/src/domains/policy/engine.ts",
       "line": 192,
       "marker": "stub",
@@ -619,56 +640,63 @@
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 364,
+      "line": 367,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Failed to load idempotent post replay')"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 380,
+      "line": 383,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
     },
     {
+      "file": "services/greenfield-api/src/domains/search/advanced-filters.ts",
+      "line": 261,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// is what switches it off, and a placeholder keeps the type obvious."
+    },
+    {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 70,
+      "line": 85,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed || typeof parsed !== 'object') throw new Error('bad cursor')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 71,
+      "line": 86,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed.sort || !SORTS.has(parsed.sort)) throw new Error('bad sort')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 73,
+      "line": 88,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isSafeInteger(parsed.offset) || parsed.offset < 0 || parsed.offset > 1_000_000) throw new Error('bad offset')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 76,
+      "line": 91,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.updatedAt !== 'string' || Number.isNaN(Date.parse(parsed.updatedAt))) throw new Error('bad updatedAt')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 77,
+      "line": 92,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.documentId !== 'string' || parsed.documentId.length < 1 || parsed.documentId.length > 240) throw new Error('bad documentId')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 78,
+      "line": 93,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"
@@ -780,73 +808,80 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 201,
+      "line": 212,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "* Context values are `{placeholder}` templates bound at runtime, never"
+      "excerpt": "* slash, percent-encoding or {placeholder} segment can pass that"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 231,
+      "line": 272,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-tool.ts",
-      "line": 387,
+      "line": 392,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "lines.push('  if (prompt === undefined) throw new Error(`unknown ai operation: ${operationId}`)')"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 567,
+      "line": 569,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 808,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 807,
+      "line": 809,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 808,
+      "line": 810,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3564,
+      "line": 3566,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3565,
+      "line": 3567,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3601,
+      "line": 3603,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 4443,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Null for types with no frontend contract, rather than a fake 0-byte file. */"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
@@ -2844,6 +2879,13 @@
       "excerpt": "throw new Error(`Unsupported product kind: ${kind}`)"
     },
     {
+      "file": "packages/greenfield-product-standard/src/tests/function-invoke.test.ts",
+      "line": 148,
+      "marker": "501",
+      "classification": "test-fixture-or-development",
+      "excerpt": "expectRejected(bindings([{target: 'x', source: {kind: 'literal', value: 'a'.repeat(501)}}]), 'long literal')"
+    },
+    {
       "file": "packages/greenfield-product-standard/src/tests/ingest.test.ts",
       "line": 200,
       "marker": "fake",
@@ -4072,7 +4114,7 @@
   "productionReview": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 220,
+      "line": 247,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -4379,6 +4421,13 @@
       "excerpt": "refuse('placeholder database credentials are not allowed')"
     },
     {
+      "file": "services/greenfield-api/src/connectors/external-mail-policy.ts",
+      "line": 251,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* without a scope parameter. Nobody invents a fake scope to register."
+    },
+    {
       "file": "services/greenfield-api/src/database/migrate.ts",
       "line": 64,
       "marker": "throw new Error",
@@ -4562,17 +4611,24 @@
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 229,
+      "line": 233,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 232,
+      "line": 236,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/e2ee/service.ts",
+      "line": 412,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* foreign key and its own index. A fake text message was rejected: no"
     },
     {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
@@ -4680,6 +4736,13 @@
       "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"
     },
     {
+      "file": "services/greenfield-api/src/domains/notifications/fallback.ts",
+      "line": 14,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* fallback carries no actions, so it can never fake one it cannot perform."
+    },
+    {
       "file": "services/greenfield-api/src/domains/policy/engine.ts",
       "line": 192,
       "marker": "stub",
@@ -4688,56 +4751,63 @@
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 364,
+      "line": 367,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Failed to load idempotent post replay')"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 380,
+      "line": 383,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
     },
     {
+      "file": "services/greenfield-api/src/domains/search/advanced-filters.ts",
+      "line": 261,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// is what switches it off, and a placeholder keeps the type obvious."
+    },
+    {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 70,
+      "line": 85,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed || typeof parsed !== 'object') throw new Error('bad cursor')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 71,
+      "line": 86,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed.sort || !SORTS.has(parsed.sort)) throw new Error('bad sort')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 73,
+      "line": 88,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isSafeInteger(parsed.offset) || parsed.offset < 0 || parsed.offset > 1_000_000) throw new Error('bad offset')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 76,
+      "line": 91,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.updatedAt !== 'string' || Number.isNaN(Date.parse(parsed.updatedAt))) throw new Error('bad updatedAt')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 77,
+      "line": 92,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.documentId !== 'string' || parsed.documentId.length < 1 || parsed.documentId.length > 240) throw new Error('bad documentId')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 78,
+      "line": 93,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"
@@ -4849,73 +4919,80 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 201,
+      "line": 212,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "* Context values are `{placeholder}` templates bound at runtime, never"
+      "excerpt": "* slash, percent-encoding or {placeholder} segment can pass that"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 231,
+      "line": 272,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-tool.ts",
-      "line": 387,
+      "line": 392,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "lines.push('  if (prompt === undefined) throw new Error(`unknown ai operation: ${operationId}`)')"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 567,
+      "line": 569,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 808,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 807,
+      "line": 809,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 808,
+      "line": 810,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3564,
+      "line": 3566,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3565,
+      "line": 3567,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3601,
+      "line": 3603,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 4443,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Null for types with no frontend contract, rather than a fake 0-byte file. */"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",

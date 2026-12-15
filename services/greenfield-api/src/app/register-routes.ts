@@ -45,10 +45,11 @@ import {ModerationRepository} from '../domains/moderation/repository.js'
 import {PostMediaStorage} from '../domains/media/post-media-storage.js'
 import {NotificationPreferencesService} from '../domains/notifications/preferences.js'
 import {NotificationRepository} from '../domains/notifications/repository.js'
+import {applyNotificationFallback, parseSupportedNotificationTypes, resolveNotificationLocale} from '../domains/notifications/fallback.js'
 import {NotificationPriorityRules} from '../domains/notifications/priority-rules.js'
 import {retryReactionNotificationDeadLetter} from '../domains/notifications/reaction-dead-letter-retry.js'
 import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
-import {PostRepository} from '../domains/posts/repository.js'
+import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../domains/posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
@@ -65,6 +66,7 @@ import {checkReadiness} from '../domains/system/health.js'
 import {
   GreenfieldConnectorProviderRegistry,
   TrustedConnectorAdapterRegistry,
+  assertNoClientSuppliedConnectorScopes,
   loadGreenfieldConnectorProviderDefinitions,
 } from '../connectors/index.js'
 import {ConnectorCredentialService} from '../domains/connectors/credentials/index.js'
@@ -111,6 +113,7 @@ import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
 import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
+import {registerIdentityAboutRoutes} from './register-identity-about-routes.js'
 import {resolveActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
@@ -846,6 +849,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope({revoked: true}, request.id))
   })
 
+  // Own-account only (the account comes from the session, never a
+  // parameter). Under /v1/auth/ so the credential-route no-store hook
+  // covers it. No step-up: this is the read the Security Center needs to
+  // decide which action to offer, and it carries no secret.
+  app.get('/v1/auth/totp/status', profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await totp.status(auth.accountId), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'TOTP status failed')
+    }
+  })
   app.post('/v1/auth/totp/enroll', writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
@@ -1623,6 +1639,11 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const providerId = (request.params as any).providerId
       const adapter = connectorAdapters.require(providerId)
       const body = (request.body as any) ?? {}
+      // Adapter first, then the scope boundary, then state: an unconfigured
+      // provider stays CAPABILITY_DISABLED, and a client that tries to
+      // choose OAuth scopes is rejected before any OAuth state exists.
+      // Scopes come only from the adapter's reviewed server declaration.
+      assertNoClientSuppliedConnectorScopes(body)
       const initiated = await connectorOAuthStates.initiate({
         accountId: auth.accountId,
         providerId,
@@ -1634,7 +1655,6 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
         providerId,
         state: initiated.state,
         redirectUri: initiated.redirectUri,
-        scopes: arrayOfStrings(body.scopes),
         pkceChallenge: initiated.pkceChallenge,
         pkceChallengeMethod: initiated.pkceChallengeMethod,
       })
@@ -2146,6 +2166,23 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Find 150a: author tightens who can reply (tightening only; see
+  // PostWriteService.tightenReplyPermission). Acting-as resolver, same as
+  // create/delete, so a page author can tighten a page post.
+  app.patch('/v1/posts/:postId/reply-permission', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
+      const updated = await postWrites.tightenReplyPermission(actingActorId, postId, request.body as any)
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update reply permission')
+    }
+  })
+
   app.delete('/v1/posts/:postId', writeConfig, async (request, reply) => {
     if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
     const auth = requireCapability(request, reply, 'post:delete')
@@ -2307,6 +2344,65 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   // Reads are public; reacting and voting require following the channel.
   // Channel polls reuse the P6 post-poll machinery (same validation,
   // one vote per actor, advisory-locked voting).
+  //
+  // Acting identity (no migration): 143 keys owner/author/creator on
+  // actors(id) and a Company/Page identity is a real actor, so the same
+  // X-Acting-Actor resolver the post/comment writes use authorises
+  // channel writes here. The role lines mirror the established page
+  // ones, not a new policy:
+  //   content (post/delete a message, create/cancel a poll) — the owner
+  //     or any live Admin/Editor, exactly like post create/delete;
+  //   manage (create a channel, edit its title/description/icon) — the
+  //     owner or an Admin, the requireManager line updatePage uses;
+  //   delete the channel itself — the owning account only, like
+  //     deletePage. An identity the caller owns outright (their own
+  //     organisation/team/secondary identity) is the owner at every line.
+  // Reads resolve the header too, so owned/followed and the owned flag
+  // describe the acting identity; channels are public either way, and
+  // blocks/mutes apply to the acting actor as they do to any viewer.
+  // Following, reacting and voting stay primary-identity actions (the
+  // post-engagement precedent): acting there would let one account
+  // vote once per identity it can act as. A non-primary header on those
+  // routes is refused outright rather than silently written as the
+  // primary. An absent header is the old primary behaviour.
+  const channelActingHeader = (request: any): string | null => {
+    const raw = request.headers['x-acting-actor']
+    if (raw === undefined || raw === null) return null
+    const value = String(raw).trim()
+    return value ? value : null
+  }
+  const channelError = (code: string, message: string) => Object.assign(new Error(message), {code})
+  const channelActingActor = async (
+    request: any,
+    accountId: string,
+    callerActorId: string,
+    line: 'content' | 'manage' | 'own',
+  ): Promise<string> => {
+    const actingActorId = await resolveActingActor(db, accountId, request.headers['x-acting-actor'], callerActorId)
+    if (actingActorId === callerActorId || line === 'content') return actingActorId
+    // resolveActingActor has already proved the caller owns this actor
+    // or holds a live role on it as a page; this only separates the
+    // owner from Admin from Editor for the manage/own lines.
+    const actor = await db.selectFrom('actors').select('account_id')
+      .where('id', '=', actingActorId).where('deleted_at', 'is', null).executeTakeFirst()
+    if (actor?.account_id === accountId) return actingActorId
+    if (line === 'own') throw channelError('FORBIDDEN', 'Only the identity owner can delete its channel')
+    const role = await db.selectFrom('greenfield_page_roles').select('role')
+      .where('page_actor_id', '=', actingActorId).where('person_actor_id', '=', callerActorId).executeTakeFirst()
+    if (role?.role !== 'admin') throw channelError('FORBIDDEN', 'Only the page owner or an Admin can do this')
+    return actingActorId
+  }
+  const channelViewerActor = async (request: any): Promise<string | null> => {
+    if (!channelActingHeader(request)) return request.auth?.actorId ?? null
+    if (!request.auth) throw channelError('UNAUTHENTICATED', 'Authentication required to act as an identity')
+    return resolveActingActor(db, request.auth.accountId, request.headers['x-acting-actor'], request.auth.actorId)
+  }
+  const refuseActingEngagement = (request: any, callerActorId: string): void => {
+    const header = channelActingHeader(request)
+    if (header && header !== callerActorId) {
+      throw channelError('FORBIDDEN', 'Following, reacting and voting are primary-identity actions')
+    }
+  }
   app.post('/v1/channels', writeConfig, async (request, reply) => {
     if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
     const auth = await requireGreenfieldAuth(request, reply)
@@ -2314,7 +2410,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     try {
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const created = await channels.createChannel(auth.accountId, actorId, request.body as never, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const created = await channels.createChannel(auth.accountId, actingActorId, request.body as never, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2333,7 +2431,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       }
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const page = await channels.listChannels(request.auth?.actorId ?? null, filter, limit, cursor)
+      const page = await channels.listChannels(await channelViewerActor(request), filter, limit, cursor)
       return reply.send(successEnvelope(page, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channels')
@@ -2343,7 +2441,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/channels/:channelId', feedConfig, async (request, reply) => {
     try {
       const {channelId} = request.params as {channelId: string}
-      const channel = await channels.getChannel(channelId, request.auth?.actorId ?? null)
+      const channel = await channels.getChannel(channelId, await channelViewerActor(request))
       return reply.send(successEnvelope(channel, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channel')
@@ -2358,7 +2456,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const updated = await channels.updateChannel(actorId, channelId, request.body as never, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const updated = await channels.updateChannel(actingActorId, channelId, request.body as never, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2376,7 +2476,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const deleted = await channels.deleteChannel(actorId, channelId, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'own')
+      const deleted = await channels.deleteChannel(actingActorId, channelId, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2394,6 +2496,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
       const followed = await channels.followChannel(auth.accountId, actorId, channelId, {
         requestId: request.id,
         correlationId: request.id,
@@ -2412,6 +2515,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
       const unfollowed = await channels.unfollowChannel(auth.accountId, actorId, channelId, {
         requestId: request.id,
         correlationId: request.id,
@@ -2428,7 +2532,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const page = await channels.listMessages(channelId, request.auth?.actorId ?? null, limit, cursor)
+      const page = await channels.listMessages(channelId, await channelViewerActor(request), limit, cursor)
       return reply.send(successEnvelope(page, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channel messages')
@@ -2443,7 +2547,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId} = request.params as {channelId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const created = await channels.postMessage(actorId, channelId, request.body as ChannelMessageCreateInput, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'content')
+      const created = await channels.postMessage(actingActorId, channelId, request.body as ChannelMessageCreateInput, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2461,7 +2567,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const deleted = await channels.deleteMessage(actorId, channelId, messageId, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'content')
+      const deleted = await channels.deleteMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2479,6 +2587,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
       const body = (request.body ?? {}) as {type?: BroadcastChannelReactionType | null}
       if (!('type' in body)) return sendError(reply, 'VALIDATION_FAILED', 'type is required', request.id)
       const reacted = await channels.setReaction(actorId, channelId, messageId, body.type ?? null, {
@@ -2494,7 +2603,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/channels/:channelId/messages/:messageId/reactions', feedConfig, async (request, reply) => {
     try {
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
-      const reactions = await channels.getReactions(channelId, messageId, request.auth?.actorId ?? null)
+      const reactions = await channels.getReactions(channelId, messageId, await channelViewerActor(request))
       return reply.send(successEnvelope(reactions, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channel message reactions')
@@ -2509,7 +2618,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const created = await channels.createPoll(actorId, channelId, messageId, request.body as ChannelPollCreateInput, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'content')
+      const created = await channels.createPoll(actingActorId, channelId, messageId, request.body as ChannelPollCreateInput, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2522,7 +2633,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/channels/:channelId/messages/:messageId/poll', feedConfig, async (request, reply) => {
     try {
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
-      const poll = await channels.getPoll(channelId, messageId, request.auth?.actorId ?? null)
+      const poll = await channels.getPoll(channelId, messageId, await channelViewerActor(request))
       return reply.send(successEnvelope(poll, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load channel poll')
@@ -2537,6 +2648,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
       const body = (request.body ?? {}) as {optionId?: string}
       if (typeof body.optionId !== 'string' || !body.optionId) return sendError(reply, 'VALIDATION_FAILED', 'optionId is required', request.id)
       const voted = await channels.votePoll(actorId, channelId, messageId, body.optionId, {
@@ -2557,7 +2669,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const {channelId, messageId} = request.params as {channelId: string; messageId: string}
       const actorId = await actorIdForAccount(auth.accountId)
       if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const updated = await channels.cancelPoll(actorId, channelId, messageId, request.body as ChannelPollPatchInput, {
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'content')
+      const updated = await channels.cancelPoll(actingActorId, channelId, messageId, request.body as ChannelPollPatchInput, {
+        accountId: auth.accountId,
         requestId: request.id,
         correlationId: request.id,
       })
@@ -2743,10 +2857,16 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const items = await posts.listForHandle(handle, limit, cursor, request.auth?.actorId ?? null)
+      const view = parseIdentityPostView(query.view)
+      const sort = parseIdentityPostSort(query.sort)
+      const items = await posts.listForHandle(handle, limit, cursor, request.auth?.actorId ?? null, {view, sort})
       if (!items) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const page = toCursorPage(items, limit, item => `${item.createdAt}|${item.id}`)
-      return reply.send(successEnvelope(page, request.id))
+      const page = toCursorPage(items, limit, item =>
+        sort === 'most-liked' ? `${item.likeCount}|${item.createdAt}|${item.id}` : `${item.createdAt}|${item.id}`)
+      // The echo is the client capability gate: a server without
+      // these parameters sends no applied field, so most-liked can
+      // never be a re-sorted recent subset under the label.
+      return reply.send(successEnvelope({...page, applied: {view, sort}}, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load posts')
     }
@@ -2792,10 +2912,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const result = await profiles.listFollowers(handle, limit, cursor, request.auth?.actorId ?? null)
+      if (query.order !== undefined && query.order !== 'known-first') {
+        return sendError(reply, 'VALIDATION_FAILED', 'Invalid followers order', request.id)
+      }
+      const knownFirst = query.order === 'known-first'
+      const result = await profiles.listFollowers(handle, limit, cursor, request.auth?.actorId ?? null, knownFirst)
       if (!result) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const page = toCursorPage(result.items, limit, item => item.id)
-      return reply.send(successEnvelope(page, request.id))
+      // isFollowing is the same viewer edge the ordering used.
+      const page = toCursorPage(result.items, limit, item =>
+        knownFirst ? `${item.isFollowing ? 1 : 0}|${item.id}` : item.id)
+      // Same gate for the headings: known-first is claimed only
+      // when this server actually ordered by it.
+      return reply.send(successEnvelope(
+        {...page, applied: {order: knownFirst ? 'known-first' : 'standing'}}, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load followers')
     }
@@ -3148,7 +3277,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const items = await notifications.listForActor(auth.actorId, limit, cursor)
+      // Find 449: optional supported-types negotiation. Absent keeps the
+      // legacy shape; present replaces unknown/unsupported types with a
+      // redacted server fallback card (see domains/notifications/fallback).
+      const supportedTypes = parseSupportedNotificationTypes(query.supportedTypes)
+      const locale = resolveNotificationLocale(query.locale, request.headers['accept-language'])
+      const rows = await notifications.listForActor(auth.actorId, limit, cursor)
+      const items = rows.map(item => applyNotificationFallback(item, supportedTypes, locale))
       const page = toCursorPage(items, limit, item => `${item.createdAt}|${item.id}`)
       return reply.send(successEnvelope(page, request.id))
     } catch (error: any) {
@@ -3172,6 +3307,28 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope({updated: count}, request.id))
   })
 
+
+  // Find 450: the expandable actor list behind a grouped reaction
+  // summary. Canonical counts, cursor pagination, blocks/mutes excluded;
+  // a reply or mention is never a group, and another identity's group
+  // is a plain 404.
+  app.get('/v1/notifications/:notificationId/actors', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const {notificationId} = request.params as {notificationId: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const result = await notifications.groupActors(auth.actorId, notificationId, limit, cursor)
+      if (!result) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+      if (!result.grouped) return sendError(reply, 'VALIDATION_FAILED', 'This notification is not a group', request.id)
+      const page = toCursorPage(result.actors, limit, item => `${item.reactedAt}|${item.reactionId}`)
+      return reply.send(successEnvelope({group: result.group, ...page}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load notification actors')
+    }
+  })
 
   // Find 30: explicit per-identity corrections. The scope comes from the
   // recorded row, never the client; rules are listable and deletable.
@@ -4042,8 +4199,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     messagingFeatures: config.messagingFeatures,
     teenSafety: config.teenSafety,
     e2eePqCapabilities: config.e2eePq ?? {enabled: false, kem: 'ML-KEM-1024'},
+    e2eeEnabled: config.e2ee?.enabled === true,
   })
-  const e2eeRegistration = await registerE2eeRoutes(app, db, {feedConfig, writeConfig, enabled: config.e2ee?.enabled === true})
+  const e2eeRegistration = await registerE2eeRoutes(app, db, {
+    feedConfig, writeConfig, enabled: config.e2ee?.enabled === true,
+    hub: messagingHub, messaging: messagingRegistration.messaging,
+  })
   app.decorate('e2eeHooks', e2eeRegistration)
   // Run-once hooks for the scheduled-message dispatcher and the disappearing sweeper (tests, ops).
   app.decorate('messagingFeatureHooks', messagingRegistration.featureHooks)
@@ -4081,6 +4242,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerCompanyPagesRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerIdentityAboutRoutes(app, db, {profileConfig})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })
@@ -4126,9 +4288,4 @@ function idempotencyKey(request: any, body: unknown): string | undefined {
     return value || undefined
   }
   return undefined
-}
-
-function arrayOfStrings(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map(item => item.trim())
 }
