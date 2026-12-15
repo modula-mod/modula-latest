@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {pageHoursState, pageLocalToUtc, validateAwayMessage, validatePageHours} from '../src/domains/company-pages/hours.js'
-import {messagePushCopy} from '../src/domains/messaging/push-copy.js'
+import {messagePushCopy, messagePushDelivery} from '../src/domains/messaging/push-copy.js'
 
 const shop = () => validatePageHours({
   timeZone: 'Europe/London',
@@ -23,6 +23,8 @@ describe('find 453 page hours validation', () => {
 
   it('refuses a made-up zone, overlaps, wraps and unreal dates', () => {
     expect(() => validatePageHours({timeZone: 'Mars/Olympus', weekly: {}})).toThrow(/IANA/)
+    // A bare offset names no place and follows no daylight-saving rules.
+    expect(() => validatePageHours({timeZone: '+01:00', weekly: {}})).toThrow(/IANA/)
     expect(() => validatePageHours({timeZone: 'Europe/London', weekly: {mon: [{opens: '09:00', closes: '13:00'}, {opens: '12:00', closes: '17:00'}]}})).toThrow(/overlap/)
     expect(() => validatePageHours({timeZone: 'Europe/London', weekly: {fri: [{opens: '22:00', closes: '02:00'}]}})).toThrow(/same date/)
     expect(() => validatePageHours({timeZone: 'Europe/London', weekly: {}, overrides: [{date: '2026-02-30', intervals: []}]})).toThrow(/real/)
@@ -66,10 +68,64 @@ describe('find 453 open now', () => {
       .toEqual({openNow: false, closesAt: null, opensAt: '2026-06-29T13:00:00.000Z'})
   })
 
-  it('a spring-forward gap never shows the page open at a time that did not happen', () => {
-    // London, 2026-03-29: 01:00 GMT becomes 02:00 BST, so 01:30 never occurs.
-    const instant = pageLocalToUtc('2026-03-29', 90, 'Europe/London')
-    expect(instant.getTime()).toBeGreaterThanOrEqual(new Date('2026-03-29T01:00:00Z').getTime())
+  it('spring forward: the jump itself is the change, pinned to the exact instant', () => {
+    // London, Sunday 2026-03-29: 01:00 GMT becomes 02:00 BST at 01:00Z,
+    // so 01:00-01:59 never occurs.
+    const sunday = (intervals: {opens: string; closes: string}[]) =>
+      validatePageHours({timeZone: 'Europe/London', weekly: {sun: intervals}})!
+    expect(pageLocalToUtc('2026-03-29', 90, 'Europe/London').toISOString()).toBe('2026-03-29T01:00:00.000Z')
+    // A closing time inside the gap closes when the clocks jump, not
+    // an hour later at 02:30 BST.
+    expect(pageHoursState(sunday([{opens: '00:00', closes: '01:30'}]), new Date('2026-03-29T00:30:00Z')))
+      .toEqual({openNow: true, closesAt: '2026-03-29T01:00:00.000Z', opensAt: null})
+    // An opening time inside the gap is already open at the jump.
+    const afterGap = sunday([{opens: '01:30', closes: '03:00'}])
+    expect(pageHoursState(afterGap, new Date('2026-03-29T00:30:00Z')))
+      .toEqual({openNow: false, closesAt: null, opensAt: '2026-03-29T01:00:00.000Z'})
+    expect(pageHoursState(afterGap, new Date('2026-03-29T01:00:00Z')))
+      .toEqual({openNow: true, closesAt: '2026-03-29T02:00:00.000Z', opensAt: null})
+    // An interval entirely inside the gap never opens that Sunday.
+    expect(pageHoursState(sunday([{opens: '01:00', closes: '01:30'}]), new Date('2026-03-29T00:30:00Z')))
+      .toEqual({openNow: false, closesAt: null, opensAt: '2026-04-05T00:00:00.000Z'})
+  })
+
+  it('fall back: the repeated hour reopens, pinned to the exact instant', () => {
+    // London, Sunday 2026-10-25: 02:00 BST becomes 01:00 GMT at 01:00Z,
+    // so 01:00-01:59 happens twice.
+    const sunday = (intervals: {opens: string; closes: string}[]) =>
+      validatePageHours({timeZone: 'Europe/London', weekly: {sun: intervals}})!
+    expect(pageLocalToUtc('2026-10-25', 90, 'Europe/London').toISOString()).toBe('2026-10-25T00:30:00.000Z')
+    const early = sunday([{opens: '00:30', closes: '01:30'}])
+    // First pass: 00:45 BST is open and closes at the first 01:30.
+    expect(pageHoursState(early, new Date('2026-10-24T23:45:00Z')))
+      .toEqual({openNow: true, closesAt: '2026-10-25T00:30:00.000Z', opensAt: null})
+    // 01:45 BST is closed, but the clocks going back reopen it at
+    // 01:00 GMT the same date, not a later day.
+    expect(pageHoursState(early, new Date('2026-10-25T00:45:00Z')))
+      .toEqual({openNow: false, closesAt: null, opensAt: '2026-10-25T01:00:00.000Z'})
+    expect(pageHoursState(early, new Date('2026-10-25T01:15:00Z')))
+      .toEqual({openNow: true, closesAt: '2026-10-25T01:30:00.000Z', opensAt: null})
+    // An interval inside the repeated hour opens on both passes.
+    const repeated = sunday([{opens: '01:00', closes: '01:30'}])
+    expect(pageHoursState(repeated, new Date('2026-10-25T00:15:00Z')))
+      .toEqual({openNow: true, closesAt: '2026-10-25T00:30:00.000Z', opensAt: null})
+    expect(pageHoursState(repeated, new Date('2026-10-25T00:45:00Z')))
+      .toEqual({openNow: false, closesAt: null, opensAt: '2026-10-25T01:00:00.000Z'})
+  })
+
+  it('contiguous intervals across midnight invent no closing, and a far override is found', () => {
+    const late = validatePageHours({
+      timeZone: 'Europe/London',
+      weekly: {mon: [{opens: '10:00', closes: '24:00'}], tue: [{opens: '00:00', closes: '02:00'}]},
+    })!
+    expect(pageHoursState(late, new Date('2026-12-14T23:00:00Z')))
+      .toEqual({openNow: true, closesAt: '2026-12-15T02:00:00.000Z', opensAt: null})
+    const far = validatePageHours({
+      timeZone: 'Europe/London', weekly: {},
+      overrides: [{date: '2028-06-01', intervals: [{opens: '09:00', closes: '17:00'}]}],
+    })!
+    expect(pageHoursState(far, new Date('2026-12-14T10:00:00Z')))
+      .toEqual({openNow: false, closesAt: null, opensAt: '2028-06-01T08:00:00.000Z'})
   })
 
   it('an always-closed page invents no next opening', () => {
@@ -105,5 +161,31 @@ describe('find 455 generic message push', () => {
     expect(messagePushCopy({...base, level: 'all', preference: 'none', isMention: true}))
       .toEqual({title: 'Modula', body: 'You were mentioned', preview: 'none'})
     expect(messagePushCopy({...base, level: 'all', pending: true}).title).toBe('Message request from Ada Lovelace')
+  })
+})
+
+describe('find 455 generic push delivery fields', () => {
+  const ids = {senderActorId: 'sender-1', conversationId: 'chat-9', messageId: 'msg-7'}
+
+  it('generic carries no sender, chat, message, thread, link or mention', () => {
+    const delivery = messagePushDelivery(
+      {generic: true, title: 'Modula', body: 'New message', mention: true, preview: 'none'}, ids)
+    expect(delivery).toEqual({
+      actorId: null, title: 'Modula', body: 'New message',
+      deepLink: null, threadId: null, data: {type: 'message', preview: 'none'},
+    })
+    const serialised = JSON.stringify(delivery)
+    for (const leaked of ['sender-1', 'chat-9', 'msg-7', 'mention', 'modula://']) {
+      expect(serialised).not.toContain(leaked)
+    }
+  })
+
+  it('other levels keep their exact routing fields', () => {
+    expect(messagePushDelivery(
+      {generic: false, title: 'Ada Lovelace', body: 'hi', mention: true, preview: 'full'}, ids)).toEqual({
+      actorId: 'sender-1', title: 'Ada Lovelace', body: 'hi',
+      deepLink: 'modula://messages/chat-9', threadId: 'messages:chat-9',
+      data: {conversationId: 'chat-9', messageId: 'msg-7', type: 'mention', preview: 'full'},
+    })
   })
 })

@@ -87,6 +87,12 @@ export function validatePageHours(input: unknown): PageHours | null {
   } catch {
     throw invalid('hours.timeZone must be an IANA time zone name')
   }
+  // Intl also accepts bare offsets such as +01:00, which name no place
+  // and follow no daylight-saving rules; hours need a real zone.
+  if (timeZone !== 'UTC' && !timeZone.startsWith('Etc/')
+    && !Intl.supportedValuesOf('timeZone').includes(timeZone)) {
+    throw invalid('hours.timeZone must be an IANA time zone name')
+  }
   if (!raw.weekly || typeof raw.weekly !== 'object' || Array.isArray(raw.weekly)) {
     throw invalid('hours.weekly must be an object keyed by day')
   }
@@ -128,11 +134,18 @@ type LocalParts = {date: string; minutes: number; day: PageHourDay}
 
 const WEEKDAY: Record<string, PageHourDay> = {Mon: 'mon', Tue: 'tue', Wed: 'wed', Thu: 'thu', Fri: 'fri', Sat: 'sat', Sun: 'sun'}
 
+const FORMATTERS = new Map<string, Intl.DateTimeFormat>()
+
 function localParts(instant: Date, timeZone: string): LocalParts {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-  }).formatToParts(instant)
+  let formatter = FORMATTERS.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    })
+    FORMATTERS.set(timeZone, formatter)
+  }
+  const parts = formatter.formatToParts(instant)
   const get = (type: string) => parts.find(p => p.type === type)?.value ?? ''
   return {
     date: `${get('year')}-${get('month')}-${get('day')}`,
@@ -153,59 +166,150 @@ function dayOf(date: string): PageHourDay {
   return (['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as PageHourDay[])[new Date(`${date}T00:00:00.000Z`).getUTCDay()]!
 }
 
+const HOUR_MS = 3_600_000
+
+/** A wall-clock reading as pseudo-UTC ms, so wall times compare as numbers. */
+function wallMs(instantMs: number, timeZone: string): number {
+  const local = localParts(new Date(instantMs), timeZone)
+  return new Date(`${local.date}T00:00:00.000Z`).getTime() + local.minutes * 60_000
+}
+
+function offsetMs(instantMs: number, timeZone: string): number {
+  const aligned = Math.floor(instantMs / 1000) * 1000
+  return wallMs(aligned, timeZone) - aligned
+}
+
 /**
- * The UTC instant of a wall-clock time in a zone. Guess, read back what
- * the zone says, correct by the difference, and repeat once so a guess
- * on the wrong side of a daylight-saving change still lands right.
- * A wall time a spring-forward gap swallows lands after the gap,
- * never before it.
+ * Every UTC instant that reads back as one wall time: none when a
+ * spring-forward gap swallows it, two when a fall-back overlap repeats
+ * it, one otherwise. Offsets a day either side cover both sides of any
+ * transition near the wanted time; a candidate only counts if it reads
+ * back exactly.
+ */
+function wallOccurrences(date: string, minutes: number, timeZone: string): number[] {
+  const wanted = new Date(`${date}T00:00:00.000Z`).getTime() + minutes * 60_000
+  const found = new Set<number>()
+  for (const shift of [-24 * HOUR_MS, 0, 24 * HOUR_MS]) {
+    const candidate = wanted - offsetMs(wanted + shift, timeZone)
+    if (wallMs(candidate, timeZone) === wanted) found.add(candidate)
+  }
+  return [...found].sort((a, b) => a - b)
+}
+
+/** Clock-change instants in a range, found by offset change and bisected to the second. */
+function zoneTransitions(startMs: number, endMs: number, timeZone: string): number[] {
+  const transitions: number[] = []
+  let previous = startMs
+  let previousOffset = offsetMs(previous, timeZone)
+  for (let at = startMs + 8 * HOUR_MS; at <= endMs + 8 * HOUR_MS; at += 8 * HOUR_MS) {
+    const probe = Math.min(at, endMs)
+    const probeOffset = offsetMs(probe, timeZone)
+    if (probeOffset !== previousOffset) {
+      let lo = previous
+      let hi = probe
+      while (hi - lo > 1000) {
+        const mid = Math.floor((lo + hi) / 2000) * 1000
+        if (offsetMs(mid, timeZone) === previousOffset) lo = mid
+        else hi = mid
+      }
+      transitions.push(hi)
+    }
+    previous = probe
+    previousOffset = probeOffset
+    if (probe === endMs) break
+  }
+  return transitions
+}
+
+/**
+ * The first UTC instant of a wall-clock time in a zone. A wall time a
+ * spring-forward gap swallows resolves to the clock-change instant
+ * itself -- the first moment after the gap, never a time that did not
+ * happen and never the gap time shifted by the new offset.
  */
 export function pageLocalToUtc(date: string, minutes: number, timeZone: string): Date {
+  const occurrences = wallOccurrences(date, minutes, timeZone)
+  if (occurrences.length > 0) return new Date(occurrences[0]!)
   const wanted = new Date(`${date}T00:00:00.000Z`).getTime() + minutes * 60_000
-  let instant = wanted
-  const tried: number[] = []
-  for (let i = 0; i < 4; i++) {
-    tried.push(instant)
-    const local = localParts(new Date(instant), timeZone)
-    const seen = new Date(`${local.date}T00:00:00.000Z`).getTime() + local.minutes * 60_000
-    if (seen === wanted) return new Date(instant)
-    instant += wanted - seen
-  }
-  // No instant reads back as the wanted wall time: a spring-forward
-  // gap swallowed it, and the correction oscillates across the gap.
-  // The later side is the honest one — the page is never shown open
-  // at a time that did not happen.
-  return new Date(Math.max(...tried, instant))
+  const transition = zoneTransitions(wanted - 18 * HOUR_MS, wanted + 18 * HOUR_MS, timeZone)
+    .find(at => wallMs(at - 1000, timeZone) < wanted && wallMs(at, timeZone) > wanted)
+  // No occurrence and no gap should be impossible; fail to the wanted
+  // pseudo-instant rather than throwing on a published page read.
+  return new Date(transition ?? wanted)
 }
 
 function intervalsOn(hours: PageHours, date: string): PageHoursInterval[] {
   return hours.overrides.find(o => o.date === date)?.intervals ?? hours.weekly[dayOf(date)]
 }
 
+/** Open at one instant, from that instant's own wall reading. The single definition both openNow and next-change use. */
+function openAt(hours: PageHours, instantMs: number): boolean {
+  const local = localParts(new Date(instantMs), hours.timeZone)
+  return intervalsOn(hours, local.date).some(interval =>
+    local.minutes >= minutesOf(interval.opens, false)! && local.minutes < minutesOf(interval.closes, true)!)
+}
+
+/**
+ * Every instant on one local date at which the open state can change:
+ * each occurrence of each interval boundary (two in a fall-back
+ * overlap, none in a spring-forward gap) plus the clock-change instant
+ * itself, because the jump can close a page whose closing time fell in
+ * the gap, open one whose opening did, or reopen one in the repeated
+ * hour. Evaluating openAt at these instants keeps the next change
+ * consistent with openNow by construction.
+ */
+function changeCandidates(hours: PageHours, date: string): number[] {
+  const intervals = intervalsOn(hours, date)
+  if (intervals.length === 0) return []
+  const candidates = new Set<number>()
+  for (const interval of intervals) {
+    for (const at of wallOccurrences(date, minutesOf(interval.opens, false)!, hours.timeZone)) candidates.add(at)
+    for (const at of wallOccurrences(date, minutesOf(interval.closes, true)!, hours.timeZone)) candidates.add(at)
+  }
+  const dayStart = new Date(`${date}T00:00:00.000Z`).getTime()
+  for (const at of zoneTransitions(dayStart - 18 * HOUR_MS, dayStart + 42 * HOUR_MS, hours.timeZone)) {
+    if (localParts(new Date(at), hours.timeZone).date === date
+      || localParts(new Date(at - 1000), hours.timeZone).date === date) candidates.add(at)
+  }
+  return [...candidates].sort((a, b) => a - b)
+}
+
 /**
  * Open now, and the instant that changes: `closesAt` while open,
  * `opensAt` while closed, both UTC so the visitor renders them in
- * their own time. A page whose week is entirely closed has no next
- * opening and says so with null rather than inventing one. The search
- * runs a full year plus the override span, because overrides can close
- * a long stretch that the weekly pattern would have opened.
+ * their own time. One instant-based model: the state is openAt(now),
+ * and the next change is the first later candidate instant whose
+ * openAt differs, so a daylight-saving jump is a change exactly when
+ * the clocks move, a repeated hour can reopen a page, and contiguous
+ * intervals across midnight do not invent a closing. The day search
+ * covers 470 days (60 overrides can each close the one open weekday,
+ * or each hold a near-always-open page open, for about 420) and then
+ * jumps to any override date beyond that, so a far holiday opening or
+ * closing is still found. A page that never changes says null rather
+ * than inventing an instant.
  */
 export function pageHoursState(hours: PageHours, now: Date): PageHoursState {
-  const local = localParts(now, hours.timeZone)
-  for (const interval of intervalsOn(hours, local.date)) {
-    const start = minutesOf(interval.opens, false)!
-    const end = minutesOf(interval.closes, true)!
-    if (local.minutes >= start && local.minutes < end) {
-      return {openNow: true, closesAt: pageLocalToUtc(local.date, end, hours.timeZone).toISOString(), opensAt: null}
+  const nowMs = now.getTime()
+  const openNow = openAt(hours, nowMs)
+  const today = localParts(now, hours.timeZone).date
+  const dates = new Set<string>()
+  for (let offset = 0; offset <= 470; offset++) dates.add(addDays(today, offset))
+  for (const override of hours.overrides) {
+    // The day before carries a 24:00 closing into the override date.
+    for (const date of [addDays(override.date, -1), override.date, addDays(override.date, 1)]) {
+      if (date >= today) dates.add(date)
     }
   }
-  for (let offset = 0; offset <= 400; offset++) {
-    const date = addDays(local.date, offset)
-    for (const interval of intervalsOn(hours, date)) {
-      const start = minutesOf(interval.opens, false)!
-      if (offset === 0 && start <= local.minutes) continue
-      return {openNow: false, closesAt: null, opensAt: pageLocalToUtc(date, start, hours.timeZone).toISOString()}
+  for (const date of [...dates].sort()) {
+    for (const at of changeCandidates(hours, date)) {
+      if (at <= nowMs) continue
+      if (openAt(hours, at) !== openNow) {
+        const instant = new Date(at).toISOString()
+        return openNow
+          ? {openNow, closesAt: instant, opensAt: null}
+          : {openNow, closesAt: null, opensAt: instant}
+      }
     }
   }
-  return {openNow: false, closesAt: null, opensAt: null}
+  return {openNow, closesAt: null, opensAt: null}
 }

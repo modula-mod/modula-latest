@@ -2565,7 +2565,9 @@ export class MessagingService {
         level: m.notify_level, preference, isMention, isGroup,
         pending: m.state === 'pending', groupTitle, senderName: name, text,
       })
-      plan.push({recipientActorId: m.actor_id, title: copy.title, body: copy.body, mention: isMention, preview: copy.preview})
+      // A generic recipient is not even flagged as mentioned in the
+      // plan, so nothing downstream can re-derive it.
+      plan.push({recipientActorId: m.actor_id, title: copy.title, body: copy.body, mention: m.notify_level === 'generic' ? false : isMention, preview: copy.preview, generic: m.notify_level === 'generic'})
     }
     return plan
   }
@@ -3312,7 +3314,7 @@ export type PresenceDto = {actorId: string; status: 'online' | 'idle' | 'offline
  * see the S2b report. Only the pinned form is real today.
  */
 export type FocusDto = {invisible: boolean; idlePinned: boolean; effectiveStatus: 'online' | 'idle' | 'offline' | 'invisible'}
-export type PushPlanItem = {recipientActorId: string; title: string; body: string; mention: boolean; preview: 'full' | 'name_only' | 'none'}
+export type PushPlanItem = {recipientActorId: string; title: string; body: string; mention: boolean; preview: 'full' | 'name_only' | 'none'; generic: boolean}
 
 /** A heartbeat (or an open socket) within this window counts as online. */
 export const PRESENCE_ONLINE_MS = 70_000

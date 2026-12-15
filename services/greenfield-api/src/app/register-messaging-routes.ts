@@ -19,6 +19,7 @@ import {
   type MessageDto,
 } from '../domains/messaging/service.js'
 import {enqueuePush} from '../domains/push/service.js'
+import {messagePushDelivery} from '../domains/messaging/push-copy.js'
 import {AttachmentPolicy} from '../domains/attachments/policy.js'
 import {E2EE_MEDIA_MAX_ATTACHMENTS, E2EE_MEDIA_MAX_BLOB_BYTES} from '../domains/e2ee/service.js'
 import {requireCapability} from '../security/auth-context.js'
@@ -945,15 +946,12 @@ async function notifyConversationMembers(
 ): Promise<void> {
   const plan = await messaging.pushPlan(conversationId, senderActorId, message, mentionedActorIds)
   for (const item of plan) {
+    // Generic items strip every sender/chat/message field here, before
+    // the row exists; only the recipient addressing remains.
     await enqueuePush(db, {
       recipientActorId: item.recipientActorId,
       category: 'messages',
-      actorId: senderActorId,
-      title: item.title,
-      body: item.body,
-      deepLink: `modula://messages/${conversationId}`,
-      threadId: `messages:${conversationId}`,
-      data: {conversationId, messageId: message.id, type: item.mention ? 'mention' : 'message', preview: item.preview},
+      ...messagePushDelivery(item, {senderActorId, conversationId, messageId: message.id}),
     })
   }
 }
