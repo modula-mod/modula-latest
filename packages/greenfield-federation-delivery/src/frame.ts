@@ -10,6 +10,7 @@ import {
   type GreenfieldKeyDirectory,
 } from '@modula/greenfield-identity'
 import {FEDERATION_PROTOCOL_VERSION, type FederationEnvelope} from '@modula/greenfield-federation'
+import {TRANSPORT_NONCE_PATTERN} from './nonce.js'
 
 /**
  * Delivery frame (GF-D05-01, decision D05-2).
@@ -122,7 +123,6 @@ const FRAME_FIELDS = [
 
 const DIGEST_PATTERN = /^[0-9a-f]{64}$/
 const SIGNATURE_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/
-const NONCE_PATTERN = /^[A-Za-z0-9_-]{22}$/
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -142,7 +142,7 @@ function parseFrameShape(value: unknown): DeliveryFrame | null {
   if (typeof value.payload_signature !== 'string' || !SIGNATURE_PATTERN.test(value.payload_signature)) {
     return null
   }
-  if (typeof value.transport_nonce !== 'string' || !NONCE_PATTERN.test(value.transport_nonce)) return null
+  if (typeof value.transport_nonce !== 'string' || !TRANSPORT_NONCE_PATTERN.test(value.transport_nonce)) return null
   return value as unknown as DeliveryFrame
 }
 
