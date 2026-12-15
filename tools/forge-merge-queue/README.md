@@ -24,9 +24,22 @@ dependencies must install them itself.
 
 - It never merges into a branch, never creates or moves a ref, never
   pushes, and never talks to GitHub. Combination is `git merge-tree`
-  (a tree) plus a single-parent snapshot commit no ref points at.
-  A test asserts the source contains no merge, push or ref-moving
-  git command, and that every ref is byte-identical after a run.
+  (a tree) plus an unreferenced snapshot commit no ref points at.
+  The snapshot carries both the previous snapshot and the accepted
+  entry as parents, so ancestry is preserved and stacked entries (a
+  descendant of an earlier entry) combine exactly as landing them in
+  order would. Objects are written to the repo object store; no ref
+  ever points at them. A test asserts the source contains no merge,
+  push or ref-moving git command, and that every ref is
+  byte-identical after a run.
+- The check runs in the exact combined tree, materialised through a
+  throwaway index (`read-tree` + `checkout-index`), not `git archive`,
+  so `export-ignore` / `export-subst` attributes an entry introduces
+  cannot change what is tested. Submodule gitlinks are not
+  materialised. Check output is capped at 64 MiB by default; crossing
+  it is removed as `check-output-limit`, never misreported as a
+  failing check. The check executes code from the combined tree, so
+  this is a trusted local tool: only queue changes you would run.
 - Serial by design: concurrency 1, stated in the output. One
   combination at a time, so a queue never stampedes its own machine
   (the VPS memory guard is the reason this matters here).
