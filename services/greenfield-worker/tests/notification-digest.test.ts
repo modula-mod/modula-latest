@@ -105,4 +105,18 @@ describeLive('notification digest pass', () => {
     // Idempotent: a second pass bundles and queues nothing.
     expect(await runNotificationDigestPass(db, {now})).toEqual({bundled: 0, digestsQueued: 0, alreadyRead: 0})
   })
+
+  it('cleared and snoozed due rows never join a digest until restored or due again', async () => {
+    await seed(actor, `cleared-${suffix}`, new Date('2026-12-12T09:00:00Z'))
+    await seed(actor, `snoozed-${suffix}`, new Date('2026-12-12T09:00:00Z'))
+    await sql`UPDATE notifications SET dismissed_at = ${now} WHERE id = ${`cleared-${suffix}`}`.execute(db)
+    await sql`UPDATE notifications SET snoozed_until = ${new Date('2026-12-13T09:00:00Z')} WHERE id = ${`snoozed-${suffix}`}`.execute(db)
+    expect(await runNotificationDigestPass(db, {now})).toEqual({bundled: 0, digestsQueued: 0, alreadyRead: 0})
+    const held = await sql<any>`SELECT digest_bundled_at FROM notifications WHERE id IN (${`cleared-${suffix}`}, ${`snoozed-${suffix}`})`.execute(db)
+    expect(held.rows.every((row: any) => row.digest_bundled_at === null)).toBe(true)
+    // Restoring one and letting the snooze pass bundles both, once.
+    await sql`UPDATE notifications SET dismissed_at = NULL WHERE id = ${`cleared-${suffix}`}`.execute(db)
+    const later = new Date('2026-12-13T10:00:00Z')
+    expect(await runNotificationDigestPass(db, {now: later})).toMatchObject({bundled: 2, digestsQueued: 1})
+  })
 })

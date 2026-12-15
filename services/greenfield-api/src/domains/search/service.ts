@@ -15,6 +15,7 @@ import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-
 
 /** Find 489: candidates examined per recovery option before the count becomes a floor. */
 const RECOVERY_CANDIDATE_CAP = 100
+const ALL_SEARCH_TYPES: GreenfieldSearchEntityType[] = ['post', 'profile', 'module', 'module-release', 'note', 'vault-folder', 'module-record']
 
 export class GreenfieldSearchService {
   private readonly repository: SearchRepository
@@ -93,13 +94,19 @@ export class GreenfieldSearchService {
     const recovery = results.length === 0 && !parsed.cursor && !page.nextCursor
       ? await this.recovery(parsed, actor, limits)
       : undefined
+    // A recovery response must not leak through totals what its options
+    // were careful not to say: the SQL totals count public blocked posts
+    // and unentitled module records, so on a true zero they are replaced
+    // with counts taken only after the same per-row checks.
+    const totals = recovery ? await this.authorisedTotals(parsed, actor, limits) : page.totals
     return {
       results,
       ...(recovery ? {recovery} : {}),
-      // Totals are pre-policy-filter counts: the SQL visibility predicate
-      // matches the page query, but the per-row policy check above can
-      // still drop individual rows before they reach the page.
-      totals: page.totals,
+      // Ordinary totals are pre-policy-filter counts: the SQL visibility
+      // predicate matches the page query, but the per-row policy check
+      // above can still drop individual rows before they reach the page.
+      // Recovery totals are post-authorisation (see above).
+      totals,
       nextCursor: page.nextCursor,
       requestId: actor.requestId,
       tookMs,
@@ -146,8 +153,24 @@ export class GreenfieldSearchService {
    * person's own words, and exact handles already rank first in the
    * page query.
    */
+  /**
+   * Per-type totals for a recovery response, counted only after
+   * authorisation over the same predicates the SQL totals use (all entity
+   * types, the request's other filters). Candidates share the recovery
+   * cap, so a capped total is a floor; a hidden record never moves it.
+   */
+  private async authorisedTotals(parsed: ParsedSearchRequest, actor: SearchActorContext, limits: SearchLimits) {
+    const totals = Object.fromEntries(ALL_SEARCH_TYPES.map(type => [type, 0])) as Record<GreenfieldSearchEntityType, number>
+    const {rows} = await this.repository.candidateRows(
+      {...parsed, entityTypes: ALL_SEARCH_TYPES}, actor, limits, RECOVERY_CANDIDATE_CAP)
+    for (const row of rows) {
+      if (await this.canReadForCount(row, actor)) totals[row.entityType] += 1
+    }
+    return totals
+  }
+
   private async recovery(parsed: ParsedSearchRequest, actor: SearchActorContext, limits: SearchLimits): Promise<GreenfieldSearchRecovery> {
-    const allTypes: GreenfieldSearchEntityType[] = ['post', 'profile', 'module', 'module-release', 'note', 'vault-folder', 'module-record']
+    const allTypes = ALL_SEARCH_TYPES
     const variants: Array<{remove: GreenfieldSearchRecoveryOption['remove']; value?: string; input: ParsedSearchRequest}> = []
     if (parsed.entityTypes.length < allTypes.length) {
       variants.push({remove: 'entityTypes', input: {...parsed, entityTypes: allTypes}})

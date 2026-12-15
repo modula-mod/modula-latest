@@ -826,6 +826,11 @@ export interface Database {
     dismissed_at: Generated<Date | null>
     snoozed_until: Generated<Date | null>
   }
+  notification_tray_preferences: {
+    recipient_actor_id: string
+    history_enabled: boolean
+    updated_at: Date
+  }
   push_device_tokens: {
     id: string
     account_id: string

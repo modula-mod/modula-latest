@@ -119,12 +119,21 @@ describeIf('notification tray and search recovery (live Postgres)', () => {
   })
 
   it('deletes cleared rows after the window, and at once when history goes off', async () => {
-    const old = await insert({body: 'old cleared'})
+    const old = await insert({body: 'old cleared', deep_link: 'modula://post/secret'})
+    await db.insertInto('push_deliveries').values({
+      id: randomUUID(), recipient_actor_id: alice.actorId, notification_id: old, category: 'mentions',
+      actor_id: bob.actorId, title: null, body: 'old cleared', deep_link: 'modula://post/secret',
+      thread_id: null, data: {}, admin_send_id: null, status: 'queued', attempts: 0,
+      next_attempt_at: new Date(), lease_expires_at: null, last_error: null, sent_count: 0,
+      created_at: new Date(), updated_at: new Date()}).execute()
     await authed(alice, 'POST', `/v1/notifications/${old}/dismiss`, {})
     await sql`UPDATE notifications SET dismissed_at = NOW() - INTERVAL '25 hours' WHERE id = ${old}`.execute(db)
     // The next read deletes it; it is not an archive and cannot be restored.
     expect((await tray()).recentlyCleared.map((n: any) => n.id)).not.toContain(old)
     expect((await authed(alice, 'POST', `/v1/notifications/${old}/restore`, {})).statusCode).toBe(404)
+    // Gone, not soft-deleted: no notification row, no push copy of it.
+    expect(await db.selectFrom('notifications').select('id').where('id', '=', old).executeTakeFirst()).toBeUndefined()
+    expect(await db.selectFrom('push_deliveries').select('id').where('notification_id', '=', old).executeTakeFirst()).toBeUndefined()
 
     const cleared = await insert({body: 'cleared before off'})
     const snoozed = await insert({body: 'still waiting'})
@@ -138,10 +147,12 @@ describeIf('notification tray and search recovery (live Postgres)', () => {
     // A snoozed row is active, not history: it survives history off.
     expect(afterOff.snoozed.map((n: any) => n.id)).toContain(snoozed)
     expect((await authed(alice, 'POST', `/v1/notifications/${cleared}/restore`, {})).statusCode).toBe(404)
+    expect(await db.selectFrom('notifications').select('id').where('id', '=', cleared).executeTakeFirst()).toBeUndefined()
 
     const later = await insert({body: 'cleared while off'})
     const dismiss = await authed(alice, 'POST', `/v1/notifications/${later}/dismiss`, {})
     expect(dismiss.json().data).toMatchObject({dismissed: true, retained: false})
+    expect(await db.selectFrom('notifications').select('id').where('id', '=', later).executeTakeFirst()).toBeUndefined()
     await authed(alice, 'PATCH', '/v1/notifications/tray/preferences', {historyEnabled: true})
     expect((await tray()).recentlyCleared).toEqual([])
   })
@@ -187,6 +198,11 @@ describeIf('notification tray and search recovery (live Postgres)', () => {
     expect(data.recovery.options).toEqual([
       {remove: 'entityTypes', count: 1, countIsExact: true},
     ])
+    // Totals on the recovery response are post-authorisation too: the
+    // blocked public post and the unentitled module record move nothing.
+    expect(data.totals.post).toBe(1)
+    expect(data.totals['module-record']).toBe(0)
+    expect(data.totals.note).toBe(0)
 
     // A search that finds something carries no recovery claim.
     const found = await authed(alice, 'GET', `/v1/search?q=${token}&limit=20`)
@@ -197,5 +213,6 @@ describeIf('notification tray and search recovery (live Postgres)', () => {
     // that hidden records exist.
     const none = await authed(alice, 'GET', `/v1/search?q=absent${token}&entityType=note&limit=20`)
     expect(none.json().data.recovery.options).toEqual([])
+    expect(Object.values(none.json().data.totals).every((n: any) => n === 0)).toBe(true)
   })
 })

@@ -1,4 +1,3 @@
-import {sql} from 'kysely'
 import type {NotificationDto, NotificationTrayDto} from '@modula/api-contracts'
 import type {NotificationChannel} from '@modula/api-contracts'
 import type {ModulaDb} from '../../database/client.js'
@@ -186,11 +185,13 @@ export class NotificationRepository {
     if (!row) return null
     const retained = await this.historyEnabled(actorId)
     if (row.dismissed_at && retained) return {retained: true}
+    if (!retained) {
+      await this.hardDelete(actorId, q => q.where('id', '=', notificationId))
+      return {retained}
+    }
     const now = new Date()
     await this.db.updateTable('notifications')
-      .set(retained
-        ? {dismissed_at: now, snoozed_until: null, updated_at: now}
-        : {deleted_at: now, snoozed_until: null, updated_at: now})
+      .set({dismissed_at: now, snoozed_until: null, updated_at: now})
       .where('id', '=', notificationId).where('recipient_actor_id', '=', actorId)
       .where('deleted_at', 'is', null).execute()
     return {retained}
@@ -228,40 +229,49 @@ export class NotificationRepository {
   }
 
   async setHistoryEnabled(actorId: string, enabled: boolean): Promise<boolean> {
-    await sql`
-      INSERT INTO notification_tray_preferences (recipient_actor_id, history_enabled, updated_at)
-      VALUES (${actorId}, ${enabled}, NOW())
-      ON CONFLICT (recipient_actor_id) DO UPDATE
-        SET history_enabled = EXCLUDED.history_enabled, updated_at = NOW()`.execute(this.db)
+    await this.db.insertInto('notification_tray_preferences')
+      .values({recipient_actor_id: actorId, history_enabled: enabled, updated_at: new Date()})
+      .onConflict(oc => oc.column('recipient_actor_id')
+        .doUpdateSet({history_enabled: enabled, updated_at: new Date()}))
+      .execute()
     if (!enabled) {
       // Off means off now: the stored cleared rows are deleted in the
       // same request, not hidden until they age out. Snoozed rows are
       // active rows waiting for their time and are not history.
-      const now = new Date()
-      await this.db.updateTable('notifications')
-        .set({deleted_at: now, updated_at: now})
-        .where('recipient_actor_id', '=', actorId)
-        .where('dismissed_at', 'is not', null).where('deleted_at', 'is', null)
-        .execute()
+      await this.hardDelete(actorId, q => q.where('dismissed_at', 'is not', null))
     }
     return enabled
   }
 
   private async historyEnabled(actorId: string): Promise<boolean> {
-    const rows = await sql<{history_enabled: boolean}>`
-      SELECT history_enabled FROM notification_tray_preferences
-      WHERE recipient_actor_id = ${actorId}`.execute(this.db)
-    return rows.rows[0]?.history_enabled ?? true
+    const row = await this.db.selectFrom('notification_tray_preferences').select('history_enabled')
+      .where('recipient_actor_id', '=', actorId).executeTakeFirst()
+    return row?.history_enabled ?? true
   }
 
   private async purgeExpiredHistory(actorId: string): Promise<void> {
     const cutoff = new Date(Date.now() - NOTIFICATION_HISTORY_RETENTION_HOURS * 3_600_000)
-    const now = new Date()
-    await this.db.updateTable('notifications')
-      .set({deleted_at: now, updated_at: now})
-      .where('recipient_actor_id', '=', actorId)
-      .where('dismissed_at', '<=', cutoff).where('deleted_at', 'is', null)
-      .execute()
+    await this.hardDelete(actorId, q => q.where('dismissed_at', '<=', cutoff))
+  }
+
+  /**
+   * Deleted means gone, not soft-deleted: the notification row with its
+   * body and deep link, and the push delivery that copies them
+   * (push_deliveries has no FK, so it is removed explicitly; a queued
+   * push for a cleared row therefore never sends).
+   * greenfield_notification_delivery cascades from notifications. One
+   * transaction, recipient-scoped throughout.
+   */
+  private async hardDelete(actorId: string, narrow: (q: any) => any): Promise<void> {
+    await this.db.transaction().execute(async trx => {
+      const rows = await narrow(trx.selectFrom('notifications').select('id')
+        .where('recipient_actor_id', '=', actorId).where('deleted_at', 'is', null)).execute()
+      const ids = rows.map((row: any) => row.id as string)
+      if (!ids.length) return
+      await trx.deleteFrom('push_deliveries').where('notification_id', 'in', ids).execute()
+      await trx.deleteFrom('notifications').where('id', 'in', ids)
+        .where('recipient_actor_id', '=', actorId).execute()
+    })
   }
 }
 

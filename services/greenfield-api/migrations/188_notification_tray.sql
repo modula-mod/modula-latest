@@ -31,6 +31,9 @@ CREATE TABLE notification_tray_preferences (
 REVOKE ALL ON notification_tray_preferences FROM PUBLIC, modula_api, modula_worker;
 GRANT SELECT, INSERT, UPDATE, DELETE ON notification_tray_preferences TO modula_api;
 GRANT SELECT ON notification_tray_preferences TO modula_worker, modula_backup;
+-- Cleared rows are hard-deleted by the API (deleted means gone, body and
+-- deep link included); modula_api held no DELETE on notifications before.
+GRANT DELETE ON notifications TO modula_api;
 
 INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '188')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

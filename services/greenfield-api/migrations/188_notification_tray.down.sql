@@ -1,5 +1,6 @@
 -- 188 down: drop the notification tray. Cleared and snoozed rows
 -- return to the ordinary list, which is what the columns held back.
+REVOKE DELETE ON notifications FROM modula_api;
 DROP TABLE IF EXISTS notification_tray_preferences;
 DROP INDEX IF EXISTS notifications_tray_idx;
 ALTER TABLE notifications
