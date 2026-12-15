@@ -5,30 +5,30 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "6ad955b40e668e6cb6b9d1e3152b1f687cf406fb",
-    "migrationTip": "187_founder_signing_approval",
-    "migrationCount": 187,
+    "migrationsTreeSha": "63efe2c22ce63dc6919cc5a6796c74a9c62fcf55",
+    "migrationTip": "188_locked_spaces_game_markers",
+    "migrationCount": 188,
     "counts": {
-      "tables": 592,
+      "tables": 595,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
+        "account-private": 287,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
         "replicable": 162,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 339
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 460,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
       },
       "byOwner": {
-        "accounts": 29,
+        "accounts": 31,
         "ai": 22,
         "atproto": 8,
         "auth": 17,
@@ -38,7 +38,7 @@
         "data-platform": 8,
         "developer": 19,
         "discovery": 7,
-        "gubic": 10,
+        "gubic": 11,
         "intelligence": 43,
         "live": 11,
         "mail": 11,
@@ -3260,6 +3260,18 @@
       "classificationSource": "rule"
     },
     {
+      "table": "greenfield_gubic_session_markers",
+      "introducedIn": "188_locked_spaces_game_markers.sql",
+      "source": "migration",
+      "owner": "gubic",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-gubic-general",
+      "classificationSource": "rule"
+    },
+    {
       "table": "greenfield_gubic_submissions",
       "introducedIn": "082_gubic_play_platform.sql",
       "source": "migration",
@@ -3450,6 +3462,32 @@
       "classificationRule": "R-link-previews",
       "classificationSource": "rule",
       "notes": "Cached previews of public URLs."
+    },
+    {
+      "table": "greenfield_locked_space_modules",
+      "introducedIn": "188_locked_spaces_game_markers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-locked-spaces",
+      "classificationSource": "rule",
+      "notes": "Lock state and space membership stay on the home node; replicating what a locked space holds would defeat it."
+    },
+    {
+      "table": "greenfield_locked_spaces",
+      "introducedIn": "188_locked_spaces_game_markers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-locked-spaces",
+      "classificationSource": "rule",
+      "notes": "Lock state and space membership stay on the home node; replicating what a locked space holds would defeat it."
     },
     {
       "table": "greenfield_mail_identities",

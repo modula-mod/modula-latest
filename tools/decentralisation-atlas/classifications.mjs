@@ -274,6 +274,7 @@ export const RULES = [
   {id: "R-gubic-library", prefix: "greenfield_gubic_library_items", owner: "gubic", privacy: "account-private", replication: "replicable", notes: "The account-owned library moves with it (V3 EXT-052: compatibility-dependent)."},
   {id: "R-gubic-activity-sharing", prefix: "greenfield_gubic_activity_sharing", owner: "gubic", privacy: "account-private", replication: "replicable", notes: "The opt-in friend-activity choice moves with the account; no row means private."},
   {id: "R-gubic-general", prefix: "greenfield_gubic_", owner: "gubic", privacy: "account-private", replication: "non-replicable"},
+  {id: "R-locked-spaces", prefix: "greenfield_locked_space", owner: "accounts", privacy: "account-private", replication: "non-replicable", notes: "Lock state and space membership stay on the home node; replicating what a locked space holds would defeat it."},
   {id: "R-stickers", prefix: "greenfield_stickers", owner: "moliboo", privacy: "public", replication: "replicable"},
   {id: "R-sticker-packs", prefix: "greenfield_sticker_pack_releases", owner: "moliboo", privacy: "public", replication: "replicable"},
   {id: "R-trusted-verifier-orgs", prefix: "greenfield_trusted_verifier_", owner: "accounts", privacy: "public", replication: "metadata-only", notes: "Approved verifier organisations are listed in the public directory; grants and membership stay account-private."},
