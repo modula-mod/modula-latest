@@ -23,6 +23,7 @@ export type SensitiveAuthAction =
   | 'signing_authorization_admin'
   | 'publisher_governance_admin'
   | 'change_handle'
+  | 'locked_space_unlock'
 
 export type StepUpEvaluation = {
   allowed: boolean
@@ -75,6 +76,11 @@ const ACTION_POLICIES: Record<SensitiveAuthAction, ActionPolicy> = {
   // every account without TOTP/passkey from ever changing its handle. The
   // 30-day cooldown and 90-day release hold carry the rest. Flagged default.
   change_handle: RECENT_MEDIUM_POLICY,
+  // Locked space unlock (find 500): recent MEDIUM, like change_handle and
+  // for the same reason -- strong would lock every account without TOTP
+  // or a passkey out of its own space for good. The 15-minute server
+  // window and immediate re-lock carry the rest. Flagged default.
+  locked_space_unlock: RECENT_MEDIUM_POLICY,
 }
 
 export function evaluateStepUpRequirement(

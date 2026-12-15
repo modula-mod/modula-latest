@@ -8,6 +8,7 @@ import {resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import {GubicLobbyHub, type GubicLobbySubscriber} from './lobby-hub.js'
 import {GubicPlayService} from './play-service.js'
 import {GubicHomeService} from './home-service.js'
+import {GubicMarkersService} from './markers-service.js'
 
 const KNOWN = new Set(['VALIDATION_FAILED', 'FORBIDDEN', 'CONFLICT', 'NOT_FOUND'])
 
@@ -28,6 +29,7 @@ export async function registerGubicPlayRoutes(
   if (!config.gubic.playEnabled) return
   const play = new GubicPlayService(db, config, hub)
   const home = new GubicHomeService(db, config)
+  const markers = new GubicMarkersService(db)
 
   const resolve = async (request: any) => {
     const header = request.headers.authorization
@@ -62,6 +64,11 @@ export async function registerGubicPlayRoutes(
   app.post('/v1/gubic/games/:gameId/sessions', routeConfig.writeConfig, authed('GUBIC session start failed', (accountId, request) => play.startSession(accountId, gameParam(request), body(request)), true))
   app.post('/v1/gubic/sessions/:sessionId/heartbeat', routeConfig.writeConfig, authed('GUBIC heartbeat failed', (accountId, request) => play.heartbeat(accountId, String(request.params.sessionId))))
   app.post('/v1/gubic/sessions/:sessionId/end', routeConfig.writeConfig, authed('GUBIC session end failed', (accountId, request) => play.endSession(accountId, String(request.params.sessionId))))
+  // Find 501: private timeline markers on the real session. Recording is
+  // off and unbuilt; the service says so in every response.
+  app.get('/v1/gubic/sessions/:sessionId/markers', routeConfig.profileConfig, authed('GUBIC markers failed', (accountId, request) => markers.list(accountId, String(request.params.sessionId))))
+  app.post('/v1/gubic/sessions/:sessionId/markers', routeConfig.writeConfig, authed('GUBIC marker failed', (accountId, request) => markers.add(accountId, String(request.params.sessionId), body(request)), true))
+  app.delete('/v1/gubic/sessions/:sessionId/markers/:markerId', routeConfig.writeConfig, authed('GUBIC marker removal failed', (accountId, request) => markers.remove(accountId, String(request.params.sessionId), String(request.params.markerId))))
   app.post('/v1/gubic/sessions/:sessionId/achievements/:key', routeConfig.writeConfig, authed('GUBIC achievement unlock failed', (accountId, request) => play.unlockAchievement(accountId, String(request.params.sessionId), String(request.params.key))))
 
   app.get('/v1/gubic/games/:gameId/achievements', routeConfig.profileConfig, async (request: any, reply) => {
