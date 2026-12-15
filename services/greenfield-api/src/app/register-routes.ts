@@ -48,7 +48,7 @@ import {NotificationRepository} from '../domains/notifications/repository.js'
 import {NotificationPriorityRules} from '../domains/notifications/priority-rules.js'
 import {retryReactionNotificationDeadLetter} from '../domains/notifications/reaction-dead-letter-retry.js'
 import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
-import {PostRepository} from '../domains/posts/repository.js'
+import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../domains/posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
@@ -2837,9 +2837,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const items = await posts.listForHandle(handle, limit, cursor, request.auth?.actorId ?? null)
+      const view = parseIdentityPostView(query.view)
+      const sort = parseIdentityPostSort(query.sort)
+      const items = await posts.listForHandle(handle, limit, cursor, request.auth?.actorId ?? null, {view, sort})
       if (!items) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const page = toCursorPage(items, limit, item => `${item.createdAt}|${item.id}`)
+      const page = toCursorPage(items, limit, item =>
+        sort === 'most-liked' ? `${item.likeCount}|${item.createdAt}|${item.id}` : `${item.createdAt}|${item.id}`)
       return reply.send(successEnvelope(page, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load posts')
@@ -2886,9 +2889,15 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const result = await profiles.listFollowers(handle, limit, cursor, request.auth?.actorId ?? null)
+      if (query.order !== undefined && query.order !== 'known-first') {
+        return sendError(reply, 'VALIDATION_FAILED', 'Invalid followers order', request.id)
+      }
+      const knownFirst = query.order === 'known-first'
+      const result = await profiles.listFollowers(handle, limit, cursor, request.auth?.actorId ?? null, knownFirst)
       if (!result) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const page = toCursorPage(result.items, limit, item => item.id)
+      // isFollowing is the same viewer edge the ordering used.
+      const page = toCursorPage(result.items, limit, item =>
+        knownFirst ? `${item.isFollowing ? 1 : 0}|${item.id}` : item.id)
       return reply.send(successEnvelope(page, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load followers')
