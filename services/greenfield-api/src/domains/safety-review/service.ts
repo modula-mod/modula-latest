@@ -35,6 +35,7 @@ export const SAFETY_LIMITS = [
   'Modules stay installed with their data, but with no permissions until you review them again, so some will stop working until then.',
   'Connector credentials stored in Modula are deleted; the other service may still list Modula until you revoke it there too.',
   'This device stays signed in. Every other session is signed out.',
+  'Every push registration for the account is disabled, including this device: push is not bound to a session, so this device must re-register for notifications after an emergency reset.',
 ] as const
 
 export const SAFETY_NOT_PRESENT = [
@@ -140,25 +141,28 @@ export class SafetyReviewService {
       const now = new Date()
       const shares = await sql<any>`
         UPDATE greenfield_module_record_shares SET revoked_at = ${now}, updated_at = ${now}
-        WHERE owner_account_id = ${accountId} AND revoked_at IS NULL RETURNING share_id`.execute(trx)
+        WHERE owner_account_id = ${accountId} AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ${now}) RETURNING share_id`.execute(trx)
       const moduleGrants = await this.revokeModuleGrants(trx, accountId)
       const connections = await this.revokeConnections(trx, accountId, now)
       const invoiceShares = await sql<any>`
         UPDATE greenfield_finance_invoice_shares SET revoked_at = ${now}
-        WHERE account_id = ${accountId} AND revoked_at IS NULL RETURNING share_id`.execute(trx)
+        WHERE account_id = ${accountId} AND revoked_at IS NULL AND expires_at > ${now} RETURNING share_id`.execute(trx)
       const grants = await sql<any>`
         UPDATE intelligence_autonomy_grants SET revoked_at = ${now}
-        WHERE owner_account_id = ${accountId} AND revoked_at IS NULL RETURNING grant_id`.execute(trx)
+        WHERE owner_account_id = ${accountId} AND revoked_at IS NULL AND expires_at > ${now} RETURNING grant_id`.execute(trx)
       const gubic = await sql<any>`
         UPDATE greenfield_gubic_activity_sharing
         SET share_recently_played = FALSE, share_achievements = FALSE, updated_at = ${now}
         WHERE account_id = ${accountId} AND (share_recently_played OR share_achievements)
         RETURNING account_id`.execute(trx)
       const sessions = await this.revokeOtherSessions(trx, accountId, currentSessionId, now)
+      const pushRegistrations = await this.disablePushRegistrations(trx, accountId, now)
       const stopped = {
         recordShares: shares.rows.length,
         moduleGrants,
-        connections,
+        connections: connections.connections,
+        connectorCredentialsDeleted: connections.credentialsDeleted,
+        pushRegistrations,
         invoiceShares: invoiceShares.rows.length,
         autonomyGrants: grants.rows.length,
         gubicActivitySharing: gubic.rows.length > 0,
@@ -178,17 +182,17 @@ export class SafetyReviewService {
       let stopped = 0
       if (kind === 'record_share') {
         stopped = (await sql<any>`UPDATE greenfield_module_record_shares SET revoked_at = ${now}, updated_at = ${now}
-          WHERE owner_account_id = ${accountId} AND share_id = ${id} AND revoked_at IS NULL RETURNING share_id`.execute(trx)).rows.length
+          WHERE owner_account_id = ${accountId} AND share_id = ${id} AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ${now}) RETURNING share_id`.execute(trx)).rows.length
       } else if (kind === 'module_grant') {
         stopped = await this.revokeModuleGrants(trx, accountId, id)
       } else if (kind === 'connection') {
-        stopped = await this.revokeConnections(trx, accountId, now, id)
+        stopped = (await this.revokeConnections(trx, accountId, now, id)).connections
       } else if (kind === 'invoice_share') {
         stopped = (await sql<any>`UPDATE greenfield_finance_invoice_shares SET revoked_at = ${now}
-          WHERE account_id = ${accountId} AND share_id = ${id} AND revoked_at IS NULL RETURNING share_id`.execute(trx)).rows.length
+          WHERE account_id = ${accountId} AND share_id = ${id} AND revoked_at IS NULL AND expires_at > ${now} RETURNING share_id`.execute(trx)).rows.length
       } else if (kind === 'autonomy_grant') {
         stopped = (await sql<any>`UPDATE intelligence_autonomy_grants SET revoked_at = ${now}
-          WHERE owner_account_id = ${accountId} AND grant_id = ${id} AND revoked_at IS NULL RETURNING grant_id`.execute(trx)).rows.length
+          WHERE owner_account_id = ${accountId} AND grant_id = ${id} AND revoked_at IS NULL AND expires_at > ${now} RETURNING grant_id`.execute(trx)).rows.length
       } else if (kind === 'gubic_activity') {
         stopped = (await sql<any>`UPDATE greenfield_gubic_activity_sharing
           SET share_recently_played = FALSE, share_achievements = FALSE, updated_at = ${now}
@@ -248,7 +252,7 @@ export class SafetyReviewService {
     return grants.length
   }
 
-  private async revokeConnections(trx: any, accountId: string, now: Date, connectionId?: string): Promise<number> {
+  private async revokeConnections(trx: any, accountId: string, now: Date, connectionId?: string) {
     const rows = await sql<any>`
       UPDATE greenfield_connections
       SET state = 'revoked', enabled = FALSE, revoked_at = ${now}, updated_at = ${now}
@@ -256,14 +260,51 @@ export class SafetyReviewService {
         AND state NOT IN ('revoked','disconnected')
         AND (${connectionId ?? null}::text IS NULL OR connection_id = ${connectionId ?? null})
       RETURNING connection_id`.execute(trx)
-    for (const row of rows.rows) {
-      await sql`DELETE FROM greenfield_connection_credentials WHERE connection_id = ${row.connection_id}`.execute(trx)
+    // Emergency reset (no id): stored credentials are deleted for EVERY
+    // connection the account owns, disconnected and previously revoked rows
+    // included -- the receipt wording promises deletion, so no encrypted
+    // credential may survive because its connection was already inactive.
+    // A selective revoke stays scoped to the one connection it stopped.
+    const targets = connectionId
+      ? rows.rows.map((row: any) => row.connection_id)
+      : (await sql<any>`SELECT connection_id FROM greenfield_connections WHERE account_id = ${accountId}`.execute(trx))
+          .rows.map((row: any) => row.connection_id)
+    let credentialsDeleted = 0
+    for (const id of targets) {
+      credentialsDeleted += (await sql<any>`DELETE FROM greenfield_connection_credentials
+        WHERE connection_id = ${id} RETURNING credential_id`.execute(trx)).rows.length
       await sql`UPDATE greenfield_connection_scopes SET revoked_at = ${now}
-        WHERE connection_id = ${row.connection_id} AND revoked_at IS NULL`.execute(trx)
+        WHERE connection_id = ${id} AND revoked_at IS NULL`.execute(trx)
       await sql`UPDATE greenfield_connection_permissions SET state = 'revoked', revoked_at = ${now}, updated_at = ${now}
-        WHERE connection_id = ${row.connection_id} AND state = 'granted'`.execute(trx)
+        WHERE connection_id = ${id} AND state = 'granted'`.execute(trx)
     }
-    return rows.rows.length
+    return {connections: rows.rows.length, credentialsDeleted}
+  }
+
+  /**
+   * Push registrations are not bound to a session and the worker dispatches
+   * to every enabled token/subscription, so an emergency reset disables ALL
+   * of them for the account -- device, web and VoIP -- or a revoked device
+   * would keep receiving content. The current device re-registers through
+   * the ordinary authenticated registration routes (which clear disabled_at
+   * on the same token/endpoint); the receipt and limits say so explicitly.
+   */
+  private async disablePushRegistrations(trx: any, accountId: string, now: Date) {
+    const device = await sql<any>`UPDATE push_device_tokens
+      SET disabled_at = ${now}, disabled_reason = 'safety_review_emergency_reset', updated_at = ${now}
+      WHERE account_id = ${accountId} AND disabled_at IS NULL RETURNING id`.execute(trx)
+    const web = await sql<any>`UPDATE web_push_subscriptions
+      SET disabled_at = ${now}, disabled_reason = 'safety_review_emergency_reset', updated_at = ${now}
+      WHERE account_id = ${accountId} AND disabled_at IS NULL RETURNING id`.execute(trx)
+    const voip = await sql<any>`UPDATE greenfield_call_push_tokens
+      SET disabled_at = ${now}, disabled_reason = 'safety_review_emergency_reset', updated_at = ${now}
+      WHERE account_id = ${accountId} AND disabled_at IS NULL RETURNING registration_id`.execute(trx)
+    return {
+      deviceTokens: device.rows.length,
+      webSubscriptions: web.rows.length,
+      voipTokens: voip.rows.length,
+      currentDeviceMustReRegister: true,
+    }
   }
 
   private async revokeOtherSessions(trx: any, accountId: string, currentSessionId: string, now: Date, sessionId?: string): Promise<number> {

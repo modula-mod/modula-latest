@@ -133,6 +133,15 @@ describeIf('safety review, burst calming, stop ladder (live Postgres)', () => {
       VALUES (${connectionId}, ${alice.accountId}, ${providerId}, 'Test', 'connected', TRUE)`.execute(db)
     await sql`INSERT INTO greenfield_connection_credentials (credential_id, connection_id, key_version, encrypted_access_token)
       VALUES (${randomUUID()}, ${connectionId}, 'v1', decode('abcd', 'hex'))`.execute(db)
+    // A disconnected connection still holding a credential, and live push
+    // registrations (device token seeded in the 472 test, web here).
+    const deadConnectionId = randomUUID()
+    await sql`INSERT INTO greenfield_connections (connection_id, account_id, provider_id, display_name, state, enabled)
+      VALUES (${deadConnectionId}, ${alice.accountId}, ${providerId}, 'Old', 'disconnected', FALSE)`.execute(db)
+    await sql`INSERT INTO greenfield_connection_credentials (credential_id, connection_id, key_version, encrypted_access_token)
+      VALUES (${randomUUID()}, ${deadConnectionId}, 'v1', decode('ef01', 'hex'))`.execute(db)
+    await sql`INSERT INTO web_push_subscriptions (id, account_id, actor_id, endpoint, p256dh, auth)
+      VALUES (${randomUUID()}, ${alice.accountId}, ${alice.actorId}, ${'https://push.example.test/' + suffix}, 'p256dh-test', 'auth-test')`.execute(db)
     // A second live session for Alice.
     const second = await app.inject({method: 'POST', url: '/v1/sessions', payload: {email: alice.email, password}})
     const secondToken = second.json().data.accessToken as string
@@ -154,7 +163,9 @@ describeIf('safety review, burst calming, stop ladder (live Postgres)', () => {
     const reset = await authed(alice, 'POST', '/v1/me/safety-review/stop-sharing-now', {confirm: true})
     expect(reset.statusCode).toBe(200)
     const receipt = reset.json().data.receipt
-    expect(receipt.stopped).toMatchObject({recordShares: 1, connections: 1, autonomyGrants: 1, gubicActivitySharing: true})
+    expect(receipt.stopped).toMatchObject({recordShares: 1, connections: 1, connectorCredentialsDeleted: 2, autonomyGrants: 1, gubicActivitySharing: true})
+    expect(receipt.stopped.pushRegistrations).toMatchObject({deviceTokens: 1, webSubscriptions: 1, currentDeviceMustReRegister: true})
+    expect(receipt.remains.join(' ')).toContain('must re-register')
     expect(receipt.stopped.otherSessions).toBeGreaterThanOrEqual(1)
     expect(receipt.remains.join(' ')).toContain('Screenshots')
 
@@ -162,6 +173,14 @@ describeIf('safety review, burst calming, stop ladder (live Postgres)', () => {
     expect(share.revoked_at).not.toBeNull()
     const credentials = (await sql<any>`SELECT count(*)::int AS c FROM greenfield_connection_credentials WHERE connection_id = ${connectionId}`.execute(db)).rows[0]
     expect(credentials.c).toBe(0)
+    const deadCredentials = (await sql<any>`SELECT count(*)::int AS c FROM greenfield_connection_credentials WHERE connection_id = ${deadConnectionId}`.execute(db)).rows[0]
+    expect(deadCredentials.c).toBe(0)
+    // No enabled push registration remains for the worker to dispatch to.
+    const livePush = (await sql<any>`SELECT
+      (SELECT count(*)::int FROM push_device_tokens WHERE account_id = ${alice.accountId} AND disabled_at IS NULL) AS device,
+      (SELECT count(*)::int FROM web_push_subscriptions WHERE account_id = ${alice.accountId} AND disabled_at IS NULL) AS web,
+      (SELECT count(*)::int FROM greenfield_call_push_tokens WHERE account_id = ${alice.accountId} AND disabled_at IS NULL) AS voip`.execute(db)).rows[0]
+    expect(livePush).toMatchObject({device: 0, web: 0, voip: 0})
     // The other session is really signed out; this one still works.
     expect((await app.inject({method: 'GET', url: '/v1/accounts/me', headers: {authorization: `Bearer ${secondToken}`}})).statusCode).toBe(401)
     expect((await authed(alice, 'GET', '/v1/me/safety-review')).statusCode).toBe(200)
@@ -177,6 +196,15 @@ describeIf('safety review, burst calming, stop ladder (live Postgres)', () => {
     const steered = await authed(alice, 'POST', `/v1/intelligence/missions/${missionId}/steer`, {note: 'Only this week.'})
     expect(steered.statusCode).toBe(200)
     expect(steered.json().data.objective).toContain('Steer: Only this week.')
+    // Concurrent steers serialise on the mission row; neither note is lost.
+    const [s1, s2] = await Promise.all([
+      authed(alice, 'POST', `/v1/intelligence/missions/${missionId}/steer`, {note: 'Keep it short.'}),
+      authed(alice, 'POST', `/v1/intelligence/missions/${missionId}/steer`, {note: 'Name sources.'}),
+    ])
+    expect([s1.statusCode, s2.statusCode]).toEqual([200, 200])
+    const objective = (await sql<any>`SELECT objective FROM intelligence_missions WHERE mission_id = ${missionId}`.execute(db)).rows[0].objective
+    expect(objective).toContain('Steer: Keep it short.')
+    expect(objective).toContain('Steer: Name sources.')
 
     expect((await authed(alice, 'POST', '/v1/intelligence/pause-everything')).json().data.paused).toBe(true)
     const blocked = await authed(alice, 'POST', `/v1/intelligence/missions/${missionId}/start`)

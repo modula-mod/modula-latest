@@ -94,11 +94,20 @@ export class IntelligenceControlService {
         `A ${mission.status} mission cannot be steered: it is already planned and nothing would read the note. Use Answer now or Stop this, then start a new mission.`,
         {reasonCode: 'STEER_ONLY_DRAFT'})
     }
-    const objective = `${mission.objective}\nSteer: ${note}`
-    if (objective.length > 8000) {
-      throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'The steered objective would exceed 8000 characters')
-    }
     return this.db.transaction().execute(async trx => {
+      // Lock and re-read inside the transaction: two concurrent steers
+      // serialise on the mission row and both notes survive, instead of
+      // each writing a whole objective built from the same original.
+      const locked = await sql<any>`
+        SELECT objective, status FROM intelligence_missions
+        WHERE mission_id = ${missionId} AND owner_account_id = ${accountId} FOR UPDATE`.execute(trx)
+      if (!locked.rows[0] || locked.rows[0].status !== 'draft') {
+        throw new IntelligenceError('INVALID_MISSION_STATE', 'Mission is no longer a draft', {reasonCode: 'STEER_ONLY_DRAFT'})
+      }
+      const objective = `${locked.rows[0].objective}\nSteer: ${note}`
+      if (objective.length > 8000) {
+        throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'The steered objective would exceed 8000 characters')
+      }
       const rows = await sql<any>`
         UPDATE intelligence_missions SET objective = ${objective}, updated_at = NOW()
         WHERE mission_id = ${missionId} AND owner_account_id = ${accountId} AND status = 'draft'
