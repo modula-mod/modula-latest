@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T15:07:13.142Z",
+  "capturedAt": "2026-12-15T20:29:26.242Z",
   "source": {
-    "branch": "fix/e2ee-enable-guard-1215",
-    "headAtCapture": "943965dfa952890d2010c42389aa679738c4493b",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fca542dda5f7f2e7201785cbb132a929bc7d0b3c8f2746ee748b0198b51e030a"
+    "branch": "feature/signing-recovery-status-20261215",
+    "headAtCapture": "fd79f336d97bf38c0810b962714933fd6f23fd2d",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "444e8dc572045409289f50c2772dc9ae231c0317a2d17113e8c0564c6df9fac2"
   },
   "runtimeRoutes": [
     {
@@ -25297,6 +25297,24 @@
       "method": "HEAD",
       "url": "/v1/admin/developer/programme",
       "path": "/v1/admin/developer/programme",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/developer/signing-recovery",
+      "path": "/v1/admin/developer/signing-recovery",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/signing-recovery",
+      "path": "/v1/admin/developer/signing-recovery",
       "prefix": "",
       "schema": null,
       "config": null,

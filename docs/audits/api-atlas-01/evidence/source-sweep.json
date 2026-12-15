@@ -1599,14 +1599,14 @@
     },
     {
       "file": "services/greenfield-api/src/publisher/release-job-runner-main.ts",
-      "line": 12,
+      "line": 13,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!databaseUrl) throw new Error('MODULA_SIGNING_RUNNER_DATABASE_URL is required for the signing-only runner')"
     },
     {
       "file": "services/greenfield-api/src/publisher/release-job-runner-main.ts",
-      "line": 14,
+      "line": 15,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!signingProvider) throw new Error('A configured Vault Transit signing provider is required')"
@@ -1666,6 +1666,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (options.workerId.length < 3 || options.workerId.length > 240) throw new Error('Signing runner worker ID must contain 3 to 240 characters')"
+    },
+    {
+      "file": "services/greenfield-api/src/publisher/runner-health.ts",
+      "line": 19,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "case 501: return 'uninitialized'"
     },
     {
       "file": "services/greenfield-api/src/publisher/signing-identity-service.ts",
@@ -5682,14 +5689,14 @@
     },
     {
       "file": "services/greenfield-api/src/publisher/release-job-runner-main.ts",
-      "line": 12,
+      "line": 13,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!databaseUrl) throw new Error('MODULA_SIGNING_RUNNER_DATABASE_URL is required for the signing-only runner')"
     },
     {
       "file": "services/greenfield-api/src/publisher/release-job-runner-main.ts",
-      "line": 14,
+      "line": 15,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!signingProvider) throw new Error('A configured Vault Transit signing provider is required')"
@@ -5749,6 +5756,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (options.workerId.length < 3 || options.workerId.length > 240) throw new Error('Signing runner worker ID must contain 3 to 240 characters')"
+    },
+    {
+      "file": "services/greenfield-api/src/publisher/runner-health.ts",
+      "line": 19,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "case 501: return 'uninitialized'"
     },
     {
       "file": "services/greenfield-api/src/publisher/signing-identity-service.ts",
