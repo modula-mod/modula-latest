@@ -4566,6 +4566,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
@@ -9246,8 +9247,9 @@
     "evidence": [
       "services/greenfield-api/src/domains/moderation/repository.ts#blockedSet",
       "services/greenfield-api/src/domains/moderation/repository.ts#mutedSet",
-      "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrateMany",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/repository.ts#listHome",
       "services/greenfield-api/src/domains/posts/repository.ts#listHomeForYou"
     ]
@@ -9270,7 +9272,9 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/repository.ts#listForHandle"
     ]
   },
@@ -15500,8 +15504,10 @@
     "confidence": "partial-static",
     "evidence": [
       "services/greenfield-api/src/domains/media/post-media-storage.ts#readPostMedia",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
-      "services/greenfield-api/src/domains/posts/repository.ts#hydrate"
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows"
     ]
   },
   "GET /v1/media/stories/:mediaFile": {
@@ -18733,8 +18739,10 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
-      "services/greenfield-api/src/domains/posts/repository.ts#hydrate"
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows"
     ]
   },
   "PATCH /v1/posts/:postId": {
@@ -18983,8 +18991,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19015,8 +19025,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19221,8 +19233,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19253,8 +19267,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19285,8 +19301,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19317,8 +19335,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
       "services/greenfield-api/src/domains/comments/live.ts#publish",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/writes.ts#setEngagement",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
@@ -19518,6 +19538,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getRawByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#resolveByHandle",
@@ -19559,6 +19580,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getRawByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#listFollowers",
@@ -19585,6 +19607,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getRawByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#listFollowing",
@@ -19653,9 +19676,11 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#excludedActorIds",
       "services/greenfield-api/src/domains/posts/repository.ts#getById",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/repository.ts#listLikedForHandle",
       "services/greenfield-api/src/domains/posts/repository.ts#parseCreatedAtCursor"
     ]
@@ -19678,7 +19703,9 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/posts/repository.ts#listForHandle"
     ]
   },
@@ -19757,6 +19784,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getById",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
@@ -19785,6 +19813,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getById",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
@@ -19850,6 +19879,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
       "services/greenfield-api/src/domains/profiles/repository.ts#getByActorId",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/profiles/repository.ts#hydrateRows",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
