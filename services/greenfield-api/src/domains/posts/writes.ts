@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import type {CreatePostInput, PostEditDto, SocialPostDto, TightenReplyPermissionInput, UpdatePostInput} from '@modula/api-contracts'
-import {sql, type Transaction} from 'kysely'
+import {sql, type Kysely, type Transaction} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
@@ -9,9 +9,10 @@ import {AuditRepository} from '../audit/repository.js'
 import {PostMediaStorage} from '../media/post-media-storage.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
-import {ARTICLE_BODY_TEXT_MAX, LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput} from './article-content.js'
+import {ARTICLE_BODY_TEXT_MAX, LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput, type NormalizedArticleInput} from './article-content.js'
 import {assertEmbedsReadable, persistArticle} from './articles.js'
 import {normalizeDisclosures} from './disclosures.js'
+import {postReplayMatches, type StoredArticleReplayRow, type StoredPostReplayRow} from './replay-identity.js'
 import {PostRepository} from './repository.js'
 
 /** P13: a post can be edited within 1 hour of posting, at most 5 times. Modula's edit is free (unlike X Premium). */
@@ -27,6 +28,25 @@ export type PostWriteContext = {
   draftId?: string | null
   /** Trusted same-transaction finalizer for server-owned workflows such as draft publication. */
   transactionalFinalize?: (trx: Transaction<Database>, postId: string, now: Date) => Promise<void>
+}
+
+/**
+ * The stored article a replay must be compared against, fetched only
+ * when both sides are articles: a kind mismatch already conflicts in
+ * postReplayMatches, and a missing article row for an article post
+ * conflicts there too rather than replaying blind.
+ */
+async function storedArticleForReplay(
+  exec: Kysely<Database> | Transaction<Database>,
+  existing: StoredPostReplayRow & {id: string},
+  articleInput: NormalizedArticleInput | null,
+): Promise<StoredArticleReplayRow | undefined> {
+  if (!articleInput || existing.kind !== 'article') return undefined
+  return exec
+    .selectFrom('greenfield_post_articles')
+    .select(['title', 'header_image_attachment_id', 'body'])
+    .where('post_id', '=', existing.id)
+    .executeTakeFirst()
 }
 
 export class PostWriteService {
@@ -102,7 +122,7 @@ export class PostWriteService {
     if (idempotencyKey) {
       const existing = await this.db
         .selectFrom('posts')
-        .select(['id', 'community_id', 'text'])
+        .select(['id', 'community_id', 'text', 'kind', 'disclosure_ai_made', 'disclosure_paid_partnership'])
         .where('author_actor_id', '=', actorId)
         .where('idempotency_key', '=', idempotencyKey)
         .where('deleted_at', 'is', null)
@@ -111,7 +131,9 @@ export class PostWriteService {
         if ((existing.community_id ?? null) !== (context.communityId ?? null)) {
           throw Object.assign(new Error('Idempotency key is already bound to another post context'), {code: 'CONFLICT'})
         }
-        if ((existing.text ?? '') !== effectiveText) {
+        if (!postReplayMatches(existing, await storedArticleForReplay(this.db, existing, articleInput), {
+          communityId: context.communityId ?? null, effectiveText, disclosures, article: articleInput,
+        })) {
           throw Object.assign(new Error('Idempotency key was reused with a different post payload'), {code: 'CONFLICT'})
         }
         const post = await this.posts.getById(existing.id, actorId)
@@ -129,11 +151,13 @@ export class PostWriteService {
       await this.db.transaction().execute(async trx => {
         if (idempotencyKey) {
           await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`post-create:${actorId}:${idempotencyKey}`}, 0))`.execute(trx)
-          const existing = await trx.selectFrom('posts').select(['id', 'community_id', 'text'])
+          const existing = await trx.selectFrom('posts').select(['id', 'community_id', 'text', 'kind', 'disclosure_ai_made', 'disclosure_paid_partnership'])
             .where('author_actor_id', '=', actorId).where('idempotency_key', '=', idempotencyKey)
             .where('deleted_at', 'is', null).executeTakeFirst()
           if (existing) {
-            if ((existing.community_id ?? null) !== (context.communityId ?? null) || (existing.text ?? '') !== effectiveText) {
+            if (!postReplayMatches(existing, await storedArticleForReplay(trx, existing, articleInput), {
+              communityId: context.communityId ?? null, effectiveText, disclosures, article: articleInput,
+            })) {
               throw Object.assign(new Error('Idempotency key was reused with a different post payload or context'), {code: 'CONFLICT'})
             }
             replayedPostId = existing.id
@@ -378,10 +402,15 @@ export class PostWriteService {
     } catch (error) {
       await this.mediaStorage.removePersistedMedia(persistedMedia)
       if (idempotencyKey && (error as {code?: string})?.code === '23505') {
-        const existing = await this.db.selectFrom('posts').select(['id', 'community_id', 'text'])
+        const existing = await this.db.selectFrom('posts').select(['id', 'community_id', 'text', 'kind', 'disclosure_ai_made', 'disclosure_paid_partnership'])
           .where('author_actor_id', '=', actorId).where('idempotency_key', '=', idempotencyKey)
           .where('deleted_at', 'is', null).executeTakeFirst()
-        if (existing && (existing.community_id ?? null) === (context.communityId ?? null) && (existing.text ?? '') === effectiveText) {
+        if (existing) {
+          if (!postReplayMatches(existing, await storedArticleForReplay(this.db, existing, articleInput), {
+            communityId: context.communityId ?? null, effectiveText, disclosures, article: articleInput,
+          })) {
+            throw Object.assign(new Error('Idempotency key was reused with a different post payload or context'), {code: 'CONFLICT'})
+          }
           const post = await this.posts.getById(existing.id, actorId)
           if (post) return post
         }

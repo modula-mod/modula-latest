@@ -6,6 +6,8 @@ import {
   renderArticleHtml,
 } from '../src/domains/posts/article-content.js'
 import {disclosuresFromRow, normalizeDisclosures} from '../src/domains/posts/disclosures.js'
+import {postReplayMatches} from '../src/domains/posts/replay-identity.js'
+import {PostWriteService} from '../src/domains/posts/writes.js'
 
 // Finds 414/417, pure rules. Database behaviour (persistence, quote and
 // per-viewer embed resolution) is exercised through the ordinary post
@@ -106,5 +108,83 @@ describe('find 414 article post embeds', () => {
     expect(html).toContain('Made with AI. Paid partnership.')
     expect(html).not.toContain('<script>')
     expect(html).toContain('&lt;script&gt;')
+  })
+})
+
+describe('direct-post idempotency replay identity (414/417 review blocker)', () => {
+  const storedText = {
+    id: 'post-stored', community_id: null, text: 'Same words', kind: 'text',
+    disclosure_ai_made: false, disclosure_paid_partnership: false,
+  }
+  const requested = (over: Record<string, unknown> = {}) => ({
+    communityId: null, effectiveText: 'Same words',
+    disclosures: {aiMade: false, paidPartnership: false}, article: null, ...over,
+  }) as never
+
+  // The service's first replay lookup, over a fake chainable db: the
+  // stored row is what the idempotency key already holds, so same key
+  // plus a changed declaration must conflict before anything is read
+  // back as success. Database persistence itself stays an owed DB gate.
+  function serviceHolding(stored: unknown, article?: unknown) {
+    const db = {
+      selectFrom: (table: string) => {
+        const chain: Record<string, unknown> = {}
+        chain.select = () => chain
+        chain.where = () => chain
+        chain.executeTakeFirst = async () => (table === 'posts' ? stored : article)
+        return chain
+      },
+    }
+    return new PostWriteService(db as never, {publicApiUrl: 'http://127.0.0.1'} as never)
+  }
+
+  it('conflicts when the same key and text now declare aiMade or paidPartnership', async () => {
+    const service = serviceHolding(storedText)
+    for (const disclosures of [
+      {aiMade: true, paidPartnership: false},
+      {aiMade: false, paidPartnership: true},
+    ]) {
+      await expect(service.create('actor-1', {
+        text: 'Same words', idempotencyKey: 'key-1', disclosures,
+      })).rejects.toMatchObject({code: 'CONFLICT'})
+    }
+  })
+
+  it('conflicts when a declaration is dropped on replay, not only when one is added', () => {
+    expect(postReplayMatches(
+      {...storedText, disclosure_paid_partnership: true}, undefined, requested(),
+    )).toBe(false)
+    expect(postReplayMatches(storedText, undefined, requested())).toBe(true)
+  })
+
+  it('conflicts on a changed article embed even though the derived text is identical', () => {
+    const article = (postId: string) => normalizeArticleInput({
+      title: 'T',
+      body: [{type: 'paragraph', spans: [{text: 'Same words'}]}, {type: 'postEmbed', postId}],
+    })!
+    const stored = {...storedText, kind: 'article'}
+    // JSONB round-trip: keys reordered, same article.
+    const storedArticle = {
+      title: 'T', header_image_attachment_id: null,
+      body: [{spans: [{text: 'Same words'}], type: 'paragraph'}, {postId: 'post-1', type: 'postEmbed'}],
+    }
+    expect(article('post-2').bodyText).toBe(article('post-1').bodyText)
+    expect(postReplayMatches(stored, storedArticle, requested({article: article('post-1')}))).toBe(true)
+    expect(postReplayMatches(stored, storedArticle, requested({article: article('post-2')}))).toBe(false)
+    // An article post with no article row, and article/plain swaps, never replay blind.
+    expect(postReplayMatches(stored, undefined, requested({article: article('post-1')}))).toBe(false)
+    expect(postReplayMatches(storedText, undefined, requested({article: article('post-1')}))).toBe(false)
+    expect(postReplayMatches(stored, storedArticle, requested())).toBe(false)
+  })
+
+  it('conflicts through the service when the article body changed without changing its text', async () => {
+    const service = serviceHolding(
+      {...storedText, kind: 'article'},
+      {title: 'T', header_image_attachment_id: null, body: [{type: 'paragraph', spans: [{text: 'Same words'}]}]},
+    )
+    await expect(service.create('actor-1', {
+      text: '', idempotencyKey: 'key-1',
+      article: {title: 'T', body: [{type: 'paragraph', spans: [{text: 'Same words'}]}, {type: 'divider'}]},
+    })).rejects.toMatchObject({code: 'CONFLICT'})
   })
 })
