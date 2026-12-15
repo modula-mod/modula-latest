@@ -4,6 +4,10 @@ import type {
   CommunityEventDto,
   CommunityEventResponse,
   CommunityMemberDto,
+  CommunityMembershipRequestDecision,
+  CommunityMembershipRequestDecisionDto,
+  CommunityMembershipRequestDecisionInput,
+  CommunityMembershipRequestDto,
   CommunityPollDto,
   CommunityPostDto,
   CommunityRole,
@@ -382,6 +386,159 @@ export class CommunityService {
       if (profile) members.push({communityId, actorId: row.actor_id, role: row.role, status: row.status, joinedAt: row.joined_at?.toISOString() ?? null, profile})
     }
     return members
+  }
+
+
+  /**
+   * The pending join requests of an approval-policy community, oldest
+   * first. Joining such a community has always recorded a pending
+   * membership; until now nothing could read or settle it, so the
+   * policy was a dead end. Owners, administrators and moderators only:
+   * the queue names people who asked to join, which is moderation
+   * business, not a member or public read. The requester projection
+   * is the follow-request one (handle, display name, avatar) and the
+   * deleted-identity exclusion happens in the join, so a page is
+   * never shortened after the limit is applied.
+   */
+  async listMembershipRequests(
+    communityId: string,
+    viewerActorId: string,
+    limit: number,
+    cursor: string | null,
+  ): Promise<CommunityMembershipRequestDto[]> {
+    const access = await this.communityAccess(communityId, viewerActorId)
+    assertRole(access.membership, ['owner', 'admin', 'moderator'], 'Only community owners, administrators and moderators can view membership requests')
+    let query = this.db.selectFrom('greenfield_community_memberships as membership')
+      .innerJoin('profiles', 'profiles.actor_id', 'membership.actor_id')
+      .select([
+        'membership.community_id', 'membership.actor_id', 'membership.updated_at', 'membership.version',
+        'profiles.handle', 'profiles.display_name', 'profiles.avatar_url',
+      ])
+      .where('membership.community_id', '=', communityId)
+      .where('membership.status', '=', 'pending')
+      .where('profiles.deleted_at', 'is', null)
+      .orderBy('membership.updated_at', 'asc').orderBy('membership.actor_id', 'asc').limit(limit + 1)
+    if (cursor) {
+      const [requestedAtRaw, actorId] = cursor.split('|')
+      const requestedAt = new Date(requestedAtRaw ?? '')
+      if (!actorId || Number.isNaN(requestedAt.getTime())) throw domainError('VALIDATION_FAILED', 'Invalid cursor')
+      query = query.where(eb => eb.or([
+        eb('membership.updated_at', '>', requestedAt),
+        eb.and([eb('membership.updated_at', '=', requestedAt), eb('membership.actor_id', '>', actorId)]),
+      ]))
+    }
+    const rows = await query.execute()
+    return rows.map(row => ({
+      communityId: row.community_id,
+      actorId: row.actor_id,
+      requestedAt: row.updated_at.toISOString(),
+      version: row.version,
+      requester: {handle: row.handle, displayName: row.display_name, avatarUri: row.avatar_url},
+    }))
+  }
+
+  /**
+   * Approve or decline the exact pending join request the queue
+   * showed. The advisory lock is the same key join and leave take, so
+   * a decision can never race a renewed request or a withdrawal into
+   * a state neither chose, and of two moderators deciding at once
+   * exactly one transition runs; the lock alone does not say which
+   * request was decided, so `expectedVersion` does. Join, leave, a
+   * decision and a notification-preference change each move the
+   * membership version on by one: only a row still pending at
+   * `expectedVersion` settles, to `expectedVersion + 1`, so a stale
+   * or retried decline after a re-request conflicts instead of
+   * declining the new ask. A replay returns the settled state
+   * unchanged, with no second audit or event, only while the row is
+   * still at `expectedVersion + 1` in the decided status and the
+   * decision event recorded in that transition's transaction proves
+   * it was this decision that put it there: the version alone cannot,
+   * because withdrawing a request lands on the same left version a
+   * decline would, and an open-policy member who changed preferences
+   * sits one version past a version that was never pending. A
+   * withdrawal, a ban, the opposite decision, an already active or
+   * left row without that recorded transition, and a row that has
+   * moved on since the decision all conflict rather than being
+   * guessed at. Approval admits an ordinary member (a pending row can
+   * never carry a privileged role into the community); a decline
+   * leaves the requester free to ask again, exactly as leaving does.
+   * The moderator is re-read inside the transaction, so a role lost
+   * after the queue was loaded decides nothing, and a missing or
+   * deleted requester is not found, as the queue hides them.
+   */
+  async decideMembershipRequest(
+    actorId: string,
+    communityId: string,
+    memberActorId: string,
+    input: CommunityMembershipRequestDecisionInput,
+    context: CommunityRequestContext = {},
+  ): Promise<CommunityMembershipRequestDecisionDto> {
+    const {decision, expectedVersion} = input
+    assertEnum(decision, ['approved', 'declined'] as const, 'decision')
+    if (!Number.isInteger(expectedVersion) || expectedVersion < 1) {
+      throw domainError('VALIDATION_FAILED', 'expectedVersion is required to decide a membership request')
+    }
+    const accountId = context.accountId ?? await this.accountIdForActor(actorId)
+    return this.db.transaction().execute(async trx => {
+      await advisoryLock(trx, `community-membership:${communityId}:${memberActorId}`)
+      const community = await trx.selectFrom('greenfield_communities').selectAll()
+        .where('community_id', '=', communityId).where('deleted_at', 'is', null).executeTakeFirst()
+      const moderator = community ? await trx.selectFrom('greenfield_community_memberships').selectAll()
+        .where('community_id', '=', communityId).where('actor_id', '=', actorId).executeTakeFirst() : undefined
+      if (!community || (community.visibility === 'private' && moderator?.status !== 'active')) {
+        throw domainError('NOT_FOUND', 'Community not found')
+      }
+      assertRole(moderator ?? null, ['owner', 'admin', 'moderator'], 'Only community owners, administrators and moderators can decide membership requests')
+      const row = await trx.selectFrom('greenfield_community_memberships').selectAll()
+        .where('community_id', '=', communityId).where('actor_id', '=', memberActorId).forUpdate().executeTakeFirst()
+      if (!row) throw domainError('NOT_FOUND', 'Membership request not found')
+      // Account deletion soft-deletes the profile and then the actor
+      // and leaves memberships behind, so a known actor id must not
+      // decide what the queue hides. Share-locking both rows in that
+      // same order means a deletion either already committed, and
+      // this fails closed, or waits until this transaction ends.
+      const profile = await trx.selectFrom('profiles').select('actor_id')
+        .where('actor_id', '=', memberActorId).where('deleted_at', 'is', null).forShare().executeTakeFirst()
+      const requester = profile ? await trx.selectFrom('actors').select('id')
+        .where('id', '=', memberActorId).where('deleted_at', 'is', null).forShare().executeTakeFirst() : undefined
+      if (!requester) throw domainError('NOT_FOUND', 'Membership request not found')
+      if (row.status !== 'pending') {
+        const decidedStatus = decision === 'approved' ? 'active' : 'left'
+        if (row.status === decidedStatus && row.version === expectedVersion + 1) {
+          const recorded = await trx.selectFrom('greenfield_domain_events').select('event_id')
+            .where('event_type', '=', `community.membership-${decision}`)
+            .where('aggregate_type', '=', 'communityMembership')
+            .where('aggregate_id', '=', `${communityId}:${memberActorId}`)
+            .where('aggregate_version', '=', expectedVersion + 1).executeTakeFirst()
+          if (recorded) return membershipDecisionView(row, decision)
+        }
+        throw domainError('CONFLICT', 'There is no pending membership request for this identity')
+      }
+      if (row.version !== expectedVersion) {
+        throw domainError('CONFLICT', 'Membership request version conflict')
+      }
+      const now = new Date()
+      const updated = await trx.updateTable('greenfield_community_memberships').set({
+        role: 'member',
+        status: decision === 'approved' ? 'active' : 'left',
+        joined_at: decision === 'approved' ? now : null,
+        updated_at: now,
+        version: row.version + 1,
+      }).where('community_id', '=', communityId).where('actor_id', '=', memberActorId)
+        .where('status', '=', 'pending').where('version', '=', expectedVersion).returningAll().executeTakeFirst()
+      if (!updated) throw domainError('CONFLICT', 'Membership request version conflict')
+      await this.touch(trx, communityId, now)
+      await new AuditRepository(trx).append(`community.membership-${decision}`, {memberActorId, expectedVersion}, {
+        type: 'communityMembership', id: `${communityId}:${memberActorId}`, actorId,
+      }, auditContext(context, accountId))
+      await this.publish(trx, {
+        eventType: `community.membership-${decision}`, aggregateType: 'communityMembership',
+        aggregateId: `${communityId}:${memberActorId}`,
+        actorId, accountId, version: updated.version, visibility: 'private',
+        payload: {communityId, actorId: memberActorId, decidedByActorId: actorId, decision}, context,
+      })
+      return membershipDecisionView(updated, decision)
+    })
   }
 
   async getSettings(communityId: string, viewerActorId: string): Promise<CommunitySettingsDto> {
@@ -1059,6 +1216,21 @@ function settingsDto(
 
 function membershipView(row: MembershipRow) {
   return {communityId: row.community_id, role: row.role, status: row.status, joinedAt: row.joined_at?.toISOString() ?? null, version: row.version}
+}
+
+function membershipDecisionView(
+  row: MembershipRow,
+  decision: CommunityMembershipRequestDecision,
+): CommunityMembershipRequestDecisionDto {
+  return {
+    communityId: row.community_id,
+    actorId: row.actor_id,
+    decision,
+    status: decision === 'approved' ? 'active' : 'left',
+    role: row.role,
+    joinedAt: row.joined_at?.toISOString() ?? null,
+    version: row.version,
+  }
 }
 
 function requireActiveMembership(row: MembershipRow | null): asserts row is MembershipRow {

@@ -1,3 +1,4 @@
+import type {CommunityMembershipRequestDecisionInput} from '@modula/api-contracts'
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
@@ -221,6 +222,56 @@ export async function registerCommunitiesRoutes(
       return reply.send(successEnvelope(toCursorPage(items, limit, item => `${item.joinedAt}|${item.actorId}`), request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to list community members')
+    }
+  })
+
+
+  app.get('/v1/communities/:communityId/membership-requests', {
+    ...profileConfig, schema: {params: communityParams, querystring: pageQuery},
+  }, async (request, reply) => {
+    const auth = requireAuth(request, reply)
+    if (!auth) return
+    try {
+      const {communityId} = request.params as {communityId: string}
+      const query = (request.query ?? {}) as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const items = await communities.listMembershipRequests(communityId, auth.actorId, limit, decodeCursor(query.cursor))
+      return reply.send(successEnvelope(toCursorPage(items, limit, item => `${item.requestedAt}|${item.actorId}`), request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to list community membership requests')
+    }
+  })
+
+  app.put('/v1/communities/:communityId/membership-requests/:actorId', {
+    ...writeConfig,
+    preValidation: rejectUnknownBody(['decision', 'expectedVersion']),
+    schema: {
+      params: {
+        type: 'object', additionalProperties: false, required: ['communityId', 'actorId'],
+        properties: {
+          communityId: {type: 'string', format: 'uuid'},
+          actorId: {type: 'string', minLength: 1, maxLength: 128},
+        },
+      },
+      body: {
+        type: 'object', additionalProperties: false, required: ['decision', 'expectedVersion'],
+        properties: {
+          decision: {type: 'string', enum: ['approved', 'declined']},
+          expectedVersion: {type: 'integer', minimum: 1},
+        },
+      },
+    },
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireAuth(request, reply)
+    if (!auth) return
+    try {
+      const {communityId, actorId} = request.params as {communityId: string; actorId: string}
+      const input = request.body as CommunityMembershipRequestDecisionInput
+      const membership = await communities.decideMembershipRequest(auth.actorId, communityId, actorId, input, contextFor(request))
+      return reply.send(successEnvelope({membership}, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to decide community membership request')
     }
   })
 

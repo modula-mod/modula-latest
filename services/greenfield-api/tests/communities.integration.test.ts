@@ -353,6 +353,190 @@ describeIfDb('GreenField persistent Communities', () => {
     expect(malformed.statusCode).toBe(400)
   })
 
+
+  it('lets moderators settle approval-policy join requests, and nobody else', async () => {
+    const owner = await createVerifiedUser(`aown${runSuffix}`.slice(0, 20), 'Approval Owner')
+    const moderator = await createVerifiedUser(`amod${runSuffix}`.slice(0, 20), 'Approval Moderator')
+    const first = await createVerifiedUser(`afir${runSuffix}`.slice(0, 20), 'First Requester')
+    const second = await createVerifiedUser(`asec${runSuffix}`.slice(0, 20), 'Second Requester')
+    const outsider = await createVerifiedUser(`aout${runSuffix}`.slice(0, 20), 'Approval Outsider')
+
+    const created = await authed(owner.accessToken, 'POST', '/v1/communities', {
+      slug: `approval-lab-${runSuffix}`, name: 'Approval Lab', category: 'Research',
+      visibility: 'public', membershipPolicy: 'approval', postingPolicy: 'members',
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const communityId = created.json().data.community.id as string
+    const requestsUrl = `/v1/communities/${communityId}/membership-requests`
+
+    // A moderator is a real active membership, as the private test seeds one.
+    const seededAt = new Date()
+    await db.insertInto('greenfield_community_memberships').values({
+      community_id: communityId, actor_id: moderator.actorId, role: 'moderator', status: 'active',
+      joined_at: seededAt, notify_mentions: true, weekly_digest: false, event_reminders: true,
+      created_at: seededAt, updated_at: seededAt, version: 1,
+    }).execute()
+
+    for (const requester of [first, second]) {
+      const joined = await authed(requester.accessToken, 'POST', `/v1/communities/${communityId}/join`, {})
+      expect(joined.statusCode, joined.body).toBe(200)
+      expect(joined.json().data.membership.status).toBe('pending')
+    }
+    // Pending is not membership: no posting, and the queue is not theirs to read.
+    expect((await authed(first.accessToken, 'POST', `/v1/communities/${communityId}/posts`, {
+      text: 'Too soon.', idempotencyKey: `approval-early-${runSuffix}`,
+    })).statusCode).toBe(403)
+    expect((await app.inject({method: 'GET', url: requestsUrl})).statusCode).toBe(401)
+    expect((await authed(first.accessToken, 'GET', requestsUrl)).statusCode).toBe(403)
+    expect((await authed(outsider.accessToken, 'GET', requestsUrl)).statusCode).toBe(403)
+    expect((await authed(first.accessToken, 'PUT', `${requestsUrl}/${first.actorId}`, {decision: 'approved', expectedVersion: 1})).statusCode).toBe(403)
+
+    // Oldest first, one per page, with only the minimal identity projection.
+    const page1 = (await authed(moderator.accessToken, 'GET', `${requestsUrl}?limit=1`)).json().data
+    expect(page1.hasMore).toBe(true)
+    expect(page1.items[0].actorId).toBe(first.actorId)
+    expect(Object.keys(page1.items[0].requester).sort()).toEqual(['avatarUri', 'displayName', 'handle'])
+    expect(page1.items[0].requester.displayName).toBe('First Requester')
+    const page2 = (await authed(owner.accessToken, 'GET', `${requestsUrl}?limit=1&cursor=${encodeURIComponent(page1.nextCursor)}`)).json().data
+    expect(page2.items.map((item: any) => item.actorId)).toEqual([second.actorId])
+    expect(page2.hasMore).toBe(false)
+    expect((await authed(owner.accessToken, 'GET', `${requestsUrl}?cursor=not-a-cursor`)).statusCode).toBe(400)
+    expect((await authed(owner.accessToken, 'GET', `${requestsUrl}?limit=51`)).statusCode).toBe(400)
+
+    // Racing approvals of the version the queue showed settle once and
+    // every caller sees the same membership, one version on.
+    const firstVersion = page1.items[0].version as number
+    const approvals = await Promise.all(Array.from({length: 6}, () => authed(
+      moderator.accessToken, 'PUT', `${requestsUrl}/${first.actorId}`, {decision: 'approved', expectedVersion: firstVersion},
+    )))
+    expect(approvals.every(response => response.statusCode === 200)).toBe(true)
+    const settled = approvals.map(response => response.json().data.membership)
+    expect(new Set(settled.map((item: any) => item.version))).toEqual(new Set([firstVersion + 1]))
+    expect(settled[0]).toMatchObject({communityId, actorId: first.actorId, decision: 'approved', status: 'active', role: 'member'})
+    expect(settled[0].joinedAt).not.toBeNull()
+    // The opposite decision on a settled request removes nobody.
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${first.actorId}`, {decision: 'declined', expectedVersion: firstVersion})).statusCode).toBe(409)
+    const post = await authed(first.accessToken, 'POST', `/v1/communities/${communityId}/posts`, {
+      text: 'Approved and posting.', idempotencyKey: `approval-post-${runSuffix}`,
+    })
+    expect(post.statusCode, post.body).toBe(201)
+    const members = (await authed(owner.accessToken, 'GET', `/v1/communities/${communityId}/members?limit=50`)).json().data
+    expect(members.items.map((item: any) => item.actorId)).toContain(first.actorId)
+
+    // A decline is not a ban: the requester may ask again, as a fresh request.
+    const secondVersion = page2.items[0].version as number
+    const declined = await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'declined', expectedVersion: secondVersion})
+    expect(declined.statusCode, declined.body).toBe(200)
+    expect(declined.json().data.membership).toMatchObject({decision: 'declined', status: 'left', joinedAt: null, version: secondVersion + 1})
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'declined', expectedVersion: secondVersion})).statusCode).toBe(200)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'approved', expectedVersion: secondVersion})).statusCode).toBe(409)
+    expect((await authed(owner.accessToken, 'GET', requestsUrl)).json().data.items).toEqual([])
+    const askedAgain = await authed(second.accessToken, 'POST', `/v1/communities/${communityId}/join`, {})
+    expect(askedAgain.json().data.membership).toMatchObject({status: 'pending', version: secondVersion + 2})
+    // The lost-response retry of the old decline, and any other version
+    // than the one the queue now shows, settles nothing: the renewed
+    // request is still pending at its own version afterwards.
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'declined', expectedVersion: secondVersion})).statusCode).toBe(409)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'approved', expectedVersion: secondVersion + 3})).statusCode).toBe(409)
+    const queue = (await authed(owner.accessToken, 'GET', requestsUrl)).json().data
+    expect(queue.items.map((item: any) => [item.actorId, item.version])).toEqual([[second.actorId, secondVersion + 2]])
+    const renewedVersion = queue.items[0].version as number
+
+    // Identities that never asked, banned identities and malformed decisions fail closed.
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${outsider.actorId}`, {decision: 'approved', expectedVersion: 1})).statusCode).toBe(404)
+    await db.updateTable('greenfield_community_memberships').set({status: 'banned', joined_at: null})
+      .where('community_id', '=', communityId).where('actor_id', '=', second.actorId).execute()
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'approved', expectedVersion: renewedVersion})).statusCode).toBe(409)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'maybe', expectedVersion: renewedVersion})).statusCode).toBe(400)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'approved', expectedVersion: renewedVersion, role: 'admin'})).statusCode).toBe(400)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'approved'})).statusCode).toBe(400)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'approved', expectedVersion: 0})).statusCode).toBe(400)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${second.actorId}`, {decision: 'approved', expectedVersion: 1.5})).statusCode).toBe(400)
+    expect((await app.inject({method: 'PUT', url: `${requestsUrl}/${second.actorId}`, payload: {decision: 'approved', expectedVersion: renewedVersion}})).statusCode).toBe(401)
+
+    // One audit-grade event per real transition, none for the replays
+    // or the stale retry.
+    const events = await db.selectFrom('greenfield_domain_events').select(['event_type', 'aggregate_id'])
+      .where('event_type', 'in', ['community.membership-approved', 'community.membership-declined'])
+      .where('aggregate_id', 'in', [`${communityId}:${first.actorId}`, `${communityId}:${second.actorId}`]).execute()
+    expect(events.map(row => row.event_type).sort()).toEqual(['community.membership-approved', 'community.membership-declined'])
+  })
+
+  it('refuses decisions on withdrawn, already settled and deleted identities', async () => {
+    const owner = await createVerifiedUser(`vown${runSuffix}`.slice(0, 20), 'Version Owner')
+    const withdrawer = await createVerifiedUser(`vwdr${runSuffix}`.slice(0, 20), 'Withdrawn Requester')
+    const deleted = await createVerifiedUser(`vdel${runSuffix}`.slice(0, 20), 'Deleted Requester')
+
+    const created = await authed(owner.accessToken, 'POST', '/v1/communities', {
+      slug: `approval-versions-${runSuffix}`, name: 'Approval Versions', category: 'Research',
+      visibility: 'public', membershipPolicy: 'approval', postingPolicy: 'members',
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const communityId = created.json().data.community.id as string
+    const requestsUrl = `/v1/communities/${communityId}/membership-requests`
+
+    // An already-active membership is not a settled request, even one
+    // version past the version named: the owner's preference change
+    // moves their membership on exactly as an approval would, and no
+    // recorded decision put it there.
+    expect((await authed(owner.accessToken, 'PATCH', `/v1/communities/${communityId}/settings`, {notifyMentions: false})).statusCode).toBe(200)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${owner.actorId}`, {decision: 'approved', expectedVersion: 1})).statusCode).toBe(409)
+
+    // Withdrawing lands on the same left version a decline would, so
+    // the version alone must not pass it off as one.
+    const asked = await authed(withdrawer.accessToken, 'POST', `/v1/communities/${communityId}/join`, {})
+    expect(asked.json().data.membership.status).toBe('pending')
+    const askedVersion = (await authed(owner.accessToken, 'GET', requestsUrl)).json().data.items[0].version as number
+    expect((await authed(withdrawer.accessToken, 'POST', `/v1/communities/${communityId}/leave`, {})).statusCode).toBe(200)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${withdrawer.actorId}`, {decision: 'declined', expectedVersion: askedVersion})).statusCode).toBe(409)
+
+    // Asking again is a new request at a new version: the decision
+    // made on the withdrawn one settles nothing, the decision made on
+    // this one replays only until the membership moves on.
+    const askedAgain = await authed(withdrawer.accessToken, 'POST', `/v1/communities/${communityId}/join`, {})
+    expect(askedAgain.json().data.membership).toMatchObject({status: 'pending', version: askedVersion + 2})
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${withdrawer.actorId}`, {decision: 'declined', expectedVersion: askedVersion})).statusCode).toBe(409)
+    const approved = await authed(owner.accessToken, 'PUT', `${requestsUrl}/${withdrawer.actorId}`, {decision: 'approved', expectedVersion: askedVersion + 2})
+    expect(approved.statusCode, approved.body).toBe(200)
+    expect(approved.json().data.membership).toMatchObject({status: 'active', version: askedVersion + 3})
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${withdrawer.actorId}`, {decision: 'approved', expectedVersion: askedVersion + 2})).statusCode).toBe(200)
+    expect((await authed(withdrawer.accessToken, 'PATCH', `/v1/communities/${communityId}/settings`, {weeklyDigest: true})).statusCode).toBe(200)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${withdrawer.actorId}`, {decision: 'approved', expectedVersion: askedVersion + 2})).statusCode).toBe(409)
+
+    // Account deletion soft-deletes the profile and the actor and
+    // leaves the pending membership behind. The queue hides it, and a
+    // moderator who knows the actor id and the exact version still
+    // decides nothing.
+    const deletedAsk = await authed(deleted.accessToken, 'POST', `/v1/communities/${communityId}/join`, {})
+    expect(deletedAsk.json().data.membership.status).toBe('pending')
+    const deletedVersion = (await authed(owner.accessToken, 'GET', requestsUrl)).json().data.items[0].version as number
+    const deletedAt = new Date()
+    await db.updateTable('profiles').set({deleted_at: deletedAt, updated_at: deletedAt})
+      .where('actor_id', '=', deleted.actorId).execute()
+    await db.updateTable('actors').set({deleted_at: deletedAt, updated_at: deletedAt})
+      .where('id', '=', deleted.actorId).execute()
+    expect((await authed(owner.accessToken, 'GET', requestsUrl)).json().data.items).toEqual([])
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${deleted.actorId}`, {decision: 'approved', expectedVersion: deletedVersion})).statusCode).toBe(404)
+    expect((await authed(owner.accessToken, 'PUT', `${requestsUrl}/${deleted.actorId}`, {decision: 'declined', expectedVersion: deletedVersion})).statusCode).toBe(404)
+    const leftBehind = await db.selectFrom('greenfield_community_memberships').selectAll()
+      .where('community_id', '=', communityId).where('actor_id', '=', deleted.actorId).executeTakeFirstOrThrow()
+    expect(leftBehind).toMatchObject({status: 'pending', version: deletedVersion, joined_at: null})
+
+    // The one real decision is the one recorded event.
+    const events = await db.selectFrom('greenfield_domain_events').select(['event_type', 'aggregate_id', 'aggregate_version'])
+      .where('event_type', 'in', ['community.membership-approved', 'community.membership-declined'])
+      .where('aggregate_id', 'in', [`${communityId}:${owner.actorId}`, `${communityId}:${withdrawer.actorId}`, `${communityId}:${deleted.actorId}`]).execute()
+    expect(events).toEqual([{
+      event_type: 'community.membership-approved',
+      aggregate_id: `${communityId}:${withdrawer.actorId}`,
+      aggregate_version: askedVersion + 3,
+    }])
+    const audits = await db.selectFrom('audit_events').select(['event_type', 'resource_id'])
+      .where('event_type', 'in', ['community.membership-approved', 'community.membership-declined'])
+      .where('resource_id', 'in', [`${communityId}:${owner.actorId}`, `${communityId}:${withdrawer.actorId}`, `${communityId}:${deleted.actorId}`]).execute()
+    expect(audits).toEqual([{event_type: 'community.membership-approved', resource_id: `${communityId}:${withdrawer.actorId}`}])
+  })
+
   async function createVerifiedUser(handle: string, displayName: string) {
     const password = 'secure-pass-word-1'
     const email = `${handle}@example.com`

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:14:23.410Z",
+  "capturedAt": "2026-12-15T23:47:40.387Z",
   "source": {
-    "branch": "fix/search-ephemeral-1212",
-    "headAtCapture": "76ab890a175e2c74bd5475968fef0e982a95c473",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "54401998cf81a0e6d62eaf45c440e2335d96e262d7a644c089cfe08d99a75809"
+    "branch": "feat/gf-communities-1215-2144",
+    "headAtCapture": "ab51b0b7bfa4d844de4f12d9d730c50365973df0",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "3f3ab17e99684a4fa4bc10e2f28df7e28dd76a7e58c2277f59ab3520ec584be9"
   },
   "runtimeRoutes": [
     {
@@ -707,6 +707,134 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/communities/:communityId/membership-requests/:actorId",
+      "path": "/v1/communities/:communityId/membership-requests/:actorId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId",
+            "actorId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decision",
+            "expectedVersion"
+          ],
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "declined"
+              ]
+            },
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }

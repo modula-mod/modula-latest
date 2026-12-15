@@ -88,6 +88,8 @@ export const greenfieldEventSchemas: readonly GreenfieldEventSchemaDefinition[] 
   event('community.updated', 'communities', 'community', 'internal'),
   event('community.member-joined', 'communities', 'communityMembership', 'private', 'safe-idempotent', 'standard-social-retention'),
   event('community.member-left', 'communities', 'communityMembership', 'private', 'safe-idempotent', 'standard-social-retention'),
+  event('community.membership-approved', 'communities', 'communityMembership', 'private', 'safe-idempotent', 'standard-social-retention'),
+  event('community.membership-declined', 'communities', 'communityMembership', 'private', 'safe-idempotent', 'standard-social-retention'),
   event('community.post-created', 'communities', 'communityPost', 'internal'),
   event('community.poll-created', 'communities', 'communityPoll', 'internal'),
   event('community.poll-voted', 'communities', 'communityPollVote', 'private', 'safe-idempotent', 'standard-social-retention'),
