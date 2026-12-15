@@ -21,7 +21,7 @@ export class TaughtError extends Error {
 export function fail(code: TaughtError['code'], message: string): never { throw new TaughtError(code, message) }
 
 const CREDENTIAL_NAME = /(password|passwd|secret|token|credential|api[_-]?key|authorization|cookie|otp|one[_-]?time|private[_-]?key|session|pin\b)/i
-const SECRET_LOOKING = /(bearer\s+[a-z0-9._-]{12,}|-----begin|sk-[a-z0-9]{16,}|ghp_[a-z0-9]{16,})/i
+const SECRET_LOOKING = /(bearer\s+[a-z0-9._-]{12,}|-----begin|sk-[a-z0-9]{16,}|gh[pousr]_[a-z0-9]{16,}|github_pat_[a-z0-9_]{16,}|akia[0-9a-z]{16}|xox[baprs]-[a-z0-9-]{10,}|eyj[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}\.[a-z0-9_-]{10,})/i
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 const NAME = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/
 
@@ -41,6 +41,11 @@ function text(input: Record<string, unknown>, key: string, max: number, required
   if (typeof value !== 'string' || value.trim().length === 0 || [...value].length > max || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(value)) {
     fail('VALIDATION_FAILED', `${key} must be 1 to ${max} characters`)
   }
+  // Every stored text field goes through here (title, narration, whenToUse,
+  // approvals, exceptionNotes, successCriteria, expectedResult), so free
+  // text gets the same secret-pattern scan as literals and trial inputs.
+  // Patterns cannot detect a plain password; the API copy says so.
+  if (SECRET_LOOKING.test(value)) fail('VALIDATION_FAILED', `${key} looks like a secret; secrets are never captured`)
   return value.trim()
 }
 function textList(input: Record<string, unknown>, key: string, maxItems: number, maxLen: number): string[] {
@@ -145,6 +150,12 @@ export function parseTrial(value: unknown): TrialInput {
   closed(input, ['kind', 'expectedOutcome', 'expectedResult', 'inputs'])
   if (input.kind !== 'fresh' && input.kind !== 'exception') fail('VALIDATION_FAILED', 'kind must be fresh or exception')
   if (input.expectedOutcome !== 'valid' && input.expectedOutcome !== 'invalid') fail('VALIDATION_FAILED', 'expectedOutcome must be valid or invalid')
+  // Trial kinds have fixed meanings, or ready proves nothing: a fresh-input
+  // trial must show assembled inputs SATISFY the declarations (valid), and
+  // an exception trial must show a bad input is refused (invalid). Two
+  // invalid trials can never mark a revision ready.
+  if (input.kind === 'fresh' && input.expectedOutcome !== 'valid') fail('VALIDATION_FAILED', 'A fresh-input trial must expect valid: it proves the inputs satisfy the declarations')
+  if (input.kind === 'exception' && input.expectedOutcome !== 'invalid') fail('VALIDATION_FAILED', 'An exception trial must expect invalid: it proves a bad input is refused')
   const raw = input.inputs === undefined ? {} : record(input.inputs)
   if (Object.keys(raw).length > 24) fail('VALIDATION_FAILED', 'Too many trial inputs')
   const inputs: TrialInput['inputs'] = {}

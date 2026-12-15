@@ -52,9 +52,15 @@ export function realVerbVerifier(db: ModulaDb, config?: Pick<AppConfig, 'environ
       if (typeof cap === 'string') access.enforceCapability(context, cap)
     }
     if (!manifest.inputSchema || typeof manifest.inputSchema !== 'object') fail('VALIDATION_FAILED', 'Declaration has no input schema')
+    // Exactly an invocable declaration, as governed resolveDeclaration
+    // requires: known execution mode and an output schema, never unknown.
+    if (!manifest.outputSchema || typeof manifest.outputSchema !== 'object') fail('VALIDATION_FAILED', 'Declaration has no output schema')
+    if (!['host', 'server', 'remote', 'community'].includes(manifest.executionMode as string)) {
+      fail('VALIDATION_FAILED', 'Declaration has no known execution mode')
+    }
     return {
       mutating: manifest.mutating === true,
-      executionMode: typeof manifest.executionMode === 'string' ? manifest.executionMode : 'unknown',
+      executionMode: manifest.executionMode as string,
       inputSchema: manifest.inputSchema as GreenfieldJsonSchema,
     }
   }
@@ -134,7 +140,7 @@ export class TaughtRoutineService {
         expectedResult: t.expected_result, passed: t.passed, detail: t.detail, executed: false,
         createdAt: t.created_at.toISOString()})),
       execution: 'not_enabled' as const,
-      executionNote: 'No sandbox identity or routine executor exists yet. Trials validate verbs, capabilities and inputs; nothing was run.',
+      executionNote: 'No sandbox identity or routine executor exists yet. Trials validate verbs, capabilities and inputs; nothing was run. Secret-pattern checks refuse recognisable tokens and keys but cannot detect a plain password, so never type one. Bindings are scalars with name-shaped targets, and localDate is the UTC date.',
     }
   }
 
@@ -186,10 +192,13 @@ export class TaughtRoutineService {
 
   async markReady(accountId: string, routineId: string) {
     const routine = await this.owned(accountId, routineId)
-    const trials = await this.db.selectFrom('intelligence_taught_trials').select(['kind', 'passed'])
+    const trials = await this.db.selectFrom('intelligence_taught_trials').select(['kind', 'passed', 'expected_outcome'])
       .where('revision_id', '=', routine.latest_revision_id).execute()
-    const fresh = trials.some(t => t.kind === 'fresh' && t.passed)
-    const exception = trials.some(t => t.kind === 'exception' && t.passed)
+    // Checked again here, not only at parse time, so a row stored before the
+    // trial-kind rule (or written any other way) cannot count: fresh must be
+    // a passing VALID trial, exception a passing INVALID one.
+    const fresh = trials.some(t => t.kind === 'fresh' && t.passed && t.expected_outcome === 'valid')
+    const exception = trials.some(t => t.kind === 'exception' && t.passed && t.expected_outcome === 'invalid')
     // Re-verify now: a verb uninstalled after the fresh trial must not
     // let an exception trial (invalid for the wrong reason) mark it ready.
     const revision = await this.db.selectFrom('intelligence_taught_revisions').selectAll()
@@ -198,8 +207,15 @@ export class TaughtRoutineService {
     if (!fresh || !exception) {
       fail('CONFLICT', `This revision still needs a passing ${!fresh ? 'fresh-input' : 'exception'} trial`)
     }
-    await this.db.updateTable('intelligence_taught_routines')
-      .set({status: 'ready', updated_at: new Date()}).where('routine_id', '=', routineId).execute()
+    // Conditional on the revision just verified: a concurrent edit installs
+    // a new draft revision, and this update must not mark that untested
+    // revision ready.
+    const updated = await this.db.updateTable('intelligence_taught_routines')
+      .set({status: 'ready', updated_at: new Date()})
+      .where('routine_id', '=', routineId).where('owner_account_id', '=', accountId)
+      .where('latest_revision_id', '=', routine.latest_revision_id)
+      .returning('routine_id').executeTakeFirst()
+    if (!updated) fail('CONFLICT', 'This routine changed while it was being checked; run the trials on the new revision')
     return this.get(accountId, routineId)
   }
 
