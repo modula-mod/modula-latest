@@ -4,6 +4,7 @@ import {loadConfig} from '../src/config/index.js'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {HydratedSearchService, hydratedSearchQuery} from '../src/domains/search/hydrated.js'
+import {parseSearchRequest} from '../src/domains/search/query-parser.js'
 import {SearchRepository} from '../src/domains/search/repository.js'
 
 /**
@@ -19,12 +20,34 @@ const describeIfDb = databaseUrl ? describe : describe.skip
 
 describe('hydrated search limit', () => {
   it('caps a readable limit at the feed page cap and leaves refusals to the parser', () => {
-    expect(hydratedSearchQuery({query: 'x', limit: '100'})).toEqual({query: 'x', limit: 50})
-    expect(hydratedSearchQuery({query: 'x', limit: 20})).toEqual({query: 'x', limit: 20})
-    expect(hydratedSearchQuery({query: 'x'})).toEqual({query: 'x'})
+    expect(hydratedSearchQuery({query: 'x', limit: '100'}, 20)).toEqual({query: 'x', limit: 50})
+    expect(hydratedSearchQuery({query: 'x', limit: 20}, 20)).toEqual({query: 'x', limit: 20})
+    expect(hydratedSearchQuery({query: 'x'}, 20)).toEqual({query: 'x', limit: 20})
     // Not silently repaired: the search parser refuses these exactly.
-    expect(hydratedSearchQuery({query: 'x', limit: '50.5'})).toEqual({query: 'x', limit: '50.5'})
-    expect(hydratedSearchQuery({query: 'x', limit: 'many'})).toEqual({query: 'x', limit: 'many'})
+    expect(hydratedSearchQuery({query: 'x', limit: '50.5'}, 20)).toEqual({query: 'x', limit: '50.5'})
+    expect(hydratedSearchQuery({query: 'x', limit: 'many'}, 20)).toEqual({query: 'x', limit: 'many'})
+  })
+
+  it('holds the cap through the real parser for a repeated limit and a default above 50', () => {
+    // A config the env validation allows: default and max both 100.
+    const limits = {
+      minQueryLength: 1, maxQueryLength: 200, defaultLimit: 100, maxLimit: 100,
+      maxEntityTypes: 7, maxTags: 10, timeoutMs: 1000, recentLimit: 20,
+    }
+    const parsedLimit = (raw: Record<string, unknown>) => parseSearchRequest(hydratedSearchQuery(raw, limits.defaultLimit), limits).limit
+    // Fastify parses limit=100&limit=1 as an array and the search parser
+    // reads its first element, so the cap must clamp that element.
+    expect(hydratedSearchQuery({query: 'x', limit: ['100', '1']}, 100)).toEqual({query: 'x', limit: 50})
+    expect(parsedLimit({query: 'x', limit: ['100', '1']})).toBe(50)
+    // First element wins in the parser, so a small first value stays small.
+    expect(parsedLimit({query: 'x', limit: ['20', '100']})).toBe(20)
+    // An invalid first element is still the parser's refusal, not repaired.
+    expect(() => parsedLimit({query: 'x', limit: ['50.5', '1']})).toThrow()
+    // Omitted limit: the configured default of 100 must not hydrate 100.
+    expect(hydratedSearchQuery({query: 'x'}, 100)).toEqual({query: 'x', limit: 50})
+    expect(parsedLimit({query: 'x'})).toBe(50)
+    // A default under the cap is honoured as configured.
+    expect(parseSearchRequest(hydratedSearchQuery({query: 'x'}, 20), {...limits, defaultLimit: 20}).limit).toBe(20)
   })
 })
 

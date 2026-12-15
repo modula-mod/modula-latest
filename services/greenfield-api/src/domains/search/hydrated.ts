@@ -37,9 +37,11 @@ import {GreenfieldSearchService} from './service.js'
  * index query and hydration; clients page on nextCursor, as they
  * already must for the per-row policy backstop in the index search.
  *
- * The page is capped at 50 however large a limit is asked for: post
- * hydration is the post-detail read per post (bounded concurrency
- * below), and 50 is the feed page cap every other surface uses.
+ * The page is capped at 50 however large a limit is asked for - a
+ * repeated limit parameter and a configured search default above 50
+ * included: post hydration is the post-detail read per post (bounded
+ * concurrency below), and 50 is the feed page cap every other surface
+ * uses.
  */
 
 export const HYDRATED_SEARCH_MAX_LIMIT = 50
@@ -54,10 +56,20 @@ type IndexPage = Awaited<ReturnType<GreenfieldSearchService['search']>>
 export type HydratedSearchResult = IndexPage['results'][number] & {hydrated: HydratedSearchEntity}
 export type HydratedSearchPage = Omit<IndexPage, 'results'> & {results: HydratedSearchResult[]}
 
-/** Clamp a readable limit to the hydration cap; leave anything else for the search parser to refuse. */
-export function hydratedSearchQuery(raw: Record<string, unknown>): Record<string, unknown> {
-  if (raw.limit === undefined) return raw
-  const limit = Number(raw.limit)
+/**
+ * Clamp a readable limit to the hydration cap; leave anything else for
+ * the search parser to refuse. The unwrap mirrors the parser's
+ * normalizeLimit exactly - a repeated limit parameter arrives as an
+ * array and the parser reads its first element, so that is the element
+ * clamped here (Number of the whole array is NaN and would wave
+ * limit=100&limit=1 through at 100). An omitted limit gets the
+ * configured search default injected, capped: the config only
+ * promises default <= max, so a default of 100 must not hydrate 100.
+ */
+export function hydratedSearchQuery(raw: Record<string, unknown>, configuredDefaultLimit: number): Record<string, unknown> {
+  const value = Array.isArray(raw.limit) ? raw.limit[0] : raw.limit
+  if (value === undefined) return {...raw, limit: Math.min(configuredDefaultLimit, HYDRATED_SEARCH_MAX_LIMIT)}
+  const limit = Number(value)
   if (!Number.isInteger(limit) || limit <= HYDRATED_SEARCH_MAX_LIMIT) return raw
   return {...raw, limit: HYDRATED_SEARCH_MAX_LIMIT}
 }
@@ -79,15 +91,17 @@ export class HydratedSearchService {
   private readonly searchService: GreenfieldSearchService
   private readonly posts: PostRepository
   private readonly profiles: ProfileRepository
+  private readonly searchDefaultLimit: number
 
   constructor(db: ModulaDb, config: AppConfig) {
     this.searchService = new GreenfieldSearchService(db, config)
+    this.searchDefaultLimit = config.searchDefaultLimit
     this.posts = new PostRepository(db, config.publicApiUrl)
     this.profiles = new ProfileRepository(db)
   }
 
   async search(raw: Record<string, unknown>, actor: SearchActorContext): Promise<HydratedSearchPage> {
-    const page = await this.searchService.search(hydratedSearchQuery(raw), actor)
+    const page = await this.searchService.search(hydratedSearchQuery(raw, this.searchDefaultLimit), actor)
     const postResults = page.results.filter(result => result.entityType === 'post')
     const profileActorIds = page.results
       .filter(result => result.entityType === 'profile' && result.ownerId)
