@@ -9,6 +9,7 @@ import {recordTeenHeartbeat, TeenSafetyService} from '../teen-safety/service.js'
 import {displayableAffiliationsForPeople, type AffiliationByline} from '../company-pages/service.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
+import {plainMessagePreview} from './plain-message-preview.js'
 
 /** Escape LIKE wildcards so a user query matches literally. Mirrors the search repository's helper. */
 function escapeLike(value: string): string {
@@ -2624,7 +2625,7 @@ export class MessagingService {
     const groupTitle = convo.title ?? 'Group'
     const text = message.kind === 'voice'
       ? 'Voice message'
-      : message.kind === 'media' ? mediaAttachmentPreview((message.attachments ?? []).map(item => item.kind)) : message.body.trim().replace(/\s+/g, ' ').slice(0, 160) || 'sent you a message'
+      : message.kind === 'media' ? mediaAttachmentPreview((message.attachments ?? []).map(item => item.kind)) : plainMessagePreview(message.body) || 'sent you a message'
     const plan: PushPlanItem[] = []
     for (const m of eligible) {
       const isMention = mentioned.has(m.actor_id) && m.state === 'active'
