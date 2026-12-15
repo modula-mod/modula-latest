@@ -580,6 +580,46 @@ describe('unmounted inbox handler adapter', () => {
     expect(calls).toEqual([])
   })
 
+  it('refuses invalid UTF-8 and a BOM before the store, but accepts valid multi-byte UTF-8', async () => {
+    const {handler, peer, calls} = setup()
+    const frameWithPayloadBytes = (payloadBytes: Buffer) => {
+      const nonce = generateTransportNonce()
+      return {
+        rawBody: Buffer.concat([
+          Buffer.from(
+            '{"protocol_version":"gf-fed-1.0","envelope":{"origin_node_id":' +
+              JSON.stringify(peer.node_id) +
+              '},"payload":{"note":"',
+          ),
+          payloadBytes,
+          Buffer.from('"},"transport_nonce":' + JSON.stringify(nonce) + '}'),
+        ]),
+        contentType: 'application/json',
+        transportNonceHeader: nonce,
+      }
+    }
+    // Clean ASCII hints, invalid bytes inside a payload string: a lone
+    // 0xFF, an overlong encoding, and a truncated sequence. Lossy
+    // decoding would replace each with U+FFFD and let the frame through.
+    for (const invalid of [Buffer.from([0xff]), Buffer.from([0xc0, 0xaf]), Buffer.from([0xe2, 0x82])]) {
+      expect(await handler(frameWithPayloadBytes(invalid))).toMatchObject({
+        status: 400,
+        body: {reason: 'MALFORMED'},
+      })
+    }
+    // A BOM-prefixed valid frame stays refused, as it was before strict decoding.
+    const valid = frameFor(peer.node_id)
+    expect(
+      await handler({...valid, rawBody: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), valid.rawBody])}),
+    ).toMatchObject({status: 400, body: {reason: 'MALFORMED'}})
+    expect(calls).toEqual([])
+    // Encoding is what is rejected, not non-ASCII content.
+    expect(
+      (await handler(frameWithPayloadBytes(Buffer.from('h\u00e9llo \u2014 \u2713 \u{1f600}', 'utf8')))).status,
+    ).toBe(200)
+    expect(calls).toEqual([{peerNodeId: peer.node_id, keyDirectory: peer.key_directory}])
+  })
+
   it('refuses to construct a handler for a node its snapshot does not name', () => {
     expect(() => setup({includeOwn: false})).toThrow(/OWN_IDENTITY_UNBOUND/)
   })
