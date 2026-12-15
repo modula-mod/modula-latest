@@ -10,6 +10,7 @@ on:
       - 'packages/**'
       - 'tools/api-atlas/**'
       - 'tools/decentralisation-atlas/**'
+      - 'tools/forge-merge-queue/**'
       - 'scripts/**'
       - 'docs/audits/api-atlas-01/**'
       - 'docs/audits/module-platform-02b/**'
@@ -128,6 +129,8 @@ jobs:
             node scripts/verify-migration-ordering.mjs
           fi
           node --test scripts/verify-migration-ordering.test.mjs
+      - name: Forge merge queue local core tests (find 502)
+        run: node --test tools/forge-merge-queue/queue.test.mjs
       - name: Build pinned Module Standard contracts
         working-directory: modula-mod/modula-module-standard
         run: pnpm install --frozen-lockfile && pnpm build
