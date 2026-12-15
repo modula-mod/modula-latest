@@ -485,6 +485,13 @@
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
+      "file": "services/greenfield-api/src/domains/e2ee/service.ts",
+      "line": 412,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* foreign key and its own index. A fake text message was rejected: no"
+    },
+    {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
       "line": 707,
       "marker": "throw new Error",
@@ -4559,6 +4566,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/e2ee/service.ts",
+      "line": 412,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* foreign key and its own index. A fake text message was rejected: no"
     },
     {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
