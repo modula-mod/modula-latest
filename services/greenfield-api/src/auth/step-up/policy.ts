@@ -23,6 +23,7 @@ export type SensitiveAuthAction =
   | 'signing_authorization_admin'
   | 'publisher_governance_admin'
   | 'change_handle'
+  | 'safety_sharing_reset'
 
 export type StepUpEvaluation = {
   allowed: boolean
@@ -75,6 +76,9 @@ const ACTION_POLICIES: Record<SensitiveAuthAction, ActionPolicy> = {
   // every account without TOTP/passkey from ever changing its handle. The
   // 30-day cooldown and 90-day release hold carry the rest. Flagged default.
   change_handle: RECENT_MEDIUM_POLICY,
+  // Safety Review reset/revoke (find 471): recent MEDIUM, like revoke_all_sessions.
+  // Strong would lock someone without TOTP/passkey out of an emergency stop.
+  safety_sharing_reset: RECENT_MEDIUM_POLICY,
 }
 
 export function evaluateStepUpRequirement(

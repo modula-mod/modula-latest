@@ -12,6 +12,7 @@ import {IntelligenceRepository} from './repository.js'
 import type {GreenfieldMissionRuntimeStore} from './mission-runtime-store.js'
 import type {MissionRuntime} from '@modula/mar-runtime'
 import {redactedPayload, redactMission} from './ledger-privacy/redact.js'
+import {assertDispatchNotPaused} from './control.js'
 
 const BLOCKED_WITHOUT_THROW = new Set([
   'AKI_DENIED',
@@ -153,6 +154,7 @@ export class GovernedIntelligenceService {
   async start(accountId: string, missionId: string) {
     const mission = await this.repository.ownedMission(accountId, missionId)
     if (mission.status !== 'draft') throw new IntelligenceError('INVALID_MISSION_STATE', 'Only a draft mission can start planning')
+    await assertDispatchNotPaused(this.db, accountId)
     const selection = await selectGovernedIntelligenceProvider(this.router)
     this.store.setPlanningSelection(selection)
     try {
@@ -174,6 +176,9 @@ export class GovernedIntelligenceService {
 
   async approve(accountId: string, missionId: string, approvalId: string) {
     const mission = await this.repository.ownedMission(accountId, missionId)
+    // Pause everything (find 478) blocks dispatch before the approval is
+    // decided, so the approval stays pending -- never weakened or consumed.
+    await assertDispatchNotPaused(this.db, accountId)
     await this.runtime.decideApproval(this.principal(accountId, mission), missionId, approvalId, 'approved')
     return this.repository.detail(accountId, missionId)
   }
@@ -205,6 +210,7 @@ export class GovernedIntelligenceService {
     if (existing?.status === 'completed' && existing.mission_id === missionId) {
       return {idempotent: true, executionId: existing.execution_id, result: existing.result}
     }
+    await assertDispatchNotPaused(this.db, accountId)
     try {
       await this.runtime.execute(this.principal(accountId, mission), missionId, proposalId)
     } catch (error) {
