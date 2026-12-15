@@ -6,6 +6,7 @@ import {
   validateProductUiNode,
   type HostCapabilityRequirement,
 } from '@modula/greenfield-module-ui-contracts'
+import {isSemver} from '@modula/greenfield-module-manifest'
 import {ingestError, type IngestDiagnostic} from './diagnostics.js'
 
 const COMPONENTS = new Set([
@@ -183,6 +184,9 @@ export function validateMpsFrontendArtifact(input: {
       if (typeof action.recordType !== 'string' || !action.recordType) diagnostics.push(error('MPS-FRONTEND-109', `actions/${index}/recordType`, 'Record actions require a record type.'))
     }
     if (action.family === 'record.purge' && action.confirm !== true) diagnostics.push(error('MPS-FRONTEND-136', `actions/${index}/confirm`, 'record.purge requires explicit destructive confirmation.'))
+    if (action.family === 'function.invoke') {
+      inspectFunctionInvoke(action, `actions/${index}`, artifact.productId, fieldIds, routePaths, diagnostics)
+    }
     inspectActionInput(action.input, fieldIds, `actions/${index}/input`, diagnostics)
   }
   for (const [index, resource] of resources.entries()) {
@@ -195,6 +199,229 @@ export function validateMpsFrontendArtifact(input: {
   if (artifact.mode === 'host-contribution' && contributions.length === 0) diagnostics.push(error('MPS-FRONTEND-112', 'contributions', 'Host-contribution frontend requires a contribution.'))
   if (input.metadata.entryView !== artifact.entry) diagnostics.push(error('MPS-FRONTEND-016', 'entry', 'Frontend entry metadata does not match the artifact.'))
   return {ok: diagnostics.length === 0, artifact: diagnostics.length === 0 ? artifact : undefined, sha256, diagnostics}
+}
+
+// Governed function.invoke contract v1 (2026-12-14). A legacy action
+// carried at most a flat functionId: no exact version, no bounded way to
+// build the input, no bounded way to use the result, so a host calling the
+// governed endpoint from it would be guessing. New packages must declare
+// the whole nested contract below; already-installed frontends are never
+// re-validated when served, so their legacy buttons keep parsing and stay
+// disabled in the host rather than breaking. The native parser enforces
+// this exact contract again (fail closed). One diagnostic code, specific
+// paths and messages, mirroring the utility-panel contract.
+const FUNCTION_INVOKE_CODE = 'MPS-FRONTEND-FUNCTION-001'
+const FUNCTION_ACTION_KEYS = new Set(['id', 'family', 'label', 'icon', 'confirm', 'destructive', 'functionInvoke'])
+const FUNCTION_PROPERTY_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/
+const FUNCTION_ABSENT_SOURCES = new Set(['formField', 'recordId', 'routeParam'])
+
+function inspectFunctionInvoke(
+  action: Record<string, unknown>,
+  path: string,
+  productId: string,
+  fieldIds: Set<string>,
+  routePaths: Set<string>,
+  diagnostics: IngestDiagnostic[],
+): void {
+  const fail = (at: string, message: string) => diagnostics.push(error(FUNCTION_INVOKE_CODE, at, message))
+  for (const key of Object.keys(action)) {
+    if (!FUNCTION_ACTION_KEYS.has(key)) fail(`${path}/${key}`, `function.invoke action field ${key} is not part of contract v1; declare everything under functionInvoke.`)
+  }
+  for (const key of ['confirm', 'destructive'] as const) {
+    if (action[key] !== undefined && typeof action[key] !== 'boolean') fail(`${path}/${key}`, `function.invoke ${key} must be a boolean.`)
+  }
+  if (action.icon !== undefined
+    && (typeof action.icon !== 'string' || action.icon.length < 1 || action.icon.length > 80
+      || /^(?:https?:|data:|javascript:)/i.test(action.icon))) {
+    fail(`${path}/icon`, 'function.invoke icon must be a bounded host icon name, never a URL.')
+  }
+  const contract = action.functionInvoke
+  if (!isRecord(contract)) {
+    fail(`${path}/functionInvoke`, 'function.invoke requires the explicit v1 functionInvoke contract; legacy flat actions are not executable.')
+    return
+  }
+  const at = `${path}/functionInvoke`
+  if (!exactKeys(contract, ['contractVersion', 'functionId', 'functionVersion', 'inputBindings', 'onSuccess'])) {
+    fail(at, 'functionInvoke must declare exactly contractVersion, functionId, functionVersion, inputBindings and onSuccess.')
+    return
+  }
+  if (contract.contractVersion !== '1') fail(`${at}/contractVersion`, 'functionInvoke contractVersion must be "1".')
+  if (!isGovernedFunctionId(contract.functionId, productId)) {
+    fail(`${at}/functionId`, 'functionId must be a local lowercase identifier or namespaced under this product as {productId}.function.{localId}.')
+  }
+  if (typeof contract.functionVersion !== 'string' || !isSemver(contract.functionVersion)) {
+    fail(`${at}/functionVersion`, 'functionVersion must be one exact semantic version, never a range.')
+  }
+  const routeParamNames = new Set<string>()
+  for (const route of routePaths) for (const name of routeParameters(route)) routeParamNames.add(name)
+  inspectFunctionInputBindings(contract.inputBindings, `${at}/inputBindings`, fieldIds, routeParamNames, fail)
+  inspectFunctionOnSuccess(contract.onSuccess, `${at}/onSuccess`, routePaths, routeParamNames, fail)
+}
+
+type FunctionFail = (at: string, message: string) => void
+
+function inspectFunctionInputBindings(
+  value: unknown,
+  path: string,
+  fieldIds: Set<string>,
+  routeParamNames: Set<string>,
+  fail: FunctionFail,
+): void {
+  if (!Array.isArray(value) || value.length > 24) {
+    fail(path, 'inputBindings must be an explicit array of at most 24 bindings.')
+    return
+  }
+  const targets = new Set<string>()
+  for (const [index, binding] of value.entries()) {
+    const at = `${path}/${index}`
+    if (!isRecord(binding) || !onlyKeys(binding, ['target', 'source', 'required'])
+      || !('target' in binding) || !('source' in binding)) {
+      fail(at, 'An input binding declares exactly target, source and optionally required.')
+      continue
+    }
+    if (!isFunctionProperty(binding.target)) {
+      fail(`${at}/target`, 'An input target is one top-level property name; paths and nesting are forbidden.')
+    } else if (targets.has(binding.target)) {
+      fail(`${at}/target`, `Duplicate input target ${binding.target}.`)
+    } else {
+      targets.add(binding.target)
+    }
+    if (binding.required !== undefined && typeof binding.required !== 'boolean') {
+      fail(`${at}/required`, 'required must be a boolean.')
+    }
+    const kind = inspectFunctionSource(binding.source, `${at}/source`, fieldIds, routeParamNames, fail, false)
+    if (binding.required === false && kind !== null && !FUNCTION_ABSENT_SOURCES.has(kind)) {
+      fail(`${at}/required`, 'Only formField, recordId and routeParam sources can be absent, so only they may be optional.')
+    }
+  }
+}
+
+/** Returns the source kind when it is a recognised one, else null. */
+function inspectFunctionSource(
+  value: unknown,
+  path: string,
+  fieldIds: Set<string>,
+  routeParamNames: Set<string>,
+  fail: FunctionFail,
+  forRouteParameter: boolean,
+): string | null {
+  if (!isRecord(value) || typeof value.kind !== 'string') {
+    fail(path, 'A binding source must declare its kind.')
+    return null
+  }
+  const kinds = forRouteParameter
+    ? ['outputField', 'recordId', 'routeParam']
+    : ['formField', 'recordId', 'routeParam', 'literal', 'idempotencyKey', 'localDate']
+  if (!kinds.includes(value.kind)) {
+    fail(`${path}/kind`, `Binding source ${value.kind} is not allowlisted; expressions, paths and code are forbidden.`)
+    return null
+  }
+  switch (value.kind) {
+    case 'formField':
+      if (!exactKeys(value, ['kind', 'fieldId']) || typeof value.fieldId !== 'string' || !fieldIds.has(value.fieldId)) {
+        fail(path, 'A formField source names exactly one field declared by this artifact.')
+      }
+      break
+    case 'routeParam':
+      if (!exactKeys(value, ['kind', 'name']) || typeof value.name !== 'string' || !routeParamNames.has(value.name)) {
+        fail(path, 'A routeParam source names exactly one parameter of a route declared by this artifact.')
+      }
+      break
+    case 'literal':
+      if (!exactKeys(value, ['kind', 'value']) || !isBoundedScalar(value.value)) {
+        fail(path, 'A literal source is one bounded scalar; structured input comes from a form field.')
+      }
+      break
+    case 'outputField':
+      if (!exactKeys(value, ['kind', 'field']) || !isFunctionProperty(value.field)) {
+        fail(path, 'An outputField source is one top-level output property; paths are forbidden.')
+      }
+      break
+    default:
+      if (!exactKeys(value, ['kind'])) fail(path, `A ${value.kind} source declares nothing beyond its kind.`)
+  }
+  return value.kind
+}
+
+function inspectFunctionOnSuccess(
+  value: unknown,
+  path: string,
+  routePaths: Set<string>,
+  routeParamNames: Set<string>,
+  fail: FunctionFail,
+): void {
+  if (!isRecord(value) || typeof value.kind !== 'string'
+    || !['refresh', 'stay', 'dismiss', 'route.open'].includes(value.kind)) {
+    fail(path, 'onSuccess must be exactly one of refresh, stay, dismiss or route.open.')
+    return
+  }
+  if (value.message !== undefined
+    && (typeof value.message !== 'string' || value.message.length < 1 || value.message.length > 120
+      // eslint-disable-next-line no-control-regex -- a declared message is plain text
+      || /[\u0000-\u001f\u007f]/.test(value.message))) {
+    fail(`${path}/message`, 'A success message is a literal string of 1-120 characters with no control characters.')
+  }
+  if (value.kind !== 'route.open') {
+    if (!onlyKeys(value, ['kind', 'message'])) fail(path, `onSuccess ${value.kind} declares only its kind and optionally a message.`)
+    return
+  }
+  if (!onlyKeys(value, ['kind', 'route', 'routeParams', 'message']) || !('route' in value) || !('routeParams' in value)) {
+    fail(path, 'onSuccess route.open declares route, routeParams and optionally a message.')
+    return
+  }
+  if (typeof value.route !== 'string' || !routePaths.has(value.route)) {
+    fail(`${path}/route`, 'onSuccess route.open requires a route declared by this artifact.')
+    return
+  }
+  const expected = routeParameters(value.route)
+  if (!Array.isArray(value.routeParams) || value.routeParams.length !== expected.length) {
+    fail(`${path}/routeParams`, 'routeParams must cover exactly the parameters of the declared route.')
+    return
+  }
+  const seen = new Set<string>()
+  for (const [index, parameter] of value.routeParams.entries()) {
+    const at = `${path}/routeParams/${index}`
+    if (!isRecord(parameter) || !exactKeys(parameter, ['name', 'source'])
+      || typeof parameter.name !== 'string' || !expected.includes(parameter.name) || seen.has(parameter.name)) {
+      fail(at, 'Each route parameter is declared once, by the name the route gives it.')
+      continue
+    }
+    seen.add(parameter.name)
+    inspectFunctionSource(parameter.source, `${at}/source`, new Set(), routeParamNames, fail, true)
+  }
+}
+
+function routeParameters(route: string): string[] {
+  return [...route.matchAll(/:([a-z][a-zA-Z0-9]*)/g)].map(match => match[1]!)
+}
+
+function isFunctionProperty(value: unknown): value is string {
+  return typeof value === 'string' && FUNCTION_PROPERTY_PATTERN.test(value)
+    && value !== 'constructor' && value !== 'prototype'
+}
+
+function isBoundedScalar(value: unknown): boolean {
+  return value === null || typeof value === 'boolean'
+    || (typeof value === 'string' && value.length <= 500)
+    || (typeof value === 'number' && Number.isFinite(value))
+}
+
+function onlyKeys(value: Record<string, unknown>, keys: string[]): boolean {
+  return Object.keys(value).every(key => keys.includes(key))
+}
+
+function exactKeys(value: Record<string, unknown>, keys: string[]): boolean {
+  return Object.keys(value).length === keys.length && onlyKeys(value, keys)
+}
+
+/** Mirror of the manifest validator's governed function id rules, plus a
+ * length bound: the frontend may invoke only its own product's functions. */
+function isGovernedFunctionId(value: unknown, productId: string): boolean {
+  if (typeof value !== 'string' || value.length < 1 || value.length > 200) return false
+  if (/^[a-z][a-z0-9-]*$/.test(value)) return true
+  const prefix = `${productId}.function.`
+  if (!value.startsWith(prefix)) return false
+  return value.slice(prefix.length).split('.').every(part => /^[a-z][a-z0-9-]+$/.test(part))
 }
 
 function collectFieldIds(value: unknown, ids: Set<string>): void {

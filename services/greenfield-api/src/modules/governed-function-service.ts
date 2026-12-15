@@ -168,7 +168,7 @@ export class GreenfieldGovernedFunctionService {
     // exists yet, so a reviewed declaration would otherwise never execute.
     // Anything without a built-in handler still requires a reviewed,
     // enabled implementation row, exactly as before.
-    const builtin = vaultNotesServerFunctionHandler(declaration.functionId)
+    const builtin = vaultNotesServerFunctionHandler(context.moduleId, declaration.functionId, declaration.version)
     const implementation = builtin ? null : await this.resolveImplementation(context, declaration, 'server')
     const handler = builtin ?? (implementation?.handler_key ? this.serverHandlers.get(implementation.handler_key) : undefined)
     if (!handler) {
@@ -272,23 +272,28 @@ export class GreenfieldGovernedFunctionService {
     const rows = await this.db.selectFrom('greenfield_module_contributions').select(['manifest'])
       .where('release_id', '=', context.releaseId).where('module_id', '=', context.moduleId)
       .where('contribution_type', '=', 'function').where('registration_status', 'in', ['declared', 'registered']).execute()
-    for (const row of rows) {
-      const manifest = row.manifest as Record<string, unknown>
-      if (manifest.functionId !== functionId || manifest.version !== version || !isExecutionMode(manifest.executionMode)) continue
-      return {
-        moduleId: context.moduleId,
-        releaseIdentity: context.releaseId,
-        functionId,
-        version,
-        inputSchema: requireSchema(manifest.inputSchema),
-        outputSchema: requireSchema(manifest.outputSchema),
-        requiredCapabilities: stringArray(manifest.requiredCapabilities),
-        executionMode: manifest.executionMode,
-        mutating: manifest.mutating === true,
-        timeoutMs: boundedTimeout(manifest.timeoutMs),
-      }
+    const matches = rows
+      .map(row => row.manifest as Record<string, unknown>)
+      .filter(manifest => manifest.functionId === functionId && manifest.version === version && isExecutionMode(manifest.executionMode))
+    if (!matches.length) throw moduleError('FUNCTION_NOT_AVAILABLE', 'Function is not declared by the exact installed release')
+    // Two declarations of one id+version could carry different schemas,
+    // capabilities or execution modes; picking whichever row the database
+    // returned first would make governance a coin toss.
+    if (matches.length > 1) throw moduleError('VALIDATION_FAILED', 'Function is declared more than once by the exact installed release')
+    const manifest = matches[0]!
+    if (typeof manifest.mutating !== 'boolean') throw moduleError('VALIDATION_FAILED', 'Function declaration mutating flag is invalid')
+    return {
+      moduleId: context.moduleId,
+      releaseIdentity: context.releaseId,
+      functionId,
+      version,
+      inputSchema: requireSchema(manifest.inputSchema),
+      outputSchema: requireSchema(manifest.outputSchema),
+      requiredCapabilities: stringArray(manifest.requiredCapabilities),
+      executionMode: manifest.executionMode as GreenfieldGovernedFunctionDeclaration['executionMode'],
+      mutating: manifest.mutating,
+      timeoutMs: boundedTimeout(manifest.timeoutMs),
     }
-    throw moduleError('FUNCTION_NOT_AVAILABLE', 'Function is not declared by the exact installed release')
   }
 
   private enforceInvocationCapabilities(context: GreenfieldModuleRuntimeContext, declaration: GreenfieldGovernedFunctionDeclaration): void {
@@ -455,7 +460,10 @@ function requireSchema(value: unknown): GreenfieldJsonSchema {
 }
 
 function stringArray(value: unknown): string[] {
-  if (!Array.isArray(value) || value.some(entry => typeof entry !== 'string')) throw moduleError('VALIDATION_FAILED', 'Function required capabilities are invalid')
+  if (!Array.isArray(value) || value.length > 80
+    || value.some(entry => typeof entry !== 'string' || entry.length < 1 || entry.length > 300)) {
+    throw moduleError('VALIDATION_FAILED', 'Function required capabilities are invalid')
+  }
   return value as string[]
 }
 
@@ -474,7 +482,10 @@ function requireIdentity(value: unknown, name: string): string {
 }
 
 function boundedIdentity(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 && value.length <= 200 ? value : null
+  // Mutation and request identities land in ledgers, audit rows and a
+  // remote Idempotency-Key header, so they are plain bounded tokens, never
+  // whitespace or control characters a caller can smuggle through.
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(value) ? value : null
 }
 
 function sha256(value: string): string {

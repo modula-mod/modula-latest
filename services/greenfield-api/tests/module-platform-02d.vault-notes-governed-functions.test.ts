@@ -195,6 +195,44 @@ describeIf('MODULE-PLATFORM-02D Vault Notes governed functions (D1)', () => {
     await setPermissions(fixture.permissions)
   })
 
+  it('refuses acting identities, unknown body fields and loose mutation ids (contract v1)', async () => {
+    // Module records are account-scoped: a Page must not silently write
+    // into the personal account behind it.
+    const acting = await app.inject({
+      method: 'POST',
+      url: `/v1/modules/${moduleId}/functions/${noteCreateDailyId}/${functionVersion}/invoke`,
+      headers: {authorization: `Bearer ${token}`, 'x-acting-actor': 'actor-some-page'},
+      payload: {mutationId: 'v1-acting', input: {idempotencyKey: 'v1-acting'}},
+    })
+    expect(acting.statusCode).toBe(403)
+    expect(acting.json().error.code).toBe('FORBIDDEN')
+
+    const unknown = await authenticated('POST', `/v1/modules/${moduleId}/functions/${noteCreateDailyId}/${functionVersion}/invoke`, {
+      mutationId: 'v1-unknown', input: {idempotencyKey: 'v1-unknown'}, accountId: 'someone-else',
+    })
+    expect(unknown.statusCode).toBe(400)
+    expect(unknown.json().error.code).toBe('VALIDATION_FAILED')
+
+    const nullInput = await authenticated('POST', `/v1/modules/${moduleId}/functions/${noteCreateDailyId}/${functionVersion}/invoke`, {
+      mutationId: 'v1-null', input: null,
+    })
+    expect(nullInput.statusCode).toBe(400)
+
+    const loose = await invoke(noteCreateDailyId, {mutationId: 'has spaces\r\nx', input: {idempotencyKey: 'v1-loose'}})
+    expect(loose.statusCode).toBe(400)
+    expect(loose.json().error.code).toBe('VALIDATION_FAILED')
+
+    const missing = await invoke(noteCreateDailyId, {input: {idempotencyKey: 'v1-missing'}})
+    expect(missing.statusCode).toBe(400)
+    expect(missing.json().error.code).toBe('VALIDATION_FAILED')
+
+    // None of the refusals above created or ledgered anything.
+    const ledger = await db.selectFrom('greenfield_function_mutations').select(['mutation_id'])
+      .where('account_id', '=', accountId)
+      .where('mutation_id', 'in', ['v1-acting', 'v1-unknown', 'v1-null']).execute()
+    expect(ledger).toEqual([])
+  })
+
   async function registerAccount(email: string, handle: string) {
     const password = 'secure-pass-word-1'
     const register = await app.inject({method: 'POST', url: '/v1/accounts/register', payload: {
