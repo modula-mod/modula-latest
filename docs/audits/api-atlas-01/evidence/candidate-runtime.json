@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T01:23:29.987Z",
+  "capturedAt": "2026-12-15T02:00:15.724Z",
   "source": {
-    "branch": "feat/identity-tabs-look-mutuals-1215",
-    "headAtCapture": "b243963f4e3fddb06bb70469bcb0c67ae808dc22",
+    "branch": "feat/x427-429-creator-media-policy-1215",
+    "headAtCapture": "5ddaf5191ed76266f621b8f997c5e5c158957e6a",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "26d7f25118715e08c540d5579f3bfe647e59b3d152cb8328fc6afee2e7fc04c1"
+    "apiSourceSha256": "d886c8c0eed9a62ce69b358355041e3387791d883c38b3687b0ba1e82cf78a09"
   },
   "runtimeRoutes": [
     {
