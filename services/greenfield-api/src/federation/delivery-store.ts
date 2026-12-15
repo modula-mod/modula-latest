@@ -142,6 +142,15 @@ export class FederationDeliveryStore {
    * a later envelope waits while its predecessor is unacked). The claim
    * is atomic (UPDATE ... WHERE status='pending' ... RETURNING), so two
    * workers cannot claim the same envelope.
+   *
+   * A row is claimable only when no earlier envelope row in its aggregate
+   * is unacked or missing delivery state (explicit NULL handling, so a
+   * signed-but-unbound predecessor blocks too). The blocker predicate is
+   * repeated in the claiming UPDATE, which narrows races between the two
+   * statements but does not make the claim race-free: unguarded terminal
+   * transitions regressing an acked predecessor, or concurrent
+   * transactions not yet visible to the UPDATE snapshot, remain possible.
+   * Missing envelope rows are not detected; contiguity is not enforced.
    */
   async claimDue(db: ModulaDb, limit: number, now: Date): Promise<ClaimedEnvelope[]> {
     const candidates = await sql<EnvelopeRow>`
@@ -153,6 +162,15 @@ export class FederationDeliveryStore {
       JOIN outbox_events o ON o.id = e.outbox_event_id
       JOIN federation_delivery_state s ON s.event_id = e.event_id
       WHERE s.status = 'pending' AND s.next_attempt_at <= ${now}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM federation_outbox_envelopes earlier
+          LEFT JOIN federation_delivery_state earlier_state
+            ON earlier_state.event_id = earlier.event_id
+          WHERE earlier.aggregate_id = e.aggregate_id
+            AND earlier.sequence < e.sequence
+            AND (earlier_state.event_id IS NULL OR earlier_state.status <> 'acked')
+        )
       ORDER BY e.aggregate_id, e.sequence
       LIMIT ${limit * 10}
     `.execute(db)
@@ -165,11 +183,22 @@ export class FederationDeliveryStore {
     if (chosen.length === 0) return []
     const leaseExpiresAt = new Date(now.getTime() + FEDERATION_DELIVERY_LEASE_MS)
     const claimed = await sql<{event_id: string}>`
-      UPDATE federation_delivery_state
+      UPDATE federation_delivery_state s
       SET status = 'delivering', lease_expires_at = ${leaseExpiresAt}, updated_at = ${now}
-      WHERE event_id IN (${sql.join(chosen.map(row => sql`${row.event_id}`))})
-        AND status = 'pending' AND next_attempt_at <= ${now}
-      RETURNING event_id
+      FROM federation_outbox_envelopes e
+      WHERE e.event_id = s.event_id
+        AND s.event_id IN (${sql.join(chosen.map(row => sql`${row.event_id}`))})
+        AND s.status = 'pending' AND s.next_attempt_at <= ${now}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM federation_outbox_envelopes earlier
+          LEFT JOIN federation_delivery_state earlier_state
+            ON earlier_state.event_id = earlier.event_id
+          WHERE earlier.aggregate_id = e.aggregate_id
+            AND earlier.sequence < e.sequence
+            AND (earlier_state.event_id IS NULL OR earlier_state.status <> 'acked')
+        )
+      RETURNING s.event_id
     `.execute(db)
     const claimedIds = new Set(claimed.rows.map(row => row.event_id))
     return chosen

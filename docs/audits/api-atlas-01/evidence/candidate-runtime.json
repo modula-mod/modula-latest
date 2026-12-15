@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:14:23.410Z",
+  "capturedAt": "2026-12-15T20:48:15.922Z",
   "source": {
-    "branch": "fix/search-ephemeral-1212",
-    "headAtCapture": "76ab890a175e2c74bd5475968fef0e982a95c473",
+    "branch": "fix/claimdue-aggregate-ordering-1215",
+    "headAtCapture": "0f86fc9a082d1a4d37ebcfc360516ddd74d781f0",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "54401998cf81a0e6d62eaf45c440e2335d96e262d7a644c089cfe08d99a75809"
+    "apiSourceSha256": "ae6eeff4defd83d2ce8b3f4e48c9dc9a0fd793998ba9b809be3bbc18b6034fe5"
   },
   "runtimeRoutes": [
     {

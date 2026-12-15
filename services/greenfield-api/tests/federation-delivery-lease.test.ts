@@ -28,7 +28,7 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
   const store = new FederationDeliveryStore()
   const t0 = new Date('2026-12-08T00:00:00Z')
 
-  async function seed(eventId: string, aggregateId: string, sequence: number, attempts = 0) {
+  async function seedEnvelope(eventId: string, aggregateId: string, sequence: number) {
     const outboxId = `h3-outbox-${eventId}`
     await sql`
       INSERT INTO outbox_events (id, event_type, aggregate_type, aggregate_id, payload, created_at)
@@ -39,11 +39,17 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
         (event_id, outbox_event_id, origin_node_id, principal_id, aggregate_id, sequence, digest, signature, key_id, expiry, privacy_classification)
       VALUES (${eventId}, ${outboxId}, 'node-a', 'principal-a', ${aggregateId}, ${sequence}, 'digest', 'signature', 'key-a', ${new Date(t0.getTime() + 86_400_000)}, 'internal')
     `.execute(db)
+  }
+
+  async function seed(eventId: string, aggregateId: string, sequence: number, attempts = 0) {
+    await seedEnvelope(eventId, aggregateId, sequence)
     await sql`
       INSERT INTO federation_delivery_state (event_id, status, attempts, next_attempt_at, updated_at)
       VALUES (${eventId}, 'pending', ${attempts}, ${t0}, ${t0})
     `.execute(db)
   }
+
+  const claimedIds = async (now: Date) => (await store.claimDue(db, 50, now)).map(c => c.eventId)
 
   beforeAll(async () => {
     admin = new pg.Pool({connectionString: baseDatabaseUrl})
@@ -106,5 +112,60 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
     const letters = await store.listDeadLetters(db)
     expect(letters.some(l => l.event_id === 'h3-evt-9' && l.reason === 'LEASE_EXPIRED')).toBe(true)
     expect(letters.some(l => l.event_id === 'h3-evt-10' && l.reason === 'SEQUENCE_GAP_BLOCKED')).toBe(true)
+  })
+
+  it('does not claim a successor while its predecessor is delivering', async () => {
+    await seed('co-del-1', 'co-agg-delivering', 1)
+    await seed('co-del-2', 'co-agg-delivering', 2)
+    await seed('co-del-other', 'co-agg-delivering-other', 1)
+    const first = await claimedIds(t0)
+    expect(first).toContain('co-del-1')
+    expect(first).toContain('co-del-other')
+    expect(first).not.toContain('co-del-2')
+    // A second batch at the same instant must not jump the unacked predecessor.
+    expect(await claimedIds(t0)).not.toContain('co-del-2')
+    await store.markAcked(db, 'co-del-1', t0)
+    await store.markAcked(db, 'co-del-other', t0)
+    expect(await claimedIds(t0)).toContain('co-del-2')
+    await store.markAcked(db, 'co-del-2', t0)
+  })
+
+  it('does not claim a successor while its predecessor is pending but not due', async () => {
+    await seed('co-retry-1', 'co-agg-retry', 1)
+    await seed('co-retry-2', 'co-agg-retry', 2)
+    await seed('co-retry-other', 'co-agg-retry-other', 1)
+    const dueAt = new Date(t0.getTime() + 16_000)
+    await store.markRetry(db, 'co-retry-1', 'TRANSPORT', dueAt, t0)
+    const claimed = await claimedIds(t0)
+    expect(claimed).toContain('co-retry-other')
+    expect(claimed).not.toContain('co-retry-2')
+    await store.markAcked(db, 'co-retry-other', t0)
+    expect(await claimedIds(dueAt)).toContain('co-retry-1')
+    await store.markAcked(db, 'co-retry-1', dueAt)
+    expect(await claimedIds(dueAt)).toContain('co-retry-2')
+    await store.markAcked(db, 'co-retry-2', dueAt)
+  })
+
+  it('keeps a successor blocked behind a dead predecessor', async () => {
+    await seed('co-dead-1', 'co-agg-dead', 1)
+    await seed('co-dead-2', 'co-agg-dead', 2)
+    await seed('co-dead-other', 'co-agg-dead-other', 1)
+    await store.markDead(db, 'co-dead-1', 'TERMINAL', t0)
+    const claimed = await claimedIds(t0)
+    expect(claimed).toContain('co-dead-other')
+    expect(claimed).not.toContain('co-dead-2')
+    expect((await store.getDeliveryState(db, 'co-dead-2'))?.status).toBe('pending')
+    await store.markAcked(db, 'co-dead-other', t0)
+  })
+
+  it('keeps a successor blocked behind an envelope with no delivery state', async () => {
+    await seedEnvelope('co-absent-1', 'co-agg-absent', 1)
+    await seed('co-absent-2', 'co-agg-absent', 2)
+    await seed('co-absent-other', 'co-agg-absent-other', 1)
+    const claimed = await claimedIds(t0)
+    expect(claimed).toContain('co-absent-other')
+    expect(claimed).not.toContain('co-absent-2')
+    expect((await store.getDeliveryState(db, 'co-absent-2'))?.status).toBe('pending')
+    await store.markAcked(db, 'co-absent-other', t0)
   })
 })
