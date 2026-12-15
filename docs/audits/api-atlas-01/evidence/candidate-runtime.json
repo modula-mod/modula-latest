@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T19:32:53.294Z",
+  "capturedAt": "2026-12-15T00:22:58.629Z",
   "source": {
-    "branch": "fix/chat-media-e2ee-server-1214",
-    "headAtCapture": "c27d5afb1af3873b5b576aba96d9d9673cfaa80e",
+    "branch": "feat/function-invoke-contract-1214",
+    "headAtCapture": "e25cf013bd6b7e42e7864927d112f69d2e125fb6",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b379be21e58929c1238b6d5a872982c0c521a15b605fb8b55349bfe38a9af8fd"
+    "apiSourceSha256": "36319b5b92f635a3e305ea4366be1708ba0491d838bf5418ac3cd7e9edbee468"
   },
   "runtimeRoutes": [
     {
