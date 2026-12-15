@@ -552,12 +552,32 @@ function decodeRelationCursor(kind: RelationListKind, value: unknown): {since: s
   // timestamp shape the server writes — anything else is refused before
   // it can reach a cast in SQL.
   if (!parsed || typeof parsed !== 'object' || parsed.v !== 1 || parsed.k !== kind
-    || typeof parsed.s !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(parsed.s)
-    || Number.isNaN(Date.parse(parsed.s))
+    || !isRelationCursorTimestamp(parsed.s)
     || typeof parsed.i !== 'string' || !parsed.i || parsed.i.length > 128 || /[\u0000-\u001f]/.test(parsed.i)) {
     invalid('Invalid cursor', 'cursor')
   }
   return {since: parsed.s, id: parsed.i}
+}
+
+function isRelationCursorTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.\d{6}Z$/.exec(value)
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const hour = Number(match[4])
+  const minute = Number(match[5])
+  const second = Number(match[6])
+  // Components are checked by hand, never with Date.parse: it rolls a
+  // forged 2026-02-30 over into March and accepts year 0000, and both
+  // then fail the timestamptz cast in Postgres as a 500 instead of a
+  // validation error. There is no year zero, and the server only ever
+  // writes HH24:MI:SS, so 24:00 and a leap second are refused too.
+  if (year < 1 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59 || second > 59) return false
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  return day <= daysInMonth[month - 1]!
 }
 
 function likePattern(search: string): string {

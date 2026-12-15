@@ -128,4 +128,38 @@ describe('mute and block list query', () => {
     expect(parseRelationListQuery('mutes', {cursor: forged({v: 1, k: 'mutes', s: '2026-01-01T00:00:00.123456Z', i: 'mute-1'})}).cursor)
       .toEqual({since: '2026-01-01T00:00:00.123456Z', id: 'mute-1'})
   })
+
+  it('refuses calendar-invalid cursor timestamps before any SQL cast', () => {
+    const forged = (s: string) => Buffer.from(JSON.stringify({v: 1, k: 'mutes', s, i: 'x'})).toString('base64url')
+    // Date.parse rolls 2026-02-30 into March and accepts year 0000;
+    // Postgres refuses both at the timestamptz cast, so the components
+    // themselves must be refused here as a validation error.
+    const invalidTimestamps = [
+      '2026-02-30T00:00:00.000000Z',
+      '0000-01-01T00:00:00.123456Z',
+      '2026-02-29T00:00:00.000000Z',
+      '1900-02-29T00:00:00.000000Z',
+      '2026-04-31T00:00:00.000000Z',
+      '2026-01-32T00:00:00.000000Z',
+      '2026-00-01T00:00:00.000000Z',
+      '2026-01-00T00:00:00.000000Z',
+      '2026-01-01T24:00:00.000000Z',
+      '2026-01-01T23:60:00.000000Z',
+      '2026-01-01T23:59:60.000000Z',
+    ]
+    for (const s of invalidTimestamps) {
+      let error: unknown
+      try {
+        parseRelationListQuery('mutes', {cursor: forged(s)})
+      } catch (caught) {
+        error = caught
+      }
+      expect(error, s).toMatchObject({code: 'VALIDATION_FAILED', field: 'cursor'})
+    }
+    // Real leap days and the edges of the four-digit range still pass,
+    // microsecond precision intact.
+    for (const s of ['2024-02-29T23:59:59.999999Z', '2000-02-29T12:00:00.123456Z', '0001-01-01T00:00:00.000000Z', '9999-12-31T23:59:59.999999Z']) {
+      expect(parseRelationListQuery('mutes', {cursor: forged(s)}).cursor, s).toEqual({since: s, id: 'x'})
+    }
+  })
 })

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T21:55:28.374Z",
+  "capturedAt": "2026-12-15T22:23:30.890Z",
   "source": {
     "branch": "feat/settings-relation-pages-1215",
-    "headAtCapture": "e8b5f95e10fdff614ece075168a319b5e69c0ad6",
+    "headAtCapture": "17c8ce0425470799c3da5d3ecf7b138fda7dfda0",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "157a1e859f6b6fee3df400be8774f543e02dcbcdcbacfb74362548b2618d92ec"
+    "apiSourceSha256": "0757450c74822411b6b533bef21df63867cfce491188a7a2362ed8cd2ca97489"
   },
   "runtimeRoutes": [
     {

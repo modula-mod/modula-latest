@@ -363,6 +363,14 @@ describeIfDb('settings backend v2 (database)', () => {
       await expect(service.mutes(accountId, query)).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
     }
 
+    // Calendar-invalid forged cursors are a validation error, never a
+    // failed timestamptz cast: Date.parse rolls 2026-02-30 into March
+    // and accepts year 0000, but Postgres refuses both.
+    const forgedCursor = (s: string) => Buffer.from(JSON.stringify({v: 1, k: 'mutes', s, i: 'x'})).toString('base64url')
+    for (const s of ['2026-02-30T00:00:00.000000Z', '0000-01-01T00:00:00.123456Z']) {
+      await expect(service.mutes(accountId, {cursor: forgedCursor(s)})).rejects.toMatchObject({code: 'VALIDATION_FAILED', field: 'cursor'})
+    }
+
     const issued = await sessions.issue(accountId, {authenticationStrength: 'low', recentAuthenticationAt: new Date(0)} as any)
     const headers = {authorization: `Bearer ${issued.accessToken}`}
     const routed = await app.inject({method: 'GET', url: '/v1/accounts/me/mutes?limit=1&q=page', headers})
