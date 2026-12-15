@@ -14,15 +14,16 @@
 #
 # Usage: ./prove-two-children.sh [--keep]
 #   PROOF_ROOT, PROOF_PORT_A, PROOF_PORT_B, PROOF_PROJECT_A and
-#   PROOF_PROJECT_B override the disposable names. Existing directories
-#   or projects are refused, never reused or deleted. Without --keep the
-#   two projects this script created are removed with their volumes and
-#   the proof root is deleted.
+#   PROOF_PROJECT_B override the disposable names. A supplied PROOF_ROOT
+#   must not already exist (its parent must); it is created exclusively,
+#   and any existing directory or project state -- containers, volumes or
+#   networks -- is refused, never reused or deleted. Without --keep only
+#   the projects this run started are removed with their volumes, and only
+#   the proof root this run created is deleted.
 set -euo pipefail
 umask 077
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
-ROOT="${PROOF_ROOT:-$(mktemp -d /tmp/gf-two-children.XXXXXX)}"
 PORT_A="${PROOF_PORT_A:-44121}"
 PORT_B="${PROOF_PORT_B:-44123}"
 PROJECT_A="${PROOF_PROJECT_A:-gf-two-child-proof-a}"
@@ -33,32 +34,94 @@ KEEP=0
 fail() { echo "FAIL: $*" >&2; exit 1; }
 [ "$PORT_A" != "$PORT_B" ] || fail "the two Children need different loopback ports"
 [ "$PROJECT_A" != "$PROJECT_B" ] || fail "the two Children need different compose projects"
-for project in "$PROJECT_A" "$PROJECT_B"; do
-  node "$HERE/node-state.mjs" check-project "$project"
-  [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$project")" ] \
-    || fail "compose project $project already exists; refusing to touch it"
-done
-if [ -e "$ROOT/child-a" ] || [ -e "$ROOT/child-b" ]; then
-  fail "$ROOT already holds a proof; refusing to overwrite keys"
-fi
-mkdir -p "$ROOT"
-chmod 700 "$ROOT"
-touch "$ROOT/.gf-two-child-proof"
 
+# A supplied root must not exist at all: an existing operator directory is
+# never adopted, chmodded, marked or deleted, whatever it contains. This
+# check runs before Docker is touched; the exclusive mkdir after the
+# project preflight below is the authoritative guard if the path appears
+# in between. Without PROOF_ROOT the root is a fresh mktemp directory.
+ROOT=""
+ROOT_CREATED=0
+if [ -n "${PROOF_ROOT+x}" ]; then
+  [ -n "$PROOF_ROOT" ] || fail "PROOF_ROOT is empty"
+  ROOT="$PROOF_ROOT"
+  if [ -e "$ROOT" ] || [ -L "$ROOT" ]; then
+    fail "PROOF_ROOT $ROOT already exists; refusing to reuse or delete it"
+  fi
+fi
+
+STARTED_PROJECTS=()
 cleanup() {
-  [ "$KEEP" = 1 ] && { echo "Kept: $ROOT ($PROJECT_A on $PORT_A, $PROJECT_B on $PORT_B)"; return; }
-  for project in "$PROJECT_A" "$PROJECT_B"; do
-    docker compose -p "$project" down -v --remove-orphans >/dev/null 2>&1 || true
-  done
-  # Only ever delete a root this script marked as its own proof.
-  [ -f "$ROOT/.gf-two-child-proof" ] && rm -rf "$ROOT"
+  if [ "$KEEP" = 1 ]; then
+    [ "$ROOT_CREATED" = 1 ] && echo "Kept: $ROOT ($PROJECT_A on $PORT_A, $PROJECT_B on $PORT_B)"
+    return
+  fi
+  # Only projects this run actually started are torn down.
+  if [ "${#STARTED_PROJECTS[@]}" -gt 0 ]; then
+    for project in "${STARTED_PROJECTS[@]}"; do
+      docker compose -p "$project" down -v --remove-orphans >/dev/null 2>&1 || true
+    done
+  fi
+  # Only ever delete a root this run provably created (exclusive mkdir or
+  # mktemp), still a real directory carrying this run's marker. The marker
+  # alone is never authority: ROOT_CREATED is.
+  if [ "$ROOT_CREATED" = 1 ] && [ -d "$ROOT" ] && [ ! -L "$ROOT" ] \
+      && [ -f "$ROOT/.gf-two-child-proof" ]; then
+    rm -rf "$ROOT"
+  fi
 }
 trap cleanup EXIT
+
+# Refuse any pre-existing project state, not just containers: a volume- or
+# network-only project would otherwise be adopted by compose and then
+# removed by the cleanup down -v. Labelled resources are checked first
+# (these also prove the daemon answers, since a failed listing aborts
+# under set -e), then the exact names compose.node.yml would adopt, in
+# case they exist without compose labels.
+for project in "$PROJECT_A" "$PROJECT_B"; do
+  node "$HERE/node-state.mjs" check-project "$project"
+  containers="$(docker ps -aq --filter "label=com.docker.compose.project=$project")"
+  [ -z "$containers" ] || fail "compose project $project already has containers; refusing to touch it"
+  volumes="$(docker volume ls -q --filter "label=com.docker.compose.project=$project")"
+  [ -z "$volumes" ] || fail "compose project $project already has volumes; refusing to touch it"
+  networks="$(docker network ls -q --filter "label=com.docker.compose.project=$project")"
+  [ -z "$networks" ] || fail "compose project $project already has networks; refusing to touch it"
+  for volume in "${project}_pg_data" "${project}_media"; do
+    if docker volume inspect "$volume" >/dev/null 2>&1; then
+      fail "volume $volume already exists; refusing to touch it"
+    fi
+  done
+  for network in "${project}_node_internal" "${project}_node_edge"; do
+    if docker network inspect "$network" >/dev/null 2>&1; then
+      fail "network $network already exists; refusing to touch it"
+    fi
+  done
+  for container in "${project}-postgres-1" "${project}-media-init-1" \
+      "${project}-migrate-1" "${project}-api-1" "${project}-worker-1"; do
+    if docker container inspect "$container" >/dev/null 2>&1; then
+      fail "container $container already exists; refusing to touch it"
+    fi
+  done
+done
+
+# Create the root only once the preflight has passed, and exclusively:
+# plain mkdir fails if the path exists by now, so nothing pre-existing can
+# be adopted. The parent directory must already exist.
+if [ -n "$ROOT" ]; then
+  mkdir "$ROOT" \
+    || fail "PROOF_ROOT $ROOT could not be created exclusively (it may have appeared, or its parent is missing); refusing"
+else
+  ROOT="$(mktemp -d /tmp/gf-two-children.XXXXXX)"
+fi
+ROOT_CREATED=1
+chmod 700 "$ROOT"
+touch "$ROOT/.gf-two-child-proof"
 
 boot() {
   local label="$1" port="$2" project="$3"
   NODE_DIR="$ROOT/child-$label" NODE_PROJECT="$project" NODE_API_PORT="$port" \
     "$HERE/node.sh" init --name "child-$label-proof" >/dev/null
+  STARTED_PROJECTS+=("$project")
   NODE_DIR="$ROOT/child-$label" NODE_PROJECT="$project" NODE_API_PORT="$port" \
     "$HERE/node.sh" up >/dev/null
   for _ in $(seq 1 60); do

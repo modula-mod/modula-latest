@@ -570,6 +570,8 @@ jobs:
           MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
         run: >-
           bash -n ops/node/prove-two-children.sh
+          && bash -n ops/node/prove-two-children-refusal.test.sh
+          && bash ops/node/prove-two-children-refusal.test.sh
           && CI=true pnpm --filter @modula/greenfield-api exec vitest run
           tests/gf-two-child-isolation.integration.test.ts
           --maxWorkers=1 --no-file-parallelism
