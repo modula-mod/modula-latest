@@ -9,6 +9,7 @@ import {recordTeenHeartbeat, TeenSafetyService} from '../teen-safety/service.js'
 import {displayableAffiliationsForPeople, type AffiliationByline} from '../company-pages/service.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
+import {messagePushCopy} from './push-copy.js'
 
 /** Escape LIKE wildcards so a user query matches literally. Mirrors the search repository's helper. */
 function escapeLike(value: string): string {
@@ -36,7 +37,7 @@ export type ConversationDto = {
   pinned?: boolean
   pinnedAt?: string | null
   /** Per-chat push level (capability `notificationLevels`). */
-  notificationLevel?: 'all' | 'mentions' | 'none'
+  notificationLevel?: 'all' | 'mentions' | 'generic' | 'none'
   /** Shared chat theme id (capability `chatThemes`), null for default. */
   theme?: string | null
   /** Disappearing timer in seconds (capability `disappearingMessages`), null when off. */
@@ -2560,19 +2561,11 @@ export class MessagingService {
       if (m.notify_level === 'mentions' && !isMention) continue
       if (isGroup && m.state === 'pending') continue
       const preference = privacy.get(m.actor_id)!.notificationPreview
-      let title: string
-      let body: string
-      if (preference === 'none') {
-        title = 'Modula'
-        body = isMention ? 'You were mentioned' : 'New message'
-      } else if (preference === 'name_only') {
-        title = isGroup ? groupTitle : m.state === 'pending' ? `Message request from ${name}` : name
-        body = isMention ? `${name} mentioned you` : isGroup ? `New message from ${name}` : 'New message'
-      } else {
-        title = isGroup ? groupTitle : m.state === 'pending' ? `Message request from ${name}` : name
-        body = isMention ? `${name} mentioned you: ${text}` : isGroup ? `${name}: ${text}` : text
-      }
-      plan.push({recipientActorId: m.actor_id, title, body, mention: isMention, preview: preference})
+      const copy = messagePushCopy({
+        level: m.notify_level, preference, isMention, isGroup,
+        pending: m.state === 'pending', groupTitle, senderName: name, text,
+      })
+      plan.push({recipientActorId: m.actor_id, title: copy.title, body: copy.body, mention: isMention, preview: copy.preview})
     }
     return plan
   }

@@ -1569,7 +1569,7 @@ export interface Database {
   greenfield_identity_transfers: {transfer_id: string; actor_id: string; from_account_id: string; to_account_id: string; state: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired'; summary: unknown; moved_summary: unknown; expires_at: Date; created_at: Date; updated_at: Date; completed_at: Date | null}
   greenfield_badge_definitions: {badge_id: string; label: string; icon: string; kind: 'granted' | 'earned'; criteria: unknown; description: string; active: boolean; created_at: Date; updated_at: Date}
   greenfield_identity_badges: {badge_row_id: string; subject_actor_id: string; badge_id: string; state: 'active' | 'revoked'; source: 'grant' | 'earned'; basis_actor_id: string | null; granted_by_account_id: string | null; evidence: unknown; awarded_at: Date; revoked_at: Date | null; revoke_reason: string | null; revision: number; created_at: Date; updated_at: Date}
-  greenfield_pages: {actor_id: string; category: 'company' | 'brand' | 'publication' | 'community' | 'creator'; about: string | null; links: unknown; created_at: Date; updated_at: Date}
+  greenfield_pages: {actor_id: string; category: 'company' | 'brand' | 'publication' | 'community' | 'creator'; about: string | null; links: unknown; hours: unknown; away_message: string | null; created_at: Date; updated_at: Date}
   greenfield_page_roles: {page_actor_id: string; person_actor_id: string; role: 'admin' | 'editor'; granted_by_account_id: string; created_at: Date}
   greenfield_page_affiliations: {affiliation_id: string; page_actor_id: string; person_actor_id: string; title: string; state: 'invited' | 'active' | 'declined' | 'revoked'; invited_by: 'page' | 'person'; person_hidden: boolean; page_hidden: boolean; created_at: Date; updated_at: Date; accepted_at: Date | null}
   greenfield_developer_agreements: {agreement_id: string; version: string; document_hash: string; effective_at: Date; superseded_at: Date | null; created_at: Date}
@@ -1632,7 +1632,7 @@ export interface Database {
     added_by_actor_id: Generated<string | null>
     marked_unread_at: Generated<Date | null>
     pinned_at: Generated<Date | null>
-    notify_level: Generated<'all' | 'mentions' | 'none'>
+    notify_level: Generated<'all' | 'mentions' | 'generic' | 'none'>
     inmail_folder: Generated<string>
     inmail_category: Generated<'primary' | 'social' | 'promotions' | 'updates' | 'forums' | null>
     inmail_important: Generated<boolean>
