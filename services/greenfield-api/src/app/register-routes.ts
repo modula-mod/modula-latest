@@ -119,6 +119,8 @@ import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-r
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
+import {QuietRulesService, scanWithoutRestedTopics} from '../domains/quiet/service.js'
+import {registerQuietRegistryRoutes} from './register-quiet-registry-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
@@ -1810,7 +1812,17 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       // drift could make a post near the boundary vanish between pages).
       const decodedRanked = homeMode === 'forYou' ? decodeRankedCursor(cursor) : null
       const ref = decodedRanked?.kind === 'ranked' ? decodedRanked.ref : new Date()
-      const items = await posts.listHome(homeMode, limit, cursor, excluded, viewerActorId, {rankedReferenceTime: ref})
+      // Find 401: resting topics are held back from ranked For You only,
+      // through a bounded filter-proof scan. Following stays chronological
+      // and untouched, so the plain feed is always one tap away.
+      const rested = homeMode === 'forYou'
+        ? await new QuietRulesService(db).activeRestedTags(request.auth?.accountId ?? null)
+        : new Set<string>()
+      const items = await scanWithoutRestedTopics(
+        (fetchLimit, scanCursor) => posts.listHome(homeMode, fetchLimit, scanCursor, excluded, viewerActorId, {rankedReferenceTime: ref}),
+        post => encodeRankedCursor({score: rankingV1Score(post, ref), createdAt: post.createdAt, id: post.id, ref}),
+        {limit, cursor, rested},
+      )
       const rankingVersion = homeMode === 'forYou' ? 'ranking-v1' : homeMode === 'following' ? 'following-graph-v1' : 'modules-chrono-v1'
       const page = toCursorPage(items, limit, item => {
         if (homeMode === 'forYou') {
@@ -4186,6 +4198,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerQuietRegistryRoutes(app, db, {feedConfig, writeConfig, mutationsAllowed, publicApiUrl: config.publicApiUrl})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 

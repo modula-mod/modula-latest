@@ -6,6 +6,7 @@ import {PostRepository} from '../posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../posts/ranked-cursor.js'
 import {AlgorithmControlsService, exploreMultiplierForText, type AlgorithmControlMap} from './algorithm-controls.js'
 import {rankedSessionRef} from './feed-page.js'
+import {QuietRulesService} from '../quiet/service.js'
 
 /**
  * Explore grid (P10): the Explore-style ranked media grid.
@@ -72,6 +73,11 @@ export class ExploreService {
     ])
     const excluded = [...new Set([...blocked, ...muted])]
     const controlMap: AlgorithmControlMap = await this.controls.getControlMap(viewerAccountId)
+    // Find 401: a resting topic is excluded from Explore exactly like a
+    // muted one, in the same SQL, for its 24 hours only. The permanent
+    // control row is untouched, so waking restores whatever it said.
+    const rested = await new QuietRulesService(this.db).activeRestedTags(viewerAccountId)
+    controlMap.muted = [...new Set([...controlMap.muted, ...rested])]
     const posts = await this.posts.listExplore(limit, options.cursor, excluded, viewerActorId, controlMap, ref)
     const cells: ExploreGridCellDto[] = posts.map(post => ({
       kind: 'post' as const,
