@@ -103,6 +103,13 @@ export type SocialPostDto = {
   quotedPost?: SocialPostDto | null
   kind: PostKind
   audience?: PostAudience
+  /**
+   * Find 150a: who may reply, enforced server-side on every comment path.
+   * Exposed so clients can show the lock line before composing; the server
+   * gate (not the client) decides, and refusals carry details.reason.
+   * On a profile-reply projection this is the parent post's permission.
+   */
+  replyPermission?: PostReplyPermission
   version?: number
   /**
    * P13: true once the post has been edited (edited_at/edit_count on the
@@ -172,6 +179,18 @@ export type CreatePostInput = {
 export type UpdatePostInput = {
   expectedVersion: number
   text: string
+}
+
+/**
+ * Find 150a tightening (PATCH /v1/posts/:postId/reply-permission).
+ * Tightening only: everyone -> followers|mentioned|none, and
+ * followers|mentioned -> none. Loosening and the lateral
+ * followers <-> mentioned move (neither set contains the other) are a
+ * product decision, not silently allowed. Existing replies stay.
+ */
+export type TightenReplyPermissionInput = {
+  expectedVersion: number
+  replyPermission: PostReplyPermission
 }
 
 export type PostPollOptionDto = {
@@ -268,6 +287,16 @@ export type PostArticleSummaryDto = {
 export type PostArticleDto = PostArticleSummaryDto & {
   postId: string
   body: ArticleBlock[]
+  /**
+   * Find 226: resolved URLs for attachment-backed images (header and
+   * in-body), keyed by attachmentId. A side map, never a `url` injected
+   * into a block: the input contract is attachmentId XOR url, so blocks
+   * must round-trip through a patch unchanged. Omitted when the article
+   * has no attachment images. No new disclosure — these are the same
+   * URLs `renderedHtml` and `headerImageUrl` already carry, behind the
+   * same audience check.
+   */
+  imageUrls?: Record<string, string>
   /** Server-rendered from the blocks (escaped, http(s) links only). */
   renderedHtml: string
   version: number

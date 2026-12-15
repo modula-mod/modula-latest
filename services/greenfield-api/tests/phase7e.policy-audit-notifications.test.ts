@@ -105,8 +105,10 @@ describeIfDb('Phase 7E policy, audit and notification foundations', () => {
       currentState: 'prepared',
       requestContext: {requestId: `${requestPrefix}-dimon`},
     })
-    expect(dimonDenied).toMatchObject({allowed: false, code: 'TRANSACTION_CONFIRMATION_REQUIRED'})
-    expect(dimonDenied.obligations).toContain('require-confirmation')
+    // DIMON is inactive: every dimon.* action is denied outright,
+    // with no confirmation that could unlock it.
+    expect(dimonDenied).toMatchObject({allowed: false, code: 'DIMON_INACTIVE'})
+    expect(dimonDenied.obligations).toEqual([])
 
     const deniedRows = await db
       .selectFrom('greenfield_policy_decision_audit')
@@ -117,7 +119,7 @@ describeIfDb('Phase 7E policy, audit and notification foundations', () => {
     expect(deniedRows.map(row => row.code).sort()).toEqual([
       'AI_CONTEXT_NOT_ALLOWED',
       'CONNECTION_NOT_HEALTHY',
-      'TRANSACTION_CONFIRMATION_REQUIRED',
+      'DIMON_INACTIVE',
     ])
   })
 

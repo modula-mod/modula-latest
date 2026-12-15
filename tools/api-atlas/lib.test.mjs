@@ -93,6 +93,12 @@ export async function registerFixtureRoutes(app: any, sessions: any): Promise<vo
     return reply.send(await runAction(credential))
   })
   app.post('/v1/internal/build-service/claims', internal((serviceId: string, payload: any) => claim(serviceId, payload)))
+  app.post('/v1/modules/:moduleId/functions/:functionId/:version/invoke', async (request: any, reply: any) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    const acting = signatureHeader(request, 'x-acting-actor')
+    return reply.send(await invokeFunction(auth.accountId, acting))
+  })
   app.get('/v1/discover', async (request: any, reply: any) => reply.send(await discover()))
   app.get('/v1/search', async (request: any, reply: any) => reply.send(await search(request.auth?.actorId ?? null)))
 }
@@ -107,6 +113,7 @@ const moduleError = (code: string, message: string) => new Error(message)
 const context = async (a: any) => ({})
 const signatureHeader = (request: any, name: string) => request.headers[name]
 const runAction = async (c: any) => ({})
+const invokeFunction = async (a: string, b: any) => ({})
 const modules = async (a: string) => []
 const calls = {consumeTicket: async (...args: any[]) => null}
 const bearer = (header: any) => (typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7).trim() : '')
@@ -213,4 +220,14 @@ test('service-assertion rejections keep their service label', () => {
   assert.equal(action.auth.sessionKind, 'module backend bearer token plus HMAC signature')
   assert.equal(action.auth.serviceAssertionRequired, true)
   assert.equal(action.auth.anonymousAllowed, false)
+})
+
+test('an ordinary header read does not relabel a bearer route as signed ingress', () => {
+  const routes = routesByKey()
+  const invoke = routes.get('POST /v1/modules/:moduleId/functions/:functionId/:version/invoke')
+  assert.ok(invoke, 'function invoke route found')
+  assert.equal(invoke.auth.sessionRequired, true)
+  assert.equal(invoke.auth.serviceAssertionRequired, false)
+  assert.equal(invoke.auth.anonymousAllowed, false)
+  assert.equal(invoke.ownership.accountScoped, true)
 })

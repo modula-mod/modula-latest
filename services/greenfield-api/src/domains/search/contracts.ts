@@ -7,6 +7,7 @@ import type {
   GreenfieldSearchSuggestion,
 } from '@modula/api-contracts'
 import type {GreenfieldSearchDocument, GreenfieldSearchDocumentStatus, GreenfieldSearchVisibility} from '@modula/greenfield-contracts'
+import type {AdvancedSearchFilters} from './advanced-filters.js'
 
 export type {
   GreenfieldSearchDiagnostics,
@@ -39,7 +40,7 @@ export type SearchLimits = {
   recentLimit: number
 }
 
-export type ParsedSearchRequest = GreenfieldSearchRequest & {
+export type ParsedSearchRequest = GreenfieldSearchRequest & AdvancedSearchFilters & {
   query: string
   normalizedQuery: string
   entityTypes: GreenfieldSearchEntityType[]

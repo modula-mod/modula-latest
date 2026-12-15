@@ -121,7 +121,7 @@ export class GreenfieldModuleInstallationService {
       status: row.status as GreenfieldModuleInstallationStatus,
       moduleId: resolveCanonicalModuleId(row.module_id),
       version: row.version,
-      releaseChannel: row.release_channel ?? 'stable',
+      releaseChannel: row.release_channel,
       extensionVersionId: row.extension_version_id,
       grantedPermissions: arrayOfStrings(review?.granted_permissions),
       permissionReviewRequired: !review,

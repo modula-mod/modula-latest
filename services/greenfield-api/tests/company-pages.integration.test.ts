@@ -147,7 +147,7 @@ describeIfDb('Company Pages (migration 170)', () => {
 
   it('applies migration 170 with the three page tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('180')
+    expect(version.value).toBe('187')
     const page = await db.selectFrom('greenfield_pages').selectAll().limit(1).execute()
     expect(Array.isArray(page)).toBe(true)
   })
@@ -594,6 +594,122 @@ describeIfDb('Company Pages (migration 170)', () => {
     expect(res.json().data.broadcastChannels).toEqual([expect.objectContaining({channelId: `channel-cp-${suffix}`, title: 'Page News'})])
     const missing = await authed(owner, 'GET', `/v1/pages/actor-does-not-exist/communities`)
     expect(missing.statusCode).toBe(404)
+  })
+
+  it('page communities privacy: private and non-discoverable rows reach managers and active members only, and the roster stays manager-only', async () => {
+    const owner = await createVerifiedUser(`cp-pv-owner-${suffix}`, 'Privacy Owner')
+    const admin = await createVerifiedUser(`cp-pv-admin-${suffix}`, 'Privacy Admin')
+    const editor = await createVerifiedUser(`cp-pv-editor-${suffix}`, 'Privacy Editor')
+    const member = await createVerifiedUser(`cp-pv-member-${suffix}`, 'Privacy Member')
+    const stranger = await createVerifiedUser(`cp-pv-stranger-${suffix}`, 'Privacy Stranger')
+    const org = await createIdentity(owner, `cp-privacy-${suffix}`)
+    await createPage(owner, org.actorId)
+    await stepUp(owner)
+    expect((await authed(owner, 'POST', `/v1/pages/${org.actorId}/roles`, {personHandle: admin.handle, role: 'admin'})).statusCode).toBe(201)
+    expect((await authed(owner, 'POST', `/v1/pages/${org.actorId}/roles`, {personHandle: editor.handle, role: 'editor'})).statusCode).toBe(201)
+
+    const now = new Date()
+    const community = (id: string, visibility: string, discoverable: boolean, deletedAt: Date | null = null) => ({
+      community_id: id, slug: id, owner_actor_id: org.actorId,
+      name: `Name ${id}`, description: `Description ${id}`, category: 'general', visibility,
+      discoverable, featured: false,
+      membership_policy: visibility === 'public' ? 'open' : 'approval', posting_policy: 'members',
+      icon_attachment_id: null, cover_attachment_id: null,
+      created_at: now, updated_at: now, deleted_at: deletedAt, version: 1,
+    })
+    const publicId = `cp-pv-public-${suffix}`
+    const hiddenId = `cp-pv-hidden-${suffix}`
+    const privateMemberId = `cp-pv-private-member-${suffix}`
+    const privateOtherId = `cp-pv-private-other-${suffix}`
+    const deletedId = `cp-pv-deleted-${suffix}`
+    await db.insertInto('greenfield_communities').values([
+      community(publicId, 'public', true),
+      // Public but non-discoverable: direct link only, never a list row.
+      community(hiddenId, 'public', false),
+      community(privateMemberId, 'private', false),
+      community(privateOtherId, 'private', false),
+      community(deletedId, 'public', true, now),
+    ] as never).execute()
+    const membership = (communityId: string, status: string) => ({
+      community_id: communityId, actor_id: member.actorId, role: 'member', status,
+      notify_mentions: true, weekly_digest: false, event_reminders: true,
+      joined_at: status === 'active' ? now : null, created_at: now, updated_at: now, version: 1,
+    })
+    await db.insertInto('greenfield_community_memberships').values([
+      membership(privateMemberId, 'active'),
+      // A pending request is not membership and grants nothing.
+      membership(privateOtherId, 'pending'),
+    ] as never).execute()
+    await db.insertInto('greenfield_broadcast_channels').values({
+      channel_id: `cp-pv-channel-${suffix}`, owner_actor_id: org.actorId, owner_account_id: owner.accountId,
+      title: 'Privacy News', description: 'Channel description', icon: null,
+      created_at: now, updated_at: now, deleted_at: null, version: 1,
+    } as never).execute()
+
+    const section = async (user: User) => {
+      const res = await authed(user, 'GET', `/v1/pages/${org.actorId}/communities`)
+      expect(res.statusCode, res.body).toBe(200)
+      return res.json().data as {communities: Array<{communityId: string; visibility: string}>; broadcastChannels: Array<{channelId: string}>}
+    }
+    const ids = (data: {communities: Array<{communityId: string}>}) => data.communities.map(c => c.communityId).sort()
+
+    // A stranger sees the public, discoverable row and nothing else — not
+    // the private names/slugs/descriptions, not the direct-link-only row.
+    const strangerView = await section(stranger)
+    expect(ids(strangerView)).toEqual([publicId])
+    expect(JSON.stringify(strangerView)).not.toContain(privateMemberId)
+    expect(JSON.stringify(strangerView)).not.toContain(hiddenId)
+    // Channels are public by design, so the stranger does see the channel.
+    expect(strangerView.broadcastChannels.map(c => c.channelId)).toEqual([`cp-pv-channel-${suffix}`])
+
+    // An Editor is not a manager (the requireManager line): same boundary
+    // as a stranger until they are a member of something.
+    expect(ids(await section(editor))).toEqual([publicId])
+
+    // An active member keeps the private community they belong to; their
+    // pending request elsewhere and the non-discoverable row stay hidden.
+    expect(ids(await section(member))).toEqual([privateMemberId, publicId].sort())
+
+    // Managers see everything the page owns — except deleted rows.
+    const everything = [hiddenId, privateMemberId, privateOtherId, publicId].sort()
+    expect(ids(await section(owner))).toEqual(everything)
+    expect(ids(await section(admin))).toEqual(everything)
+
+    // The channel read boundary is blocks and mutes: once the page blocks
+    // the stranger, this section stops handing back the title and
+    // description the canonical channel read withholds. Managers keep it.
+    await db.insertInto('blocks').values({
+      id: `cp-pv-block-${suffix}`, blocker_actor_id: org.actorId, blocked_actor_id: stranger.actorId,
+      created_at: now, updated_at: now, deleted_at: null, version: 1,
+    } as never).execute()
+    expect((await section(stranger)).broadcastChannels).toEqual([])
+    expect((await section(owner)).broadcastChannels).toHaveLength(1)
+
+    // Roster details are manager-only. A community member, an Editor and a
+    // stranger all get 403; the public surface is the count alone.
+    const invite = await authed(owner, 'POST', `/v1/pages/${org.actorId}/affiliations`, {personHandle: member.handle, title: 'Engineer'})
+    expect(invite.statusCode, invite.body).toBe(201)
+    await authed(member, 'POST', `/v1/me/affiliations/${invite.json().data.affiliationId}/accept`, {})
+    for (const user of [stranger, member, editor]) {
+      expect((await authed(user, 'GET', `/v1/pages/${org.actorId}/team`)).statusCode).toBe(403)
+    }
+    for (const user of [owner, admin]) {
+      const team = await authed(user, 'GET', `/v1/pages/${org.actorId}/team`)
+      expect(team.statusCode, team.body).toBe(200)
+      expect(team.json().data.roles.map((r: any) => r.role).sort()).toEqual(['admin', 'editor'])
+      expect(team.json().data.affiliations).toHaveLength(1)
+    }
+    // Unverified owner: the established public count reads 0 and no roster
+    // rows ride the DTO. Verified: the count, still never the rows.
+    let dto = await profileOf(`cp-privacy-${suffix}`)
+    expect(dto.page.teamCount).toBe(0)
+    expect(dto.page.roles).toBeUndefined()
+    expect(dto.page.affiliations).toBeUndefined()
+    await grantOrgVerification(owner.accountId)
+    dto = await profileOf(`cp-privacy-${suffix}`)
+    expect(dto.page.teamCount).toBe(1)
+    expect(dto.page.roles).toBeUndefined()
+    expect(dto.page.affiliations).toBeUndefined()
   })
 
   it('GET /v1/me/affiliations: the caller’s own rows in every state, hidden flags included', async () => {

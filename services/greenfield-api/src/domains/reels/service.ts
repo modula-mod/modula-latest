@@ -159,6 +159,7 @@ export class ReelCompletionService {
       throw domainError('VALIDATION_FAILED', 'a reel cannot remix itself')
     }
     await this.loadReel(sourceReelId, actorId)
+    if (kind === 'stitch') await this.assertClipFitsSource(sourceReelId, clipEndMs!)
     const settings = await this.getRemixSettings(sourceReelId, actorId)
     const allowed = kind === 'duet' ? settings.allowDuet : kind === 'stitch' ? settings.allowStitch : settings.allowRemix
     if (!allowed) throw domainError('FORBIDDEN', `The creator does not allow ${kind} on this reel`)
@@ -199,9 +200,37 @@ export class ReelCompletionService {
     const out: ReelRemixDto[] = []
     for (const row of rows) {
       const reel = await this.discovery.getReel(row.remix_reel_id, viewerActorId)
-      out.push(this.remixDto(row, reel ?? undefined))
+      // Find 427: a remix that is no longer a visible public reel is not
+      // listed at all - its id and clip window are not leaked either.
+      if (reel) out.push(this.remixDto(row, reel))
     }
     return out
+  }
+
+  /**
+   * Find 427: a stitch window must fit the source video the server
+   * actually probed, not merely a 20-minute ceiling. Exactly one ready
+   * video is required, because with several the window would not say
+   * which one it reuses. An unprobed duration fails closed: the upload
+   * probe and the video-metadata backfill own that number, and inventing
+   * one here would let a clip claim footage that may not exist.
+   */
+  private async assertClipFitsSource(sourceReelId: string, clipEndMs: number): Promise<void> {
+    const videos = await this.db.selectFrom('post_content as c')
+      .innerJoin('attachments as a', 'a.attachment_id', 'c.attachment_id')
+      .select(['a.duration_seconds as duration_seconds'])
+      .where('c.post_id', '=', sourceReelId).where('c.content_type', '=', 'video')
+      .where('a.status', '=', 'ready').execute()
+    if (videos.length !== 1) {
+      throw domainError('VALIDATION_FAILED', 'stitch needs a source with exactly one ready video')
+    }
+    const duration = videos[0]!.duration_seconds
+    if (duration === null || !Number.isFinite(duration) || duration <= 0) {
+      throw domainError('CONFLICT', 'The source video duration is not known yet, so a clip window cannot be checked')
+    }
+    if (clipEndMs > Math.round(duration * 1000)) {
+      throw domainError('VALIDATION_FAILED', 'stitch clip ends after the source video ends')
+    }
   }
 
   async deleteRemix(actorId: string, sourceReelId: string, remixId: string): Promise<void> {

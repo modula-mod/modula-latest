@@ -1,3 +1,6 @@
 export * from './envelope.js'
 export * from './eligibility.js'
 export * from './replay.js'
+export * from './reconciliation.js'
+export * from './media-blob.js'
+export * from './handoff.js'

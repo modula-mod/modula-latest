@@ -101,9 +101,11 @@ export class GreenfieldSearchService {
     if (actor.accountId && !parsed.ephemeral) await this.repository.recordRecent(actor.accountId, parsed, limits)
     return {
       results,
-      // Totals are pre-policy-filter counts: the SQL visibility predicate
-      // matches the page query, but the per-row policy check above can
-      // still drop individual rows before they reach the page.
+      // Totals share the page query's predicates, which since find 406
+      // include the live block, audience, community and deletion checks,
+      // so a row the viewer may not see is not announced as a number
+      // either. The per-row policy check above stays as the backstop for
+      // documents with no live social row (modules, records).
       totals: page.totals,
       nextCursor: page.nextCursor,
       requestId: actor.requestId,
@@ -163,6 +165,10 @@ export class GreenfieldSearchService {
     if (!name) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'Saved search name is required')
     const parsed = parseSearchRequest(body, limits)
     if (parsed.ephemeral) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'ephemeral cannot be saved')
+    // The same account scope rule as running a search: without it a
+    // saved search could carry somebody else's account id and then fail
+    // every time it was opened.
+    this.assertAccountScope(parsed.accountId, actor.accountId)
     return this.repository.createSaved(accountId, {name, query: parsed.query, filters: filtersForPersistence(parsed)})
   }
 
@@ -174,6 +180,7 @@ export class GreenfieldSearchService {
     if (body.query || body.q) {
       const parsed = parseSearchRequest(body, searchLimitsFromConfig(this.config))
       if (parsed.ephemeral) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'ephemeral cannot be saved')
+      this.assertAccountScope(parsed.accountId, actor.accountId)
       patch.query = parsed.query
       patch.filters = filtersForPersistence(parsed)
     }

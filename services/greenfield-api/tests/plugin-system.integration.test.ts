@@ -6,7 +6,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
 import {GreenfieldPluginHostService} from '../src/modules/plugin-host-service.js'
 import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount, stageVerifiedRelease} from './helpers/registry-fixtures.js'
-import {authorizedReleaseServiceFromEnv} from './helpers/authorized-publication-fixture.js'
+import {authorizedReleaseServiceFromEnv, publisherGovernanceFixture} from './helpers/authorized-publication-fixture.js'
 import {createDb as createWorkerDb, type ModulaWorkerDb} from '../../greenfield-worker/src/database.js'
 import {loadConfig as loadWorkerConfig} from '../../greenfield-worker/src/config.js'
 import {handleModuleInstall} from '../../greenfield-worker/src/modules/installation-handler.js'
@@ -209,8 +209,10 @@ describeIfDb('plugin system: hello-world reference plugin (D-PLUG-7)', () => {
       namespace: 'modula.plugin', publisher_id: 'modula',
       verification_method: 'disposable-authority-separated-test',
       verification_evidence: {fixture: 'plugin-system', productionApproval: false},
-      verified_at: new Date(), revoked_at: null, created_at: new Date(),
+      verified_at: null, revoked_at: null, created_at: new Date(),
     }).onConflict(oc => oc.column('namespace').doNothing()).execute()
+    const governance = await publisherGovernanceFixture(db, databaseUrl!)
+    await governance.service.verifyNamespace(governance.actorId, 'modula.plugin', 'Independent plugin fixture namespace review')
   })
 
   afterAll(async () => {

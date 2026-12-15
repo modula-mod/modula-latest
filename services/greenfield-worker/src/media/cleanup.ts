@@ -91,7 +91,7 @@ export async function runAttachmentCleanup(
   return result
 }
 
-async function validatedAttachmentsRoot(mediaRoot: string): Promise<string> {
+export async function validatedAttachmentsRoot(mediaRoot: string): Promise<string> {
   const rootInfo = await lstat(mediaRoot)
   if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error('Media root must be a real directory')
   const attachmentsRoot = join(mediaRoot, 'attachments')

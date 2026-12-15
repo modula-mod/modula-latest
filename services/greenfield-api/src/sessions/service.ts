@@ -261,7 +261,12 @@ export class GreenfieldSessionService {
     }
   }
 
-  async listSessions(accountId: string) {
+  /**
+   * Live sessions only: active, unrevoked and unexpired. The calling
+   * session is marked current so a client never has to guess which row
+   * it is (native #705 fails closed without that marker).
+   */
+  async listSessions(accountId: string, currentSessionId: string) {
     const rows = await this.db
       .selectFrom('greenfield_sessions')
       .select([
@@ -280,6 +285,9 @@ export class GreenfieldSessionService {
         'platform',
       ])
       .where('account_id', '=', accountId)
+      .where('status', '=', 'active')
+      .where('revoked_at', 'is', null)
+      .where('expires_at', '>', new Date())
       .orderBy('created_at', 'desc')
       .execute()
     return rows.map(row => ({
@@ -291,6 +299,7 @@ export class GreenfieldSessionService {
       expiresAt: row.expires_at.toISOString(),
       revokedAt: row.revoked_at?.toISOString() ?? null,
       userAgent: row.user_agent ?? undefined,
+      current: row.session_id === currentSessionId,
       platform: serializeSessionPlatform(row.platform),
       clientName: row.client_name ?? undefined,
     }))
@@ -343,19 +352,17 @@ export class GreenfieldSessionService {
     return true
   }
 
-  async revokeAllForAccount(accountId: string): Promise<void> {
-    const rows = await this.db
-      .selectFrom('greenfield_sessions')
-      .selectAll()
-      .where('account_id', '=', accountId)
-      .where('status', '=', 'active')
-      .execute()
-    for (const row of rows) {
-      await this.revokeFamily(row.family_id, row.session_id, accountId, 'session.revoked')
-    }
-  }
-
-  async revokeOtherSessions(accountId: string, currentSessionId: string): Promise<void> {
+  /**
+   * Revokes every active session except the calling one. This is the
+   * only bulk path a signed-in client can reach: the previous
+   * revoke-all also killed the caller, so "sign out of all other
+   * devices" signed this device out too.
+   */
+  async revokeOtherSessions(
+    accountId: string,
+    currentSessionId: string,
+    eventType = 'session.revokedAfterPasswordChange',
+  ): Promise<void> {
     const rows = await this.db
       .selectFrom('greenfield_sessions')
       .selectAll()
@@ -364,7 +371,7 @@ export class GreenfieldSessionService {
       .where('status', '=', 'active')
       .execute()
     for (const row of rows) {
-      await this.revokeFamily(row.family_id, row.session_id, accountId, 'session.revokedAfterPasswordChange')
+      await this.revokeFamily(row.family_id, row.session_id, accountId, eventType)
     }
   }
 

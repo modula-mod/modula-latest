@@ -1,5 +1,5 @@
 /** Optional data and web runtimes remain releases in the existing GreenField registry. */
-export type PackageCategory = 'module' | 'web-runtime' | 'game-content' | 'model-data' | 'asset-pack'
+export type PackageCategory = 'module' | 'panel' | 'theme' | 'web-runtime' | 'game-content' | 'model-data' | 'asset-pack'
 
 export type PackageReleaseDescriptor = {
   schemaVersion: 'modula.package.1'

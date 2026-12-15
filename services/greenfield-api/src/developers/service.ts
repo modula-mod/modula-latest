@@ -14,6 +14,7 @@ import type {
   InstallCodeSummaryDto,
   InstallGrantDto,
 } from '@modula/api-contracts'
+import {DEVELOPER_PRODUCT_KINDS} from '@modula/api-contracts'
 import {createPublicKey} from 'node:crypto'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
@@ -22,7 +23,7 @@ import {generateInstallCode, hashInstallCode, normalizeInstallCode} from './inst
 import {AuditRepository} from '../domains/audit/repository.js'
 import {decodeCursor, parseLimit, toCursorPage} from '../transport/pagination.js'
 
-const PRODUCT_KINDS = new Set<DeveloperProductKind>(['module', 'addon', 'plugin', 'function', 'tool', 'widget', 'connector', 'backend-service', 'backend-engine', 'game-module', 'service', 'engine', 'game', 'integration', 'theme'])
+const PRODUCT_KINDS = new Set<DeveloperProductKind>(DEVELOPER_PRODUCT_KINDS)
 const VISIBILITIES = new Set<DeveloperProductVisibility>(['PRIVATE', 'INTERNAL', 'UNLISTED', 'BETA', 'PUBLIC'])
 const PRODUCT_STATES = new Set(['DRAFT', 'ACTIVE', 'SUSPENDED', 'ARCHIVED'])
 const PROGRAMME_STATES = new Set<DeveloperProgrammeState>(['NOT_ENROLLED', 'PENDING', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'TERMINATED'])
@@ -162,23 +163,24 @@ export class DeveloperService {
     })
   }
 
-  /**
-   * DESIGN §7: the caller's own signing authorizations, display only.
-   * This programme builds no grant creation, modification or issuance
-   * path of any kind — this method only reads the caller's rows.
-   */
+  /** The caller's publisher-scoped grant episodes, including closed history. */
   async listOwnSigningGrants(accountId: string) {
-    const rows = await this.db.selectFrom('greenfield_publisher_signing_authorizations').selectAll()
+    const rows = await this.db.selectFrom('greenfield_publisher_signing_grants').selectAll()
       .where('account_id', '=', accountId)
       .orderBy('created_at', 'desc')
       .execute()
+    const now = new Date()
     return rows.map(row => ({
-      authorizationId: row.authorization_id,
+      authorizationId: row.grant_id,
+      grantId: row.grant_id,
       publisherId: row.publisher_id,
-      productId: row.product_id,
-      state: row.state,
+      productId: null,
+      state: row.closed_reason ?? (row.valid_until <= now ? 'EXPIRED' : row.state),
+      grantKind: row.grant_kind,
+      firstPartyAuthorized: row.first_party_authorized,
       validFrom: row.valid_from.toISOString(),
-      validUntil: row.valid_until ? row.valid_until.toISOString() : null,
+      validUntil: row.valid_until.toISOString(),
+      closedAt: row.closed_at?.toISOString() ?? null,
       grantedByAccountId: row.granted_by_account_id,
     }))
   }

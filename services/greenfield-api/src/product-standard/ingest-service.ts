@@ -11,6 +11,7 @@ import {registerModuleIdentityAliases, resolveCanonicalModuleId} from '@modula/g
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from '../modules/module-errors.js'
+import {isPublicRelease, ONCE_PUBLISHED_RELEASE_STATES, PUBLIC_RELEASE_STATES} from '../modules/catalogue-truth.js'
 import {
   projectMpsRecordCollections,
   type MpsRecordCollectionProjection,
@@ -328,6 +329,39 @@ export class GreenfieldMpsIngestService {
       .executeTakeFirst()
     if (!row) return null
     return this.get(row.product_id, row.version)
+  }
+
+  /**
+   * Public MPS reads (catalogue-truth.ts): an ingestion is public only
+   * through a public registry release (published history, including a
+   * once-published quarantined/revoked release). A pendingReview
+   * version's MPS manifest, an unlinked
+   * ingestion and a test fixture are indistinguishable from missing.
+   * `get`/`getLatest` stay unfiltered for the admin ingest path itself.
+   */
+  private async publicIngestions(productId: string) {
+    return this.db.selectFrom('greenfield_mps_ingestions')
+      .innerJoin('greenfield_module_releases', 'greenfield_module_releases.release_id', 'greenfield_mps_ingestions.release_id')
+      .select(['greenfield_mps_ingestions.product_id', 'greenfield_mps_ingestions.version', 'greenfield_mps_ingestions.ingested_at', 'greenfield_module_releases.release_state', 'greenfield_module_releases.published_at'])
+      .where('greenfield_mps_ingestions.product_id', '=', productId)
+      .where('greenfield_mps_ingestions.test_fixture', '=', false)
+      .where('greenfield_module_releases.release_state', 'in', [...PUBLIC_RELEASE_STATES, ...ONCE_PUBLISHED_RELEASE_STATES])
+      .execute()
+      .then(rows => rows.filter(row => isPublicRelease({releaseState: row.release_state, publishedAt: row.published_at})))
+  }
+
+  async getPublic(productId: string, version: string) {
+    const canonical = await this.resolveCanonicalProductId(productId)
+    if (!(await this.publicIngestions(canonical)).some(row => row.version === version)) return null
+    return this.get(canonical, version)
+  }
+
+  async getLatestPublic(productId: string) {
+    const canonical = await this.resolveCanonicalProductId(productId)
+    const rows = (await this.publicIngestions(canonical)).sort((a, b) =>
+      Number(b.release_state === 'published') - Number(a.release_state === 'published')
+      || new Date(b.ingested_at).getTime() - new Date(a.ingested_at).getTime())
+    return rows[0] ? this.get(rows[0].product_id, rows[0].version) : null
   }
 
   async get(productId: string, version: string) {

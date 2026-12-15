@@ -10,6 +10,16 @@ import type {PostPollOptionDto, PostPollResultsVisibility, PostPollStatus} from 
  * of at most 25 characters, open 5 minutes to 7 days, one vote per
  * actor, changeable when allowVoteChanges. A channel poll is attached to
  * a message (messageId), not a post.
+ *
+ * Acting identity: owner-side writes and reads accept X-Acting-Actor
+ * (the post/comment resolver). Content (messages, polls) is the owner
+ * or any live page Admin/Editor; creating a channel or editing its
+ * metadata is the owner or an Admin; deleting the channel is the owning
+ * account only. DTOs are unchanged — ownerActorId / authorActorId /
+ * creatorActorId simply name the acting actor, and ownerHandle is that
+ * identity's handle. Following, reacting and voting are
+ * primary-identity actions: a non-primary X-Acting-Actor there is a
+ * FORBIDDEN, never a silent primary write.
  */
 
 /** Reaction types are the shared GREENFIELD_REACTION_TYPES set. */

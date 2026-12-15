@@ -48,6 +48,19 @@ export type UpdateScheduledPostInput = Partial<
   expectedVersion: number
 }
 
+/**
+ * Find 179: queue a failed scheduled post again. `publishAt` absent means
+ * as soon as the worker claims it; present, it must satisfy the same
+ * 1-minute to 30-day lead window as a new schedule. Only a `failed` row
+ * can be retried, its attachments are re-validated before it is queued,
+ * and a stale `expectedVersion` answers REVISION_CONFLICT so a client can
+ * tell "it changed" apart from a dead attachment or the pending cap.
+ */
+export type RetryScheduledPostInput = {
+  expectedVersion: number
+  publishAt?: string
+}
+
 /** One entry of a post's edit history (GET /v1/posts/:postId/edits). */
 export type PostEditDto = {
   id: string

@@ -690,7 +690,13 @@ describeIfDb('Newsroom compose API + fan-out', () => {
       .insertInto('greenfield_newsroom_sends')
       .values({edition_id: editionId, recipient_account_id: two.accountId, mail_job_id: null, inmail_conversation_id: null, status: 'claimed', created_at: new Date()})
       .execute()
-    const threadsBefore = await db.selectFrom('greenfield_conversations').select('conversation_id').where('kind', '=', 'inmail').execute()
+    const recipientThreads = () => db.selectFrom('greenfield_conversation_members as member')
+      .innerJoin('greenfield_conversations as conversation', 'conversation.conversation_id', 'member.conversation_id')
+      .select(['member.actor_id', 'member.conversation_id'])
+      .where('member.actor_id', 'in', [one.actorId, two.actorId])
+      .where('conversation.kind', '=', 'inmail')
+      .where('conversation.created_by_actor_id', '=', platformActorId).execute()
+    const threadsBefore = await recipientThreads()
     // Limit 4: the pass claims 2 fresh recipients (oldest accounts first)
     // and resumes the 2 pre-seeded claimed rows in the same pass.
     const result = await service.runFanOutPass(editionId, {limit: 4})
@@ -705,10 +711,13 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     expect(twoRow.status).toBe('queued')
     expect(twoRow.inmail_conversation_id).not.toBe(existing.thread.id)
     expect(twoRow.mail_job_id).toMatch(/^mail-/)
-    // Exactly three new threads: two for the fresh claims, one for `two`;
-    // `one` kept its pre-crash thread.
-    const threadsAfter = await db.selectFrom('greenfield_conversations').select('conversation_id').where('kind', '=', 'inmail').execute()
-    expect(threadsAfter.length).toBe(threadsBefore.length + 3)
+    // The resumed recipients are the invariant here. Fresh claims may lack
+    // verified email in the shared CI database and therefore create no thread.
+    const threadsAfter = await recipientThreads()
+    const idsFor = (rows: typeof threadsBefore, actorId: string) => rows.filter(row => row.actor_id === actorId)
+      .map(row => row.conversation_id).sort()
+    expect(idsFor(threadsAfter, one.actorId)).toEqual(idsFor(threadsBefore, one.actorId))
+    expect(idsFor(threadsAfter, two.actorId)).toEqual([...idsFor(threadsBefore, two.actorId), twoRow.inmail_conversation_id!].sort())
   })
 
   it('refuses replies on broadcast threads', async () => {

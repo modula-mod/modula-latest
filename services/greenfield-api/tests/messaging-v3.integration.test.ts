@@ -257,6 +257,43 @@ describeIfDb('Messaging v3: groups, mentions, voice notes, privacy, receipts, se
     expect((await authed(a.accessToken, 'GET', '/v1/messages/search?q=%25%25')).json().data.items).toEqual([])
   })
 
+  it('never returns encrypted conversations from search, even with a plaintext row present (find 181a)', async () => {
+    const [a, b, c] = [await user('e181a'), await user('e181b'), await user('e181c')]
+    await follow(b, a)
+    await follow(c, a)
+    const token = `quokka${runSuffix}`
+    // A direct chat and a group that each gain a plaintext row first, then
+    // become encrypted — the pre-encryption / mixed-mode rows the native
+    // thread guard hides and search used to surface as snippets.
+    const direct = (await authed(a.accessToken, 'POST', '/v1/conversations', {handle: b.handle})).json().data.conversation
+    await authed(a.accessToken, 'POST', `/v1/conversations/${direct.id}/messages`, {text: `${token} before encryption`})
+    const group = (await authed(a.accessToken, 'POST', '/v1/groups', {title: 'Sealed', handles: [b.handle, c.handle]})).json().data.conversation
+    await authed(a.accessToken, 'POST', `/v1/conversations/${group.id}/messages`, {text: `${token} group before encryption`})
+    // Sanity: while plaintext, both rows really are searchable, so the
+    // empty results below are the encryption predicate, not a bad setup.
+    expect((await authed(a.accessToken, 'GET', `/v1/messages/search?q=${token}`)).json().data.items).toHaveLength(2)
+    await db.updateTable('greenfield_conversations').set({encryption: 'e2ee'})
+      .where('conversation_id', 'in', [direct.id, group.id]).execute()
+    // Plaintext search is unchanged: a third, still-plaintext chat with
+    // the same token keeps matching, globally and scoped.
+    const plain = (await authed(a.accessToken, 'POST', '/v1/conversations', {handle: c.handle})).json().data.conversation
+    await authed(a.accessToken, 'POST', `/v1/conversations/${plain.id}/messages`, {text: `${token} still plaintext`})
+
+    const global = (await authed(a.accessToken, 'GET', `/v1/messages/search?q=${token}`)).json().data
+    expect(global.items.map((h: any) => h.conversationId)).toEqual([plain.id])
+    expect(global.items[0].snippet).toBe(`${token} still plaintext`)
+    expect(JSON.stringify(global)).not.toContain('before encryption')
+    // Scoped to an encrypted chat the viewer belongs to: an empty page,
+    // not an error and not the hidden words — for every member.
+    for (const [who, id] of [[a, direct.id], [b, direct.id], [a, group.id], [c, group.id]] as const) {
+      const res = await authed(who.accessToken, 'GET', `/v1/messages/search?q=${token}&conversationId=${id}`)
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data).toMatchObject({items: [], hasMore: false, nextCursor: null})
+    }
+    const scopedPlain = (await authed(a.accessToken, 'GET', `/v1/messages/search?q=${token}&conversationId=${plain.id}`)).json().data.items
+    expect(scopedPlain.map((h: any) => h.snippet)).toEqual([`${token} still plaintext`])
+  })
+
   it('answers presence only for contacts and honours nobody both ways', async () => {
     const [a, b, stranger] = [await user('pa'), await user('pb'), await user('pc')]
     await follow(b, a)
@@ -339,6 +376,40 @@ describeIfDb('Messaging v3: groups, mentions, voice notes, privacy, receipts, se
     const forMuted = deliveries.filter(d => d.recipient_actor_id === muted.actorId)
     expect(forMuted).toHaveLength(1)
     expect(forMuted[0]!.data).toMatchObject({type: 'mention', conversationId: group.id})
+  })
+
+  it('never pushes a raw sticker token, and preview preferences still win', async () => {
+    const [owner, full, nameOnly, hidden] = [await user('sown'), await user('sful'), await user('snam'), await user('shid')]
+    for (const member of [full, nameOnly, hidden]) {
+      await follow(member, owner)
+      await registerDevice(member)
+    }
+    await authed(nameOnly.accessToken, 'PATCH', '/v1/messaging/privacy', {notificationPreview: 'name_only'})
+    await authed(hidden.accessToken, 'PATCH', '/v1/messaging/privacy', {notificationPreview: 'none'})
+    const group = (await authed(owner.accessToken, 'POST', '/v1/groups', {title: 'Stickers', handles: [full.handle, nameOnly.handle, hidden.handle]})).json().data.conversation
+
+    const tokenOnly = (await authed(owner.accessToken, 'POST', `/v1/conversations/${group.id}/messages`, {text: '{{sticker:sprout:01_04_builder}}'})).json().data.message
+    const withText = (await authed(owner.accessToken, 'POST', `/v1/conversations/${group.id}/messages`, {text: 'look  at this {{sticker:anim:wave}} please'})).json().data.message
+    const unknown = (await authed(owner.accessToken, 'POST', `/v1/conversations/${group.id}/messages`, {text: '{{sticker:unknown:thing}}'})).json().data.message
+    // Display copy only: the stored body keeps the token the clients render.
+    expect(tokenOnly.body).toBe('{{sticker:sprout:01_04_builder}}')
+
+    const deliveries = await db.selectFrom('push_deliveries').select(['recipient_actor_id', 'title', 'body', 'data'])
+      .where('thread_id', '=', `messages:${group.id}`).execute()
+    const pushFor = (actorId: string, messageId: string) =>
+      deliveries.find(d => d.recipient_actor_id === actorId && (d.data as any)?.messageId === messageId)
+
+    // Full preview: a plain word, never the token or its braces.
+    expect(pushFor(full.actorId, tokenOnly.id)).toMatchObject({title: 'Stickers', body: `${owner.handle}: Sticker`})
+    expect(pushFor(full.actorId, withText.id)?.body).toBe(`${owner.handle}: look at this Sticker please`)
+    // A kind no client renders is the sender's own typed text, left alone.
+    expect(pushFor(full.actorId, unknown.id)?.body).toBe(`${owner.handle}: {{sticker:unknown:thing}}`)
+
+    // name_only and none are unchanged: no message content at all.
+    for (const message of [tokenOnly, withText, unknown]) {
+      expect(pushFor(nameOnly.actorId, message.id)).toMatchObject({title: 'Stickers', body: `New message from ${owner.handle}`})
+      expect(pushFor(hidden.actorId, message.id)).toMatchObject({title: 'Modula', body: 'New message'})
+    }
   })
 
   // ---- helpers ---------------------------------------------------------

@@ -39,8 +39,20 @@ const HANDLERS: ReadonlyMap<string, GovernedServerFunctionHandler> = new Map([
   [NOTE_CREATE_DAILY_FUNCTION_ID, noteCreateDaily],
 ])
 
-/** Built-in server handler for a fully-qualified Vault Notes function id, if one exists. */
-export function vaultNotesServerFunctionHandler(functionId: string): GovernedServerFunctionHandler | undefined {
+/**
+ * Built-in server handler for a Vault Notes declaration, if one exists.
+ * Bound to the module and the exact function version, not the id alone:
+ * these handlers bypass the reviewed implementation row, so another
+ * module declaring the same id, or Vault Notes declaring a later version
+ * of it, must go through implementation review like everything else
+ * rather than silently inheriting the v1 handler.
+ */
+export function vaultNotesServerFunctionHandler(
+  moduleId: string,
+  functionId: string,
+  version: string,
+): GovernedServerFunctionHandler | undefined {
+  if (moduleId !== VAULT_NOTES_MODULE_ID || version !== VAULT_NOTES_GOVERNED_FUNCTION_VERSION) return undefined
   return HANDLERS.get(functionId)
 }
 

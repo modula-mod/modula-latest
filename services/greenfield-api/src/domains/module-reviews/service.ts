@@ -5,17 +5,20 @@ import {isSemver} from '@modula/greenfield-module-manifest'
 import {AuditRepository} from '../audit/repository.js'
 import type {ModulaDb} from '../../database/client.js'
 import {uuidv7} from '../../lib/uuidv7.js'
+import {canonicalProductRating} from '../../modules/catalogue-truth.js'
 
 /**
  * MODULE-REVIEWS-01. Ratings + text reviews for registry modules, one
  * review per account per module version.
  *
- * This is deliberately separate from the older greenfield_module_ratings
- * table (migration 038): that table holds one bare 1-5 rating per account
- * per module (no version, no text) and backs the existing
- * PUT /v1/registry/modules/:moduleId/rating endpoint, which is left
- * untouched. Aggregates (count, average, 1-5 distribution) are computed in
- * the read path; there is no aggregate table in v1.
+ * The older greenfield_module_ratings table (migration 038) holds one bare
+ * 1-5 rating per account per module (no version, no text). The tables stay
+ * separate, the RATING does not: the unfiltered aggregate here and the
+ * marketplace rating on the detail page are the same canonical number
+ * (modules/catalogue-truth.ts — one rating per account, most recent signal
+ * wins, hidden reviews excluded), so the two can never disagree on one
+ * page. A version-filtered aggregate is reviews of that version only,
+ * because a bare rating carries no version. There is no aggregate table.
  *
  * Reviews are public-readable: the only author fact ever returned is the
  * account's public primary handle, joined at read time and never stored
@@ -490,6 +493,10 @@ export class ModuleReviewsService {
   }
 
   private async aggregates(moduleId: string, version: string | null): Promise<ModuleReviewAggregates> {
+    if (!version) {
+      const {average, count, distribution} = await canonicalProductRating(this.db, moduleId)
+      return {count, average, distribution}
+    }
     let query = this.db
       .selectFrom('greenfield_module_reviews')
       .select([

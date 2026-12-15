@@ -1,7 +1,9 @@
+import type {GreenfieldRegistryProductKind} from './registry.js'
+
 export type GreenfieldModuleInstallPreview = {
   moduleId: string
   version: string
-  productKind?: 'module' | 'addon' | 'plugin' | 'function' | 'tool' | 'widget' | 'connector' | 'service' | 'engine' | 'game' | 'integration' | 'theme'
+  productKind?: GreenfieldRegistryProductKind
   compatible: boolean
   incompatibilityReasons: string[]
   trust: {

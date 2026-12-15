@@ -1,4 +1,7 @@
-export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live'
+export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live' | 'fallback'
+
+/** Explicit tiers (migration 185). always_interrupt exists only by the recipient's own rule; Focus/quiet hours/iOS still apply. */
+export type NotificationPriorityTier = 'always_interrupt' | 'interrupt' | 'standard' | 'digest' | 'held'
 
 export type NotificationBundleStyle = 'individual' | 'focus' | 'digest'
 export type NotificationCategory = 'social' | 'module' | 'AI' | 'connector' | 'automation' | 'security' | 'system' | 'DIMON' | 'marketplace'
@@ -35,6 +38,49 @@ export type NotificationActorDto = {
   avatarUrl?: string
 }
 
+/**
+ * Find 449 — fallback version 1. A client that sends `supportedTypes` on
+ * GET /v1/notifications declares the types it renders natively and implicit
+ * support for this card; every other type arrives as `type: 'fallback'`
+ * with only these fields. The original body, actor, resource and stored
+ * deep link are never forwarded, `deepLink` is a stable post route or
+ * null, and `actions` is always empty — a fallback never fakes an action
+ * the client cannot perform. No `supportedTypes` keeps the legacy shape.
+ */
+export type NotificationFallbackDto = {
+  version: 1
+  /** The row's real type token, or 'unknown' when it is not a clean token. */
+  originalType: string
+  locale: 'en-GB' | 'ro'
+  title: string
+  body: string
+  deepLink: string | null
+  actions: []
+}
+
+/**
+ * Find 450 — one summary for viral attention. Reactions on a post are a
+ * single notification row, so read state is per group; `actorCount` is
+ * recomputed from the canonical reactions (minus blocks, mutes and the
+ * recipient) on every read, and `actorsPath` serves the expandable,
+ * cursor-paginated actor list. Replies and mentions never group.
+ */
+export type NotificationGroupDto = {
+  key: string
+  kind: 'reactions'
+  subject: {type: 'post'; id: string}
+  actorCount: number
+  expandable: true
+  actorsPath: string
+}
+
+export type NotificationGroupActorDto = {
+  reactionId: string
+  reactionType: string
+  reactedAt: string
+  actor: NotificationActorDto
+}
+
 export type NotificationDto = {
   id: string
   type: NotificationType
@@ -50,6 +96,14 @@ export type NotificationDto = {
   title?: string
   deepLink?: string
   readAt?: string | null
+  /** Recorded at insert; absent only on rows that predate migration 185. */
+  priorityTier?: NotificationPriorityTier
+  priorityReason?: string
+  digestDueAt?: string
+  /** Present only when `type` is 'fallback' (find 449). */
+  fallback?: NotificationFallbackDto
+  /** Present only on grouped reaction summaries (find 450). */
+  group?: NotificationGroupDto
   createdAt: string
 }
 
