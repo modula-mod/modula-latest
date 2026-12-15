@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T00:22:19.541Z",
+  "capturedAt": "2026-12-15T01:25:08.571Z",
   "source": {
-    "branch": "perf/council-batched-hydrateMany-1214",
-    "headAtCapture": "2ae3e44c644069cec65b09b956443dfcfa79dc31",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391"
+    "branch": "feat/x451-453-455-server-1215",
+    "headAtCapture": "10ad6e8d377966573d80610242ab57646afe1f43",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "75afab3018264ec13213fe871ecc62fbb6d07ec7143ded1f2efe992d90979b25"
   },
   "runtimeRoutes": [
     {

@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "perf/council-batched-hydrateMany-1214",
-      "sourceSha256": "fe2191beb7fc45f172a09d43977bc66e4c5c5e1921d5ddf1bee2d076e8fa4391",
-      "capturedAt": "2026-12-15T00:22:19.541Z",
+      "branch": "feat/x451-453-455-server-1215",
+      "sourceSha256": "75afab3018264ec13213fe871ecc62fbb6d07ec7143ded1f2efe992d90979b25",
+      "capturedAt": "2026-12-15T01:25:08.571Z",
       "routeCount": 1823
     },
     "status": "PASS"
