@@ -110,7 +110,6 @@ function readBoundedBody(req: IncomingMessage, maxBytes: number, timeoutMs: numb
     const onEnd = () => finish(oversized ? {kind: 'oversized'} : {kind: 'complete', rawBody: Buffer.concat(chunks)})
     const onAborted = () => finish({kind: 'aborted'})
     const timer = setTimeout(() => finish({kind: 'timeout'}), timeoutMs)
-    timer.unref?.()
     req.on('data', onData)
     req.on('end', onEnd)
     req.on('aborted', onAborted)
