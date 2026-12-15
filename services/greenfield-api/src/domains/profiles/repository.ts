@@ -7,6 +7,7 @@ import {badgesForActor, publicIdentitiesForActors} from '../../premium/badges.js
 import {identityBadgesForActor, identityBadgesForActors} from '../identity-transfer/badges.js'
 import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
 import {ProfileTabsService} from '../profile-tabs/service.js'
+import {declaredLabelsForActors} from '../transparency/labels.js'
 
 type ProfileRow = Selectable<Database['profiles']>
 
@@ -116,7 +117,7 @@ export class ProfileRepository {
       ? linksQuery.where(eb => eb.or([eb('visibility', '=', 'public'), eb('profile_id', '=', selfProfileId)]))
       : linksQuery.where('visibility', '=', 'public')
 
-    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, identityBadgeRows, replyRows, likeRows, liveStreamRows, pageBlocks, affiliationRows] = await Promise.all([
+    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, identityBadgeRows, replyRows, likeRows, liveStreamRows, pageBlocks, affiliationRows, declaredLabels] = await Promise.all([
       linksQuery.orderBy('profile_id', 'asc').orderBy('sort_order', 'asc').execute(),
       this.db.selectFrom('follows').select([
         'followed_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
@@ -150,6 +151,7 @@ export class ProfileRepository {
       // Company Pages (sections 1.3/2.4): derived page blocks + displayable affiliations only.
       pageBlocksForActors(this.db, visibleActorIds),
       displayableAffiliationsForPeople(this.db, visibleActorIds),
+      declaredLabelsForActors(this.db, visibleActorIds),
     ])
 
     const linksByProfile = new Map<string, typeof links>()
@@ -180,6 +182,7 @@ export class ProfileRepository {
         badges: identityBadgeRows.get(row.actor_id) ?? [],
         ...(page ? {page} : {}),
         ...(affiliations?.length ? {affiliations} : {}),
+        ...(declaredLabels.get(row.actor_id) ? {declaredLabel: declaredLabels.get(row.actor_id)} : {}),
       })
     }
     return result
@@ -342,12 +345,13 @@ export class ProfileRepository {
     // Company Pages (sections 1.3/2.4): the derived page block when this
     // identity has a page, and only the affiliation rows that pass the
     // full public display rule.
-    const [pageBlocks, affiliationRows] = await Promise.all([
+    const [pageBlocks, affiliationRows, declaredLabels] = await Promise.all([
       pageBlocksForActors(this.db, [row.actor_id]),
       displayableAffiliationsForPeople(this.db, [row.actor_id]),
+      declaredLabelsForActors(this.db, [row.actor_id]),
     ])
     const page = pageBlocks.get(row.actor_id)
     const affiliations = affiliationRows.get(row.actor_id)
-    return {...dto, tabs, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id)), badges: await identityBadgesForActor(this.db, row.actor_id), ...(page ? {page} : {}), ...(affiliations?.length ? {affiliations} : {})}
+    return {...dto, tabs, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id)), badges: await identityBadgesForActor(this.db, row.actor_id), ...(page ? {page} : {}), ...(affiliations?.length ? {affiliations} : {}), ...(declaredLabels.get(row.actor_id) ? {declaredLabel: declaredLabels.get(row.actor_id)} : {})}
   }
 }

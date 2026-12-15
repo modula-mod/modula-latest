@@ -80,6 +80,9 @@ export type ProfilePageDto = {
 /** One publicly displayable affiliation (design sections 1.3/2.4): the DTO carries only rows that pass the full display rule (active, not hidden on the person's side, page owner organisation-verified). The same rows feed post/comment bylines and search. */
 export type ProfileAffiliationDto = {pageActorId: string; pageHandle: string; pageDisplayName: string; title: string}
 
+/** Find 423: a self-declared fan/parody label. A declaration only — never verification, never sold, and never a shield against impersonation reports or moderation. */
+export type DeclaredIdentityLabelDto = {label: 'fan' | 'parody'; subject: string | null; declaredAt: string}
+
 export type ModulaProfileDto = {
   id: string
   /**
@@ -159,6 +162,8 @@ export type ModulaProfileDto = {
   page?: ProfilePageDto
   /** Publicly displayable affiliations of this identity (section 2.4), present only when at least one row passes the display rule. Additive. */
   affiliations?: ProfileAffiliationDto[]
+  /** Find 423 declared fan/parody label, present only while declared. Carried wherever the identity DTO feeds a byline. Additive. */
+  declaredLabel?: DeclaredIdentityLabelDto
 }
 
 /**

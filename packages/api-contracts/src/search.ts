@@ -1,4 +1,4 @@
-import type {ModulaProfileDto, ProfileAffiliationDto, ProfilePageDto} from './profiles.js'
+import type {DeclaredIdentityLabelDto, ModulaProfileDto, ProfileAffiliationDto, ProfilePageDto} from './profiles.js'
 import type {SocialPostDto} from './posts.js'
 
 export type SearchType = 'all' | 'profiles' | 'posts' | 'modules'
@@ -38,6 +38,8 @@ export interface GreenfieldSearchResult {
   page?: ProfilePageDto
   /** Company Pages (design sections 2.4/5): only the affiliation rows that pass the full public display rule (active, not hidden on the person's side, page owner organisation-verified) - the same rows the profile DTO carries. Present only when at least one row passes. Additive. */
   affiliations?: ProfileAffiliationDto[]
+  /** Find 423 declared fan/parody label on identity results. Additive. */
+  declaredLabel?: DeclaredIdentityLabelDto
 }
 
 export interface GreenfieldSearchResponse {

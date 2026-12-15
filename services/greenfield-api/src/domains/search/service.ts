@@ -11,6 +11,7 @@ import {resourceTypeForSearch, toSearchResult} from './visibility.js'
 import {ModuleRecordSearchAccessEvaluator} from './module-record-access.js'
 import {publicIdentitiesForActors, type PublicIdentitySummary} from '../../premium/badges.js'
 import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
+import {TransparencyService, applyRelevanceFeedback, declaredLabelsForActors} from '../transparency/service.js'
 
 export class GreenfieldSearchService {
   private readonly repository: SearchRepository
@@ -33,7 +34,7 @@ export class GreenfieldSearchService {
     const started = Date.now()
     const page = await this.repository.search(parsed, actor, limits)
     const identities = await publicIdentitiesForActors(this.db, page.rows.map(row => row.ownerId ?? '').filter(Boolean))
-    const results = []
+    let results: ReturnType<typeof toSearchResult>[] = []
     const profileHits: {result: ReturnType<typeof toSearchResult>; actorId: string}[] = []
     for (const row of page.rows) {
       if (row.entityType === 'module-record') {
@@ -73,16 +74,26 @@ export class GreenfieldSearchService {
     // rule suppresses never reach a search result.
     if (profileHits.length > 0) {
       const actorIds = profileHits.map(hit => hit.actorId)
-      const [pageBlocks, affiliationsByPerson] = await Promise.all([
+      const [pageBlocks, affiliationsByPerson, declaredLabels] = await Promise.all([
         pageBlocksForActors(this.db, actorIds),
         displayableAffiliationsForPeople(this.db, actorIds),
+        declaredLabelsForActors(this.db, actorIds),
       ])
       for (const hit of profileHits) {
         const pageBlock = pageBlocks.get(hit.actorId)
         if (pageBlock) hit.result.page = pageBlock
         const affiliations = affiliationsByPerson.get(hit.actorId)
         if (affiliations?.length) hit.result.affiliations = affiliations
+        const declaredLabel = declaredLabels.get(hit.actorId)
+        if (declaredLabel) hit.result.declaredLabel = declaredLabel
       }
+    }
+    // Find 422: the giver's own relevance feedback lightly re-ranks
+    // relevance-sorted public results (at most two places). Chronological
+    // sorts are never re-ranked, and private entity types can never carry
+    // feedback rows (the write path rejects them).
+    if (actor.actorId && parsed.sort === 'relevance') {
+      results = applyRelevanceFeedback(results, await new TransparencyService(this.db, this.config).feedbackForQuery(actor.actorId, parsed.normalizedQuery))
     }
     const tookMs = Date.now() - started
     await this.repository.recordMetric({
