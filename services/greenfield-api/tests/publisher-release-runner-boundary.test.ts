@@ -92,7 +92,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 187 (forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary with forward-only policy at 187', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -971,17 +971,16 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('refuses to roll back the forward-only founder approval boundary', async () => {
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/Founder approval policy is forward-only/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('187_founder_signing_approval')
+    expect(sharedTip.rows[0]?.id).toBe('188_greenfield_principals')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('187')
+    expect(sharedVersion.rows[0]?.value).toBe('188')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
     // back to 125; 125 is forward-only, so the next migrateDown refuses
     // and the tip stays 125. The scratch chain is re-applied to 132 at
-    // the end; the shared primary database is untouched throughout.
+    // the end before testing the signing boundary on that same scratch database.
     const scratchSuffix = randomUUID().replaceAll('-', '').slice(0, 12)
     const scratchDatabase = `modula_r2_rollback132_${scratchSuffix}`
     const scratchPool = new pg.Pool({connectionString: superuserUrl!})
@@ -1021,6 +1020,31 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       expect(restoredTip.rows[0]?.id).toBe('132_greenfield_news_items')
       expect(restoredVersion.rows[0]?.value).toBe('132')
       await scratch.end()
+      // Dropping 188 destroys assigned principals. Exercise it only on an
+      // empty scratch schema and prove that 187 still rejects rollback.
+      for (const migration of await listMigrationFiles()) {
+        const version = Number(migration.id.slice(0, 3))
+        if (version <= 132 || version > 188) continue
+        await fs.copyFile(migration.file, path.join(scratchDir, migration.name))
+        await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'),
+          path.join(scratchDir, migration.name.replace(/\.sql$/, '.down.sql')))
+      }
+      expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('188_greenfield_principals')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('188_greenfield_principals')
+      await expect(migrateDown(scratchUrl, scratchDir)).rejects.toThrow(/Founder approval policy is forward-only/i)
+      const boundary = new pg.Client({connectionString: scratchUrl})
+      await boundary.connect()
+      try {
+        expect((await boundary.query('SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1')).rows[0]?.id)
+          .toBe('187_founder_signing_approval')
+        expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
+          .toBe('187')
+        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_greenfield_principals'])
+        expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
+          .toBe('188')
+      } finally {
+        await boundary.end()
+      }
     } finally {
       await scratchPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [scratchDatabase])
       await scratchPool.query(`DROP DATABASE IF EXISTS "${scratchDatabase}"`)

@@ -196,7 +196,7 @@ export const RULES = [
   {id: "R-recovery", prefix: "greenfield_recovery_", owner: "auth", privacy: "secret", replication: "non-replicable"},
   {id: "R-email-verifications", prefix: "greenfield_email_verifications", owner: "auth", privacy: "secret", replication: "non-replicable"},
   {id: "R-external-identities", prefix: "greenfield_external_identities", owner: "accounts", privacy: "account-private", replication: "non-replicable"},
-  {id: "R-accounts", prefix: "greenfield_accounts", owner: "accounts", privacy: "account-private", replication: "metadata-only", needsDecision: "principal-format", notes: "Identity metadata may move as the principal mapping. The node-local account_id is NOT portable (V2: principal_id is the stable global identity; exact format is D02)."},
+  {id: "R-accounts", prefix: "greenfield_accounts", owner: "accounts", privacy: "account-private", replication: "metadata-only", notes: "Identity metadata may move as the principal mapping. The node-local account_id is NOT portable; principal_id (gf-principal:<uuidv7>, frozen 2026-12-14, migration 188) is the stable global identity, immutable once assigned and tombstoned on deletion. No node identity can resolve it yet."},
   {id: "R-handles", prefix: "greenfield_handles", owner: "accounts", privacy: "public", replication: "metadata-only", needsDecision: "principal-format", notes: "Handles may need qualification or collision resolution at the destination; not guaranteed globally unchanged (V2)."},
   {id: "R-handle-history", prefix: "greenfield_handle_history", owner: "accounts", privacy: "internal", replication: "metadata-only"},
   {id: "R-reserved-handles", prefix: "greenfield_reserved_handles", owner: "accounts", privacy: "internal", replication: "metadata-only"},
@@ -659,9 +659,9 @@ export const NEEDS_DECISIONS = {
     tables: ["greenfield_creator_ledger_entries"],
   },
   "principal-format": {
-    question: "What is the exact portable principal format, and how are handles qualified after a move?",
-    decided: ["principal_id is the stable global portable identity, distinct from node-local account_id (V2 greenfield.protocol.identity).", "account_id is node-local and may differ after relocation.", "ADR-007: no custom DID method for account IDs; the principal format must reconcile with that (D02)."],
-    open: ["Exact principal format (D02 design work).", "Handles: portable, node-qualified, or re-issued (V2: may need qualification or collision resolution; not guaranteed globally unchanged)."],
-    tables: ["greenfield_accounts", "greenfield_handles"],
+    question: "How are handles qualified after a move? (The principal format itself is decided.)",
+    decided: ["principal_id is the stable global portable identity, distinct from node-local account_id (V2 greenfield.protocol.identity).", "account_id is node-local and may differ after relocation.", "ADR-007: no custom DID method for account IDs; the principal format must reconcile with that (D02).", "Format frozen by Andrei 2026-12-14: gf-principal:<uuidv7> (M1, migration 188; immutable, tombstoned on deletion, no node identity can resolve it yet)."],
+    open: ["Handles: portable, node-qualified, or re-issued (V2: may need qualification or collision resolution; not guaranteed globally unchanged)."],
+    tables: ["greenfield_handles"],
   },
 };

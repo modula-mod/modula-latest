@@ -334,6 +334,20 @@ jobs:
           "import {migrateUp} from './src/database/migrate.ts';
           void migrateUp(process.env.MODULA_TEST_DATABASE_URL).then(applied =>
           console.log(JSON.stringify({applied, tip: applied.at(-1) ?? 'already-current'})))"
+      - name: Principal assignment and tombstones on an isolated database (8 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_principals
+          MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+        run: |
+          set -euo pipefail
+          createdb --maintenance-db="$MODULA_TEST_DATABASE_ADMIN_URL" --owner=modula_migrator modula_principals
+          trap 'dropdb --maintenance-db="$MODULA_TEST_DATABASE_ADMIN_URL" modula_principals' EXIT
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run tests/principals-m1.test.ts \
+            --maxWorkers=1 --no-file-parallelism --reporter=default --reporter=json \
+            --outputFile.json=/tmp/principals-m1-vitest.json
+          node scripts/assert-vitest-db-suites-ran.mjs /tmp/principals-m1-vitest.json tests/principals-m1.test.ts
+          node -e "const r=require('/tmp/principals-m1-vitest.json');
+            if(r.numTotalTests!==8 || r.numPassedTests!==8 || r.numPendingTests || r.numFailedTests) process.exit(1)"
       - name: Bind restricted publisher authority principals
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -654,12 +668,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 187
+      - name: Primary CI database remains at schema 188
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 187_founder_signing_approval
+          scripts/verify-migration-tip.ts 188_greenfield_principals
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -1461,7 +1475,7 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 187_founder_signing_approval
+          scripts/verify-migration-tip.ts 188_greenfield_principals
   # Durable fix for the #342 / delivery-package failure mode: CI never built
   # the API image, so a Dockerfile that omits a workspace package the API
   # imports only failed at deploy time (tsc TS2307). This job builds the
