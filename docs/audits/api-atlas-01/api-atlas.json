@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "finds-112-152-storage-archive",
-      "sourceSha256": "419def9822189dc733fdcc1ff5201d32ee808eadda8911a89f90dfbb968ba37d",
-      "capturedAt": "2026-12-16T16:39:32.257Z",
+      "sourceSha256": "444a2f4929ffc8365ba6146d19a5951562d44f76e778855716b29b7824e8aca4",
+      "capturedAt": "2026-12-16T17:17:50.007Z",
       "routeCount": 1843
     },
     "status": "PASS"
@@ -103060,14 +103060,10 @@
           "greenfield_community_events",
           "greenfield_conversation_messages",
           "greenfield_finance_entries",
-          "greenfield_inmail_draft_attachments",
           "greenfield_message_attachments",
           "greenfield_module_record_media_bindings",
           "greenfield_nodus_backup_snapshots",
           "greenfield_post_articles",
-          "greenfield_post_draft_content",
-          "greenfield_scheduled_post_content",
-          "greenfield_story_drafts",
           "greenfield_story_groups",
           "greenfield_story_items",
           "post_content",
@@ -180816,8 +180812,7 @@
         "DELETE /v1/me/inmail/drafts/:draftId",
         "GET /v1/me/inmail/drafts/:draftId",
         "PATCH /v1/me/inmail/drafts/:draftId",
-        "POST /v1/me/inmail/drafts/:draftId/send",
-        "GET /v1/me/storage-summary"
+        "POST /v1/me/inmail/drafts/:draftId/send"
       ],
       "routeWrites": [
         "DELETE /v1/me/inmail/drafts/:draftId"
@@ -180840,6 +180835,7 @@
       "timestamps": [],
       "migrationIntroduced": "173_inmail_story_drafts.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/attachments/storage-summary.ts",
         "services/greenfield-api/src/domains/drafts/attachment-binding.ts",
         "services/greenfield-api/src/domains/drafts/inmail-drafts.ts",
         "services/greenfield-api/src/domains/drafts/sweeps.ts",
@@ -193076,7 +193072,6 @@
       ],
       "routeReads": [
         "DELETE /v1/attachments/:attachmentId",
-        "GET /v1/me/storage-summary",
         "POST /v1/posts"
       ],
       "routeWrites": [
@@ -193101,6 +193096,7 @@
       "migrationIntroduced": "087_greenfield_collections_and_drafts.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/account-export/service.ts",
+        "services/greenfield-api/src/domains/attachments/storage-summary.ts",
         "services/greenfield-api/src/domains/drafts/attachment-binding.ts",
         "services/greenfield-api/src/domains/drafts/service.ts",
         "services/greenfield-api/src/domains/drafts/sweeps.ts",
@@ -198560,7 +198556,6 @@
       "jobWrites": [],
       "routeReads": [
         "DELETE /v1/attachments/:attachmentId",
-        "GET /v1/me/storage-summary",
         "POST /v1/posts"
       ],
       "routeWrites": [],
@@ -198582,6 +198577,7 @@
       "timestamps": [],
       "migrationIntroduced": "149_post_scheduling_drafts_edits.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/attachments/storage-summary.ts",
         "services/greenfield-api/src/domains/drafts/attachment-binding.ts",
         "services/greenfield-api/src/domains/drafts/service.ts",
         "services/greenfield-api/src/domains/posts/scheduling.ts",
@@ -199546,7 +199542,6 @@
       ],
       "routeReads": [
         "DELETE /v1/attachments/:attachmentId",
-        "GET /v1/me/storage-summary",
         "GET /v1/me/story-drafts",
         "POST /v1/me/story-drafts",
         "DELETE /v1/me/story-drafts/:draftId",

@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-16T16:39:32.257Z for branch `finds-112-152-storage-archive`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-16T17:17:50.007Z for branch `finds-112-152-storage-archive`; this does not claim deployment.
 
 - Runtime method routes: 1843
 - Application routes: 1311
@@ -45325,7 +45325,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `403`, `404`, `500`
-- Database reads: `LATERAL`, `actors`, `attachments`, `greenfield_comments`, `greenfield_communities`, `greenfield_community_events`, `greenfield_conversation_messages`, `greenfield_finance_entries`, `greenfield_inmail_draft_attachments`, `greenfield_message_attachments`, `greenfield_module_record_media_bindings`, `greenfield_nodus_backup_snapshots`, `greenfield_post_articles`, `greenfield_post_draft_content`, `greenfield_scheduled_post_content`, `greenfield_story_drafts`, `greenfield_story_groups`, `greenfield_story_items`, `post_content`, `posts`, `profile_media`, `this`
+- Database reads: `LATERAL`, `actors`, `attachments`, `greenfield_comments`, `greenfield_communities`, `greenfield_community_events`, `greenfield_conversation_messages`, `greenfield_finance_entries`, `greenfield_message_attachments`, `greenfield_module_record_media_bindings`, `greenfield_nodus_backup_snapshots`, `greenfield_post_articles`, `greenfield_story_groups`, `greenfield_story_items`, `post_content`, `posts`, `profile_media`, `this`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
