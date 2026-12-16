@@ -3,6 +3,7 @@ import {sql} from 'kysely'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {AttachmentService} from '../domains/attachments/service.js'
+import {StorageSummaryService} from '../domains/attachments/storage-summary.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {ProfileRepository} from '../domains/profiles/repository.js'
 import {MessagingService} from '../domains/messaging/service.js'
@@ -52,6 +53,7 @@ export async function registerAttachmentRoutes(
   options: {writeConfig: Record<string, unknown>; feedConfig: Record<string, unknown>; mediaContentConfig: Record<string, unknown>; mutationsAllowed: boolean},
 ) {
   const attachments = new AttachmentService(db, config)
+  const storageSummary = new StorageSummaryService(db)
   const posts = new PostRepository(db, config.publicApiUrl)
   const profiles = new ProfileRepository(db)
   const stories = new StoryService(db, config)
@@ -183,6 +185,19 @@ export async function registerAttachmentRoutes(
     return allowed
   }
 
+
+  // Find 112 server slice: own server-recorded storage only. The account
+  // comes from the session, never the query, and unavailable ledgers
+  // (device cache, quotas, rules) are named in the payload, not estimated.
+  app.get('/v1/me/storage-summary', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await storageSummary.ownSummary(auth.accountId), request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to load storage summary')
+    }
+  })
 
   app.post('/v1/attachments/uploads', writeConfig, async (request, reply) => {
     if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
