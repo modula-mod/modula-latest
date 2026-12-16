@@ -13,13 +13,15 @@ const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
 describe('find 424 calm and swipe preferences', () => {
-  it('defaults to nothing hidden, no swipe gesture and related posts off', () => {
+  it('defaults to nothing hidden and no swipe gesture', () => {
     const defaults = defaultAppPreferences()
     expect(defaults['feed.calm.hideCounts']).toBe(false)
     expect(defaults['feed.calm.hideActions']).toBe(false)
     expect(defaults['feed.swipe.left']).toBe('none')
     expect(defaults['feed.swipe.right']).toBe('none')
-    expect(defaults['discovery.relatedPosts']).toBe(false)
+    // Related posts are PR #561's route; no preference here reads nothing.
+    expect(defaults).not.toHaveProperty('discovery.relatedPosts')
+    expect(() => validateAppPreferencePatch({'discovery.relatedPosts': true})).toThrow(/Unknown preference/)
   })
 
   it('only offers swipe actions that already exist', () => {
@@ -33,9 +35,10 @@ describe('find 424 calm and swipe preferences', () => {
   })
 })
 
-// Finds 415, 424, 855 and 987 against the real routes: opt-in related
-// posts with named reasons, frequent public identity topics, and a
-// search explanation whose factors are the SQL score components.
+// Finds 424, 855 and 987 against the real routes: calm and swipe
+// preferences, frequent public identity topics, and a search
+// explanation whose factors are the SQL score components. Find 415
+// related posts are PR #561's single registration, not repeated here.
 describeIfDb('explainable discovery', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']
@@ -124,35 +127,10 @@ describeIfDb('explainable discovery', () => {
     return post.json().data.id as string
   }
 
-  it('related posts are off until asked for, then shared tags order them with reasons', async () => {
-    const viewer = await createVerifiedUser(`x415-viewer-${suffix}`, 'Viewer')
-    const alpha = await createVerifiedUser(`x415-alpha-${suffix}`, 'Alpha')
-    const beta = await createVerifiedUser(`x415-beta-${suffix}`, 'Beta')
-    const blockedAuthor = await createVerifiedUser(`x415-blocked-${suffix}`, 'Blocked')
-    const tagA = `comet${suffix}`
-    const tagB = `harbour${suffix}`
-    const source = await createPost(alpha, `Source #${tagA} #${tagB}`)
-    const both = await createPost(beta, `Both #${tagA} #${tagB}`)
-    const one = await createPost(beta, `Newer but one #${tagA}`)
-    const privatePost = await createPost(beta, `Private #${tagA} #${tagB}`, 'private')
-    const blockedPost = await createPost(blockedAuthor, `Blocked #${tagA} #${tagB}`)
-    const fixture = await createVerifiedUser(`x415-fixture-${suffix}`, 'Fixture')
-    const fixturePost = await createPost(fixture, `Fixture #${tagA} #${tagB}`)
-    await db.updateTable('greenfield_accounts').set({is_test_account: true} as never).where('account_id', '=', fixture.accountId).execute()
-    expect((await authed(viewer, 'POST', `/v1/profiles/${blockedAuthor.profileId}/block`)).statusCode).toBe(200)
-
-    expect((await app.inject({method: 'GET', url: `/v1/posts/${source}/related`})).statusCode).toBe(401)
-    const off = await authed(viewer, 'GET', `/v1/posts/${source}/related`)
-    expect(off.statusCode, off.body).toBe(200)
-    expect(off.json().data).toMatchObject({enabled: false, sourcePostId: source, items: []})
-    // Off reads nothing about the post: an unknown id answers the same.
-    const offUnknown = await authed(viewer, 'GET', '/v1/posts/does-not-exist/related')
-    expect(offUnknown.statusCode).toBe(200)
-    expect(offUnknown.json().data.enabled).toBe(false)
-
+  it('calm and swipe preferences persist independently through the real route', async () => {
+    const viewer = await createVerifiedUser(`x424-viewer-${suffix}`, 'Calm Viewer')
     const patched = await authed(viewer, 'PATCH', '/v1/accounts/me/app-preferences', {
       preferences: {
-        'discovery.relatedPosts': true,
         'feed.calm.hideCounts': true,
         'feed.swipe.left': 'like',
         'feed.swipe.right': 'save',
@@ -160,37 +138,18 @@ describeIfDb('explainable discovery', () => {
     })
     expect(patched.statusCode, patched.body).toBe(200)
     expect(patched.json().data.preferences['feed.calm.hideCounts']).toBe(true)
+    // Independent: hiding counts did not hide the action row.
     expect(patched.json().data.preferences['feed.calm.hideActions']).toBe(false)
 
-    const on = await authed(viewer, 'GET', `/v1/posts/${source}/related`)
-    expect(on.statusCode, on.body).toBe(200)
-    const data = on.json().data
-    expect(data.enabled).toBe(true)
-    expect(data.basis).toEqual({
-      kind: 'shared-hashtags',
-      scope: 'public-feed-posts',
-      candidateWindow: 100,
-      ordering: 'shared-tag-count-then-newest',
-      ads: false,
+    const fetched = await authed(viewer, 'GET', '/v1/accounts/me/app-preferences')
+    expect(fetched.statusCode, fetched.body).toBe(200)
+    expect(fetched.json().data.preferences).toMatchObject({
+      'feed.calm.hideCounts': true,
+      'feed.calm.hideActions': false,
+      'feed.swipe.left': 'like',
+      'feed.swipe.right': 'save',
     })
-    // Two shared tags beat newer; private and blocked never appear.
-    expect(data.items.map((item: any) => item.post.id)).toEqual([both, one])
-    expect(data.items.map((item: any) => item.post.id)).not.toContain(privatePost)
-    expect(data.items.map((item: any) => item.post.id)).not.toContain(blockedPost)
-    expect(data.items.map((item: any) => item.post.id)).not.toContain(fixturePost)
-    expect(data.items[0].reasons).toEqual([{kind: 'shared-hashtags', tags: [tagA, tagB]}])
-    expect(data.items[1].reasons).toEqual([{kind: 'shared-hashtags', tags: [tagA]}])
-
-    // A muted topic produces nothing, even riding on an unmuted tag.
-    expect((await authed(viewer, 'PUT', `/v1/me/algorithm/topics/${tagB}`, {preference: 'muted'})).statusCode).toBe(200)
-    const muted = await authed(viewer, 'GET', `/v1/posts/${source}/related`)
-    expect(muted.json().data.items.map((item: any) => item.post.id)).toEqual([one])
-
-    // Unreadable and unknown sources are one 404.
-    expect((await authed(viewer, 'GET', `/v1/posts/${privatePost}/related`)).statusCode).toBe(404)
-    expect((await authed(viewer, 'GET', '/v1/posts/does-not-exist/related')).statusCode).toBe(404)
-    expect((await authed(viewer, 'GET', `/v1/posts/${source}/related?limit=11`)).statusCode).toBe(400)
-    expect((await authed(viewer, 'GET', `/v1/posts/${source}/related?limit=two`)).statusCode).toBe(400)
+    expect(fetched.json().data.preferences).not.toHaveProperty('discovery.relatedPosts')
   })
 
   it('identity topics count distinct public posts only, and say they are not chosen', async () => {
@@ -205,6 +164,7 @@ describeIfDb('explainable discovery', () => {
 
     const res = await app.inject({method: 'GET', url: `/v1/profiles/${person.handle}/topics`})
     expect(res.statusCode, res.body).toBe(200)
+    expect(res.headers['cache-control']).toBe('no-store')
     const data = res.json().data
     expect(data.basis).toEqual({kind: 'frequent-public-hashtags', chosen: false, scope: 'public-non-deleted-posts'})
     expect(data.items).toHaveLength(2)

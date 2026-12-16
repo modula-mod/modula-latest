@@ -21,10 +21,6 @@ export const APP_PREFERENCE_RULES = {
   'feed.calm.hideActions': {kind: 'boolean', default: false},
   'feed.swipe.left': {kind: 'enum', values: ['none', 'like', 'reply', 'repost', 'share', 'save'], default: 'none'},
   'feed.swipe.right': {kind: 'enum', values: ['none', 'like', 'reply', 'repost', 'share', 'save'], default: 'none'},
-  // Find 415: related posts after a thread are opt-in, default off.
-  // The related endpoint reads this server-side, so off means off on
-  // every client, not merely hidden by one of them.
-  'discovery.relatedPosts': {kind: 'boolean', default: false},
   'digests.weekly': {kind: 'boolean', default: false},
   'digests.morning': {kind: 'boolean', default: false},
   'digests.timeZone': {kind: 'timeZone', default: 'UTC'},

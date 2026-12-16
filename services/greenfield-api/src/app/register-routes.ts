@@ -416,7 +416,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
-  await registerExplainableDiscoveryRoutes(app, db, config, {feedConfig})
+  await registerExplainableDiscoveryRoutes(app, db, {feedConfig})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerLegalPolicyRoutes(app, {feedConfig})
