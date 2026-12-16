@@ -354,6 +354,34 @@ describe('directory snapshot and pinned roots', () => {
     ).toThrow(/not Ed25519/)
   })
 
+  it('refuses a Master key re-encoded in non-canonical base64, even under a second keyId', () => {
+    const master = makeKey('master-01')
+    const canonical = rootsOf(master)[0]!.publicKeyDerBase64
+    // Buffer base64 decoding ignores whitespace and tolerates missing
+    // padding, so both spellings decode to the very same SPKI key. A
+    // string-only duplicate check would pin that one key under two ids.
+    const respelled = [
+      canonical.slice(0, 16) + '\n' + canonical.slice(16),
+      canonical.replace(/=+$/, ''),
+    ]
+    for (const publicKeyDerBase64 of respelled) {
+      expect(publicKeyDerBase64).not.toBe(canonical)
+      expect(() =>
+        parsePinnedTrustRoots({
+          protocol_version: 'greenfield-pinned-trust-roots/1.0',
+          roots: [...rootsOf(master), {keyId: 'master-02', publicKeyDerBase64}],
+        }),
+      ).toThrow(/canonical/)
+    }
+    const second = makeKey('master-02')
+    expect(
+      parsePinnedTrustRoots({
+        protocol_version: 'greenfield-pinned-trust-roots/1.0',
+        roots: [...rootsOf(master), ...rootsOf(second)],
+      }),
+    ).toHaveLength(2)
+  })
+
   it('rejects duplicate records, unnamed manifests, future documents and unknown fields', () => {
     const master = makeKey('master-01')
     const peer = buildManifest(mintNodeId(), makeKey('peer-key'))
