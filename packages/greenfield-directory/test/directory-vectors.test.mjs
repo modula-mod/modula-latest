@@ -359,6 +359,64 @@ describe('D06-VEC-07 suspend and reinstate (AC3)', () => {
     )
     assert.ok(transitions.every(t => t.reason.length > 0 && t.actor.length > 0 && t.created_at.length > 0))
   })
+
+  it('reinstate never certifies a node that was only pending when suspended', async () => {
+    const dir = service()
+    const productionId = mintTestNodeId()
+    const productionKey = makeKey('node-identity-01')
+    await registerPending(
+      dir,
+      productionManifest(productionId, productionKey, {shortName: 'proof-pending-susp'}),
+      productionKey,
+    )
+    await dir.suspendNode(productionId, 'investigate before certification', 'master-operator')
+    const production = await dir.reinstateNode(productionId, 'investigation done', 'master-operator')
+    assert.equal(production.status, 'pending')
+    assert.equal(production.trust_level, 'unverified')
+    assert.equal(production.certified_at, null)
+    assert.equal(production.suspended_at, null)
+
+    // A local_proof manifest can never be certified (certifyNode refuses
+    // it), so the suspend/reinstate path must not certify it either.
+    const localId = mintTestNodeId()
+    const localKey = makeKey('node-identity-01')
+    await registerPending(
+      dir,
+      buildManifest(localId, localKey, 'http://127.0.0.1:4120', {shortName: 'proof-local-susp'}),
+      localKey,
+    )
+    await dir.suspendNode(localId, 'investigate', 'master-operator')
+    const local = await dir.reinstateNode(localId, 'investigation done', 'master-operator')
+    assert.equal(local.status, 'pending')
+    assert.equal(local.trust_level, 'unverified')
+    assert.equal(local.certified_at, null)
+  })
+
+  it('a later suspension cannot undo a re-certification requirement', async () => {
+    const dir = service()
+    const nodeId = mintTestNodeId()
+    const key = makeKey('node-identity-01')
+    await registerCertified(dir, productionManifest(nodeId, key, {shortName: 'proof-recert-susp'}), key)
+
+    await dir.suspendNode(nodeId, 'certification lapse', 'master-operator')
+    const pending = await dir.reinstateNode(nodeId, 're-certification required', 'master-operator', {
+      requireRecertification: true,
+    })
+    assert.equal(pending.status, 'pending')
+    assert.equal(pending.certified_at, null)
+
+    await dir.suspendNode(nodeId, 'investigate again', 'master-operator')
+    const reinstated = await dir.reinstateNode(nodeId, 'investigation done', 'master-operator')
+    assert.equal(reinstated.status, 'pending')
+    assert.equal(reinstated.trust_level, 'unverified')
+    assert.equal(reinstated.certified_at, null)
+
+    // Pending is still the real pre-certification state, not a dead end:
+    // the checklist path certifies it.
+    const {record: certified} = await dir.certifyNode(nodeId, fullChecklist(), 'master-operator')
+    assert.equal(certified.status, 'certified')
+    assert.equal(certified.trust_level, 'certified')
+  })
 })
 
 describe('D06-VEC-08 revoke is permanent (AC3)', () => {
