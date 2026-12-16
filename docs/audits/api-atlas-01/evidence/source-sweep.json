@@ -429,6 +429,13 @@
       "excerpt": "if (!parsed || typeof parsed.packId !== 'string' || !PACK_ID.test(parsed.packId)) throw new Error()"
     },
     {
+      "file": "services/greenfield-api/src/domains/communities/event-schedule.ts",
+      "line": 32,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* nothing would be fake)."
+    },
+    {
       "file": "services/greenfield-api/src/domains/drafts/inmail-drafts.ts",
       "line": 183,
       "marker": "throw new Error",
@@ -4517,6 +4524,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed || typeof parsed.packId !== 'string' || !PACK_ID.test(parsed.packId)) throw new Error()"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/communities/event-schedule.ts",
+      "line": 32,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* nothing would be fake)."
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/inmail-drafts.ts",

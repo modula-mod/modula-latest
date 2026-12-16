@@ -6577,6 +6577,20 @@
       "services/greenfield-api/src/domains/communities/service.ts#update"
     ]
   },
+  "GET /v1/communities/:communityId/event-conflicts": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_events",
+      "greenfield_community_memberships"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/event-schedule.ts#communityConflicts"
+    ]
+  },
   "GET /v1/communities/:communityId/events": {
     "reads": [
       "greenfield_communities",
@@ -13018,6 +13032,36 @@
       "services/greenfield-api/src/premium/service.ts#effectiveEntitlements",
       "services/greenfield-api/src/premium/service.ts#feature",
       "services/greenfield-api/src/premium/service.ts#membership"
+    ]
+  },
+  "GET /v1/me/event-schedule": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_event_responses",
+      "greenfield_community_events",
+      "greenfield_community_memberships"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/event-schedule.ts#personalSchedule"
+    ]
+  },
+  "GET /v1/me/event-schedule/ics": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_event_responses",
+      "greenfield_community_events",
+      "greenfield_community_memberships"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/event-schedule.ts#personalSchedule"
     ]
   },
   "GET /v1/me/export": {
