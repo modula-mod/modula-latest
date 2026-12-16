@@ -168,4 +168,30 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
     expect((await store.getDeliveryState(db, 'co-absent-2'))?.status).toBe('pending')
     await store.markAcked(db, 'co-absent-other', t0)
   })
+
+  it('keeps terminal states final against late retry, dead and ack transitions', async () => {
+    await seed('co-term-acked', 'co-agg-term-acked', 1)
+    const claimed = await store.claimDue(db, 50, t0)
+    const item = claimed.find(c => c.eventId === 'co-term-acked')
+    expect(item).toBeDefined()
+    await store.markAcked(db, 'co-term-acked', t0)
+    // A late or racing worker must not regress an acked predecessor:
+    // successors may already have been claimed past it.
+    await store.markRetry(db, 'co-term-acked', 'LATE_TRANSPORT', t0, t0)
+    await store.markDead(db, 'co-term-acked', 'LATE_TERMINAL', t0)
+    await store.deadLetter(db, item!, 'LATE_TERMINAL', 'late dead letter', {}, t0)
+    const acked = await store.getDeliveryState(db, 'co-term-acked')
+    expect(acked?.status).toBe('acked')
+    expect(acked?.attempts).toBe(0)
+    expect((await store.listDeadLetters(db)).some(l => l.event_id === 'co-term-acked')).toBe(false)
+
+    await seed('co-term-dead', 'co-agg-term-dead', 1)
+    await store.markDead(db, 'co-term-dead', 'TERMINAL', t0)
+    await store.markAcked(db, 'co-term-dead', t0)
+    await store.markRetry(db, 'co-term-dead', 'LATE_TRANSPORT', t0, t0)
+    const dead = await store.getDeliveryState(db, 'co-term-dead')
+    expect(dead?.status).toBe('dead')
+    expect(dead?.attempts).toBe(1)
+    expect(dead?.last_error).toBe('TERMINAL')
+  })
 })

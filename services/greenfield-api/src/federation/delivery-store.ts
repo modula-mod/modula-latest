@@ -147,9 +147,10 @@ export class FederationDeliveryStore {
    * is unacked or missing delivery state (explicit NULL handling, so a
    * signed-but-unbound predecessor blocks too). The blocker predicate is
    * repeated in the claiming UPDATE, which narrows races between the two
-   * statements but does not make the claim race-free: unguarded terminal
-   * transitions regressing an acked predecessor, or concurrent
-   * transactions not yet visible to the UPDATE snapshot, remain possible.
+   * statements but does not make the claim race-free: concurrent
+   * transactions not yet visible to the UPDATE snapshot remain possible.
+   * Terminal states are final (see markAcked), so an acked predecessor
+   * cannot be regressed by a late or racing worker.
    * Missing envelope rows are not detected; contiguity is not enforced.
    */
   async claimDue(db: ModulaDb, limit: number, now: Date): Promise<ClaimedEnvelope[]> {
@@ -218,11 +219,18 @@ export class FederationDeliveryStore {
       }))
   }
 
+  /**
+   * Terminal states are final: acked and dead rows accept no further
+   * transition. Every state change below is guarded to the non-terminal
+   * statuses, so a late or racing worker cannot regress an acked
+   * predecessor (whose successors may already have been claimed) or
+   * revive a dead envelope. A guarded-out call is a no-op.
+   */
   async markAcked(db: ModulaDb, eventId: string, now: Date): Promise<void> {
     await sql`
       UPDATE federation_delivery_state
       SET status = 'acked', lease_expires_at = NULL, last_error = NULL, updated_at = ${now}
-      WHERE event_id = ${eventId}
+      WHERE event_id = ${eventId} AND status IN ('pending', 'delivering')
     `.execute(db)
   }
 
@@ -312,7 +320,7 @@ export class FederationDeliveryStore {
       UPDATE federation_delivery_state
       SET status = 'pending', attempts = attempts + 1, next_attempt_at = ${nextAttemptAt},
         lease_expires_at = NULL, last_error = ${error}, updated_at = ${now}
-      WHERE event_id = ${eventId}
+      WHERE event_id = ${eventId} AND status IN ('pending', 'delivering')
     `.execute(db)
   }
 
@@ -320,12 +328,14 @@ export class FederationDeliveryStore {
     await sql`
       UPDATE federation_delivery_state
       SET status = 'dead', attempts = attempts + 1, lease_expires_at = NULL, last_error = ${error}, updated_at = ${now}
-      WHERE event_id = ${eventId}
+      WHERE event_id = ${eventId} AND status IN ('pending', 'delivering')
     `.execute(db)
   }
 
-  /** Terminal failure: record the dead letter and mark the state dead.
-   * `item.attempts` must already be the final attempt count. */
+  /** Terminal failure: mark the state dead and record the dead letter.
+   * `item.attempts` must already be the final attempt count. A row that
+   * is already terminal (acked or dead) is left untouched and no letter
+   * is recorded. */
   async deadLetter(
     db: ModulaDb,
     item: ClaimedEnvelope,
@@ -335,17 +345,18 @@ export class FederationDeliveryStore {
     now: Date,
   ): Promise<void> {
     await db.transaction().execute(async trx => {
+      const updated = await sql`
+        UPDATE federation_delivery_state
+        SET status = 'dead', attempts = ${item.attempts}, last_error = ${detail}, updated_at = ${now}
+        WHERE event_id = ${item.eventId} AND status IN ('pending', 'delivering')
+      `.execute(trx)
+      if (Number(updated.numAffectedRows ?? 0) !== 1) return
       await sql`
         INSERT INTO federation_dead_letters
           (event_id, origin_node_id, aggregate_id, reason, detail, original_frame, attempts, created_at)
         VALUES (${item.eventId}, ${item.originNodeId}, ${item.aggregateId}, ${reason}, ${detail},
           ${JSON.stringify(originalFrame)}::jsonb, ${item.attempts}, ${now})
         ON CONFLICT (event_id) DO NOTHING
-      `.execute(trx)
-      await sql`
-        UPDATE federation_delivery_state
-        SET status = 'dead', attempts = ${item.attempts}, last_error = ${detail}, updated_at = ${now}
-        WHERE event_id = ${item.eventId}
       `.execute(trx)
     })
   }
