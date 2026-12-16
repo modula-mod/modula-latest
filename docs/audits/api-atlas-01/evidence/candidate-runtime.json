@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-16T13:48:32.368Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "branch": "feat/finds-server-a-1216",
+    "headAtCapture": "25e2ed03abe0183c1b2b2940ceb17d1f86b9fbfb",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "0629051d970d52c689f312f4f9099a6f831fd0ad19c11a0f89cbbc9356d97232"
   },
   "runtimeRoutes": [
     {
@@ -20746,6 +20746,24 @@
       "method": "HEAD",
       "url": "/v1/me/export",
       "path": "/v1/me/export",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/standing",
+      "path": "/v1/me/standing",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/standing",
+      "path": "/v1/me/standing",
       "prefix": "",
       "schema": null,
       "config": null,

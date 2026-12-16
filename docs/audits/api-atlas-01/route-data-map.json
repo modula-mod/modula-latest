@@ -13076,7 +13076,8 @@
       "profile_links",
       "profiles",
       "push_notification_preferences",
-      "saved_searches"
+      "saved_searches",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -15227,6 +15228,26 @@
       "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
       "services/greenfield-api/src/domains/posts/scheduling.ts#sendNow",
       "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
+  "GET /v1/me/standing": {
+    "reads": [
+      "greenfield_comments",
+      "greenfield_module_reviews",
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "live_streams",
+      "moderation_actions",
+      "posts",
+      "profiles",
+      "reports"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moderation/standing.ts#standing"
     ]
   },
   "GET /v1/me/story-drafts": {
