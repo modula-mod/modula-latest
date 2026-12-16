@@ -20,6 +20,9 @@ export type PostMediaDto = {
 export type AttachmentKind = 'image' | 'video' | 'audio' | 'pdf' | 'document' | 'unknown'
 export type AttachmentStatus = 'created' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'failed' | 'expired' | 'rejected'
 
+/** Find 856: the point a crop must not lose, chosen by the image's author. Normalised in the image as displayed (orientation applied), (0, 0) top-left, (1, 1) bottom-right. Never detected by the server, and not redaction: the original is unchanged. */
+export type AttachmentFocalPointDto = {x: number; y: number}
+
 export type AttachmentDto = {
   id: string
   kind: AttachmentKind
@@ -35,6 +38,8 @@ export type AttachmentDto = {
   originalURL?: string
   previewURL?: string
   thumbnailURL?: string
+  /** Present only on an image whose author set one (find 856). Absence means no chosen point, never a guessed centre. */
+  focalPoint?: AttachmentFocalPointDto
 }
 
 export type PostContentDto = {

@@ -7,6 +7,7 @@ import type {AttachmentDto} from '@modula/api-contracts'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import {derivativeKey, derivativeUrl, generateImageDerivatives, generateVideoPoster, type DerivativeKind} from './derivatives.js'
+import {focalPointFromMetadata} from './focal-point.js'
 import {AttachmentPolicy, domainError} from './policy.js'
 import {probeVideoMetadata} from './video-probe.js'
 
@@ -347,6 +348,9 @@ export function toDto(row: any, publicApiUrl: string): AttachmentDto {
     pageCount: row.page_count ?? undefined, originalURL: url,
     previewURL: row.preview_key ? `${publicApiUrl.replace(/\/+$/, '')}/v1/attachments/${row.attachment_id}/preview` : undefined,
     thumbnailURL: row.thumbnail_key ? `${publicApiUrl.replace(/\/+$/, '')}/v1/attachments/${row.attachment_id}/thumbnail` : undefined,
+    // Find 856: only an image can carry one, and only a well-formed
+    // stored point is ever advertised.
+    focalPoint: row.kind === 'image' ? focalPointFromMetadata(row.metadata) : undefined,
   }
 }
 

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-16T14:58:07.443Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
+    "branch": "feat/x856-focal-point-1216",
+    "headAtCapture": "dc372af9539f351ea09a0ca1d4720071ae86e15f",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "apiSourceSha256": "38b89efa5918a992011a7d457bc04cc1c8bddcfcb5e9b87ab1f55fd896be0eab"
   },
   "runtimeRoutes": [
     {
@@ -60,6 +60,42 @@
       "method": "DELETE",
       "url": "/v1/attachments/:attachmentId",
       "path": "/v1/attachments/:attachmentId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
       "prefix": "",
       "schema": null,
       "config": null,
