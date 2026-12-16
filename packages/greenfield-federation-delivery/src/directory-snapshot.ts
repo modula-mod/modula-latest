@@ -107,6 +107,14 @@ export function parsePinnedTrustRoots(value: unknown): MasterTrustRoot[] {
     if (publicKey!.asymmetricKeyType !== 'ed25519') {
       refuse(`pinned trust root ${root.keyId} is not Ed25519`)
     }
+    // One spelling per key. Buffer base64 decoding ignores whitespace
+    // and tolerates missing padding, so a re-spelled copy of a pinned
+    // key would pass the string duplicate check above and pin the same
+    // Master key under a second keyId. This file is the trust decision:
+    // only the canonical base64 of the SPKI DER is accepted.
+    if (publicKey!.export({format: 'der', type: 'spki'}).toString('base64') !== root.publicKeyDerBase64) {
+      refuse('pinned trust root ' + root.keyId + ' publicKeyDerBase64 is not the canonical base64 SPKI encoding of its key')
+    }
     seenKeyIds.add(root.keyId)
     seenPublicKeys.add(root.publicKeyDerBase64)
     roots.push({keyId: root.keyId, publicKeyDerBase64: root.publicKeyDerBase64})
