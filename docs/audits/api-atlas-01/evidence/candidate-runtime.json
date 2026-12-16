@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-16T16:39:32.257Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "branch": "finds-112-152-storage-archive",
+    "headAtCapture": "a437addf5741106b67a439731bd41213512987aa",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "419def9822189dc733fdcc1ff5201d32ee808eadda8911a89f90dfbb968ba37d"
   },
   "runtimeRoutes": [
     {
@@ -17,6 +17,24 @@
       "schema": {
         "hide": true
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/storage-summary",
+      "path": "/v1/me/storage-summary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/storage-summary",
+      "path": "/v1/me/storage-summary",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

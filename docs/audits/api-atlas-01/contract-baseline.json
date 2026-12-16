@@ -51499,6 +51499,63 @@
       "sourceContractSha256": "22afb92c9251be87dafc12eadc197225fea8587ab19d1e4881edd5ea741e0b11"
     },
     {
+      "id": "GET /v1/me/storage-summary",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": false,
+        "workspaceScoped": false,
+        "parameterizedResource": false,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "ccab1a607e93a0f173c02c1d698ec64c1f164d8e33c143d6f69cea1fee8ee75d"
+    },
+    {
       "id": "GET /v1/me/story-drafts",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -73277,7 +73334,7 @@
       "request": {
         "params": [],
         "query": [
-          "{cursor?: string"
+          "Record<string, unknown>"
         ],
         "body": [],
         "explicitFastifySchema": false,
@@ -73297,7 +73354,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "0ae448acb2ba978d8ec7be0c965eb74de1522fd22f0f67a85a5cedd241226fb4"
+      "sourceContractSha256": "c730895a4b1bf7faadccc975d554b5de503096082b4b9bc332b2dacca4536ce1"
     },
     {
       "id": "GET /v1/stories/capabilities",

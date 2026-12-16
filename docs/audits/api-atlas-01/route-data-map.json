@@ -15229,6 +15229,39 @@
       "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
     ]
   },
+  "GET /v1/me/storage-summary": {
+    "reads": [
+      "LATERAL",
+      "actors",
+      "attachments",
+      "greenfield_comments",
+      "greenfield_communities",
+      "greenfield_community_events",
+      "greenfield_conversation_messages",
+      "greenfield_finance_entries",
+      "greenfield_inmail_draft_attachments",
+      "greenfield_message_attachments",
+      "greenfield_module_record_media_bindings",
+      "greenfield_nodus_backup_snapshots",
+      "greenfield_post_articles",
+      "greenfield_post_draft_content",
+      "greenfield_scheduled_post_content",
+      "greenfield_story_drafts",
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "post_content",
+      "posts",
+      "profile_media",
+      "this"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/attachments/storage-summary.ts#ownSummary"
+    ]
+  },
   "GET /v1/me/story-drafts": {
     "reads": [
       "greenfield_story_drafts"
@@ -15500,7 +15533,8 @@
       "services/greenfield-api/src/domains/stories/service.ts#canViewGroup",
       "services/greenfield-api/src/domains/stories/service.ts#canViewGroupWith",
       "services/greenfield-api/src/domains/stories/service.ts#isBlockedEitherDirectionWith",
-      "services/greenfield-api/src/domains/stories/social.ts#canViewHighlightedMedia"
+      "services/greenfield-api/src/domains/stories/social.ts#canViewHighlightedMedia",
+      "services/greenfield-api/src/domains/stories/social.ts#canViewOwnArchivedMedia"
     ]
   },
   "GET /v1/message-requests": {
@@ -22245,6 +22279,8 @@
   "GET /v1/stories/archive": {
     "reads": [
       "greenfield_story_groups",
+      "greenfield_story_highlight_items",
+      "greenfield_story_highlights",
       "greenfield_story_items"
     ],
     "writes": [],
