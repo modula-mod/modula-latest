@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-16T13:48:32.368Z",
+  "capturedAt": "2026-12-16T14:17:35.593Z",
   "source": {
     "branch": "feat/finds-server-a-1216",
-    "headAtCapture": "25e2ed03abe0183c1b2b2940ceb17d1f86b9fbfb",
+    "headAtCapture": "3578c5bd5ec36a5b7b6c6b46fc9c8d811d804bb6",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "0629051d970d52c689f312f4f9099a6f831fd0ad19c11a0f89cbbc9356d97232"
+    "apiSourceSha256": "0a3ff0897dcf9eeddeb7a7b7070bb10f42d701107dd4f853bcf7b7ad239256cb"
   },
   "runtimeRoutes": [
     {
