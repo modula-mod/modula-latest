@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import type {CreatePostInput, PostEditDto, SocialPostDto, TightenReplyPermissionInput, UpdatePostInput} from '@modula/api-contracts'
+import type {CreatePostInput, PostEditHistoryDto, SocialPostDto, TightenReplyPermissionInput, UpdatePostInput} from '@modula/api-contracts'
 import {sql, type Transaction} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
@@ -9,6 +9,7 @@ import {AuditRepository} from '../audit/repository.js'
 import {PostMediaStorage} from '../media/post-media-storage.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
+import {wordChanges} from '../../lib/word-diff.js'
 import {ARTICLE_BODY_TEXT_MAX, LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput} from './article-content.js'
 import {persistArticle} from './articles.js'
 import {PostRepository} from './repository.js'
@@ -579,17 +580,58 @@ export class PostWriteService {
     return post
   }
 
-  /** Edit history for anyone who can read the post (GET /v1/posts/:postId/edits). */
-  async listEdits(viewerActorId: string, postId: string): Promise<PostEditDto[]> {
+  /**
+   * Edit history for anyone who can read the post (GET /v1/posts/:postId/edits,
+   * finds 105/288). Reading the post is decided by the same policy as the
+   * post itself, rechecked on every request, so an audience the viewer has
+   * left takes the history with it. One exception on top: a community post
+   * a moderator has hidden or removed does not hand its earlier texts to
+   * anyone but its author, even where the post row itself is still
+   * reachable - suppression must not be undone by the history route.
+   * Deleted posts are already unreachable through getById.
+   *
+   * Each entry carries who edited it (author, or 'other' for any row that
+   * is not the author), when, and the exact word-level changes. The
+   * correction block states the window and cap the write path enforces
+   * (1 hour from creation, 5 edits) so a client can show the remaining
+   * limit instead of discovering it from a refusal; it is not a promise
+   * a write will be accepted. Only text revisions are recorded, and the
+   * response says so.
+   */
+  async editHistory(viewerActorId: string, postId: string): Promise<PostEditHistoryDto> {
     const post = await this.posts.getById(postId, viewerActorId)
     if (!post) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    const row = await this.db.selectFrom('posts')
+      .select(['author_actor_id', 'created_at', 'edit_count', 'community_moderation_state'])
+      .where('id', '=', postId).where('deleted_at', 'is', null).executeTakeFirst()
+    if (!row) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    const viewerIsAuthor = row.author_actor_id === viewerActorId
+    if (!viewerIsAuthor && row.community_moderation_state !== null && row.community_moderation_state !== 'visible') {
+      throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    }
     const rows = await this.db.selectFrom('greenfield_post_edits').selectAll()
       .where('post_id', '=', postId).orderBy('edit_number', 'asc').execute()
-    return rows.map(row => ({
-      id: row.edit_id, postId: row.post_id, editorActorId: row.editor_actor_id,
-      previousText: row.previous_text, newText: row.new_text,
-      editNumber: row.edit_number, createdAt: row.created_at.toISOString(),
-    }))
+    const windowEndsAt = new Date(row.created_at.getTime() + POST_EDIT_WINDOW_MS)
+    return {
+      edits: rows.map(edit => ({
+        id: edit.edit_id, postId: edit.post_id, editorActorId: edit.editor_actor_id,
+        editorRole: edit.editor_actor_id === row.author_actor_id ? 'author' as const : 'other' as const,
+        previousText: edit.previous_text, newText: edit.new_text,
+        changes: wordChanges(edit.previous_text, edit.new_text),
+        editNumber: edit.edit_number, createdAt: edit.created_at.toISOString(),
+      })),
+      correction: {
+        viewerIsAuthor,
+        windowEndsAt: windowEndsAt.toISOString(),
+        // The write path refuses only past the end, so the end instant
+        // itself is still open here too.
+        windowOpen: Date.now() <= windowEndsAt.getTime(),
+        maxEdits: POST_EDIT_MAX_COUNT,
+        editsUsed: row.edit_count,
+        editsRemaining: Math.max(0, POST_EDIT_MAX_COUNT - row.edit_count),
+      },
+      included: {text: true, audience: false, media: false, replyPermission: false},
+    }
   }
 
   async delete(actorId: string, postId: string, context: PostWriteContext = {}): Promise<void> {

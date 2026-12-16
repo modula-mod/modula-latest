@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/signing-recovery-status-20261215",
-      "sourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc",
-      "capturedAt": "2026-12-15T20:39:45.063Z",
+      "branch": "feat/finds-105-288-edit-transparency-1216",
+      "sourceSha256": "719396a57f78302cd4cf660eaf480685c87de95a4819c92800bf3715f9095f12",
+      "capturedAt": "2026-12-16T16:10:54.703Z",
       "routeCount": 1841
     },
     "status": "PASS"
@@ -44731,6 +44731,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -44851,6 +44852,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -44957,6 +44959,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -45079,6 +45082,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -45186,6 +45190,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -45310,6 +45315,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -45418,6 +45424,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -45542,6 +45549,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -45662,6 +45670,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -45776,6 +45785,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -45888,6 +45898,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -45992,6 +46003,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -46100,6 +46112,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -46223,6 +46236,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -46332,6 +46346,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -46452,6 +46467,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -46572,6 +46588,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -46676,6 +46693,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -46786,6 +46804,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -46892,6 +46911,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -47010,6 +47030,7 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
         ]
       },
@@ -129639,7 +129660,7 @@
       },
       "handler": "inline",
       "controllerServices": [
-        "postWrites.listEdits"
+        "postWrites.editHistory"
       ],
       "authentication": "legacy or bridged bearer session",
       "authorization": {
@@ -129700,11 +129721,12 @@
       ],
       "data": {
         "reads": [
-          "greenfield_post_edits"
+          "greenfield_post_edits",
+          "posts"
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/domains/posts/writes.ts#listEdits"
+          "services/greenfield-api/src/domains/posts/writes.ts#editHistory"
         ],
         "confidence": "method-level-static"
       },
@@ -207510,6 +207532,7 @@
         "PATCH /v1/posts/:postId",
         "PATCH /v1/posts/:postId/article",
         "POST /v1/posts/:postId/comments",
+        "GET /v1/posts/:postId/edits",
         "GET /v1/posts/:postId/gifts",
         "POST /v1/posts/:postId/gifts",
         "DELETE /v1/posts/:postId/like",

@@ -528,7 +528,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/messaging/features4.ts",
-      "line": 120,
+      "line": 121,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
@@ -612,14 +612,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 367,
+      "line": 368,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Failed to load idempotent post replay')"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 383,
+      "line": 384,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
@@ -4618,7 +4618,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/messaging/features4.ts",
-      "line": 120,
+      "line": 121,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
@@ -4702,14 +4702,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 367,
+      "line": 368,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Failed to load idempotent post replay')"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 383,
+      "line": 384,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!created) throw new Error('Failed to load created post')"

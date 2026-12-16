@@ -18906,14 +18906,15 @@
   },
   "GET /v1/posts/:postId/edits": {
     "reads": [
-      "greenfield_post_edits"
+      "greenfield_post_edits",
+      "posts"
     ],
     "writes": [],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/domains/posts/writes.ts#listEdits"
+      "services/greenfield-api/src/domains/posts/writes.ts#editHistory"
     ]
   },
   "GET /v1/posts/:postId/gifts": {

@@ -62897,7 +62897,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "5e53dceeba133a10c82826110993c360e606e84f969686f0c405740770e27c6d"
+      "sourceContractSha256": "0c6dd0d89fe07367ca67a3ce339b4eb64c48945fbee2618a646354ef42bf8ff8"
     },
     {
       "id": "GET /v1/posts/:postId/gifts",

@@ -61,15 +61,55 @@ export type RetryScheduledPostInput = {
   publishAt?: string
 }
 
+/** One run of a word-level text change (finds 105/288). */
+export type TextChangeSegmentDto = {type: 'unchanged' | 'added' | 'removed'; text: string}
+
+/**
+ * Word-level changes between two recorded texts. Segments reconstruct both
+ * sides exactly (unchanged + removed = previous, unchanged + added =
+ * next). A change whose rewritten middle is too large to diff exactly on a
+ * request path says so instead of carrying a coarser, misleading diff.
+ */
+export type TextChangesDto =
+  | {available: true; segments: TextChangeSegmentDto[]}
+  | {available: false; reason: 'too-large'}
+
 /** One entry of a post's edit history (GET /v1/posts/:postId/edits). */
 export type PostEditDto = {
   id: string
   postId: string
   editorActorId: string
+  /** Only the author can edit post text today; anything else in an old row
+   * is named 'other', never silently presented as the author. */
+  editorRole: 'author' | 'other'
   previousText: string
   newText: string
+  changes: TextChangesDto
   editNumber: number
   createdAt: string
+}
+
+/**
+ * GET /v1/posts/:postId/edits (finds 105/288): the recorded text history,
+ * the correction limits exactly as the write path enforces them, and what
+ * this history does not include. `windowOpen` and `editsRemaining` are
+ * facts about the window and cap, not a promise that a write will be
+ * accepted: authorship, version and community membership are rechecked
+ * by the edit itself.
+ */
+export type PostEditHistoryDto = {
+  edits: PostEditDto[]
+  correction: {
+    viewerIsAuthor: boolean
+    windowEndsAt: string
+    windowOpen: boolean
+    maxEdits: number
+    editsUsed: number
+    editsRemaining: number
+  }
+  /** Text revisions are the only revisions recorded; the rest is stated
+   * unavailable rather than left to look unchanged. */
+  included: {text: true; audience: false; media: false; replyPermission: false}
 }
 
 /** Limits the native composer reads from GET /v1/composer/capabilities. */
