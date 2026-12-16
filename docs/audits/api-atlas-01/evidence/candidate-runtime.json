@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-16T17:32:38.431Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
+    "branch": "feat/finds-837-839-897-1216",
+    "headAtCapture": "dc372af9539f351ea09a0ca1d4720071ae86e15f",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "apiSourceSha256": "1a7d352e5011e49af41ef7ff02383b49c86e69bff626fbceeb45b5eb52c974c6"
   },
   "runtimeRoutes": [
     {
@@ -834,6 +834,44 @@
             "content": {
               "type": "array",
               "maxItems": 10
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/communities/:communityId/posts/preflight",
+      "path": "/v1/communities/:communityId/posts/preflight",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "attachmentCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
             }
           }
         }
@@ -11330,6 +11368,24 @@
       "method": "POST",
       "url": "/v1/reports",
       "path": "/v1/reports",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reports/forms",
+      "path": "/v1/reports/forms",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reports/forms",
+      "path": "/v1/reports/forms",
       "prefix": "",
       "schema": null,
       "config": null,

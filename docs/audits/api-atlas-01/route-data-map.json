@@ -1667,6 +1667,7 @@
   },
   "GET /v1/admin/moderation/reports": {
     "reads": [
+      "moderation_actions",
       "reports"
     ],
     "writes": [],
@@ -1674,11 +1675,13 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/domains/moderation/repository.ts#listReports"
+      "services/greenfield-api/src/domains/moderation/repository.ts#listReports",
+      "services/greenfield-api/src/domains/moderation/repository.ts#withForms"
     ]
   },
   "GET /v1/admin/moderation/reports/:reportId": {
     "reads": [
+      "moderation_actions",
       "reports"
     ],
     "writes": [],
@@ -1686,11 +1689,13 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/domains/moderation/repository.ts#getReport"
+      "services/greenfield-api/src/domains/moderation/repository.ts#getReport",
+      "services/greenfield-api/src/domains/moderation/repository.ts#withForms"
     ]
   },
   "PATCH /v1/admin/moderation/reports/:reportId": {
     "reads": [
+      "moderation_actions",
       "reports"
     ],
     "writes": [
@@ -1702,7 +1707,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moderation/repository.ts#getReport",
-      "services/greenfield-api/src/domains/moderation/repository.ts#reviewReport"
+      "services/greenfield-api/src/domains/moderation/repository.ts#reviewReport",
+      "services/greenfield-api/src/domains/moderation/repository.ts#withForms"
     ]
   },
   "POST /v1/admin/moderation/reports/:reportId/actions": {
@@ -1710,6 +1716,7 @@
       "actors",
       "greenfield_comments",
       "greenfield_module_reviews",
+      "moderation_actions",
       "reports"
     ],
     "writes": [
@@ -1728,7 +1735,8 @@
       "services/greenfield-api/src/domains/moderation/repository.ts#accountIdForActor",
       "services/greenfield-api/src/domains/moderation/repository.ts#applyAction",
       "services/greenfield-api/src/domains/moderation/repository.ts#getReport",
-      "services/greenfield-api/src/domains/moderation/repository.ts#removeReportedContent"
+      "services/greenfield-api/src/domains/moderation/repository.ts#removeReportedContent",
+      "services/greenfield-api/src/domains/moderation/repository.ts#withForms"
     ]
   },
   "POST /v1/admin/moliboo/certificates/:certificateId/signature": {
@@ -6888,6 +6896,21 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/communities/service.ts#createPost"
+    ]
+  },
+  "POST /v1/communities/:communityId/posts/preflight": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_community_settings"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/service.ts#communityAccess",
+      "services/greenfield-api/src/domains/communities/service.ts#preflightPost"
     ]
   },
   "GET /v1/communities/:communityId/settings": {
@@ -21460,11 +21483,13 @@
       "greenfield_story_groups",
       "greenfield_story_items",
       "live_streams",
+      "moderation_actions",
       "posts",
       "profiles",
       "reports"
     ],
     "writes": [
+      "moderation_actions",
       "reports"
     ],
     "emits": [],
@@ -21474,13 +21499,23 @@
       "services/greenfield-api/src/domains/moderation/repository.ts#createReport",
       "services/greenfield-api/src/domains/moderation/repository.ts#getReport",
       "services/greenfield-api/src/domains/moderation/repository.ts#reportTargetExists",
+      "services/greenfield-api/src/domains/moderation/repository.ts#withForms",
       "services/greenfield-api/src/domains/teen-safety/service.ts#activeLink",
       "services/greenfield-api/src/domains/teen-safety/service.ts#assertCanReportOnBehalf",
       "services/greenfield-api/src/domains/teen-safety/service.ts#requireActiveLink"
     ]
   },
+  "GET /v1/reports/forms": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
   "GET /v1/reports/me": {
     "reads": [
+      "moderation_actions",
       "reports"
     ],
     "writes": [],
@@ -21488,7 +21523,8 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/domains/moderation/repository.ts#listForReporter"
+      "services/greenfield-api/src/domains/moderation/repository.ts#listForReporter",
+      "services/greenfield-api/src/domains/moderation/repository.ts#withForms"
     ]
   },
   "GET /v1/repositories/me": {

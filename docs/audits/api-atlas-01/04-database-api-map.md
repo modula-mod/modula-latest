@@ -9,7 +9,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Production tables: 592
 - Tables with API/worker source references: 566
 - Orphan candidates requiring manual confirmation: 26
-- Write-only candidates: 45
+- Write-only candidates: 44
 - Read-only candidates: 41
 
 ## Table inventory
@@ -2031,7 +2031,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `086_greenfield_communities.sql`
-- Routes reading: `POST /v1/admin/ops/policy/evaluate`, `GET /v1/communities`, `POST /v1/communities`, `GET /v1/communities/:communityId`, `PATCH /v1/communities/:communityId`, `GET /v1/communities/:communityId/events`, `POST /v1/communities/:communityId/events`, `GET /v1/communities/:communityId/events/:eventId`, `PATCH /v1/communities/:communityId/events/:eventId`, `PUT /v1/communities/:communityId/events/:eventId/response`, `POST /v1/communities/:communityId/join`, `GET /v1/communities/:communityId/members`, `GET /v1/communities/:communityId/polls`, `POST /v1/communities/:communityId/polls`, `GET /v1/communities/:communityId/polls/:pollId`, `PATCH /v1/communities/:communityId/polls/:pollId`, `PUT /v1/communities/:communityId/polls/:pollId/vote`, `GET /v1/communities/:communityId/posts`, `GET /v1/communities/:communityId/settings`, `PATCH /v1/communities/:communityId/settings`, `DELETE /v1/connections/:connectionId`, `POST /v1/connections/:connectionId/refresh`, `GET /v1/me/identities/:actorId/summary`, `POST /v1/me/identities/:actorId/transfers`, `POST /v1/me/identity-transfers/:transferId/accept`, `GET /v1/pages/:actorId/communities`, `POST /v1/posts`
+- Routes reading: `POST /v1/admin/ops/policy/evaluate`, `GET /v1/communities`, `POST /v1/communities`, `GET /v1/communities/:communityId`, `PATCH /v1/communities/:communityId`, `GET /v1/communities/:communityId/events`, `POST /v1/communities/:communityId/events`, `GET /v1/communities/:communityId/events/:eventId`, `PATCH /v1/communities/:communityId/events/:eventId`, `PUT /v1/communities/:communityId/events/:eventId/response`, `POST /v1/communities/:communityId/join`, `GET /v1/communities/:communityId/members`, `GET /v1/communities/:communityId/polls`, `POST /v1/communities/:communityId/polls`, `GET /v1/communities/:communityId/polls/:pollId`, `PATCH /v1/communities/:communityId/polls/:pollId`, `PUT /v1/communities/:communityId/polls/:pollId/vote`, `GET /v1/communities/:communityId/posts`, `POST /v1/communities/:communityId/posts/preflight`, `GET /v1/communities/:communityId/settings`, `PATCH /v1/communities/:communityId/settings`, `DELETE /v1/connections/:connectionId`, `POST /v1/connections/:connectionId/refresh`, `GET /v1/me/identities/:actorId/summary`, `POST /v1/me/identities/:actorId/transfers`, `POST /v1/me/identity-transfers/:transferId/accept`, `GET /v1/pages/:actorId/communities`, `POST /v1/posts`
 - Routes writing: `POST /v1/communities`, `PATCH /v1/communities/:communityId`, `POST /v1/communities/:communityId/events`, `PATCH /v1/communities/:communityId/events/:eventId`, `POST /v1/communities/:communityId/join`, `POST /v1/communities/:communityId/leave`, `POST /v1/communities/:communityId/polls`, `PATCH /v1/communities/:communityId/settings`
 - API/worker source reads: `services/greenfield-api/src/app/register-attachment-routes.ts`, `services/greenfield-api/src/domains/communities/service.ts`, `services/greenfield-api/src/domains/company-pages/service.ts`, `services/greenfield-api/src/domains/identity-transfer/service.ts`, `services/greenfield-api/src/domains/policy/engine.ts`, `services/greenfield-api/src/domains/posts/writes.ts`, `services/greenfield-api/src/domains/search/advanced-filters.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/communities/service.ts`
@@ -2082,7 +2082,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `086_greenfield_communities.sql`
-- Routes reading: `POST /v1/admin/ops/policy/evaluate`, `GET /v1/communities`, `POST /v1/communities`, `GET /v1/communities/:communityId`, `PATCH /v1/communities/:communityId`, `GET /v1/communities/:communityId/events`, `POST /v1/communities/:communityId/events`, `GET /v1/communities/:communityId/events/:eventId`, `PATCH /v1/communities/:communityId/events/:eventId`, `PUT /v1/communities/:communityId/events/:eventId/response`, `POST /v1/communities/:communityId/join`, `POST /v1/communities/:communityId/leave`, `GET /v1/communities/:communityId/members`, `GET /v1/communities/:communityId/polls`, `POST /v1/communities/:communityId/polls`, `GET /v1/communities/:communityId/polls/:pollId`, `PATCH /v1/communities/:communityId/polls/:pollId`, `PUT /v1/communities/:communityId/polls/:pollId/vote`, `GET /v1/communities/:communityId/posts`, `GET /v1/communities/:communityId/settings`, `PATCH /v1/communities/:communityId/settings`, `DELETE /v1/connections/:connectionId`, `POST /v1/connections/:connectionId/refresh`, `GET /v1/pages/:actorId/communities`, `POST /v1/posts`, `PATCH /v1/posts/:postId`
+- Routes reading: `POST /v1/admin/ops/policy/evaluate`, `GET /v1/communities`, `POST /v1/communities`, `GET /v1/communities/:communityId`, `PATCH /v1/communities/:communityId`, `GET /v1/communities/:communityId/events`, `POST /v1/communities/:communityId/events`, `GET /v1/communities/:communityId/events/:eventId`, `PATCH /v1/communities/:communityId/events/:eventId`, `PUT /v1/communities/:communityId/events/:eventId/response`, `POST /v1/communities/:communityId/join`, `POST /v1/communities/:communityId/leave`, `GET /v1/communities/:communityId/members`, `GET /v1/communities/:communityId/polls`, `POST /v1/communities/:communityId/polls`, `GET /v1/communities/:communityId/polls/:pollId`, `PATCH /v1/communities/:communityId/polls/:pollId`, `PUT /v1/communities/:communityId/polls/:pollId/vote`, `GET /v1/communities/:communityId/posts`, `POST /v1/communities/:communityId/posts/preflight`, `GET /v1/communities/:communityId/settings`, `PATCH /v1/communities/:communityId/settings`, `DELETE /v1/connections/:connectionId`, `POST /v1/connections/:connectionId/refresh`, `GET /v1/pages/:actorId/communities`, `POST /v1/posts`, `PATCH /v1/posts/:postId`
 - Routes writing: `POST /v1/communities`, `POST /v1/communities/:communityId/join`, `POST /v1/communities/:communityId/leave`, `PATCH /v1/communities/:communityId/settings`
 - API/worker source reads: `services/greenfield-api/src/app/register-attachment-routes.ts`, `services/greenfield-api/src/domains/communities/service.ts`, `services/greenfield-api/src/domains/company-pages/service.ts`, `services/greenfield-api/src/domains/policy/engine.ts`, `services/greenfield-api/src/domains/posts/writes.ts`, `services/greenfield-api/src/domains/search/advanced-filters.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/communities/service.ts`
@@ -2184,7 +2184,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `086_greenfield_communities.sql`
-- Routes reading: `POST /v1/admin/ops/policy/evaluate`, `GET /v1/communities/:communityId/settings`, `PATCH /v1/communities/:communityId/settings`, `DELETE /v1/connections/:connectionId`, `POST /v1/connections/:connectionId/refresh`, `POST /v1/posts`, `PATCH /v1/posts/:postId`
+- Routes reading: `POST /v1/admin/ops/policy/evaluate`, `POST /v1/communities/:communityId/posts/preflight`, `GET /v1/communities/:communityId/settings`, `PATCH /v1/communities/:communityId/settings`, `DELETE /v1/connections/:connectionId`, `POST /v1/connections/:connectionId/refresh`, `POST /v1/posts`, `PATCH /v1/posts/:postId`
 - Routes writing: `POST /v1/communities`, `PATCH /v1/communities/:communityId`, `PATCH /v1/communities/:communityId/settings`
 - API/worker source reads: `services/greenfield-api/src/domains/communities/service.ts`, `services/greenfield-api/src/domains/policy/engine.ts`, `services/greenfield-api/src/domains/posts/writes.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/communities/service.ts`
@@ -9171,11 +9171,11 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`
 - Migration introduced: `002_phase6_social_atproto.sql`
-- Routes reading: none observed
-- Routes writing: `PATCH /v1/admin/moderation/reports/:reportId`, `POST /v1/admin/moderation/reports/:reportId/actions`
-- API/worker source reads: none observed
+- Routes reading: `GET /v1/admin/moderation/reports`, `GET /v1/admin/moderation/reports/:reportId`, `PATCH /v1/admin/moderation/reports/:reportId`, `POST /v1/admin/moderation/reports/:reportId/actions`, `POST /v1/reports`, `GET /v1/reports/me`
+- Routes writing: `PATCH /v1/admin/moderation/reports/:reportId`, `POST /v1/admin/moderation/reports/:reportId/actions`, `POST /v1/reports`
+- API/worker source reads: `services/greenfield-api/src/domains/moderation/repository.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moderation/repository.ts`
-- Disposition: WRITE-ONLY CANDIDATE
+- Disposition: active read/write or ledger/schema table
 
 ### `module_backend_capabilities`
 
