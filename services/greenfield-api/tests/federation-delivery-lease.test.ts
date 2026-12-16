@@ -256,6 +256,27 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
     expect(dead?.last_error).toBe('TERMINAL')
   })
 
+  it('markDead reports whether this call made the transition', async () => {
+    await seed('co-markdead-pending', 'co-agg-markdead', 1)
+    expect(await store.markDead(db, 'co-markdead-pending', 'TERMINAL', t0)).toBe(true)
+    const dead = await store.getDeliveryState(db, 'co-markdead-pending')
+    expect(dead?.status).toBe('dead')
+    expect(dead?.attempts).toBe(1)
+    // Guarded no-ops must not read as a transition this call made: a
+    // caller cascading or reporting on the result would otherwise act
+    // on a row another worker already settled, or that never existed.
+    expect(await store.markDead(db, 'co-markdead-pending', 'AGAIN', t0)).toBe(false)
+    expect((await store.getDeliveryState(db, 'co-markdead-pending'))?.attempts).toBe(1)
+    expect((await store.getDeliveryState(db, 'co-markdead-pending'))?.last_error).toBe('TERMINAL')
+    expect(await store.markDead(db, 'co-markdead-absent', 'TERMINAL', t0)).toBe(false)
+    await seed('co-markdead-acked', 'co-agg-markdead-acked', 1)
+    await store.markAcked(db, 'co-markdead-acked', t0)
+    expect(await store.markDead(db, 'co-markdead-acked', 'LATE_TERMINAL', t0)).toBe(false)
+    const acked = await store.getDeliveryState(db, 'co-markdead-acked')
+    expect(acked?.status).toBe('acked')
+    expect(acked?.attempts).toBe(0)
+  })
+
   it('does not cascade or report dead when the engine predecessor was acked first', async () => {
     await seed('co-ack-engine-1', 'co-agg-ack-engine', 1)
     await seed('co-ack-engine-2', 'co-agg-ack-engine', 2)

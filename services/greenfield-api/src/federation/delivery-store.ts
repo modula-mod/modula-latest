@@ -335,12 +335,16 @@ export class FederationDeliveryStore {
     return Number(updated.numAffectedRows ?? 0) === 1
   }
 
-  async markDead(db: ModulaDb, eventId: string, error: string, now: Date): Promise<void> {
-    await sql`
+  /** Returns whether this call made the transition, like markAcked,
+   * markRetry and deadLetter: a row already terminal, or absent, is a
+   * guarded no-op and must not read as a death this caller caused. */
+  async markDead(db: ModulaDb, eventId: string, error: string, now: Date): Promise<boolean> {
+    const updated = await sql`
       UPDATE federation_delivery_state
       SET status = 'dead', attempts = attempts + 1, lease_expires_at = NULL, last_error = ${error}, updated_at = ${now}
       WHERE event_id = ${eventId} AND status IN ('pending', 'delivering')
     `.execute(db)
+    return Number(updated.numAffectedRows ?? 0) === 1
   }
 
   /** Terminal failure: mark the state dead and record the dead letter.
