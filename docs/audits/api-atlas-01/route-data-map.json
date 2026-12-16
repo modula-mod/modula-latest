@@ -15353,6 +15353,7 @@
       "services/greenfield-api/src/domains/thoughts/service.ts#getMine",
       "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
       "services/greenfield-api/src/domains/thoughts/service.ts#ownThought",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
       "services/greenfield-api/src/domains/thoughts/service.ts#present"
     ]
   },
@@ -15373,6 +15374,7 @@
     "evidence": [
       "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
       "services/greenfield-api/src/domains/thoughts/service.ts#normalizeGif",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
       "services/greenfield-api/src/domains/thoughts/service.ts#patch",
       "services/greenfield-api/src/domains/thoughts/service.ts#present",
       "services/greenfield-api/src/domains/thoughts/service.ts#thoughtById"
@@ -15396,6 +15398,7 @@
       "services/greenfield-api/src/domains/thoughts/service.ts#assertOwnerProfile",
       "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
       "services/greenfield-api/src/domains/thoughts/service.ts#normalizeGif",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
       "services/greenfield-api/src/domains/thoughts/service.ts#present",
       "services/greenfield-api/src/domains/thoughts/service.ts#put",
       "services/greenfield-api/src/domains/thoughts/service.ts#thoughtById"
@@ -22753,19 +22756,13 @@
     "evidence": [
       "services/greenfield-api/src/domains/thoughts/service.ts#listForActors",
       "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
       "services/greenfield-api/src/domains/thoughts/service.ts#present",
       "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"
     ]
   },
   "DELETE /v1/thoughts/:thoughtId/reaction": {
-    "reads": [
-      "actors",
-      "blocks",
-      "follows",
-      "greenfield_close_friends",
-      "greenfield_thoughts",
-      "profiles"
-    ],
+    "reads": [],
     "writes": [
       "greenfield_thought_reactions"
     ],
@@ -22773,10 +22770,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
-      "services/greenfield-api/src/domains/thoughts/service.ts#removeReaction",
-      "services/greenfield-api/src/domains/thoughts/service.ts#visibleThoughtForUpdate",
-      "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"
+      "services/greenfield-api/src/domains/thoughts/service.ts#removeReaction"
     ]
   },
   "PUT /v1/thoughts/:thoughtId/reaction": {
@@ -22816,7 +22810,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/thoughts/service.ts#listReactions",
-      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts"
+      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions"
     ]
   },
   "POST /v1/thoughts/:thoughtId/replies": {
@@ -22868,6 +22863,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
       "services/greenfield-api/src/domains/thoughts/service.ts#present",
       "services/greenfield-api/src/domains/thoughts/service.ts#rail",
       "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"

@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/thought-domain-1216",
-      "sourceSha256": "1ca9dc3a1140542c2b1309161662e9c07ae9f86a8614b4f5cf4c043dd2f07099",
-      "capturedAt": "2026-12-16T10:24:43.761Z",
+      "sourceSha256": "d90fb93cc35cdef8e5aa83e1e704a9617dd96ee76edd16854678a20471f9f311",
+      "capturedAt": "2026-12-16T11:08:31.929Z",
       "routeCount": 1857
     },
     "status": "PASS"
@@ -103894,6 +103894,7 @@
           "services/greenfield-api/src/domains/thoughts/service.ts#getMine",
           "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
           "services/greenfield-api/src/domains/thoughts/service.ts#ownThought",
+          "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
           "services/greenfield-api/src/domains/thoughts/service.ts#present"
         ],
         "confidence": "method-level-static"
@@ -104006,6 +104007,7 @@
         "evidence": [
           "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
           "services/greenfield-api/src/domains/thoughts/service.ts#normalizeGif",
+          "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
           "services/greenfield-api/src/domains/thoughts/service.ts#patch",
           "services/greenfield-api/src/domains/thoughts/service.ts#present",
           "services/greenfield-api/src/domains/thoughts/service.ts#thoughtById"
@@ -104121,6 +104123,7 @@
           "services/greenfield-api/src/domains/thoughts/service.ts#assertOwnerProfile",
           "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
           "services/greenfield-api/src/domains/thoughts/service.ts#normalizeGif",
+          "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
           "services/greenfield-api/src/domains/thoughts/service.ts#present",
           "services/greenfield-api/src/domains/thoughts/service.ts#put",
           "services/greenfield-api/src/domains/thoughts/service.ts#thoughtById"
@@ -155574,6 +155577,7 @@
         "evidence": [
           "services/greenfield-api/src/domains/thoughts/service.ts#listForActors",
           "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+          "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
           "services/greenfield-api/src/domains/thoughts/service.ts#present",
           "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"
         ],
@@ -155676,22 +155680,12 @@
         500
       ],
       "data": {
-        "reads": [
-          "actors",
-          "blocks",
-          "follows",
-          "greenfield_close_friends",
-          "greenfield_thoughts",
-          "profiles"
-        ],
+        "reads": [],
         "writes": [
           "greenfield_thought_reactions"
         ],
         "evidence": [
-          "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
-          "services/greenfield-api/src/domains/thoughts/service.ts#removeReaction",
-          "services/greenfield-api/src/domains/thoughts/service.ts#visibleThoughtForUpdate",
-          "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"
+          "services/greenfield-api/src/domains/thoughts/service.ts#removeReaction"
         ],
         "confidence": "method-level-static"
       },
@@ -155917,7 +155911,8 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/thoughts/service.ts#listReactions",
-          "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts"
+          "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+          "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions"
         ],
         "confidence": "method-level-static"
       },
@@ -156239,6 +156234,7 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+          "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
           "services/greenfield-api/src/domains/thoughts/service.ts#present",
           "services/greenfield-api/src/domains/thoughts/service.ts#rail",
           "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"
@@ -158074,7 +158070,6 @@
         "POST /v1/stories/:storyId/replies",
         "GET /v1/stories/rail",
         "GET /v1/thoughts",
-        "DELETE /v1/thoughts/:thoughtId/reaction",
         "PUT /v1/thoughts/:thoughtId/reaction",
         "GET /v1/thoughts/:thoughtId/reactions",
         "POST /v1/thoughts/:thoughtId/replies",
@@ -162149,7 +162144,6 @@
         "GET /v1/stories/items/:itemId/viewers",
         "GET /v1/stories/rail",
         "GET /v1/thoughts",
-        "DELETE /v1/thoughts/:thoughtId/reaction",
         "PUT /v1/thoughts/:thoughtId/reaction",
         "GET /v1/thoughts/:thoughtId/reactions",
         "POST /v1/thoughts/:thoughtId/replies",
@@ -162722,7 +162716,6 @@
         "POST /v1/stories/items/:itemId/viewed",
         "GET /v1/stories/rail",
         "GET /v1/thoughts",
-        "DELETE /v1/thoughts/:thoughtId/reaction",
         "PUT /v1/thoughts/:thoughtId/reaction",
         "POST /v1/thoughts/:thoughtId/replies",
         "GET /v1/thoughts/rail"
@@ -168410,7 +168403,6 @@
         "POST /v1/stories/items/:itemId/viewed",
         "GET /v1/stories/rail",
         "GET /v1/thoughts",
-        "DELETE /v1/thoughts/:thoughtId/reaction",
         "PUT /v1/thoughts/:thoughtId/reaction",
         "POST /v1/thoughts/:thoughtId/replies",
         "GET /v1/thoughts/rail"
@@ -201593,7 +201585,6 @@
         "PUT /v1/me/thought",
         "POST /v1/reports",
         "GET /v1/thoughts",
-        "DELETE /v1/thoughts/:thoughtId/reaction",
         "PUT /v1/thoughts/:thoughtId/reaction",
         "GET /v1/thoughts/:thoughtId/reactions",
         "POST /v1/thoughts/:thoughtId/replies",
@@ -209672,7 +209663,6 @@
         "GET /v1/stories/items/:itemId/viewers",
         "GET /v1/stories/rail",
         "GET /v1/thoughts",
-        "DELETE /v1/thoughts/:thoughtId/reaction",
         "PUT /v1/thoughts/:thoughtId/reaction",
         "GET /v1/thoughts/:thoughtId/reactions",
         "POST /v1/thoughts/:thoughtId/replies",

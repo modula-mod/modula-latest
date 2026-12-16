@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-16T10:24:43.761Z for branch `feat/thought-domain-1216`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-16T11:08:31.929Z for branch `feat/thought-domain-1216`; this does not claim deployment.
 
 - Runtime method routes: 1857
 - Application routes: 1321
@@ -65180,7 +65180,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `actors`, `blocks`, `follows`, `greenfield_close_friends`, `greenfield_thoughts`, `profiles`
+- Database reads: none observed
 - Database writes: `greenfield_thought_reactions`
 - Storage: none observed
 - Events produced: none observed

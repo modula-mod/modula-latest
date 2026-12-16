@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-16T10:24:43.761Z",
+  "capturedAt": "2026-12-16T11:08:31.929Z",
   "source": {
     "branch": "feat/thought-domain-1216",
-    "headAtCapture": "bb516fa08d68402632e0ef42ce8ed88b7e513b77",
+    "headAtCapture": "4f0ef17d49183ee566f65bbd4a971fd7e39bb8e3",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "1ca9dc3a1140542c2b1309161662e9c07ae9f86a8614b4f5cf4c043dd2f07099"
+    "apiSourceSha256": "d90fb93cc35cdef8e5aa83e1e704a9617dd96ee76edd16854678a20471f9f311"
   },
   "runtimeRoutes": [
     {
