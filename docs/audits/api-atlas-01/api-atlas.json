@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/signing-recovery-status-20261215",
-      "sourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc",
-      "capturedAt": "2026-12-15T20:39:45.063Z",
-      "routeCount": 1841
+      "branch": "feat/finds-512-677-community-ops-1216",
+      "sourceSha256": "c72030c61e8e9569f099d1cea5178b448816102b8770fff9c13cd6638f39197a",
+      "capturedAt": "2026-12-16T16:13:13.601Z",
+      "routeCount": 1846
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1841,
-    "applicationRuntimeRoutes": 1310,
-    "mappedApplicationRoutes": 1310,
+    "runtimeMethodRoutes": 1846,
+    "applicationRuntimeRoutes": 1313,
+    "mappedApplicationRoutes": 1313,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1310,
+    "sourceRoutes": 1313,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 531,
+    "explicitlyExcludedFrameworkRoutes": 533,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -127,6 +127,16 @@
       {
         "method": "HEAD",
         "path": "/v1/communities/:communityId/polls/:pollId",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/communities/:communityId/blueprint",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/communities/:communityId/events/:eventId/door-list",
         "reason": "Fastify automatic HEAD companion for GET"
       },
       {
@@ -2681,7 +2691,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1841 = 1310 application + 531 framework-derived"
+    "equation": "1846 = 1313 application + 533 framework-derived"
   },
   "routes": [
     {
@@ -3917,6 +3927,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -4459,6 +4470,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -4661,6 +4673,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -7225,6 +7238,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -7699,6 +7713,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -44652,7 +44667,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 95
+        "line": 96
       },
       "handler": "inline",
       "controllerServices": [
@@ -44729,6 +44744,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -44754,7 +44770,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 122
+        "line": 123
       },
       "handler": "inline",
       "controllerServices": [
@@ -44849,6 +44865,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -44874,7 +44891,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 150
+        "line": 151
       },
       "handler": "inline",
       "controllerServices": [
@@ -44955,6 +44972,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -44980,7 +44998,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 159
+        "line": 160
       },
       "handler": "inline",
       "controllerServices": [
@@ -45077,6 +45095,237 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
+          "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/communities/:communityId/blueprint",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/communities/:communityId/blueprint",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/communities/:communityId/blueprint",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-communities-routes.ts",
+        "line": 474
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "communities.blueprint"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{communityId: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_communities",
+          "greenfield_community_memberships",
+          "greenfield_community_settings"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/communities/service.ts#blueprint",
+          "services/greenfield-api/src/domains/communities/service.ts#communityAccess"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
+          "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/communities/:communityId/blueprint/create",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/communities/:communityId/blueprint/create",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/communities/:communityId/blueprint/create",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-communities-routes.ts",
+        "line": 485
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "communities.createFromBlueprint"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{communityId: string}"
+        ],
+        "query": [],
+        "body": [
+          "CommunityBlueprintCreateInput, contextFor(request))"
+        ],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        201
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "a",
+          "actors",
+          "blueprint",
+          "greenfield_communities",
+          "greenfield_community_memberships",
+          "greenfield_community_settings"
+        ],
+        "writes": [
+          "greenfield_communities",
+          "greenfield_community_memberships",
+          "greenfield_community_settings"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/communities/service.ts#accountIdForActor",
+          "services/greenfield-api/src/domains/communities/service.ts#activeMemberCount",
+          "services/greenfield-api/src/domains/communities/service.ts#communityAccess",
+          "services/greenfield-api/src/domains/communities/service.ts#createFromBlueprint",
+          "services/greenfield-api/src/domains/communities/service.ts#get",
+          "services/greenfield-api/src/domains/communities/service.ts#publish",
+          "services/greenfield-api/src/domains/communities/service.ts#summary"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -45102,7 +45351,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 304
+        "line": 305
       },
       "handler": "inline",
       "controllerServices": [
@@ -45184,6 +45433,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -45209,7 +45459,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 318
+        "line": 319
       },
       "handler": "inline",
       "controllerServices": [
@@ -45308,6 +45558,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -45333,7 +45584,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 338
+        "line": 339
       },
       "handler": "inline",
       "controllerServices": [
@@ -45416,6 +45667,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -45441,7 +45693,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 347
+        "line": 348
       },
       "handler": "inline",
       "controllerServices": [
@@ -45540,6 +45792,116 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
+          "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/communities/:communityId/events/:eventId/door-list",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/communities/:communityId/events/:eventId/door-list",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/communities/:communityId/events/:eventId/door-list",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-communities-routes.ts",
+        "line": 518
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "communities.eventDoorList"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{communityId: string"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "cursor",
+          "defaultPageSize": 20,
+          "maximumPageSize": 50,
+          "nextCursor": true,
+          "previousCursor": false,
+          "stability": "route-specific stable ordering; inspect repository order fields"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_communities",
+          "greenfield_community_event_responses",
+          "greenfield_community_events",
+          "greenfield_community_memberships",
+          "profiles"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/communities/service.ts#communityAccess",
+          "services/greenfield-api/src/domains/communities/service.ts#eventDoorList"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -45565,7 +45927,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 368
+        "line": 369
       },
       "handler": "inline",
       "controllerServices": [
@@ -45660,6 +46022,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -45685,7 +46048,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 189
+        "line": 190
       },
       "handler": "inline",
       "controllerServices": [
@@ -45774,6 +46137,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -45799,7 +46163,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 201
+        "line": 202
       },
       "handler": "inline",
       "controllerServices": [
@@ -45886,6 +46250,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -45911,7 +46276,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 213
+        "line": 214
       },
       "handler": "inline",
       "controllerServices": [
@@ -45990,6 +46355,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -46015,7 +46381,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 387
+        "line": 388
       },
       "handler": "inline",
       "controllerServices": [
@@ -46098,6 +46464,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -46123,7 +46490,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 401
+        "line": 402
       },
       "handler": "inline",
       "controllerServices": [
@@ -46221,6 +46588,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -46246,7 +46614,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 424
+        "line": 425
       },
       "handler": "inline",
       "controllerServices": [
@@ -46330,6 +46698,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -46355,7 +46724,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 433
+        "line": 434
       },
       "handler": "inline",
       "controllerServices": [
@@ -46450,6 +46819,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -46475,7 +46845,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 451
+        "line": 452
       },
       "handler": "inline",
       "controllerServices": [
@@ -46570,6 +46940,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -46595,7 +46966,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 227
+        "line": 228
       },
       "handler": "inline",
       "controllerServices": [
@@ -46674,6 +47045,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -46699,7 +47071,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 241
+        "line": 242
       },
       "handler": "inline",
       "controllerServices": [
@@ -46784,6 +47156,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -46809,7 +47182,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 264
+        "line": 265
       },
       "handler": "inline",
       "controllerServices": [
@@ -46890,6 +47263,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -46915,7 +47289,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-communities-routes.ts",
-        "line": 275
+        "line": 276
       },
       "handler": "inline",
       "controllerServices": [
@@ -47008,6 +47382,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts"
@@ -149389,6 +149764,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -149628,6 +150004,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-blueprint-door-list.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -156667,6 +157044,7 @@
         "POST /v1/comments/:commentId/replies",
         "POST /v1/communities",
         "PATCH /v1/communities/:communityId",
+        "POST /v1/communities/:communityId/blueprint/create",
         "POST /v1/communities/:communityId/events",
         "PATCH /v1/communities/:communityId/events/:eventId",
         "PUT /v1/communities/:communityId/events/:eventId/response",
@@ -167795,10 +168173,13 @@
         "POST /v1/communities",
         "GET /v1/communities/:communityId",
         "PATCH /v1/communities/:communityId",
+        "GET /v1/communities/:communityId/blueprint",
+        "POST /v1/communities/:communityId/blueprint/create",
         "GET /v1/communities/:communityId/events",
         "POST /v1/communities/:communityId/events",
         "GET /v1/communities/:communityId/events/:eventId",
         "PATCH /v1/communities/:communityId/events/:eventId",
+        "GET /v1/communities/:communityId/events/:eventId/door-list",
         "PUT /v1/communities/:communityId/events/:eventId/response",
         "POST /v1/communities/:communityId/join",
         "GET /v1/communities/:communityId/members",
@@ -167821,6 +168202,7 @@
       "routeWrites": [
         "POST /v1/communities",
         "PATCH /v1/communities/:communityId",
+        "POST /v1/communities/:communityId/blueprint/create",
         "POST /v1/communities/:communityId/events",
         "PATCH /v1/communities/:communityId/events/:eventId",
         "POST /v1/communities/:communityId/join",
@@ -167858,6 +168240,7 @@
         "POST /v1/communities/:communityId/events",
         "GET /v1/communities/:communityId/events/:eventId",
         "PATCH /v1/communities/:communityId/events/:eventId",
+        "GET /v1/communities/:communityId/events/:eventId/door-list",
         "PUT /v1/communities/:communityId/events/:eventId/response"
       ],
       "routeWrites": [
@@ -167894,6 +168277,7 @@
         "POST /v1/communities/:communityId/events",
         "GET /v1/communities/:communityId/events/:eventId",
         "PATCH /v1/communities/:communityId/events/:eventId",
+        "GET /v1/communities/:communityId/events/:eventId/door-list",
         "PUT /v1/communities/:communityId/events/:eventId/response"
       ],
       "routeWrites": [
@@ -167936,10 +168320,13 @@
         "POST /v1/communities",
         "GET /v1/communities/:communityId",
         "PATCH /v1/communities/:communityId",
+        "GET /v1/communities/:communityId/blueprint",
+        "POST /v1/communities/:communityId/blueprint/create",
         "GET /v1/communities/:communityId/events",
         "POST /v1/communities/:communityId/events",
         "GET /v1/communities/:communityId/events/:eventId",
         "PATCH /v1/communities/:communityId/events/:eventId",
+        "GET /v1/communities/:communityId/events/:eventId/door-list",
         "PUT /v1/communities/:communityId/events/:eventId/response",
         "POST /v1/communities/:communityId/join",
         "POST /v1/communities/:communityId/leave",
@@ -167960,6 +168347,7 @@
       ],
       "routeWrites": [
         "POST /v1/communities",
+        "POST /v1/communities/:communityId/blueprint/create",
         "POST /v1/communities/:communityId/join",
         "POST /v1/communities/:communityId/leave",
         "PATCH /v1/communities/:communityId/settings"
@@ -168178,6 +168566,8 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/admin/ops/policy/evaluate",
+        "GET /v1/communities/:communityId/blueprint",
+        "POST /v1/communities/:communityId/blueprint/create",
         "GET /v1/communities/:communityId/settings",
         "PATCH /v1/communities/:communityId/settings",
         "DELETE /v1/connections/:connectionId",
@@ -168188,6 +168578,7 @@
       "routeWrites": [
         "POST /v1/communities",
         "PATCH /v1/communities/:communityId",
+        "POST /v1/communities/:communityId/blueprint/create",
         "PATCH /v1/communities/:communityId/settings"
       ],
       "orphanCandidate": false,
@@ -208051,6 +208442,7 @@
         "services/greenfield-api/src/domains/calls/service.ts",
         "services/greenfield-api/src/domains/channels/service.ts",
         "services/greenfield-api/src/domains/comments/service.ts",
+        "services/greenfield-api/src/domains/communities/service.ts",
         "services/greenfield-api/src/domains/company-pages/service.ts",
         "services/greenfield-api/src/domains/daily-digest/service.ts",
         "services/greenfield-api/src/domains/discovery/topic-feeds.ts",
@@ -208152,6 +208544,7 @@
         "PUT /v1/comments/:commentId/poll/vote",
         "GET /v1/comments/:commentId/replies",
         "POST /v1/comments/:commentId/replies",
+        "GET /v1/communities/:communityId/events/:eventId/door-list",
         "DELETE /v1/connections/:connectionId",
         "POST /v1/connections/:connectionId/refresh",
         "POST /v1/conversations/:id/calls",
