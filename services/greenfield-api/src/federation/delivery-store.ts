@@ -287,15 +287,21 @@ export class FederationDeliveryStore {
           payload_signature: item.payloadSignature ?? '',
           transport_nonce: null,
         }
-        await this.deadLetter(db, item, 'LEASE_EXPIRED', 'Delivery lease expired and maximum attempts were exhausted', frame, now)
-        await this.cascadeDeadLetterSameAggregate(
-          db,
-          item.aggregateId,
-          item.sequence,
-          'Predecessor ' + item.eventId + ' dead-lettered (LEASE_EXPIRED); later envelopes can never apply past the gap',
-          now,
-        )
-        deadLettered.push(item.eventId)
+        // Only cascade and report on a real transition: a predecessor
+        // acked between the stale select and deadLetter stays acked, and
+        // its successors must not be dead-lettered past a gap that
+        // never opened.
+        const transitioned = await this.deadLetter(db, item, 'LEASE_EXPIRED', 'Delivery lease expired and maximum attempts were exhausted', frame, now)
+        if (transitioned) {
+          await this.cascadeDeadLetterSameAggregate(
+            db,
+            item.aggregateId,
+            item.sequence,
+            'Predecessor ' + item.eventId + ' dead-lettered (LEASE_EXPIRED); later envelopes can never apply past the gap',
+            now,
+          )
+          deadLettered.push(item.eventId)
+        }
         continue
       }
       const updated = await sql`
@@ -334,8 +340,10 @@ export class FederationDeliveryStore {
 
   /** Terminal failure: mark the state dead and record the dead letter.
    * `item.attempts` must already be the final attempt count. A row that
-   * is already terminal (acked or dead) is left untouched and no letter
-   * is recorded. */
+   * is already terminal (acked or dead), or absent, is left untouched
+   * and no letter is recorded. Returns whether this call made the
+   * transition, so callers only cascade and report a dead-letter that
+   * actually happened. */
   async deadLetter(
     db: ModulaDb,
     item: ClaimedEnvelope,
@@ -343,14 +351,14 @@ export class FederationDeliveryStore {
     detail: string,
     originalFrame: DeliveryFrame | Record<string, unknown>,
     now: Date,
-  ): Promise<void> {
-    await db.transaction().execute(async trx => {
+  ): Promise<boolean> {
+    return db.transaction().execute(async trx => {
       const updated = await sql`
         UPDATE federation_delivery_state
         SET status = 'dead', attempts = ${item.attempts}, last_error = ${detail}, updated_at = ${now}
         WHERE event_id = ${item.eventId} AND status IN ('pending', 'delivering')
       `.execute(trx)
-      if (Number(updated.numAffectedRows ?? 0) !== 1) return
+      if (Number(updated.numAffectedRows ?? 0) !== 1) return false
       await sql`
         INSERT INTO federation_dead_letters
           (event_id, origin_node_id, aggregate_id, reason, detail, original_frame, attempts, created_at)
@@ -358,6 +366,7 @@ export class FederationDeliveryStore {
           ${JSON.stringify(originalFrame)}::jsonb, ${item.attempts}, ${now})
         ON CONFLICT (event_id) DO NOTHING
       `.execute(trx)
+      return true
     })
   }
 
@@ -408,8 +417,11 @@ export class FederationDeliveryStore {
         payload_signature: item.payloadSignature ?? '',
         transport_nonce: null,
       }
-      await this.deadLetter(db, item, 'SEQUENCE_GAP_BLOCKED', detail, frame, now)
-      deadIds.push(item.eventId)
+      // A successor acked between the select and deadLetter is not
+      // dead and must not be reported as cascaded.
+      if (await this.deadLetter(db, item, 'SEQUENCE_GAP_BLOCKED', detail, frame, now)) {
+        deadIds.push(item.eventId)
+      }
     }
     return deadIds
   }

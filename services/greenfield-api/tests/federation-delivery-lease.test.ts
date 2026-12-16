@@ -5,6 +5,7 @@ import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {FEDERATION_DELIVERY_LEASE_MS, FederationDeliveryStore} from '../src/federation/delivery-store.js'
+import {FederationDeliveryEngine} from '../src/federation/delivery-engine.js'
 
 const baseDatabaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = baseDatabaseUrl ? describe : describe.skip
@@ -50,6 +51,21 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
   }
 
   const claimedIds = async (now: Date) => (await store.claimDue(db, 50, now)).map(c => c.eventId)
+
+  // Deterministic stand-in for a racing worker: the predecessor is acked
+  // after the caller claimed/selected it but before deadLetter runs.
+  class AckBeforeDeadLetterStore extends FederationDeliveryStore {
+    constructor(private readonly targetEventId: string) {
+      super()
+    }
+
+    override async deadLetter(...args: Parameters<FederationDeliveryStore['deadLetter']>) {
+      if (args[1].eventId === this.targetEventId) {
+        await this.markAcked(args[0], args[1].eventId, args[5])
+      }
+      return super.deadLetter(...args)
+    }
+  }
 
   beforeAll(async () => {
     admin = new pg.Pool({connectionString: baseDatabaseUrl})
@@ -193,5 +209,61 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
     expect(dead?.status).toBe('dead')
     expect(dead?.attempts).toBe(1)
     expect(dead?.last_error).toBe('TERMINAL')
+  })
+
+  it('does not cascade or report dead when the engine predecessor was acked first', async () => {
+    await seed('co-ack-engine-1', 'co-agg-ack-engine', 1)
+    await seed('co-ack-engine-2', 'co-agg-ack-engine', 2)
+    // The seeded envelope has no payload binding, so the engine takes its
+    // terminal deadNow path; the store acks it just before deadLetter,
+    // as a racing worker that received the ack would have done.
+    const engine = new FederationDeliveryEngine({
+      db,
+      deliveryStore: new AckBeforeDeadLetterStore('co-ack-engine-1'),
+      loadPeerDirectory: () => {
+        throw new Error('unreachable: unbound envelope never routes')
+      },
+      discoverHomeNode: () => null,
+      postFrame: async () => {
+        throw new Error('unreachable: unbound envelope never posts')
+      },
+      now: () => t0,
+    })
+    const results = await engine.deliverBatch(50)
+    expect((await store.getDeliveryState(db, 'co-ack-engine-1'))?.status).toBe('acked')
+    expect((await store.getDeliveryState(db, 'co-ack-engine-2'))?.status).toBe('pending')
+    expect(results.find(r => r.eventId === 'co-ack-engine-1')?.outcome).toBe('skipped')
+    const letters = await store.listDeadLetters(db)
+    expect(letters.some(l => l.event_id.startsWith('co-ack-engine-'))).toBe(false)
+    await store.markAcked(db, 'co-ack-engine-2', t0)
+  })
+
+  it('does not cascade or report dead when the reaper predecessor was acked first', async () => {
+    await seed('co-ack-reaper-1', 'co-agg-ack-reaper', 1, 4)
+    await seed('co-ack-reaper-2', 'co-agg-ack-reaper', 2)
+    expect(await claimedIds(t0)).toContain('co-ack-reaper-1')
+    const later = new Date(t0.getTime() + FEDERATION_DELIVERY_LEASE_MS + 1)
+    const reaped = await new AckBeforeDeadLetterStore('co-ack-reaper-1').reapStaleDeliveries(db, later)
+    expect((await store.getDeliveryState(db, 'co-ack-reaper-1'))?.status).toBe('acked')
+    expect((await store.getDeliveryState(db, 'co-ack-reaper-2'))?.status).toBe('pending')
+    expect(reaped.deadLettered).not.toContain('co-ack-reaper-1')
+    const letters = await store.listDeadLetters(db)
+    expect(letters.some(l => l.event_id.startsWith('co-ack-reaper-'))).toBe(false)
+    await store.markAcked(db, 'co-ack-reaper-2', later)
+  })
+
+  it('reports whether deadLetter transitioned, and leaves an already-dead row alone', async () => {
+    await seed('co-dead-letter-1', 'co-agg-dead-letter', 1)
+    const item = (await store.claimDue(db, 50, t0)).find(c => c.eventId === 'co-dead-letter-1')
+    expect(item).toBeDefined()
+    expect(await store.deadLetter(db, {...item!, attempts: 1}, 'TERMINAL', 'first dead letter', {}, t0)).toBe(true)
+    expect(await store.deadLetter(db, {...item!, attempts: 99}, 'LATE_TERMINAL', 'late dead letter', {}, t0)).toBe(false)
+    const dead = await store.getDeliveryState(db, 'co-dead-letter-1')
+    expect(dead?.status).toBe('dead')
+    expect(dead?.attempts).toBe(1)
+    expect(dead?.last_error).toBe('first dead letter')
+    const letters = (await store.listDeadLetters(db)).filter(l => l.event_id === 'co-dead-letter-1')
+    expect(letters).toHaveLength(1)
+    expect(letters[0]?.reason).toBe('TERMINAL')
   })
 })

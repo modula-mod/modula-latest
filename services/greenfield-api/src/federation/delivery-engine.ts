@@ -104,7 +104,10 @@ export type DeliveryEngineOptions = {
 
 export type DeliveryAttemptResult = {
   eventId: string
-  outcome: 'acked' | 'retried' | 'dead'
+  // 'skipped': a terminal dead-letter was attempted but the row had
+  // already left pending/delivering (acked or dead by a racing worker,
+  // or absent), so nothing transitioned and no cascade ran.
+  outcome: 'acked' | 'retried' | 'dead' | 'skipped'
   detail: string
 }
 
@@ -183,6 +186,47 @@ export class FederationDeliveryEngine {
     return results
   }
 
+  /**
+   * Dead-letter, then cascade the aggregate — but only on a real
+   * transition. A predecessor acked between claim and deadLetter stays
+   * acked, and its successors must not be dead-lettered past a gap
+   * that never opened. Returns whether the transition happened.
+   */
+  private async deadLetterAndCascade(
+    item: ClaimedEnvelope,
+    attempts: number,
+    reason: string,
+    detail: string,
+    now: Date,
+    frame?: DeliveryFrame,
+  ): Promise<boolean> {
+    const transitioned = await this.deliveryStore.deadLetter(
+      this.db,
+      {...item, attempts},
+      reason,
+      detail,
+      frame ?? this.frameFor(item, 'dead-letter'),
+      now,
+    )
+    if (!transitioned) return false
+    await this.deliveryStore.cascadeDeadLetterSameAggregate(
+      this.db,
+      item.aggregateId,
+      item.sequence,
+      `Predecessor ${item.eventId} dead-lettered (${reason}); later envelopes can never apply past the gap`,
+      now,
+    )
+    return true
+  }
+
+  private skipped(item: ClaimedEnvelope, reason: string, detail: string): DeliveryAttemptResult {
+    return {
+      eventId: item.eventId,
+      outcome: 'skipped',
+      detail: `${reason}: ${detail} (already terminal or absent; no dead-letter or cascade)`,
+    }
+  }
+
   private async retryOrDead(
     item: ClaimedEnvelope,
     reason: string,
@@ -192,21 +236,9 @@ export class FederationDeliveryEngine {
   ): Promise<DeliveryAttemptResult> {
     const attempts = item.attempts + 1
     if (attempts >= DELIVERY_MAX_ATTEMPTS) {
-      await this.deliveryStore.deadLetter(
-        this.db,
-        {...item, attempts},
-        reason,
-        detail,
-        frame ?? this.frameFor(item, 'dead-letter'),
-        now,
-      )
-      await this.deliveryStore.cascadeDeadLetterSameAggregate(
-        this.db,
-        item.aggregateId,
-        item.sequence,
-        `Predecessor ${item.eventId} dead-lettered (${reason}); later envelopes can never apply past the gap`,
-        now,
-      )
+      if (!(await this.deadLetterAndCascade(item, attempts, reason, detail, now, frame))) {
+        return this.skipped(item, reason, detail)
+      }
       return {eventId: item.eventId, outcome: 'dead', detail: `${reason}: ${detail} (attempts exhausted)`}
     }
     const delayMs = this.retryDelayMs(attempts)
@@ -223,21 +255,9 @@ export class FederationDeliveryEngine {
     now: Date,
     frame?: DeliveryFrame,
   ): Promise<DeliveryAttemptResult> {
-    await this.deliveryStore.deadLetter(
-      this.db,
-      {...item, attempts: item.attempts + 1},
-      reason,
-      detail,
-      frame ?? this.frameFor(item, 'dead-letter'),
-      now,
-    )
-    await this.deliveryStore.cascadeDeadLetterSameAggregate(
-      this.db,
-      item.aggregateId,
-      item.sequence,
-      `Predecessor ${item.eventId} dead-lettered (${reason}); later envelopes can never apply past the gap`,
-      now,
-    )
+    if (!(await this.deadLetterAndCascade(item, item.attempts + 1, reason, detail, now, frame))) {
+      return this.skipped(item, reason, detail)
+    }
     return {eventId: item.eventId, outcome: 'dead', detail: `${reason}: ${detail}`}
   }
 
