@@ -14540,6 +14540,24 @@
       "services/greenfield-api/src/domains/moliboos/service.ts#ownership"
     ]
   },
+  "GET /v1/me/morning-highlights": {
+    "reads": [
+      "blocks",
+      "greenfield_account_app_preferences",
+      "greenfield_saved_collection_items",
+      "greenfield_saved_collections",
+      "post_saves",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/morning-highlights/service.ts#get",
+      "services/greenfield-api/src/domains/morning-highlights/service.ts#ownCollectionsBySave"
+    ]
+  },
   "GET /v1/me/nodus/backup": {
     "reads": [
       "greenfield_nodus_backup_consents",

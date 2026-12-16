@@ -811,6 +811,7 @@ jobs:
           tests/company-pages.integration.test.ts
           tests/broadcast-channels.test.ts
           tests/collections-drafts.integration.test.ts
+          tests/morning-highlights-finds-884.integration.test.ts
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
@@ -836,6 +837,7 @@ jobs:
           tests/company-pages.integration.test.ts
           tests/broadcast-channels.test.ts
           tests/collections-drafts.integration.test.ts
+          tests/morning-highlights-finds-884.integration.test.ts
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts

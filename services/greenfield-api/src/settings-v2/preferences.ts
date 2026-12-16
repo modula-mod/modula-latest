@@ -14,6 +14,9 @@ export const APP_PREFERENCE_RULES = {
   'feed.showReplies': {kind: 'boolean', default: true},
   'digests.weekly': {kind: 'boolean', default: false},
   'digests.morning': {kind: 'boolean', default: false},
+  // Find 884: Morning Highlights is opt-in. Off unless the member turns
+  // it on; while off the highlights endpoint does not read their saves.
+  'highlights.morning': {kind: 'boolean', default: false},
   'digests.timeZone': {kind: 'timeZone', default: 'UTC'},
   // Newsroom phase 2 (D8): platform announcements are opt-OUT — on unless
   // the member turns them off. Only an explicit false excludes a recipient
