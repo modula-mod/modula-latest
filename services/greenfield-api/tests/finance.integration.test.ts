@@ -482,6 +482,83 @@ describeIfDb('GreenField Finance domain (migration 180)', () => {
     expect((await authed(owner.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/share`, {})).statusCode).toBe(409)
   })
 
+  it('find 359: category segments reconcile exactly and filter the ledger', async () => {
+    const owner = await createVerifiedUser(`fl${runSuffix}`.slice(0, 20), 'Finance L')
+    const outsider = await createVerifiedUser(`fm${runSuffix}`.slice(0, 20), 'Finance M')
+    const add = async (token: string, body: Record<string, unknown>) => {
+      const response = await authed(token, 'POST', '/v1/me/finance/entries',
+        {kind: 'expense', currency: 'GBP', occurredOn: '2026-12-10', ...body})
+      expect(response.statusCode, response.body).toBe(201)
+      return response.json().data.entry
+    }
+    await add(owner.accessToken, {amountMinor: 100, title: 'Groceries', category: 'Food'})
+    await add(owner.accessToken, {amountMinor: 200, title: 'Market', category: 'Food', occurredOn: '2026-12-31'})
+    await add(owner.accessToken, {amountMinor: 300, title: 'Train', category: 'Travel'})
+    await add(owner.accessToken, {amountMinor: 300, title: 'Cash'})
+    // Case is the person's own text: a distinct segment, not merged away.
+    await add(owner.accessToken, {amountMinor: 100, title: 'Snack', category: 'food'})
+    await add(owner.accessToken, {amountMinor: 500, title: 'Euros', category: 'Food', currency: 'EUR'})
+    // Outside the month, income, and a deleted row are not December spending.
+    await add(owner.accessToken, {amountMinor: 999, title: 'January', category: 'Food', occurredOn: '2027-01-01'})
+    await add(owner.accessToken, {amountMinor: 700, title: 'Salary', category: 'Work', kind: 'income'})
+    const gone = await add(owner.accessToken, {amountMinor: 888, title: 'Deleted', category: 'Food'})
+    await authed(owner.accessToken, 'DELETE', `/v1/me/finance/entries/${gone.id}?expectedVersion=1`)
+    await add(outsider.accessToken, {amountMinor: 4242, title: 'Not yours', category: 'Food'})
+
+    const response = await authed(owner.accessToken, 'GET', '/v1/me/finance/category-segments?month=2026-12')
+    expect(response.statusCode, response.body).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    const data = response.json().data
+    expect(data).toMatchObject({month: '2026-12', kind: 'expense', source: 'manual_entries'})
+    expect(data.currencies.map((c: any) => c.currency)).toEqual(['EUR', 'GBP'])
+    const gbp = data.currencies.find((c: any) => c.currency === 'GBP')
+    expect(gbp.totalMinor).toBe(1000)
+    expect(gbp.entryCount).toBe(5)
+    expect(gbp.segments).toEqual([
+      {category: 'Food', totalMinor: 300, entryCount: 2, shareBps: 3000},
+      {category: 'Travel', totalMinor: 300, entryCount: 1, shareBps: 3000},
+      {category: null, totalMinor: 300, entryCount: 1, shareBps: 3000},
+      {category: 'food', totalMinor: 100, entryCount: 1, shareBps: 1000},
+    ])
+    expect(gbp.segments.reduce((sum: number, s: any) => sum + s.totalMinor, 0)).toBe(gbp.totalMinor)
+    expect(gbp.segments.reduce((sum: number, s: any) => sum + s.shareBps, 0)).toBe(10_000)
+    // The expense bar is the overview money-out, not a second truth.
+    const overview = (await authed(owner.accessToken, 'GET',
+      '/v1/me/finance/overview?month=2026-12&today=2026-12-10')).json().data
+    expect(overview.currencies.find((c: any) => c.currency === 'GBP').moneyOutMinor).toBe(gbp.totalMinor)
+
+    // A tapped segment filters the ledger to exactly its entries.
+    const food = (await authed(owner.accessToken, 'GET',
+      '/v1/me/finance/activity?kind=expense&currency=GBP&from=2026-12-01&to=2026-12-31&category=Food')).json().data
+    expect(food.items.map((item: any) => item.title).sort()).toEqual(['Groceries', 'Market'])
+    expect(food.items.reduce((sum: number, item: any) => sum - item.amountMinor, 0)).toBe(300)
+    const uncategorised = (await authed(owner.accessToken, 'GET',
+      '/v1/me/finance/activity?kind=expense&currency=GBP&uncategorised=true')).json().data
+    expect(uncategorised.items.map((item: any) => item.title)).toEqual(['Cash'])
+    expect((await authed(owner.accessToken, 'GET',
+      '/v1/me/finance/activity?category=Food&uncategorised=true')).statusCode).toBe(400)
+
+    // Income segments are manual income only, said on the wire.
+    const income = (await authed(owner.accessToken, 'GET',
+      '/v1/me/finance/category-segments?month=2026-12&kind=income&currency=GBP')).json().data
+    expect(income.source).toBe('manual_entries')
+    expect(income.currencies).toEqual([{currency: 'GBP', totalMinor: 700, entryCount: 1,
+      segments: [{category: 'Work', totalMinor: 700, entryCount: 1, shareBps: 10_000}]}])
+    // Honest empties: a named currency is one zero bucket, an empty month [].
+    expect((await authed(owner.accessToken, 'GET',
+      '/v1/me/finance/category-segments?month=2026-11&currency=GBP')).json().data.currencies)
+      .toEqual([{currency: 'GBP', totalMinor: 0, entryCount: 0, segments: []}])
+    expect((await authed(owner.accessToken, 'GET',
+      '/v1/me/finance/category-segments?month=2026-11')).json().data.currencies).toEqual([])
+    expect((await authed(owner.accessToken, 'GET',
+      '/v1/me/finance/category-segments?month=2026-13')).statusCode).toBe(400)
+    expect((await app.inject({method: 'GET', url: '/v1/me/finance/category-segments'})).statusCode).toBe(401)
+    // The outsider sees only their own spending.
+    const theirs = (await authed(outsider.accessToken, 'GET',
+      '/v1/me/finance/category-segments?month=2026-12&currency=GBP')).json().data
+    expect(theirs.currencies[0].totalMinor).toBe(4242)
+  })
+
   async function createVerifiedUser(handle: string, displayName: string) {
     const password = 'secure-pass-word-1'
     const email = `${handle}@example.com`
