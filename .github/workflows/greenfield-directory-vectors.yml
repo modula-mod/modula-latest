@@ -3,8 +3,9 @@ name: Greenfield directory vectors
 # The directory lifecycle vectors (D06-VEC) live in the
 # @modula/greenfield-directory package and were referenced by no workflow,
 # so a green CI run never actually exercised them. This workflow runs the
-# whole vectors file (in-memory store only; the Postgres suite in the same
-# package is deliberately not run here) whenever the package, one of its
+# whole vectors file (in-memory store) and the package Postgres suite
+# (against an ephemeral service database, exact count so it can never
+# silently skip) whenever the package, one of its
 # workspace dependencies, or this workflow changes. It is a separate file
 # from api-atlas-contract-drift.yml so wiring these tests in does not
 # contend with the open pull requests already editing that workflow.
@@ -43,6 +44,19 @@ jobs:
   directory-vectors:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: directory
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d directory"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: modula-latest
@@ -76,3 +90,17 @@ jobs:
       # import through the package dist output.
       - run: pnpm --filter "@modula/greenfield-directory..." build
       - run: pnpm --filter @modula/greenfield-directory exec node --test test/directory-vectors.test.mjs
+      # The Postgres suite skips itself without DIRECTORY_TEST_DATABASE_URL,
+      # so set it explicitly and pin the TAP summary: a missing database,
+      # a skip, or a changed test count fails this job instead of passing
+      # quietly. Update the counts deliberately when adding D06-PG tests.
+      - name: Directory Postgres suite (exact count, no skips)
+        env:
+          DIRECTORY_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/directory
+        run: |
+          set -o pipefail
+          pnpm --filter @modula/greenfield-directory exec node --test --test-reporter=tap test/directory-postgres.test.mjs | tee /tmp/directory-postgres.tap
+          grep -Eq '^# tests 6$' /tmp/directory-postgres.tap
+          grep -Eq '^# pass 6$' /tmp/directory-postgres.tap
+          grep -Eq '^# fail 0$' /tmp/directory-postgres.tap
+          grep -Eq '^# skipped 0$' /tmp/directory-postgres.tap
