@@ -41,4 +41,28 @@ describe('canonical JSON binds __proto__ payload keys', () => {
     expect(canonicalJsonStringify(null)).toBe('null')
     expect(canonicalJsonStringify('text')).toBe('"text"')
   })
+
+  it('does not pollute Object.prototype while binding __proto__', () => {
+    const marker = 'modulaCanonicalPollutionProbe'
+    expect(Object.prototype).not.toHaveProperty(marker)
+    const payload = JSON.parse(`{"__proto__":{"${marker}":true},"nested":{"__proto__":{"${marker}":true}}}`) as unknown
+    expect(canonicalJsonStringify(payload)).toContain(marker)
+    expect(Object.prototype).not.toHaveProperty(marker)
+    expect({}).not.toHaveProperty(marker)
+    expect(({} as Record<string, unknown>)[marker]).toBeUndefined()
+  })
+
+  it('pins integer-like key order alongside __proto__', () => {
+    // JS spec order, pre-existing and unchanged by the null-prototype fix:
+    // array-index keys ascend numerically first (4294967295 is not an
+    // array index), then the remaining string keys in sorted insertion
+    // order. Pinning it here stops a future canonicaliser change from
+    // silently reordering signed payloads that mix these key shapes.
+    const payload = JSON.parse(
+      '{"a":1,"__proto__":2,"4294967295":3,"4294967294":4,"10":5,"2":6}',
+    ) as unknown
+    expect(canonicalJsonStringify(payload)).toBe(
+      '{"2":6,"10":5,"4294967294":4,"4294967295":3,"__proto__":2,"a":1}',
+    )
+  })
 })
