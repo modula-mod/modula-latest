@@ -108,6 +108,7 @@ import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js
 import {registerMolibooCelebrationRoutes} from './register-moliboo-celebration-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
+import {registerIdentityStandingRoutes} from './register-identity-standing-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
@@ -4237,6 +4238,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooCelebrationRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAccountExportRoutes(app, db, config, {feedConfig})
+  await registerIdentityStandingRoutes(app, db, {feedConfig})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
