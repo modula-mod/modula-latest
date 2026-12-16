@@ -634,6 +634,37 @@ describe('D06-VEC-10 quarantine (AC7, U6)', () => {
     assert.equal(await dir.getRecordForDirectFetch(nodeQ), null)
     assert.equal((await dir.liftQuarantine(nodeQ, 'cleared', 'master-operator')).status, 'pending')
   })
+
+  it('lifting quarantine entered from suspension clears the suspension fields too', async () => {
+    const dir = service()
+    const nodeId = mintTestNodeId()
+    const key = makeKey('node-identity-01')
+    await registerCertified(dir, productionManifest(nodeId, key, {shortName: 'proof-quar3'}), key)
+    const suspended = await dir.suspendNode(nodeId, 'maintenance window', 'master-operator')
+    assert.ok(suspended.suspended_at !== null)
+    assert.equal(suspended.suspension_reason, 'maintenance window')
+    const quarantined = await dir.quarantineNode(nodeId, 'incident', 'master-operator')
+    assert.equal(quarantined.status_before_quarantine, 'suspended')
+
+    // Lift returns a clean pending record: no stale suspension stamp or
+    // reason may survive onto it (history lives in the transitions log).
+    const lifted = await dir.liftQuarantine(nodeId, 'incident cleared', 'master-operator')
+    assert.equal(lifted.status, 'pending')
+    assert.equal(lifted.trust_level, 'unverified')
+    assert.equal(lifted.certified_at, null)
+    assert.equal(lifted.suspended_at, null)
+    assert.equal(lifted.suspension_reason, null)
+    assert.equal(lifted.quarantined_at, null)
+    assert.equal(lifted.quarantine_reason, null)
+    assert.equal(lifted.quarantined_by, null)
+    assert.equal(lifted.status_before_quarantine, null)
+    const transitions = await dir.listTransitions(nodeId)
+    assert.ok(transitions.some(t => t.to_status === 'suspended' && t.reason === 'maintenance window'))
+    const {record: recertified} = await dir.certifyNode(nodeId, fullChecklist(), 'master-operator')
+    assert.equal(recertified.status, 'certified')
+    assert.equal(recertified.suspended_at, null)
+    assert.equal(recertified.suspension_reason, null)
+  })
 })
 
 describe('D06-VEC-11 Master key rotation (AC9, U7)', () => {

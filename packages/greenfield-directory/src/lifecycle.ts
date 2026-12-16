@@ -304,6 +304,11 @@ export async function liftQuarantine(
     quarantine_reason: null,
     quarantined_by: null,
     status_before_quarantine: null,
+    // Quarantine can be entered from suspension; the pending record lift
+    // returns must not keep that suspension stamp or reason (the history
+    // is retained in the transitions log).
+    suspended_at: null,
+    suspension_reason: null,
     trust_level: 'unverified',
     certified_at: null,
   })
