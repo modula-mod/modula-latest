@@ -156,17 +156,69 @@ function parseFrameShape(value: unknown): DeliveryFrame | null {
 }
 
 /**
+ * One resumable cursor per container on the current path: arrays by index,
+ * objects by a lazy own-value iterator. Never a container's children.
+ */
+type PayloadCursor =
+  | {kind: 'array'; value: unknown[]; index: number; depth: number}
+  | {kind: 'object'; children: Iterator<unknown>; depth: number}
+
+/**
+ * Own enumerable values one at a time. for...in behind a generator is the
+ * laziest enumeration the language offers: the engine may still cache the
+ * key list internally (references to keys the parsed object already holds),
+ * but no child value is read, copied or stacked before its turn.
+ */
+function* ownEnumerableValues(value: Record<string, unknown>): Generator<unknown> {
+  for (const key in value) {
+    if (Object.prototype.hasOwnProperty.call(value, key)) yield value[key]
+  }
+}
+
+function payloadCursor(value: object, depth: number): PayloadCursor {
+  // Array indices only, matching wire JSON and the canonicaliser's map.
+  return Array.isArray(value)
+    ? {kind: 'array', value, index: 0, depth}
+    : {kind: 'object', children: ownEnumerableValues(value as Record<string, unknown>), depth}
+}
+
+/**
  * Iterative depth check, run before the recursive canonicaliser. A cycle
  * needs no special case: walking it only ever gets deeper, so it crosses
  * the bound and refuses. Shared (non-cyclic) references stay acceptable.
+ *
+ * The explicit stack holds one cursor per nesting level, so it is bounded
+ * by FEDERATION_PAYLOAD_MAX_DEPTH however wide the payload is: children
+ * are read and discarded one at a time, never materialised (no
+ * Object.values copy, no stack entry per child). A flat in-cap frame of
+ * millions of scalars or empty objects therefore costs this check no
+ * width-proportional memory of its own, beyond the engine's possible
+ * internal key cache for wide objects noted above.
  */
 function payloadWithinDepth(payload: unknown): boolean {
-  const stack: Array<{value: unknown; depth: number}> = [{value: payload, depth: 1}]
+  if (typeof payload !== 'object' || payload === null) return true
+  const stack: PayloadCursor[] = [payloadCursor(payload, 1)]
   while (stack.length > 0) {
-    const {value, depth} = stack.pop()!
-    if (typeof value !== 'object' || value === null) continue
-    if (depth > FEDERATION_PAYLOAD_MAX_DEPTH) return false
-    for (const child of Object.values(value)) stack.push({value: child, depth: depth + 1})
+    const cursor = stack[stack.length - 1]!
+    let child: unknown
+    if (cursor.kind === 'array') {
+      if (cursor.index >= cursor.value.length) {
+        stack.pop()
+        continue
+      }
+      child = cursor.value[cursor.index]
+      cursor.index += 1
+    } else {
+      const next = cursor.children.next()
+      if (next.done) {
+        stack.pop()
+        continue
+      }
+      child = next.value
+    }
+    if (typeof child !== 'object' || child === null) continue
+    if (cursor.depth + 1 > FEDERATION_PAYLOAD_MAX_DEPTH) return false
+    stack.push(payloadCursor(child, cursor.depth + 1))
   }
   return true
 }

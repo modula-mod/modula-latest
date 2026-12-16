@@ -103,4 +103,46 @@ describe('federation frame payload depth', () => {
       })
     }
   })
+
+  it('walks a wide payload by cursor, never materialising its children', () => {
+    const {directory, frameFor} = fixture()
+    const dummyDigest = '0'.repeat(64)
+    // Structural proof, no memory assertion: the first child alone is one
+    // level past the bound, and every wide sibling counts its own reads.
+    // A traversal that materialises a container's children up front
+    // (Object.values, or pushing one stack entry per child) fires every
+    // getter before reaching a verdict, so its memory grows with width.
+    // A cursor walk descends into the first child and refuses before any
+    // sibling is read, keeping the explicit stack bounded by depth.
+    let siblingReads = 0
+    const countRead = () => {
+      siblingReads += 1
+      return 0
+    }
+    const wideArray: unknown[] = [nested(128)]
+    for (let i = 1; i <= 20_000; i += 1) {
+      Object.defineProperty(wideArray, i, {enumerable: true, get: countRead})
+    }
+    expect(verifyDeliveryFrame(frameFor(wideArray, dummyDigest), directory, NOW)).toMatchObject({
+      valid: false,
+      reason: 'MALFORMED',
+    })
+    expect(siblingReads).toBe(0)
+
+    const wideObject: Record<string, unknown> = {deep: nested(128)}
+    for (let i = 0; i < 20_000; i += 1) {
+      Object.defineProperty(wideObject, `k${i}`, {enumerable: true, get: countRead})
+    }
+    expect(verifyDeliveryFrame(frameFor(wideObject, dummyDigest), directory, NOW)).toMatchObject({
+      valid: false,
+      reason: 'MALFORMED',
+    })
+    expect(siblingReads).toBe(0)
+  })
+
+  it('accepts a correctly signed wide shallow payload', () => {
+    const {directory, frameFor} = fixture()
+    const wide = Array.from({length: 100_000}, (_, i) => (i % 2 === 0 ? 0 : {}))
+    expect(verifyDeliveryFrame(frameFor(wide), directory, NOW).valid).toBe(true)
+  })
 })
