@@ -40,6 +40,15 @@ export const FEDERATION_DEFAULT_MAX_ENVELOPE_BYTES = 1_048_576
 /** How long a transport nonce stays recorded (envelope TTL 24h + margin). */
 export const TRANSPORT_NONCE_RETENTION_MS = 48 * 60 * 60 * 1000
 
+/**
+ * Deepest payload nesting a receiver will canonicalise. Generous against
+ * the schema limits elsewhere in the tree (8-16), but finite: JSON.parse
+ * accepts arrays nested tens of thousands of levels inside one in-cap
+ * frame, and the recursive canonicaliser would overflow the stack on
+ * them instead of returning a verdict.
+ */
+export const FEDERATION_PAYLOAD_MAX_DEPTH = 128
+
 export type DeliveryFrame = {
   protocol_version: typeof FEDERATION_PROTOCOL_VERSION
   envelope: FederationEnvelope
@@ -147,6 +156,22 @@ function parseFrameShape(value: unknown): DeliveryFrame | null {
 }
 
 /**
+ * Iterative depth check, run before the recursive canonicaliser. A cycle
+ * needs no special case: walking it only ever gets deeper, so it crosses
+ * the bound and refuses. Shared (non-cyclic) references stay acceptable.
+ */
+function payloadWithinDepth(payload: unknown): boolean {
+  const stack: Array<{value: unknown; depth: number}> = [{value: payload, depth: 1}]
+  while (stack.length > 0) {
+    const {value, depth} = stack.pop()!
+    if (typeof value !== 'object' || value === null) continue
+    if (depth > FEDERATION_PAYLOAD_MAX_DEPTH) return false
+    for (const child of Object.values(value)) stack.push({value: child, depth: depth + 1})
+  }
+  return true
+}
+
+/**
  * Verify a delivery frame's payload binding against the origin node's key
  * directory. Fail-closed, reason-coded, mirroring verifyEnvelope's
  * key-resolution order (ACTIVE first, ROTATED inside grace, REVOKED never;
@@ -176,7 +201,26 @@ export function verifyDeliveryFrame(
       detail: `protocol_version ${frame.protocol_version} is not supported; this implementation speaks ${FEDERATION_PROTOCOL_VERSION}`,
     }
   }
-  if (payloadDigest(frame.payload) !== frame.payload_digest) {
+  if (!payloadWithinDepth(frame.payload)) {
+    return {
+      valid: false,
+      reason: 'MALFORMED',
+      detail: `Payload nests deeper than ${FEDERATION_PAYLOAD_MAX_DEPTH} levels; refused before canonicalisation`,
+    }
+  }
+  let recomputedDigest: string
+  try {
+    recomputedDigest = payloadDigest(frame.payload)
+  } catch {
+    // Non-JSON values a direct caller can still hand in (BigInt,
+    // undefined): a reason-coded refusal, never an exception.
+    return {
+      valid: false,
+      reason: 'MALFORMED',
+      detail: 'Payload is not a canonicalisable JSON value',
+    }
+  }
+  if (recomputedDigest !== frame.payload_digest) {
     return {
       valid: false,
       reason: 'PAYLOAD_DIGEST_MISMATCH',
