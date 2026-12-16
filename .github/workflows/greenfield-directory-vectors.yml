@@ -64,6 +64,13 @@ jobs:
           node-version: 24.18.0
           cache: pnpm
           cache-dependency-path: modula-latest/pnpm-lock.yaml
+      # greenfield-contracts imports @modula/module-standard from the pinned
+      # sibling checkout, whose dist output is not committed, so it must be
+      # built first (same step as repository-validation). Without this the
+      # directory build fails with TS2307 in a clean runner.
+      - name: Build pinned Module Standard contracts
+        working-directory: modula-mod/modula-module-standard
+        run: pnpm install --frozen-lockfile && pnpm build
       - run: pnpm install --frozen-lockfile
       # The trailing ... also builds the workspace dependencies the vectors
       # import through the package dist output.
