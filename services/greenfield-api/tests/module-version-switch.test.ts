@@ -4,6 +4,7 @@ import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
+import {GreenfieldModulePermissionService} from '../src/modules/permission-service.js'
 import {descriptorDigest} from '../src/modules/install-descriptor-service.js'
 import {compareVersions, dataSchemaDiff, directionOf} from '../src/modules/version-switch-service.js'
 import {createDb as createWorkerDb, type ModulaWorkerDb} from '../../greenfield-worker/src/database.js'
@@ -161,6 +162,39 @@ describeIfDb('module version switching: upgrade and downgrade through the regist
     expect(response.json().data).toMatchObject({noop: true, direction: 'none', status: 'enabled', fromVersion: '1.0.0', toVersion: '1.0.0'})
     expect(response.json().data.descriptor.version).toBe('1.0.0')
     expect(await installedVersion()).toEqual({version: '1.0.0', status: 'enabled'})
+  })
+
+  it('reviews only the declared multi-part invocation when preparing an install', () => {
+    const service = new GreenfieldModulePermissionService(db)
+    const functionId = `${moduleId}.function.entry.create`
+    const invocation = `functions:${functionId}:invoke`
+    const manifest = adapterManifest(moduleId, '1.0.0', {
+      permissions: [{permission: invocation, risk: 'medium', reason: 'Create a new entry'}],
+      contributions: {functions: [{
+        id: `${moduleId}.functions.create`, title: 'Create', functionId, version: '1.0.0',
+        executionMode: 'server', executionRequired: true, mutating: true,
+        inputSchema: {type: 'object'}, outputSchema: {type: 'object'},
+        requiredCapabilities: [`records:module.${moduleId}.entry:write`],
+      }]},
+    })
+    expect(service.review(manifest)).toEqual(manifest.permissions)
+    expect(() => service.review({...manifest, contributions: {}})).toThrow('Unknown module permission')
+    expect(() => service.review({...manifest, moduleId: 'org.example.different'})).toThrow('Unknown module permission')
+  })
+
+  it('refuses malformed permission approvals without changing the installed release', async () => {
+    const before = await installedVersion()
+    for (const approvedPermissions of [null, 'search:index', {state: 'published'}, ['search:index', false]]) {
+      const result = await app.inject({
+        method: 'POST',
+        url: `/v1/modules/${moduleId}/install`,
+        headers: {...auth(), 'idempotency-key': `malformed-${suffix}`},
+        payload: {version: '1.1.0', approvedPermissions},
+      })
+      expect(result.statusCode).toBe(400)
+      expect(result.json().error.code).toBe('VALIDATION_FAILED')
+    }
+    expect(await installedVersion()).toEqual(before)
   })
 
   it('upgrades only after consent to new permissions and returns the target install descriptor', async () => {

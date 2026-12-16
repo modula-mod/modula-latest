@@ -1,3 +1,14 @@
+import {governedFunctionInvokeCapability} from '@modula/greenfield-contracts'
+import type {GreenfieldModuleManifest} from './manifest.js'
+
+type InvocationManifest = Pick<GreenfieldModuleManifest, 'moduleId' | 'contributions'>
+
+export type PermissionReviewContext = {
+  firstParty: boolean
+  community: boolean
+  manifest?: InvocationManifest
+}
+
 export type GreenfieldModulePermissionRisk = 'low' | 'medium' | 'high' | 'restricted'
 
 export type GreenfieldModulePermission = {
@@ -121,15 +132,45 @@ export function classifyPermissionRisk(permission: string): GreenfieldModulePerm
   return 'low'
 }
 
+/**
+ * A governed function id is either a local lowercase identifier (echo) or a
+ * fully-qualified id namespaced under its own module
+ * (org.example.journal.function.entry.create). The fully-qualified form
+ * is what module frontends invoke, so validation must accept it; the local
+ * segments after the `function.` marker follow the same lowercase rules.
+ */
+export function isGovernedFunctionId(value: unknown, moduleId: string): boolean {
+  if (typeof value !== 'string') return false
+  if (/^[a-z][a-z0-9-]*$/.test(value)) return true
+  const prefix = `${moduleId}.function.`
+  if (!value.startsWith(prefix)) return false
+  return value.slice(prefix.length).split('.').every(part => /^[a-z][a-z0-9-]+$/.test(part))
+}
+
+// A multi-part invocation is meaningful only in the declaring manifest.
+// Keep the context-free permission grammar unchanged for Forge and web games.
+function isDeclaredInvocation(permission: string, manifest?: InvocationManifest): boolean {
+  if (!permission.startsWith('functions:') || typeof manifest?.moduleId !== 'string') return false
+  const {moduleId, contributions} = manifest
+  const functions = contributions?.functions
+  return Array.isArray(functions) && functions.some(fn =>
+    fn && typeof fn === 'object' && 'executionMode' in fn && fn.executionRequired === true &&
+    ['host', 'server', 'remote', 'community'].includes(fn.executionMode) &&
+    typeof fn.functionId === 'string' && fn.functionId.startsWith(`${moduleId}.function.`) &&
+    isGovernedFunctionId(fn.functionId, moduleId) &&
+    permission === governedFunctionInvokeCapability(moduleId, fn.functionId),
+  )
+}
+
 export function validatePermissionRequest(
   request: GreenfieldModulePermission,
-  options: {firstParty: boolean; community: boolean} = {firstParty: false, community: true},
+  options: PermissionReviewContext = {firstParty: false, community: true},
 ): string[] {
   const errors: string[] = []
   if (!request || typeof request.permission !== 'string') {
     return ['Permission request must include a permission string']
   }
-  if (!isSupportedModulePermission(request.permission)) {
+  if (!isSupportedModulePermission(request.permission) && !isDeclaredInvocation(request.permission, options.manifest)) {
     errors.push(`Unknown module permission: ${request.permission}`)
   }
   if (!request.reason || request.reason.trim().length < 4 || request.reason.length > 300) {

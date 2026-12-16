@@ -222,6 +222,10 @@ export class GreenfieldModuleInstallationService {
   }
 
   async install(accountId: string, moduleId: string, input: {version?: string; idempotencyKey: string; approvedPermissions?: string[]; platform?: 'ios' | 'android' | 'web' | 'desktop' | 'server'; hostVersion?: string | null}) {
+    const permissions = input.approvedPermissions
+    if (permissions !== undefined && (!Array.isArray(permissions) || permissions.some(name => typeof name !== 'string'))) {
+      throw moduleError('VALIDATION_FAILED', 'approvedPermissions must be an array of permission names')
+    }
     return this.installInternal(accountId, moduleId, input, true)
   }
 
