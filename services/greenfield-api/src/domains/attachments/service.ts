@@ -4,9 +4,11 @@ import {mkdir, open, rename, rm, stat} from 'node:fs/promises'
 import {join} from 'node:path'
 import {Readable} from 'node:stream'
 import type {AttachmentDto} from '@modula/api-contracts'
+import {sql} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import {derivativeKey, derivativeUrl, generateImageDerivatives, generateVideoPoster, type DerivativeKind} from './derivatives.js'
+import {storedPlaceholder} from './placeholder.js'
 import {AttachmentPolicy, domainError} from './policy.js'
 import {probeVideoMetadata} from './video-probe.js'
 
@@ -311,6 +313,13 @@ export class AttachmentService {
       if (!result) return
       await this.db.updateTable('attachments').set({
         thumbnail_key: result.thumbnailKey, preview_key: result.previewKey, updated_at: new Date(),
+        // Find 992, in the existing metadata JSONB: client hints beside it
+        // survive, and upload hints are stripped to width/height/pageCount/
+        // duration, so a placeholder can only be the server's own reading
+        // of the stored pixels, never smuggled in at upload.
+        ...(result.placeholder ? {
+          metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,
+        } : {}),
       }).where('attachment_id', '=', attachmentId).where('status', '=', 'ready').execute()
     } catch {
       // The original upload is already `ready`; derivatives stay absent.
@@ -347,6 +356,12 @@ export function toDto(row: any, publicApiUrl: string): AttachmentDto {
     pageCount: row.page_count ?? undefined, originalURL: url,
     previewURL: row.preview_key ? `${publicApiUrl.replace(/\/+$/, '')}/v1/attachments/${row.attachment_id}/preview` : undefined,
     thumbnailURL: row.thumbnail_key ? `${publicApiUrl.replace(/\/+$/, '')}/v1/attachments/${row.attachment_id}/thumbnail` : undefined,
+    // Only a ready image or video, and only on a DTO the caller was
+    // already authorised to read: the placeholder is never more public
+    // than the picture, and there is no placeholder endpoint.
+    placeholder: row.status === 'ready' && (row.kind === 'image' || row.kind === 'video')
+      ? storedPlaceholder(row.metadata) ?? undefined
+      : undefined,
   }
 }
 

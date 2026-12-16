@@ -20,6 +20,25 @@ export type PostMediaDto = {
 export type AttachmentKind = 'image' | 'video' | 'audio' | 'pdf' | 'document' | 'unknown'
 export type AttachmentStatus = 'created' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'failed' | 'expired' | 'rejected'
 
+/**
+ * Find 992: a tiny server-generated placeholder carried inline with the
+ * attachment, so a card can show a recognisable soft version in the right
+ * shape while the real bytes load. Version 1 is width x height pixels
+ * (at most 8 on the long edge), row-major from the top-left, each pixel
+ * one big-endian RGBA4444 word in base64 `pixels` (red in the top four
+ * bits, then green, blue, alpha; a nibble n expands to n * 17). Alpha is
+ * kept. `averageColor` is the alpha-weighted mean as #RRGGBB, or null for
+ * a fully transparent still. Absence means no placeholder was generated,
+ * never a guessed colour; opaque (E2EE) blobs never carry one.
+ */
+export type AttachmentPlaceholderDto = {
+  version: 1
+  width: number
+  height: number
+  averageColor: string | null
+  pixels: string
+}
+
 export type AttachmentDto = {
   id: string
   kind: AttachmentKind
@@ -35,6 +54,7 @@ export type AttachmentDto = {
   originalURL?: string
   previewURL?: string
   thumbnailURL?: string
+  placeholder?: AttachmentPlaceholderDto
 }
 
 export type PostContentDto = {

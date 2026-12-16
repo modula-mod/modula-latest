@@ -1026,7 +1026,7 @@ export class PostRepository {
           'content.post_id', 'content.content_id', 'content.content_type', 'content.sort_order', 'content.caption',
           'attachment.attachment_id', 'attachment.kind', 'attachment.mime_type', 'attachment.original_filename',
           'attachment.byte_size', 'attachment.checksum', 'attachment.status', 'attachment.width', 'attachment.height',
-          'attachment.duration_seconds', 'attachment.page_count', 'attachment.preview_key', 'attachment.thumbnail_key',
+          'attachment.duration_seconds', 'attachment.page_count', 'attachment.preview_key', 'attachment.thumbnail_key', 'attachment.metadata',
         ])
         .where('content.post_id', 'in', postIds)
         .orderBy('content.sort_order', 'asc')

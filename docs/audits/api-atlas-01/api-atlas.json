@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/signing-recovery-status-20261215",
-      "sourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc",
-      "capturedAt": "2026-12-15T20:39:45.063Z",
+      "branch": "feat/finds-992-placeholder-1216",
+      "sourceSha256": "4d68db010188bc84a286756e470c0bb8e1e16a692aead0f649921c19a1b3fb1b",
+      "capturedAt": "2026-12-16T17:23:51.849Z",
       "routeCount": 1841
     },
     "status": "PASS"
@@ -160031,6 +160031,7 @@
       "sourceReads": [
         "services/greenfield-api/src/app/register-attachment-routes.ts",
         "services/greenfield-api/src/domains/account-export/service.ts",
+        "services/greenfield-api/src/domains/attachments/placeholder-backfill.ts",
         "services/greenfield-api/src/domains/attachments/service.ts",
         "services/greenfield-api/src/domains/attachments/video-metadata-backfill.ts",
         "services/greenfield-api/src/domains/comments/media.ts",
@@ -160056,6 +160057,7 @@
       ],
       "sourceWrites": [
         "services/greenfield-api/src/account-data/service.ts",
+        "services/greenfield-api/src/domains/attachments/placeholder-backfill.ts",
         "services/greenfield-api/src/domains/attachments/service.ts",
         "services/greenfield-api/src/domains/attachments/video-metadata-backfill.ts",
         "services/greenfield-api/src/domains/comments/media.ts",
