@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "fix/claimdue-aggregate-ordering-1215",
-      "sourceSha256": "a186ece46bc19911730e4fdcfe44c62b44f89ade8de7575a9d2b003faca2118e",
-      "capturedAt": "2026-12-16T05:57:12.809Z",
+      "sourceSha256": "f97310118bf7ec84fe471ece5acd0fd4cef9cb9b960b5150b8db831dc6a0245c",
+      "capturedAt": "2026-12-16T06:18:54.496Z",
       "routeCount": 1839
     },
     "status": "PASS"

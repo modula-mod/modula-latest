@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-16T05:57:12.809Z for branch `fix/claimdue-aggregate-ordering-1215`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-16T06:18:54.496Z for branch `fix/claimdue-aggregate-ordering-1215`; this does not claim deployment.
 
 - Runtime method routes: 1839
 - Application routes: 1309
