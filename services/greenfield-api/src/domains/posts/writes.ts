@@ -602,12 +602,35 @@ export class PostWriteService {
     const post = await this.posts.getById(postId, viewerActorId)
     if (!post) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
     const row = await this.db.selectFrom('posts')
-      .select(['author_actor_id', 'created_at', 'edit_count', 'community_moderation_state'])
+      .select(['author_actor_id', 'created_at', 'edit_count', 'community_moderation_state', 'kind'])
       .where('id', '=', postId).where('deleted_at', 'is', null).executeTakeFirst()
     if (!row) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
     const viewerIsAuthor = row.author_actor_id === viewerActorId
     if (!viewerIsAuthor && row.community_moderation_state !== null && row.community_moderation_state !== 'visible') {
       throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    }
+    if (row.kind === 'article') {
+      // Articles are edited through PATCH /v1/posts/:postId/article, which
+      // records no greenfield_post_edits revision, does not increment
+      // edit_count, and enforces neither the 1-hour window nor the 5-edit
+      // cap below. The ordinary block would present that unrecorded
+      // history as complete, with zero edits used and (after an hour) a
+      // closed window the write path never applies. Say unavailable with
+      // no window and no cap instead: the nulls are "none enforced" for
+      // the window and cap, and "not recorded, not zero" for the count.
+      return {
+        edits: [],
+        correction: {
+          viewerIsAuthor,
+          windowEndsAt: null,
+          windowOpen: null,
+          maxEdits: null,
+          editsUsed: null,
+          editsRemaining: null,
+        },
+        included: {text: false, audience: false, media: false, replyPermission: false},
+        unavailableReason: 'article-revisions-not-recorded',
+      }
     }
     const rows = await this.db.selectFrom('greenfield_post_edits').selectAll()
       .where('post_id', '=', postId).orderBy('edit_number', 'asc').execute()

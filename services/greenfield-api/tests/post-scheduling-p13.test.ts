@@ -634,4 +634,54 @@ describeIfDb('Posts P13 scheduling and edit', () => {
     await db.updateTable('posts').set({community_moderation_state: 'removed'}).where('id', '=', postId).execute()
     expect((await authed(reader.accessToken, 'GET', `/v1/posts/${postId}/edits`)).statusCode).toBe(404)
   })
+
+  it('finds 105/288: an article edited past the hour and past five edits gets no invented limits or complete history', async () => {
+    const author = await createVerifiedUser(`p13-art-${suffix}`)
+    const reader = await createVerifiedUser(`p13-art-r-${suffix}`)
+    const created = await authed(author.accessToken, 'POST', '/v1/posts', {
+      text: '',
+      article: {
+        title: 'The long read',
+        body: [{type: 'paragraph', spans: [{text: 'Original article body.'}]}],
+      },
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const postId = created.json().data.id as string
+    expect(created.json().data.kind).toBe('article')
+    // Well past the ordinary 1-hour post window, then six real article
+    // edits -- one more than the ordinary 5-edit cap. The article write
+    // path accepts every one: it has no window, no cap and records no
+    // revision row, so the history route must not claim otherwise.
+    await db.updateTable('posts').set({created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)})
+      .where('id', '=', postId).execute()
+    for (let version = 1; version <= 6; version += 1) {
+      const updated = await authed(author.accessToken, 'PATCH', `/v1/posts/${postId}/article`, {
+        expectedVersion: version,
+        body: [{type: 'paragraph', spans: [{text: `Article body, revision ${version + 1}.`}]}],
+      })
+      expect(updated.statusCode, updated.body).toBe(200)
+    }
+
+    const history = await authed(author.accessToken, 'GET', `/v1/posts/${postId}/edits`)
+    expect(history.statusCode, history.body).toBe(200)
+    // Not zero edits, not a complete empty history, not a closed window:
+    // unavailable, with no window and no cap.
+    expect(history.json().data).toEqual({
+      edits: [],
+      correction: {
+        viewerIsAuthor: true,
+        windowEndsAt: null,
+        windowOpen: null,
+        maxEdits: null,
+        editsUsed: null,
+        editsRemaining: null,
+      },
+      included: {text: false, audience: false, media: false, replyPermission: false},
+      unavailableReason: 'article-revisions-not-recorded',
+    })
+    const other = (await authed(reader.accessToken, 'GET', `/v1/posts/${postId}/edits`)).json().data
+    expect(other.correction.viewerIsAuthor).toBe(false)
+    expect(other.included.text).toBe(false)
+    expect(other.unavailableReason).toBe('article-revisions-not-recorded')
+  })
 })

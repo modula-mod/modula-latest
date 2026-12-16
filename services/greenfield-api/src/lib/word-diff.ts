@@ -9,7 +9,7 @@ import type {TextChangeSegmentDto, TextChangesDto} from '@modula/api-contracts'
  * what makes the diff safe to render as history rather than as a summary.
  *
  * The common prefix and suffix are trimmed first; the remaining middle is
- * diffed with an LCS table. A middle larger than the bound on both sides
+ * diffed with an LCS table. A middle larger than the bound on either side
  * answers `available: false` instead of spending quadratic time on a
  * request path or inventing a coarser diff that would misstate what
  * changed. A purely additive or purely destructive middle is always exact,

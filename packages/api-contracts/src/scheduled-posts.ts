@@ -96,21 +96,46 @@ export type PostEditDto = {
  * facts about the window and cap, not a promise that a write will be
  * accepted: authorship, version and community membership are rechecked
  * by the edit itself.
+ *
+ * Article posts are the second shape. They are edited through
+ * PATCH /v1/posts/:postId/article, which records no revision rows and
+ * enforces neither the 1-hour window nor the 5-edit cap, so their text
+ * history is stated unavailable rather than presented as an empty,
+ * complete one. There the nulls mean no window and no cap are enforced
+ * (`windowOpen` has no window to be open or closed) and the edit count is
+ * not recorded -- never zero used, never a closed correction window.
  */
-export type PostEditHistoryDto = {
-  edits: PostEditDto[]
-  correction: {
-    viewerIsAuthor: boolean
-    windowEndsAt: string
-    windowOpen: boolean
-    maxEdits: number
-    editsUsed: number
-    editsRemaining: number
-  }
-  /** Text revisions are the only revisions recorded; the rest is stated
-   * unavailable rather than left to look unchanged. */
-  included: {text: true; audience: false; media: false; replyPermission: false}
-}
+export type PostEditHistoryDto =
+  | {
+      edits: PostEditDto[]
+      correction: {
+        viewerIsAuthor: boolean
+        windowEndsAt: string
+        windowOpen: boolean
+        maxEdits: number
+        editsUsed: number
+        editsRemaining: number
+      }
+      /** Text revisions are the only revisions recorded; the rest is stated
+       * unavailable rather than left to look unchanged. */
+      included: {text: true; audience: false; media: false; replyPermission: false}
+      unavailableReason?: never
+    }
+  | {
+      /** Always empty, and `included.text: false` says why: article
+       * revisions are not recorded, so this is not a complete history. */
+      edits: []
+      correction: {
+        viewerIsAuthor: boolean
+        windowEndsAt: null
+        windowOpen: null
+        maxEdits: null
+        editsUsed: null
+        editsRemaining: null
+      }
+      included: {text: false; audience: false; media: false; replyPermission: false}
+      unavailableReason: 'article-revisions-not-recorded'
+    }
 
 /** Limits the native composer reads from GET /v1/composer/capabilities. */
 export type ComposerCapabilitiesDto = {

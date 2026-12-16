@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/finds-105-288-edit-transparency-1216",
-      "sourceSha256": "719396a57f78302cd4cf660eaf480685c87de95a4819c92800bf3715f9095f12",
-      "capturedAt": "2026-12-16T16:10:54.703Z",
+      "sourceSha256": "3ba4132856946ccc44eb096a0fe177dc8d8779ad6dbe6624a7c3791c97191ff3",
+      "capturedAt": "2026-12-16T16:44:49.119Z",
       "routeCount": 1841
     },
     "status": "PASS"
