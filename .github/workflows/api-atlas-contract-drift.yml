@@ -1456,6 +1456,17 @@ jobs:
           --outputFile.json=/tmp/x406-408-saved-search-about-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/x406-408-saved-search-about-vitest.json
           tests/x406-408-saved-search-about.test.ts
+      - name: AI quota summary and API deprecations (finds 185/201) database integration (6 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/finds-185-201-quota-deprecations.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/finds-185-201-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/finds-185-201-vitest.json
+          tests/finds-185-201-quota-deprecations.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test

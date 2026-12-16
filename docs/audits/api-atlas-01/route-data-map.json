@@ -3536,6 +3536,22 @@
       "services/greenfield-api/src/ai/credential-service.ts#store"
     ]
   },
+  "GET /v1/ai/quota": {
+    "reads": [
+      "ai_quota_consumption",
+      "ai_usage_limits",
+      "greenfield_ai_request_ledger"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/quota-service.ts#accountQuotaSummary",
+      "services/greenfield-api/src/ai/quota-service.ts#deniedRequests",
+      "services/greenfield-api/src/ai/quota-service.ts#recentBuckets"
+    ]
+  },
   "POST /v1/ai/requests": {
     "reads": [
       "actors"
@@ -3588,6 +3604,22 @@
       "services/greenfield-api/src/ai/tool-broker.ts#validateAndRecord",
       "services/greenfield-api/src/modules/runtime-access.ts#resolve"
     ]
+  },
+  "GET /v1/api/deprecations": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "GET /v1/api/deprecations/:deprecationId": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
   },
   "GET /v1/atproto/connections": {
     "reads": [
