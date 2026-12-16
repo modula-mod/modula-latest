@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/signing-recovery-status-20261215",
-      "sourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc",
-      "capturedAt": "2026-12-15T20:39:45.063Z",
-      "routeCount": 1841
+      "branch": "feat/finds-425-426-link-history",
+      "sourceSha256": "2a2441fc1f0bc7c02dd43ba8d27c4dab70be3bf6df2c89d173ec43c1ae7eedf9",
+      "capturedAt": "2026-12-16T14:59:34.817Z",
+      "routeCount": 1845
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1841,
-    "applicationRuntimeRoutes": 1310,
-    "mappedApplicationRoutes": 1310,
+    "runtimeMethodRoutes": 1845,
+    "applicationRuntimeRoutes": 1312,
+    "mappedApplicationRoutes": 1312,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1310,
+    "sourceRoutes": 1312,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 531,
+    "explicitlyExcludedFrameworkRoutes": 533,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -1342,6 +1342,16 @@
       {
         "method": "HEAD",
         "path": "/v1/saves",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/posts/:postId/link-context",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/me/history",
         "reason": "Fastify automatic HEAD companion for GET"
       },
       {
@@ -2681,7 +2691,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1841 = 1310 application + 531 framework-derived"
+    "equation": "1845 = 1312 application + 533 framework-derived"
   },
   "routes": [
     {
@@ -4004,6 +4014,7 @@
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
@@ -4508,6 +4519,7 @@
           "services/greenfield-api/tests/push.rules.test.ts",
           "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
@@ -4710,6 +4722,7 @@
           "services/greenfield-api/tests/push.rules.test.ts",
           "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
@@ -5087,7 +5100,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 323
+        "line": 367
       },
       "handler": "inline",
       "controllerServices": [
@@ -5195,7 +5208,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 328
+        "line": 372
       },
       "handler": "inline",
       "controllerServices": [
@@ -6892,7 +6905,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 349
+        "line": 393
       },
       "handler": "inline",
       "controllerServices": [
@@ -7005,7 +7018,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 341
+        "line": 385
       },
       "handler": "inline",
       "controllerServices": [
@@ -7312,6 +7325,7 @@
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -7786,6 +7800,7 @@
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -43122,7 +43137,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 201
+        "line": 203
       },
       "handler": "inline",
       "controllerServices": [
@@ -43242,7 +43257,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 182
+        "line": 184
       },
       "handler": "inline",
       "controllerServices": [
@@ -43364,7 +43379,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 228
+        "line": 230
       },
       "handler": "inline",
       "controllerServices": [
@@ -43488,7 +43503,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 228
+        "line": 230
       },
       "handler": "inline",
       "controllerServices": [
@@ -43612,7 +43627,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 214
+        "line": 216
       },
       "handler": "inline",
       "controllerServices": [
@@ -43737,7 +43752,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 254
+        "line": 256
       },
       "handler": "inline",
       "controllerServices": [
@@ -43857,7 +43872,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 240
+        "line": 242
       },
       "handler": "inline",
       "controllerServices": [
@@ -43979,7 +43994,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 157
+        "line": 159
       },
       "handler": "inline",
       "controllerServices": [
@@ -44097,7 +44112,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 166
+        "line": 168
       },
       "handler": "inline",
       "controllerServices": [
@@ -44731,7 +44746,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -44851,7 +44867,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -44957,7 +44974,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -45079,7 +45097,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -45186,7 +45205,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -45310,7 +45330,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -45418,7 +45439,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -45542,7 +45564,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -45662,7 +45685,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -45776,7 +45800,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -45888,7 +45913,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -45992,7 +46018,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -46100,7 +46127,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -46223,7 +46251,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -46332,7 +46361,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -46452,7 +46482,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -46572,7 +46603,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -46676,7 +46708,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -46786,7 +46819,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -46892,7 +46926,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -47010,7 +47045,8 @@
         "tests": [
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
-          "services/greenfield-api/tests/quotes-list-210a.test.ts"
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -62032,7 +62068,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 380
+        "line": 424
       },
       "handler": "inline",
       "controllerServices": [
@@ -62154,7 +62190,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 370
+        "line": 414
       },
       "handler": "inline",
       "controllerServices": [
@@ -62279,7 +62315,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 360
+        "line": 404
       },
       "handler": "inline",
       "controllerServices": [
@@ -68554,7 +68590,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 397
+        "line": 441
       },
       "handler": "inline",
       "controllerServices": [
@@ -68655,7 +68691,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 407
+        "line": 451
       },
       "handler": "inline",
       "controllerServices": [
@@ -68980,7 +69016,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 419
+        "line": 463
       },
       "handler": "inline",
       "controllerServices": [
@@ -93831,6 +93867,116 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/handles.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/me/history",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/me/history",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/history",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
+        "line": 348
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "reading.history"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "saved:manage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "cursor",
+          "defaultPageSize": 20,
+          "maximumPageSize": 50,
+          "nextCursor": true,
+          "previousCursor": false,
+          "stability": "route-specific stable ordering; inspect repository order fields"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "blocks",
+          "greenfield_reactions",
+          "mutes",
+          "post_saves",
+          "posts"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/reading/service.ts#excludedActorIds",
+          "services/greenfield-api/src/domains/reading/service.ts#history",
+          "services/greenfield-api/src/domains/reading/service.ts#likedCandidates",
+          "services/greenfield-api/src/domains/reading/service.ts#savedCandidates",
+          "services/greenfield-api/src/domains/reading/service.ts#withoutHiddenQuote"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts"
         ]
       },
       "automatedTest": true,
@@ -127973,6 +128119,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -128133,6 +128280,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -128295,6 +128443,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -128463,6 +128612,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -128617,6 +128767,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -128787,6 +128938,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -128813,7 +128965,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 132
+        "line": 134
       },
       "handler": "inline",
       "controllerServices": [
@@ -128945,6 +129097,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -128971,7 +129124,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 141
+        "line": 143
       },
       "handler": "inline",
       "controllerServices": [
@@ -129129,6 +129282,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -129283,6 +129437,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -129455,6 +129610,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -129609,6 +129765,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -129764,6 +129921,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -129920,6 +130078,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -130091,6 +130250,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -130275,6 +130435,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -130459,6 +130620,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -130473,6 +130635,163 @@
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
       "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/posts/:postId/link-context",
+      "domain": "Posts",
+      "method": "GET",
+      "effectiveRoute": "/v1/posts/:postId/link-context",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/posts/:postId/link-context",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
+        "line": 330
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "reading.linkContext"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{postId: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "posts"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/reading/service.ts#linkContext",
+          "services/greenfield-api/src/domains/reading/service.ts#withoutHiddenQuote"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/api/local/routes/commentRoutes.ts",
+          "src/api/local/routes/postRoutes.ts",
+          "src/data/repositories/api/ApiPostRepository.ts",
+          "src/features/composer/screens/ComposerScreen.tsx",
+          "src/features/social/data/useCommentsQuery.ts",
+          "src/features/social/data/useReactionMutation.ts"
+        ],
+        "server": [
+          "services/greenfield-api/src/domains/comments/live.ts",
+          "services/greenfield-api/src/domains/comments/service.ts",
+          "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/articles.ts",
+          "services/greenfield-api/src/domains/posts/repository.ts",
+          "services/greenfield-api/src/domains/posts/writes.ts"
+        ],
+        "tests": [
+          "scripts/verify-greenfield-backend-v1-social.mjs",
+          "scripts/verify-phase6-backend.mjs",
+          "scripts/verify-phase6-greenfield-backend.mjs",
+          "scripts/verify-phase6s-social-backend.mjs",
+          "scripts/verify-phase7c-api-parity.mjs",
+          "scripts/verify-phase7c-release-candidate.mjs",
+          "scripts/verify-phase7c-social-core.mjs",
+          "scripts/verify-phase7m-b7.mjs",
+          "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
+          "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/community-notes.test.ts",
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/discovery-p10.test.ts",
+          "services/greenfield-api/tests/feeds-custom.test.ts",
+          "services/greenfield-api/tests/feeds-routes.test.ts",
+          "services/greenfield-api/tests/feeds-service.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts",
+          "services/greenfield-api/tests/identity-views-look-known.test.ts",
+          "services/greenfield-api/tests/media-derivatives.test.ts",
+          "services/greenfield-api/tests/monetisation.test.ts",
+          "services/greenfield-api/tests/notification-fallback-groups.test.ts",
+          "services/greenfield-api/tests/phase6.security.test.ts",
+          "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/post-polls.test.ts",
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts",
+          "services/greenfield-api/tests/post04.attachments.test.ts",
+          "services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts",
+          "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/profile-replies-likes.test.ts",
+          "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
+          "services/greenfield-api/tests/recap.test.ts",
+          "services/greenfield-api/tests/saved-items.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/teen-safety.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -130614,6 +130933,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -130785,6 +131105,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -130957,6 +131278,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -131124,6 +131446,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -131150,7 +131473,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 269
+        "line": 271
       },
       "handler": "inline",
       "controllerServices": [
@@ -131294,6 +131617,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -131320,7 +131644,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 288
+        "line": 290
       },
       "handler": "inline",
       "controllerServices": [
@@ -131453,6 +131777,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -131479,7 +131804,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 107
+        "line": 109
       },
       "handler": "inline",
       "controllerServices": [
@@ -131617,6 +131942,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -131643,7 +131969,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 93
+        "line": 95
       },
       "handler": "inline",
       "controllerServices": [
@@ -131783,6 +132109,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -131809,7 +132136,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 120
+        "line": 122
       },
       "handler": "inline",
       "controllerServices": [
@@ -131936,6 +132263,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -132098,6 +132426,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -132282,6 +132611,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -132466,6 +132796,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -132650,6 +132981,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -132834,6 +133166,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -132994,6 +133327,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -134219,6 +134553,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -134391,6 +134726,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -134559,6 +134895,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -134727,6 +135064,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -134895,6 +135233,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -135054,6 +135393,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -135225,6 +135565,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -135390,6 +135731,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -135551,6 +135893,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -135712,6 +136055,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -135877,6 +136221,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -136052,6 +136397,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -136227,6 +136573,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -136388,6 +136735,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -136550,6 +136898,7 @@
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
@@ -148220,7 +148569,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 305
+        "line": 307
       },
       "handler": "inline",
       "controllerServices": [
@@ -149480,6 +149829,7 @@
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -149719,6 +150069,7 @@
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/quotes-list-210a.test.ts",
+          "services/greenfield-api/tests/reading-finds-425-426.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -160769,6 +161120,7 @@
         "services/greenfield-api/src/domains/profiles/repository.ts",
         "services/greenfield-api/src/domains/profiles/writes.ts",
         "services/greenfield-api/src/domains/quotes/service.ts",
+        "services/greenfield-api/src/domains/reading/service.ts",
         "services/greenfield-api/src/domains/search/advanced-filters.ts",
         "services/greenfield-api/src/domains/search/repository.ts",
         "services/greenfield-api/src/domains/stories/close-friends.ts",
@@ -160813,6 +161165,7 @@
         "GET /v1/gubic/home",
         "POST /v1/me/close-friends",
         "GET /v1/me/export",
+        "GET /v1/me/history",
         "GET /v1/media/stories/:mediaFile",
         "GET /v1/notifications",
         "GET /v1/notifications/:notificationId/actors",
@@ -195713,6 +196066,7 @@
         "services/greenfield-api/src/domains/posts/repository.ts",
         "services/greenfield-api/src/domains/profiles/repository.ts",
         "services/greenfield-api/src/domains/reactions/service.ts",
+        "services/greenfield-api/src/domains/reading/service.ts",
         "services/greenfield-api/src/domains/recap/service.ts",
         "services/greenfield-api/src/settings-v2/service.ts",
         "services/greenfield-worker/src/digests/digests.ts",
@@ -195732,6 +196086,7 @@
         "GET /v1/feed/home",
         "GET /v1/feed/profile/:profileId",
         "GET /v1/me/export",
+        "GET /v1/me/history",
         "GET /v1/me/recap/:year",
         "POST /v1/me/recap/:year/regenerate",
         "POST /v1/me/recap/:year/share",
@@ -205516,6 +205871,7 @@
         "services/greenfield-api/src/domains/notifications/repository.ts",
         "services/greenfield-api/src/domains/posts/repository.ts",
         "services/greenfield-api/src/domains/quotes/service.ts",
+        "services/greenfield-api/src/domains/reading/service.ts",
         "services/greenfield-api/src/settings-v2/service.ts"
       ],
       "sourceWrites": [
@@ -205530,6 +205886,7 @@
         "GET /v1/discover",
         "GET /v1/feed/home",
         "GET /v1/me/export",
+        "GET /v1/me/history",
         "GET /v1/notifications",
         "GET /v1/notifications/:notificationId/actors",
         "GET /v1/posts/:postId/comments",
@@ -207178,6 +207535,7 @@
         "services/greenfield-api/src/domains/account-export/service.ts",
         "services/greenfield-api/src/domains/collections/service.ts",
         "services/greenfield-api/src/domains/posts/repository.ts",
+        "services/greenfield-api/src/domains/reading/service.ts",
         "services/greenfield-api/src/domains/saves/service.ts",
         "services/greenfield-api/src/settings-v2/service.ts",
         "services/greenfield-worker/src/trending/compute.ts"
@@ -207196,6 +207554,7 @@
         "GET /v1/me/collections/:collectionId/items",
         "POST /v1/me/collections/:collectionId/items",
         "GET /v1/me/export",
+        "GET /v1/me/history",
         "GET /v1/media/:mediaFile",
         "GET /v1/posts/:postId",
         "DELETE /v1/posts/:postId/like",
@@ -207440,6 +207799,7 @@
         "services/greenfield-api/src/domains/profiles/repository.ts",
         "services/greenfield-api/src/domains/quotes/service.ts",
         "services/greenfield-api/src/domains/reactions/service.ts",
+        "services/greenfield-api/src/domains/reading/service.ts",
         "services/greenfield-api/src/domains/recap/service.ts",
         "services/greenfield-api/src/domains/reels/service.ts",
         "services/greenfield-api/src/domains/saved-items/service.ts",
@@ -207494,6 +207854,7 @@
         "GET /v1/hashtags/suggest",
         "GET /v1/me/digest/daily",
         "GET /v1/me/export",
+        "GET /v1/me/history",
         "GET /v1/me/identities/:actorId/summary",
         "POST /v1/me/identities/:actorId/transfers",
         "POST /v1/me/identity-transfers/:transferId/accept",
@@ -207514,6 +207875,7 @@
         "POST /v1/posts/:postId/gifts",
         "DELETE /v1/posts/:postId/like",
         "POST /v1/posts/:postId/like",
+        "GET /v1/posts/:postId/link-context",
         "PATCH /v1/posts/:postId/poll",
         "POST /v1/posts/:postId/poll",
         "POST /v1/posts/:postId/quote",
