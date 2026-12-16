@@ -278,6 +278,11 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
     expect((await store.getDeliveryState(db, 'co-ack-engine-1'))?.status).toBe('acked')
     expect((await store.getDeliveryState(db, 'co-ack-engine-2'))?.status).toBe('pending')
     expect(results.find(r => r.eventId === 'co-ack-engine-1')?.outcome).toBe('skipped')
+    // The skipped detail must say what did not happen, not just carry
+    // the terminal reason as if the dead-letter had been recorded.
+    expect(results.find(r => r.eventId === 'co-ack-engine-1')?.detail).toBe(
+      'PAYLOAD_NOT_BOUND: Envelope has no payload binding; bindPayload must run at signing time (already terminal or absent; no dead-letter or cascade)',
+    )
     const letters = await store.listDeadLetters(db)
     expect(letters.some(l => l.event_id.startsWith('co-ack-engine-'))).toBe(false)
     await store.markAcked(db, 'co-ack-engine-2', t0)
@@ -322,6 +327,9 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
     // engine must not claim a retry was scheduled.
     const results = await discoveryMissEngine(new DeadBeforeRetryStore('co-retry-race-1')).deliverBatch(50)
     expect(results.find(r => r.eventId === 'co-retry-race-1')?.outcome).toBe('skipped')
+    expect(results.find(r => r.eventId === 'co-retry-race-1')?.detail).toBe(
+      'DISCOVERY_NOT_FOUND: No discovery record for principal principal-b (already terminal or absent; no retry scheduled)',
+    )
     const dead = await store.getDeliveryState(db, 'co-retry-race-1')
     expect(dead?.status).toBe('dead')
     expect(dead?.attempts).toBe(1)
@@ -338,6 +346,11 @@ describeIfDb('federation delivery lease + reaper (H3)', () => {
     // the row just before deadLetter.
     const results = await discoveryMissEngine(new AckBeforeDeadLetterStore('co-exhausted-ack-1')).deliverBatch(50)
     expect(results.find(r => r.eventId === 'co-exhausted-ack-1')?.outcome).toBe('skipped')
+    // Same discovery miss as the retry race, but attempts-exhausted:
+    // the qualification is the dead-letter one, never a retry claim.
+    expect(results.find(r => r.eventId === 'co-exhausted-ack-1')?.detail).toBe(
+      'DISCOVERY_NOT_FOUND: No discovery record for principal principal-b (already terminal or absent; no dead-letter or cascade)',
+    )
     expect((await store.getDeliveryState(db, 'co-exhausted-ack-1'))?.status).toBe('acked')
     expect((await store.getDeliveryState(db, 'co-exhausted-ack-2'))?.status).toBe('pending')
     const letters = await store.listDeadLetters(db)
