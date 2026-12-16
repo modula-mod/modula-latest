@@ -269,6 +269,36 @@ describe('D03 build / verify round-trip', () => {
     )
     assert.equal(verifyEnvelope(envelope, directory).reason, 'EXPIRED')
   })
+
+  it('D03-VEC-21 an invalid caller clock is refused, never opens an expired envelope or throws', () => {
+    const nodeId = mintNodeId()
+    const pair = makeNodeKeyPair()
+    const directory = makeDirectory(nodeId, [nodeKeyDescriptor(pair)])
+    const input = makeEnvelopeInput(nodeId, mintPrincipalId(), uuidv7(), 1)
+    const expired = buildEnvelope(
+      {...input, expiry: '2020-01-01T00:00:00.000Z'},
+      pair.privateKey,
+      nodeKeyDescriptor(pair),
+    )
+    const refusal = {valid: false, reason: 'MALFORMED', detail: 'observedAt must be a valid Date'}
+    // NaN comparisons are all false, so without the guard the expiry check
+    // passed and this expired, validly signed envelope verified.
+    assert.deepEqual(verifyEnvelope(expired, directory, new Date(Number.NaN)), refusal)
+    // Values without the Date internal slot: a string threw out of the
+    // verifier (which promises never to throw), and a forged finite
+    // getTime could pick any instant it liked.
+    assert.deepEqual(verifyEnvelope(expired, directory, '2026-01-01T00:00:00.000Z'), refusal)
+    assert.deepEqual(verifyEnvelope(expired, directory, {getTime: () => 0}), refusal)
+    assert.deepEqual(verifyEnvelope(expired, directory, Object.create(Date.prototype)), refusal)
+    // A real Date whose own getTime is overridden is read once through
+    // Date.prototype, so the override cannot move the clock between the
+    // guard and the expiry comparison.
+    const shifting = new Date('2026-01-01T00:00:00.000Z')
+    shifting.getTime = () => Number.NaN
+    assert.equal(verifyEnvelope(expired, directory, shifting).reason, 'EXPIRED')
+    // Valid clocks are unchanged: the same envelope verifies before expiry.
+    assert.equal(verifyEnvelope(expired, directory, new Date('2019-01-01T00:00:00.000Z')).valid, true)
+  })
 })
 
 describe('D03 key rotation', () => {
