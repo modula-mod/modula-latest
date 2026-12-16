@@ -117,11 +117,17 @@ function archiveDate(raw: unknown, name: string): Date | undefined {
 }
 
 /**
- * Find 152: strict archive search filters. Unknown values are refused
- * rather than silently widened to the whole archive. `from` is inclusive
- * and `to` exclusive, both on the item's created_at.
+ * Find 152: strict archive search filters. Unknown names and values are
+ * refused rather than silently widened to the whole archive. `from` is
+ * inclusive and `to` exclusive, both on the item's created_at; date-only
+ * values are UTC midnights.
  */
 export function parseStoryArchiveFilters(raw: Record<string, unknown>): StoryArchiveFilters {
+  for (const name of Object.keys(raw)) {
+    if (!['q', 'mediaKind', 'visibility', 'state', 'highlighted', 'from', 'to'].includes(name)) {
+      fail('VALIDATION_FAILED', `Unknown archive filter ${name}`)
+    }
+  }
   const filters: StoryArchiveFilters = {}
   if (raw.q !== undefined) {
     if (typeof raw.q !== 'string') fail('VALIDATION_FAILED', 'Archive q must be text')

@@ -25,6 +25,38 @@ const total = (row: TotalRow | undefined) => ({
   recordedBytes: row?.recorded_bytes ?? '0',
 })
 
+/**
+ * The one live-reservation definition, shared by the orphan-candidate and
+ * surface queries so they cannot drift (attachment alias `a` in both).
+ * Draft rows survive death — story-draft remove only sets deleted_at,
+ * scheduled cancel keeps its content rows — so a bare EXISTS on the
+ * binding table counts dead reservations as live. Live means an editing,
+ * undeleted draft (mirroring domains/drafts/attachment-binding.ts, plus
+ * the state test so sent/published drafts hold nothing), or a scheduled
+ * post that is pending, publishing or failed. Publishing is in flight
+ * and failed is retryable in place (the retry endpoint reuses the same
+ * content rows), so both still hold their file and must never be offered
+ * as clearable; binding itself only ever needs to refuse pending, but
+ * storage honesty is wider. Cancelled and sent scheduled posts, and
+ * deleted, sent or published drafts, hold nothing.
+ */
+const liveReservation = () => sql<boolean>`(
+  EXISTS (SELECT 1 FROM greenfield_post_draft_content r
+          JOIN greenfield_post_drafts d ON d.draft_id = r.draft_id
+          WHERE r.attachment_id = a.attachment_id
+            AND d.deleted_at IS NULL AND d.state = 'editing')
+  OR EXISTS (SELECT 1 FROM greenfield_inmail_draft_attachments r
+             JOIN greenfield_inmail_drafts d ON d.draft_id = r.draft_id
+             WHERE r.attachment_id = a.attachment_id
+               AND d.deleted_at IS NULL AND d.state = 'editing')
+  OR EXISTS (SELECT 1 FROM greenfield_story_drafts r
+             WHERE r.media_attachment_id = a.attachment_id
+               AND r.deleted_at IS NULL AND r.state = 'editing')
+  OR EXISTS (SELECT 1 FROM greenfield_scheduled_post_content r
+             JOIN greenfield_scheduled_posts s ON s.scheduled_post_id = r.scheduled_post_id
+             WHERE r.attachment_id = a.attachment_id
+               AND s.state IN ('pending', 'publishing', 'failed')))`
+
 export class StorageSummaryService {
   constructor(private readonly db: ModulaDb) {}
 
@@ -52,10 +84,7 @@ export class StorageSummaryService {
           count(*) FILTER (WHERE preview_key IS NOT NULL)::text AS preview_count
         FROM (
           SELECT a.*,
-            (EXISTS (SELECT 1 FROM greenfield_post_draft_content r WHERE r.attachment_id = a.attachment_id)
-             OR EXISTS (SELECT 1 FROM greenfield_inmail_draft_attachments r WHERE r.attachment_id = a.attachment_id)
-             OR EXISTS (SELECT 1 FROM greenfield_story_drafts r WHERE r.media_attachment_id = a.attachment_id)
-             OR EXISTS (SELECT 1 FROM greenfield_scheduled_post_content r WHERE r.attachment_id = a.attachment_id)) AS reserved
+            ${liveReservation()} AS reserved
           FROM attachments a
           WHERE a.owner_account_id = ${accountId} AND a.status = 'ready'
         ) own
@@ -89,10 +118,7 @@ export class StorageSummaryService {
                       AND (c.icon_attachment_id = a.attachment_id OR c.cover_attachment_id = a.attachment_id))
              OR EXISTS (SELECT 1 FROM greenfield_community_events e
                       WHERE e.cover_attachment_id = a.attachment_id AND e.deleted_at IS NULL)) AS is_communities,
-            (EXISTS (SELECT 1 FROM greenfield_post_draft_content r WHERE r.attachment_id = a.attachment_id)
-             OR EXISTS (SELECT 1 FROM greenfield_inmail_draft_attachments r WHERE r.attachment_id = a.attachment_id)
-             OR EXISTS (SELECT 1 FROM greenfield_story_drafts r WHERE r.media_attachment_id = a.attachment_id)
-             OR EXISTS (SELECT 1 FROM greenfield_scheduled_post_content r WHERE r.attachment_id = a.attachment_id)) AS is_drafts,
+            ${liveReservation()} AS is_drafts,
             EXISTS (SELECT 1 FROM greenfield_finance_entries f
                     WHERE f.receipt_attachment_id = a.attachment_id AND f.deleted_at IS NULL) AS is_finance,
             EXISTS (SELECT 1 FROM greenfield_module_record_media_bindings b
@@ -148,7 +174,7 @@ export class StorageSummaryService {
         orphanCandidates: {
           count: Number(state?.orphan_count ?? 0),
           recordedBytes: state?.orphan_bytes ?? '0',
-          definition: 'ready, unattached, and held by no draft or scheduled-post reservation',
+          definition: 'ready, unattached, and held by no live reservation (an editing, undeleted draft, or a pending, publishing or failed scheduled post); deleted, cancelled, sent and published rows hold nothing',
           deletion: 'existing-single-attachment-delete-only' as const,
         },
         surfaces: surfaces.rows.map(row => ({surface: row.surface, ...total(row)})),

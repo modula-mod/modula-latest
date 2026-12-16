@@ -95,6 +95,92 @@ describeIfDb('finds 112/152: own storage summary and searchable story archive', 
     expect(otherData.attachments.ready).toEqual({count: 1, recordedBytes: '777777'})
   })
 
+  it('counts only live reservations: dead drafts and cancelled or sent rows hold nothing', async () => {
+    const owner = await user('res')
+    const now = new Date()
+    const file = (bytes: number, attached = false) =>
+      attachment(owner.accountId, {kind: 'image', bytes, status: 'ready', attached})
+    const storyDraft = async (attachmentId: string, input: {state?: string; deleted?: boolean} = {}) => {
+      await db.insertInto('greenfield_story_drafts').values({
+        draft_id: randomUUID(), owner_actor_id: owner.actorId, idempotency_key: null,
+        media_attachment_id: attachmentId, media_kind: 'image', overlay_schema_version: 1,
+        overlay_document: {}, visibility: null, state: input.state ?? 'editing',
+        published_story_id: input.state === 'published' ? randomUUID() : null,
+        created_at: now, updated_at: now, deleted_at: input.deleted ? now : null, version: 1,
+      } as any).execute()
+    }
+    const scheduled = async (attachmentId: string, state: string) => {
+      const id = randomUUID()
+      await db.insertInto('greenfield_scheduled_posts').values({
+        scheduled_post_id: id, owner_actor_id: owner.actorId, idempotency_key: null,
+        text: 'scheduled', feed: 'following', audience: 'public', reply_permission: 'everyone',
+        publish_to_atproto: false, state, publish_at: now, published_post_id: null,
+        failure_reason: state === 'failed' ? 'probe' : null, attempts: 0, background_job_id: null,
+        created_at: now, updated_at: now, version: 1,
+      } as any).execute()
+      await db.insertInto('greenfield_scheduled_post_content').values({
+        scheduled_post_id: id, attachment_id: attachmentId, content_type: 'image',
+        caption: null, position: 0, created_at: now,
+      } as any).execute()
+    }
+    const postDraft = async (attachmentId: string, deleted: boolean) => {
+      const id = randomUUID()
+      await db.insertInto('greenfield_post_drafts').values({
+        draft_id: id, owner_actor_id: owner.actorId, idempotency_key: null, text: 'draft',
+        feed: 'following', audience: 'public', reply_permission: 'everyone',
+        publish_to_atproto: false, state: 'editing', published_post_id: null,
+        created_at: now, updated_at: now, deleted_at: deleted ? now : null, version: 1,
+      } as any).execute()
+      await db.insertInto('greenfield_post_draft_content').values({
+        draft_id: id, attachment_id: attachmentId, content_type: 'image',
+        caption: null, position: 0, created_at: now,
+      } as any).execute()
+    }
+    const inMailDraft = async (attachmentId: string, state: string) => {
+      const id = randomUUID()
+      await db.insertInto('greenfield_inmail_drafts').values({
+        draft_id: id, owner_actor_id: owner.actorId, idempotency_key: null, recipients: [],
+        subject: null, body: '', thread_id: null, reply_to_message_id: null, state,
+        sent_message_id: state === 'sent' ? randomUUID() : null,
+        created_at: now, updated_at: now, deleted_at: null, version: 1,
+      } as any).execute()
+      await db.insertInto('greenfield_inmail_draft_attachments').values({
+        draft_id: id, attachment_id: attachmentId, position: 0, created_at: now,
+      } as any).execute()
+    }
+
+    // The review probe, byte for byte: plain, deleted story draft and
+    // cancelled scheduled are held by nothing live; pending and the live
+    // story draft are.
+    await file(100)
+    await storyDraft(await file(200), {deleted: true})
+    await scheduled(await file(400), 'cancelled')
+    await scheduled(await file(800), 'pending')
+    await storyDraft(await file(1600))
+    const probe = (await authed(owner.accessToken, 'GET', '/v1/me/storage-summary')).json().data
+    expect(probe.attachments.ready).toEqual({count: 5, recordedBytes: '3100'})
+    expect(probe.attachments.orphanCandidates).toMatchObject({count: 3, recordedBytes: '700'})
+    expect(probe.attachments.surfaces).toContainEqual(
+      {surface: 'draftOrScheduledReservations', count: 2, recordedBytes: '2400'})
+    // Explicit choice: publishing is in flight and failed is retryable in
+    // place, so both still hold their file.
+    await scheduled(await file(3200), 'publishing')
+    await scheduled(await file(6400), 'failed')
+    // A deleted post draft holds nothing either.
+    await postDraft(await file(50), true)
+    // Sent and published rows never inflate reservations for an
+    // already-attached file.
+    await scheduled(await file(12800, true), 'sent')
+    await storyDraft(await file(25600, true), {state: 'published'})
+    await inMailDraft(await file(51200, true), 'sent')
+
+    const data = (await authed(owner.accessToken, 'GET', '/v1/me/storage-summary')).json().data
+    expect(data.attachments.orphanCandidates).toMatchObject({count: 4, recordedBytes: '750'})
+    expect(data.attachments.orphanCandidates.definition).toContain('pending, publishing or failed')
+    expect(data.attachments.surfaces).toContainEqual(
+      {surface: 'draftOrScheduledReservations', count: 4, recordedBytes: '12000'})
+  })
+
   it('searches only the owner archive by caption, highlight title and strict filters', async () => {
     const owner = await user('aro')
     const stranger = await user('arx')
@@ -134,7 +220,7 @@ describeIfDb('finds 112/152: own storage summary and searchable story archive', 
     expect(filtered.filters).toEqual({q: 'beach', state: 'expired'})
 
     for (const bad of ['state=old', 'mediaKind=audio', 'visibility=everyone', 'highlighted=yes',
-      'from=2026-02-31', 'from=not-a-date', 'from=2026-12-02&to=2026-12-01', `q=${'x'.repeat(101)}`]) {
+      'from=2026-02-31', 'from=not-a-date', 'from=2026-12-02&to=2026-12-01', `q=${'x'.repeat(101)}`, 'statee=live', 'q=beach&bogus=1']) {
       const res = await authed(owner.accessToken, 'GET', `/v1/stories/archive?${bad}`)
       expect(res.statusCode, bad).toBe(400)
     }
@@ -148,7 +234,7 @@ describeIfDb('finds 112/152: own storage summary and searchable story archive', 
     expect((await app.inject({method: 'GET', url: `/v1/media/stories/${file}`})).statusCode).toBe(404)
 
     const capabilities = (await app.inject({method: 'GET', url: '/v1/stories/capabilities'})).json().data
-    expect(capabilities.archiveSearch).toMatchObject({enabled: true, textFields: ['caption', 'highlightTitle']})
+    expect(capabilities.archiveSearch).toMatchObject({enabled: true, textFields: ['caption', 'highlightTitle'], dateOnlyTimezone: 'UTC'})
   })
 
   async function attachment(accountId: string, input: {kind: string; bytes: number; status: string; attached?: boolean; thumbnail?: boolean; preview?: boolean}) {

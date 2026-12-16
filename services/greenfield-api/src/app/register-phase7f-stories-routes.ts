@@ -124,7 +124,7 @@ export async function registerPhase7fStoriesRoutes(
         : {enabled: false},
       archive: features.storyHighlights,
       archiveSearch: features.storyHighlights
-        ? {enabled: true, textFields: ['caption', 'highlightTitle'], filters: ['mediaKind', 'visibility', 'state', 'highlighted', 'from', 'to']}
+        ? {enabled: true, textFields: ['caption', 'highlightTitle'], filters: ['mediaKind', 'visibility', 'state', 'highlighted', 'from', 'to'], dateOnlyTimezone: 'UTC'}
         : {enabled: false},
       stickers: {enabled: true, kinds: ['poll', 'quiz', 'question', 'addYours'], maxPerItem: STICKERS_MAX_PER_ITEM},
       closeFriends: {enabled: true},
@@ -139,9 +139,9 @@ export async function registerPhase7fStoriesRoutes(
     if (!features.storyHighlights) return disabled(reply, request, 'Story archive')
     const q = request.query as Record<string, unknown>
     try {
-      const {q: text, mediaKind, visibility, state, highlighted, from, to} = q
+      const {cursor, limit, ...filters} = q
       return reply.send(successEnvelope(await social.listArchive(
-        auth.actorId, q.cursor, q.limit, {q: text, mediaKind, visibility, state, highlighted, from, to},
+        auth.actorId, cursor, limit, filters,
       ), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to load story archive')
