@@ -9304,6 +9304,7 @@
       "attachments",
       "blocks",
       "follows",
+      "greenfield_custom_feeds",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -9312,13 +9313,15 @@
       "post_media",
       "post_reposts",
       "post_saves",
-      "posts"
+      "posts",
+      "profiles"
     ],
     "writes": [],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/feeds/service.ts#exclusiveHomeActorIds",
       "services/greenfield-api/src/domains/moderation/repository.ts#blockedSet",
       "services/greenfield-api/src/domains/moderation/repository.ts#mutedSet",
       "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
@@ -9381,7 +9384,8 @@
     "reads": [
       "actors",
       "greenfield_custom_feeds",
-      "profiles"
+      "profiles",
+      "their"
     ],
     "writes": [
       "greenfield_custom_feeds"
@@ -9420,7 +9424,8 @@
       "greenfield_custom_feeds",
       "greenfield_feed_likes",
       "greenfield_feed_pins",
-      "profiles"
+      "profiles",
+      "their"
     ],
     "writes": [],
     "emits": [],
@@ -9449,7 +9454,8 @@
       "greenfield_custom_feeds",
       "greenfield_feed_likes",
       "greenfield_feed_pins",
-      "profiles"
+      "profiles",
+      "their"
     ],
     "writes": [
       "feed",
@@ -9516,7 +9522,8 @@
   "GET /v1/feeds/:feedId/items": {
     "reads": [
       "greenfield_custom_feeds",
-      "greenfield_news_items"
+      "greenfield_news_items",
+      "profiles"
     ],
     "writes": [],
     "emits": [],
@@ -9526,6 +9533,7 @@
       "services/greenfield-api/src/domains/feeds/service.ts#applyPostFilters",
       "services/greenfield-api/src/domains/feeds/service.ts#collectFilteredPosts",
       "services/greenfield-api/src/domains/feeds/service.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/feeds/service.ts#exclusiveHomeActorIds",
       "services/greenfield-api/src/domains/feeds/service.ts#fetchNewsBatch",
       "services/greenfield-api/src/domains/feeds/service.ts#resolveCustomFeed",
       "services/greenfield-api/src/domains/feeds/service.ts#resolveDiscoverFeed",
