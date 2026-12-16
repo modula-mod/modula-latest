@@ -43,13 +43,24 @@ describe('canonical JSON binds __proto__ payload keys', () => {
   })
 
   it('does not pollute Object.prototype while binding __proto__', () => {
-    const marker = 'modulaCanonicalPollutionProbe'
-    expect(Object.prototype).not.toHaveProperty(marker)
-    const payload = JSON.parse(`{"__proto__":{"${marker}":true},"nested":{"__proto__":{"${marker}":true}}}`) as unknown
-    expect(canonicalJsonStringify(payload)).toContain(marker)
-    expect(Object.prototype).not.toHaveProperty(marker)
-    expect({}).not.toHaveProperty(marker)
-    expect(({} as Record<string, unknown>)[marker]).toBeUndefined()
+    // Distinct markers and an exact canonical string, not a substring
+    // check: either occurrence vanishing (or moving) must fail this test,
+    // and neither marker may reach Object.prototype.
+    const top = 'modulaCanonicalPollutionProbeTop'
+    const nested = 'modulaCanonicalPollutionProbeNested'
+    expect(Object.prototype).not.toHaveProperty(top)
+    expect(Object.prototype).not.toHaveProperty(nested)
+    const payload = JSON.parse(
+      '{"__proto__":{"' + top + '":true},"nested":{"__proto__":{"' + nested + '":true}}}',
+    ) as unknown
+    expect(canonicalJsonStringify(payload)).toBe(
+      '{"__proto__":{"' + top + '":true},"nested":{"__proto__":{"' + nested + '":true}}}',
+    )
+    for (const marker of [top, nested]) {
+      expect(Object.prototype).not.toHaveProperty(marker)
+      expect({}).not.toHaveProperty(marker)
+      expect(({} as Record<string, unknown>)[marker]).toBeUndefined()
+    }
   })
 
   it('pins integer-like key order alongside __proto__', () => {
