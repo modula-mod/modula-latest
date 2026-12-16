@@ -135,7 +135,7 @@ export function classifyPermissionRisk(permission: string): GreenfieldModulePerm
 /**
  * A governed function id is either a local lowercase identifier (echo) or a
  * fully-qualified id namespaced under its own module
- * (digital.modula.vault-notes.function.note.create). The fully-qualified form
+ * (org.example.journal.function.entry.create). The fully-qualified form
  * is what module frontends invoke, so validation must accept it; the local
  * segments after the `function.` marker follow the same lowercase rules.
  */
