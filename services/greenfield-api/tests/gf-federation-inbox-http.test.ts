@@ -161,4 +161,17 @@ describe('federation inbox HTTP edge', () => {
       expect(() => createFederationInboxHttpHandler({handler: async () => ({status: 200, body: {reason: 'x', detail: 'y'}}), maxEnvelopeBytes})).toThrow(RangeError)
     }
   })
+
+  it('refuses a body deadline Node timers would overflow to one millisecond', () => {
+    const handler = async () => ({status: 200, body: {reason: 'x', detail: 'y'}})
+    // Node setTimeout accepts at most 2^31-1 ms; anything larger warns
+    // TimeoutOverflowWarning and runs after 1 ms, so a deadline meant
+    // to be generous would refuse essentially every body as timed out.
+    for (const bodyTimeoutMs of [2_147_483_648, Number.MAX_SAFE_INTEGER]) {
+      expect(() => createFederationInboxHttpHandler({handler, maxEnvelopeBytes: CAP, bodyTimeoutMs})).toThrow(RangeError)
+    }
+    expect(() =>
+      createFederationInboxHttpHandler({handler, maxEnvelopeBytes: CAP, bodyTimeoutMs: 2_147_483_647}),
+    ).not.toThrow()
+  })
 })

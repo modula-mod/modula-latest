@@ -141,8 +141,12 @@ export function createFederationInboxHttpHandler(input: {
     )
   }
   const bodyTimeoutMs = input.bodyTimeoutMs ?? FEDERATION_INBOX_BODY_TIMEOUT_MS
-  if (!Number.isFinite(bodyTimeoutMs) || bodyTimeoutMs <= 0) {
-    throw new RangeError('bodyTimeoutMs must be finite and positive')
+  // The upper bound is Node's timer limit, not a policy choice:
+  // setTimeout turns anything past 2^31-1 ms into 1 ms
+  // (TimeoutOverflowWarning), so accepting it here would silently
+  // turn a generous deadline into refusing essentially every body.
+  if (!Number.isFinite(bodyTimeoutMs) || bodyTimeoutMs <= 0 || bodyTimeoutMs > 2_147_483_647) {
+    throw new RangeError('bodyTimeoutMs must be finite, positive and no greater than 2147483647')
   }
   return async (req, res) => {
     if (req.url !== FEDERATION_INBOX_PATH) {
