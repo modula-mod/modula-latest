@@ -70,7 +70,7 @@ export function explanationFor(row: SearchDocumentRow, parsed: ParsedSearchReque
   ] as SearchResultExplanation['rankingFactors']).filter(factor => factor.points > 0)
   const rowTags = new Set(row.tags.map(tag => tag.toLowerCase()))
   const refinements: SearchResultExplanation['refinements'] = []
-  if (!parsed.exactPhrase && parsed.query.includes(' ')) refinements.push({kind: 'exact-phrase', exactPhrase: parsed.query})
+  if (!parsed.exactPhrase && parsed.query.includes(' ') && parsed.query.length <= 200) refinements.push({kind: 'exact-phrase', exactPhrase: parsed.query})
   if (parsed.entityTypes.length > 1) refinements.push({kind: 'only-type', entityTypes: [row.entityType]})
   if (parsed.sort !== 'recent') refinements.push({kind: 'sort-recent', sort: 'recent'})
   return {

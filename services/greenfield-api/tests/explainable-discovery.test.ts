@@ -136,6 +136,9 @@ describeIfDb('explainable discovery', () => {
     const one = await createPost(beta, `Newer but one #${tagA}`)
     const privatePost = await createPost(beta, `Private #${tagA} #${tagB}`, 'private')
     const blockedPost = await createPost(blockedAuthor, `Blocked #${tagA} #${tagB}`)
+    const fixture = await createVerifiedUser(`x415-fixture-${suffix}`, 'Fixture')
+    const fixturePost = await createPost(fixture, `Fixture #${tagA} #${tagB}`)
+    await db.updateTable('greenfield_accounts').set({is_test_account: true} as never).where('account_id', '=', fixture.accountId).execute()
     expect((await authed(viewer, 'POST', `/v1/profiles/${blockedAuthor.profileId}/block`)).statusCode).toBe(200)
 
     expect((await app.inject({method: 'GET', url: `/v1/posts/${source}/related`})).statusCode).toBe(401)
@@ -174,6 +177,7 @@ describeIfDb('explainable discovery', () => {
     expect(data.items.map((item: any) => item.post.id)).toEqual([both, one])
     expect(data.items.map((item: any) => item.post.id)).not.toContain(privatePost)
     expect(data.items.map((item: any) => item.post.id)).not.toContain(blockedPost)
+    expect(data.items.map((item: any) => item.post.id)).not.toContain(fixturePost)
     expect(data.items[0].reasons).toEqual([{kind: 'shared-hashtags', tags: [tagA, tagB]}])
     expect(data.items[1].reasons).toEqual([{kind: 'shared-hashtags', tags: [tagA]}])
 

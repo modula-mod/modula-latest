@@ -7,6 +7,7 @@ import {PostRepository} from '../posts/repository.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {extractHashtags} from '../search/serializers/post.js'
 import {AlgorithmControlsService} from './algorithm-controls.js'
+import {authorIsNotTestAccount} from './test-accounts.js'
 
 /**
  * Explainable discovery (finds 415 and 855), derived from rows that
@@ -19,8 +20,9 @@ import {AlgorithmControlsService} from './algorithm-controls.js'
  * with a source post the viewer may already read, read through
  * PostRepository.listCustomFeed so exact hashtag tokens, blocks and
  * mutes keep their existing meaning. A topic the viewer muted in
- * Your Algorithm never produces a related post, community-hidden or
- * removed posts are dropped after the fetch, and the only ordering
+ * Your Algorithm never produces a related post; test accounts,
+ * community-hidden or removed posts, and posts inside a non-public
+ * community are dropped after the fetch, and the only ordering
  * is shared-tag count, then newest. The bounded candidate window is
  * named in the response: this is not a search of all history.
  *
@@ -124,6 +126,11 @@ export class ExplainableDiscoveryService {
       .where('id', 'in', candidates.map(candidate => candidate.id))
       .where('deleted_at', 'is', null)
       .where('audience', '=', 'public')
+      .where(authorIsNotTestAccount('posts.author_actor_id'))
+      .where(sql<boolean>`(posts.community_id IS NULL OR EXISTS (
+        SELECT 1 FROM greenfield_communities c
+        WHERE c.community_id = posts.community_id AND c.deleted_at IS NULL AND c.visibility = 'public'
+      ))`)
       .execute()
     const rowById = new Map(rows.map(row => [row.id, row]))
     const sourceTagSet = new Set(sourceTags)
@@ -177,6 +184,10 @@ export class ExplainableDiscoveryService {
           AND p.deleted_at IS NULL
           AND p.audience = 'public'
           AND (p.community_moderation_state IS NULL OR p.community_moderation_state = 'visible')
+          AND (p.community_id IS NULL OR EXISTS (
+            SELECT 1 FROM greenfield_communities c
+            WHERE c.community_id = p.community_id AND c.deleted_at IS NULL AND c.visibility = 'public'
+          ))
       )
       SELECT tag,
         (array_agg(raw ORDER BY created_at DESC, id DESC))[1] AS display_tag,
