@@ -79,7 +79,11 @@ describeIfDb('finds 112/152: own storage summary and searchable story archive', 
     ])
     expect(data.attachments.attached).toEqual({count: 2, recordedBytes: '3000'})
     expect(data.attachments.unattached).toEqual({count: 1, recordedBytes: '1000'})
-    expect(data.attachments.orphanCandidates).toMatchObject({count: 1, recordedBytes: '1000', deletion: 'existing-single-attachment-delete-only'})
+    expect(data.attachments.orphanCandidates).toMatchObject({
+      count: 1, recordedBytes: '1000',
+      deletableNow: {count: 1, recordedBytes: '1000', deletion: 'existing-single-attachment-delete-only'},
+      blockedByDeadRows: {count: 0, recordedBytes: '0'},
+    })
     expect(data.attachments.surfaces).toEqual([{surface: 'identity', count: 1, recordedBytes: '500'}, {surface: 'unclassified', count: 2, recordedBytes: '3500'}])
     expect(data.attachments.surfacesMayOverlap).toBe(true)
     expect(data.attachments.derivatives).toMatchObject({thumbnailCount: 1, previewCount: 1, recordedBytes: null})
@@ -95,7 +99,7 @@ describeIfDb('finds 112/152: own storage summary and searchable story archive', 
     expect(otherData.attachments.ready).toEqual({count: 1, recordedBytes: '777777'})
   })
 
-  it('counts only live reservations: dead drafts and cancelled or sent rows hold nothing', async () => {
+  it('counts only live reservations, and splits deletable now from blocked by dead rows', async () => {
     const owner = await user('res')
     const now = new Date()
     const file = (bytes: number, attached = false) =>
@@ -151,34 +155,78 @@ describeIfDb('finds 112/152: own storage summary and searchable story archive', 
 
     // The review probe, byte for byte: plain, deleted story draft and
     // cancelled scheduled are held by nothing live; pending and the live
-    // story draft are.
-    await file(100)
-    await storyDraft(await file(200), {deleted: true})
-    await scheduled(await file(400), 'cancelled')
-    await scheduled(await file(800), 'pending')
+    // story draft are. But held by nothing live is not deletable: the
+    // existing delete refuses any surviving binding row, so only the
+    // plain file is recoverable today.
+    const plain = await file(100)
+    const deletedStory = await file(200)
+    await storyDraft(deletedStory, {deleted: true})
+    const cancelled = await file(400)
+    await scheduled(cancelled, 'cancelled')
+    const pending = await file(800)
+    await scheduled(pending, 'pending')
     await storyDraft(await file(1600))
     const probe = (await authed(owner.accessToken, 'GET', '/v1/me/storage-summary')).json().data
     expect(probe.attachments.ready).toEqual({count: 5, recordedBytes: '3100'})
-    expect(probe.attachments.orphanCandidates).toMatchObject({count: 3, recordedBytes: '700'})
+    expect(probe.attachments.orphanCandidates).toMatchObject({
+      count: 3, recordedBytes: '700',
+      deletableNow: {count: 1, recordedBytes: '100'},
+      blockedByDeadRows: {count: 2, recordedBytes: '600', reasonsMayOverlap: true},
+    })
+    expect(probe.attachments.orphanCandidates.definition).toContain('not recoverable storage')
+    expect(probe.attachments.orphanCandidates.blockedByDeadRows.definition).toContain('not recoverable')
     expect(probe.attachments.surfaces).toContainEqual(
       {surface: 'draftOrScheduledReservations', count: 2, recordedBytes: '2400'})
     // Explicit choice: publishing is in flight and failed is retryable in
-    // place, so both still hold their file.
+    // place, so both still hold their file and stay out of the split.
     await scheduled(await file(3200), 'publishing')
     await scheduled(await file(6400), 'failed')
-    // A deleted post draft holds nothing either.
+    // A deleted post draft, a sent scheduled post and a sent In-Mail
+    // draft are blocked too, each under its own reason; one file with
+    // two dead binding rows counts once in the blocked total but under
+    // both reasons.
     await postDraft(await file(50), true)
-    // Sent and published rows never inflate reservations for an
-    // already-attached file.
+    const sent = await file(25)
+    await scheduled(sent, 'sent')
+    await inMailDraft(await file(10), 'sent')
+    const overlapping = await file(7)
+    await postDraft(overlapping, true)
+    await scheduled(overlapping, 'cancelled')
+    // Sent and published rows never inflate reservations, or the split,
+    // for an already-attached file.
     await scheduled(await file(12800, true), 'sent')
     await storyDraft(await file(25600, true), {state: 'published'})
     await inMailDraft(await file(51200, true), 'sent')
 
     const data = (await authed(owner.accessToken, 'GET', '/v1/me/storage-summary')).json().data
-    expect(data.attachments.orphanCandidates).toMatchObject({count: 4, recordedBytes: '750'})
+    expect(data.attachments.orphanCandidates).toMatchObject({
+      count: 7, recordedBytes: '792',
+      deletableNow: {count: 1, recordedBytes: '100', deletion: 'existing-single-attachment-delete-only'},
+      blockedByDeadRows: {count: 6, recordedBytes: '692', reasonsMayOverlap: true},
+    })
+    expect(data.attachments.orphanCandidates.blockedByDeadRows.reasons).toEqual([
+      {reason: 'postDraftRow', count: 2, recordedBytes: '57'},
+      {reason: 'inMailDraftRow', count: 1, recordedBytes: '10'},
+      {reason: 'storyDraftRow', count: 1, recordedBytes: '200'},
+      {reason: 'scheduledPostRow', count: 3, recordedBytes: '432'},
+    ])
     expect(data.attachments.orphanCandidates.definition).toContain('pending, publishing or failed')
     expect(data.attachments.surfaces).toContainEqual(
       {surface: 'draftOrScheduledReservations', count: 4, recordedBytes: '12000'})
+
+    // The split is what the real delete does, not just wording: every
+    // blocked file probed is refused, the live reservation is refused
+    // and was never in the split, and the one deletable file goes.
+    for (const blocked of [cancelled, deletedStory, sent, overlapping, pending]) {
+      expect((await authed(owner.accessToken, 'DELETE', `/v1/attachments/${blocked}`)).statusCode).toBe(409)
+    }
+    expect((await authed(owner.accessToken, 'DELETE', `/v1/attachments/${plain}`)).statusCode).toBe(200)
+    const after = (await authed(owner.accessToken, 'GET', '/v1/me/storage-summary')).json().data
+    expect(after.attachments.orphanCandidates).toMatchObject({
+      count: 6, recordedBytes: '692',
+      deletableNow: {count: 0, recordedBytes: '0'},
+      blockedByDeadRows: {count: 6, recordedBytes: '692'},
+    })
   })
 
   it('searches only the owner archive by caption, highlight title and strict filters', async () => {

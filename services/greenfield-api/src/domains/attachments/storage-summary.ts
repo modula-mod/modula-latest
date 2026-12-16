@@ -38,7 +38,16 @@ const total = (row: TotalRow | undefined) => ({
  * content rows), so both still hold their file and must never be offered
  * as clearable; binding itself only ever needs to refuse pending, but
  * storage honesty is wider. Cancelled and sent scheduled posts, and
- * deleted, sent or published drafts, hold nothing.
+ * deleted, sent or published drafts, are not live reservations — but
+ * their surviving binding rows still make the existing delete refuse
+ * the file (AttachmentService.removeOrphan rejects any row in the four
+ * binding tables, live or dead). The summary therefore never presents
+ * the orphan-candidate total as recoverable: it splits it into
+ * deletable now (no binding row at all, mirroring every refusal check
+ * in that delete) and blocked by dead rows (409 today, no purge date
+ * promised — a cancelled scheduled post keeps its content rows
+ * indefinitely). Widening deletion to clean dead bindings is a design
+ * decision this summary does not take on its own.
  */
 const liveReservation = () => sql<boolean>`(
   EXISTS (SELECT 1 FROM greenfield_post_draft_content r
@@ -72,21 +81,51 @@ export class StorageSummaryService {
         GROUP BY kind ORDER BY kind
       `.execute(this.db),
       sql<{attached_count: string; attached_bytes: string; unattached_count: string; unattached_bytes: string;
-        orphan_count: string; orphan_bytes: string; thumbnail_count: string; preview_count: string}>`
+        orphan_count: string; orphan_bytes: string; deletable_count: string; deletable_bytes: string;
+        blocked_count: string; blocked_bytes: string; blocked_post_draft_count: string; blocked_post_draft_bytes: string;
+        blocked_inmail_draft_count: string; blocked_inmail_draft_bytes: string;
+        blocked_story_draft_count: string; blocked_story_draft_bytes: string;
+        blocked_scheduled_count: string; blocked_scheduled_bytes: string;
+        thumbnail_count: string; preview_count: string}>`
         SELECT
           count(*) FILTER (WHERE attached_at IS NOT NULL)::text AS attached_count,
           COALESCE(sum(byte_size) FILTER (WHERE attached_at IS NOT NULL), 0)::text AS attached_bytes,
           count(*) FILTER (WHERE attached_at IS NULL)::text AS unattached_count,
           COALESCE(sum(byte_size) FILTER (WHERE attached_at IS NULL), 0)::text AS unattached_bytes,
-          count(*) FILTER (WHERE attached_at IS NULL AND NOT reserved)::text AS orphan_count,
-          COALESCE(sum(byte_size) FILTER (WHERE attached_at IS NULL AND NOT reserved), 0)::text AS orphan_bytes,
+          count(*) FILTER (WHERE orphan)::text AS orphan_count,
+          COALESCE(sum(byte_size) FILTER (WHERE orphan), 0)::text AS orphan_bytes,
+          count(*) FILTER (WHERE orphan AND NOT bound)::text AS deletable_count,
+          COALESCE(sum(byte_size) FILTER (WHERE orphan AND NOT bound), 0)::text AS deletable_bytes,
+          count(*) FILTER (WHERE orphan AND bound)::text AS blocked_count,
+          COALESCE(sum(byte_size) FILTER (WHERE orphan AND bound), 0)::text AS blocked_bytes,
+          count(*) FILTER (WHERE orphan AND post_draft_row)::text AS blocked_post_draft_count,
+          COALESCE(sum(byte_size) FILTER (WHERE orphan AND post_draft_row), 0)::text AS blocked_post_draft_bytes,
+          count(*) FILTER (WHERE orphan AND inmail_draft_row)::text AS blocked_inmail_draft_count,
+          COALESCE(sum(byte_size) FILTER (WHERE orphan AND inmail_draft_row), 0)::text AS blocked_inmail_draft_bytes,
+          count(*) FILTER (WHERE orphan AND story_draft_row)::text AS blocked_story_draft_count,
+          COALESCE(sum(byte_size) FILTER (WHERE orphan AND story_draft_row), 0)::text AS blocked_story_draft_bytes,
+          count(*) FILTER (WHERE orphan AND scheduled_row)::text AS blocked_scheduled_count,
+          COALESCE(sum(byte_size) FILTER (WHERE orphan AND scheduled_row), 0)::text AS blocked_scheduled_bytes,
           count(*) FILTER (WHERE thumbnail_key IS NOT NULL)::text AS thumbnail_count,
           count(*) FILTER (WHERE preview_key IS NOT NULL)::text AS preview_count
         FROM (
-          SELECT a.*,
-            ${liveReservation()} AS reserved
-          FROM attachments a
-          WHERE a.owner_account_id = ${accountId} AND a.status = 'ready'
+          SELECT flagged.*,
+            (attached_at IS NULL AND NOT reserved) AS orphan,
+            (post_draft_row OR inmail_draft_row OR story_draft_row OR scheduled_row) AS bound
+          FROM (
+            SELECT a.*,
+              ${liveReservation()} AS reserved,
+              EXISTS (SELECT 1 FROM greenfield_post_draft_content r
+                      WHERE r.attachment_id = a.attachment_id) AS post_draft_row,
+              EXISTS (SELECT 1 FROM greenfield_inmail_draft_attachments r
+                      WHERE r.attachment_id = a.attachment_id) AS inmail_draft_row,
+              EXISTS (SELECT 1 FROM greenfield_story_drafts r
+                      WHERE r.media_attachment_id = a.attachment_id) AS story_draft_row,
+              EXISTS (SELECT 1 FROM greenfield_scheduled_post_content r
+                      WHERE r.attachment_id = a.attachment_id) AS scheduled_row
+            FROM attachments a
+            WHERE a.owner_account_id = ${accountId} AND a.status = 'ready'
+          ) flagged
         ) own
       `.execute(this.db),
       sql<StatusRow>`
@@ -159,6 +198,9 @@ export class StorageSummaryService {
     const readyTotal = total(ready.rows[0])
     const backupTotal = total(backups.rows[0])
     const state = attachmentState.rows[0]
+    const part = (count: string | undefined, recordedBytes: string | undefined) => ({
+      count: Number(count ?? 0), recordedBytes: recordedBytes ?? '0',
+    })
     return {
       schemaVersion: 1,
       generatedAt: new Date().toISOString(),
@@ -172,10 +214,27 @@ export class StorageSummaryService {
         attached: {count: Number(state?.attached_count ?? 0), recordedBytes: state?.attached_bytes ?? '0'},
         unattached: {count: Number(state?.unattached_count ?? 0), recordedBytes: state?.unattached_bytes ?? '0'},
         orphanCandidates: {
-          count: Number(state?.orphan_count ?? 0),
-          recordedBytes: state?.orphan_bytes ?? '0',
-          definition: 'ready, unattached, and held by no live reservation (an editing, undeleted draft, or a pending, publishing or failed scheduled post); deleted, cancelled, sent and published rows hold nothing',
-          deletion: 'existing-single-attachment-delete-only' as const,
+          ...part(state?.orphan_count, state?.orphan_bytes),
+          definition: 'ready, unattached, and held by no live reservation (an editing, undeleted draft, or a pending, publishing or failed scheduled post); deleted, cancelled, sent and published rows are not live reservations. This total is not recoverable storage: only deletableNow can be cleared today, and blockedByDeadRows cannot',
+          deletableNow: {
+            ...part(state?.deletable_count, state?.deletable_bytes),
+            definition: 'orphan candidates with no post-draft, In-Mail-draft, story-draft or scheduled-post binding row at all, matching every refusal check in the existing single-attachment delete at summary time; this is the only part of the total that is recoverable today',
+            deletion: 'existing-single-attachment-delete-only' as const,
+          },
+          blockedByDeadRows: {
+            ...part(state?.blocked_count, state?.blocked_bytes),
+            definition: 'orphan candidates still referenced by a non-live draft or scheduled-post row, for example a cancelled or sent scheduled post or a deleted, sent or published draft; the existing delete refuses these with 409, so these bytes are not recoverable through any current endpoint and no date when they will be is promised',
+            reasons: [
+              {reason: 'postDraftRow', ...part(state?.blocked_post_draft_count, state?.blocked_post_draft_bytes)},
+              {reason: 'inMailDraftRow', ...part(state?.blocked_inmail_draft_count, state?.blocked_inmail_draft_bytes)},
+              {reason: 'storyDraftRow', ...part(state?.blocked_story_draft_count, state?.blocked_story_draft_bytes)},
+              {reason: 'scheduledPostRow', ...part(state?.blocked_scheduled_count, state?.blocked_scheduled_bytes)},
+            ],
+            // One file can carry more than one dead binding row, so the
+            // reasons can add up to more than the blocked total, which
+            // counts each file once.
+            reasonsMayOverlap: true,
+          },
         },
         surfaces: surfaces.rows.map(row => ({surface: row.surface, ...total(row)})),
         surfacesMayOverlap: true,
