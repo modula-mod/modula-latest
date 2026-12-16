@@ -20,6 +20,10 @@ import {FeedService} from '../src/domains/feeds/service.js'
 // tab UUIDs and wall-clock times of materialised built-in tabs (their key, title, icon, position, hidden
 // flag, version and target are still asserted). Set COUNCIL_GOLDEN_OUT to
 // recapture; normal runs compare against the committed golden.
+// 2026-12-16 identity media (188): the Pictures built-in tab intentionally
+// joins every tab set (canonical position 2 on a fresh profile, appended
+// after the current max on a partial one), so the golden tab arrays were
+// recaptured with exactly that tab and nothing else.
 // 2026-12-15 merge train: find 196 intentionally adds the badge claim
 // record (description, awardedAt, issuerLabel, status, expiresAt) to
 // every badge DTO, so the golden badge objects were updated with exactly
@@ -339,16 +343,16 @@ describeIfDb('council hydrateMany equivalence and query bound', () => {
     const rows = await rowsFor(matrixIds)
     const many = await repo.hydrateMany(rows, viewer.actorId)
 
-    // ensureBuiltins side effects: five built-ins for the repeat author
+    // ensureBuiltins side effects: six built-ins for the repeat author
     // (two posts in one page, materialised once), the partial author's
-    // missing three appended after the current max, and a rerun inserts
+    // missing four appended after the current max, and a rerun inserts
     // nothing.
     const authorTabs = await builtinTabs(author.actorId)
     expect(authorTabs.map(t => [t.builtin_key, t.position])).toEqual([
-      ['posts', 0], ['media', 1], ['video', 2], ['modules', 3], ['saved', 4],
+      ['posts', 0], ['media', 1], ['pictures', 2], ['video', 3], ['modules', 4], ['saved', 5],
     ])
     expect((await builtinTabs(partial.actorId)).map(t => [t.builtin_key, t.position])).toEqual([
-      ['posts', 0], ['media', 1], ['video', 8], ['modules', 9], ['saved', 10],
+      ['posts', 0], ['media', 1], ['pictures', 8], ['video', 9], ['modules', 10], ['saved', 11],
     ])
     console.log(JSON.stringify({councilMissingBuiltinFallbackAuthors: ['author', 'partial', 'viewer', 'priv', 'page'].length}))
     await repo.hydrateMany(rows, viewer.actorId)
@@ -380,7 +384,7 @@ describeIfDb('council hydrateMany equivalence and query bound', () => {
     expect(byId.get(id('p1'))!.author.badges.map((b: any) => b.id)).toEqual(['builder', 'founder'])
     expect(byId.get(id('p1'))!.author.affiliations).toHaveLength(1)
     expect(byId.get(id('ppage'))!.author.page.teamCount).toBe(1)
-    expect(byId.get(id('p1'))!.author.tabs.map((t: any) => t.position)).toEqual([0, 1, 2, 3, 4, 10])
+    expect(byId.get(id('p1'))!.author.tabs.map((t: any) => t.position)).toEqual([0, 1, 2, 3, 4, 5, 10])
 
     const replies = await repo.listRepliesForHandle(author.handle, 10, null, viewer.actorId)
     expect(replies).toHaveLength(1)

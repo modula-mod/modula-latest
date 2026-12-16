@@ -80,6 +80,19 @@ export async function registerAttachmentRoutes(
       allowed = Boolean(profileBinding && await profiles.getById(profileBinding.id, request.auth?.actorId ?? null))
     }
     if (!allowed) {
+      // Identity-media history (188): a non-deleted picture/cover item is
+      // visible exactly where its profile is, current or not. A deleted
+      // item's attachment is expired, so it answers nobody here either.
+      const historyBinding = await db.selectFrom('greenfield_profile_media_items as item')
+        .innerJoin('profiles as profile', 'profile.id', 'item.profile_id')
+        .select(['profile.id'])
+        .where('item.attachment_id', '=', attachmentId)
+        .where('item.deleted_at', 'is', null)
+        .where('profile.deleted_at', 'is', null)
+        .executeTakeFirst()
+      allowed = Boolean(historyBinding && await profiles.getById(historyBinding.id, request.auth?.actorId ?? null))
+    }
+    if (!allowed) {
       const bindings = await db.selectFrom('post_content').select('post_id').where('attachment_id', '=', attachmentId).execute()
       for (const binding of bindings) {
         if (await posts.getById(binding.post_id, request.auth?.actorId ?? null)) { allowed = true; break }

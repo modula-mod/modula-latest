@@ -6,7 +6,7 @@ import {AuditRepository} from '../audit/repository.js'
 import {commentAttachmentIds, expireUnreferencedCommentAttachments} from '../comments/media.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
-const REPORT_TARGETS = new Set(['profile', 'post', 'comment', 'story', 'message', 'module_review', 'live-stream', 'other'])
+const REPORT_TARGETS = new Set(['profile', 'post', 'comment', 'story', 'message', 'module_review', 'live-stream', 'profile_media', 'other'])
 const REPORT_CATEGORIES = new Set(['spam', 'harassment', 'impersonation', 'illegal-content', 'privacy', 'other'])
 const REVIEW_STATUSES = new Set<ReportStatus>(['reviewing', 'resolved', 'dismissed'])
 const ACTION_TYPES = new Set<ModerationActionType>(['warning_recorded', 'content_removed', 'no_action'])
@@ -365,6 +365,11 @@ export class ModerationRepository {
       return Boolean(await this.db.selectFrom('greenfield_story_groups').select('group_id').where('group_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst())
     }
     if (targetType === 'live-stream') return Boolean(await this.db.selectFrom('live_streams').select('id').where('id', '=', targetId).executeTakeFirst())
+    if (targetType === 'profile_media') {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId)) return false
+      return Boolean(await this.db.selectFrom('greenfield_profile_media_items').select('item_id')
+        .where('item_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst())
+    }
     return true
   }
 
@@ -403,6 +408,32 @@ export class ModerationRepository {
         hidden_reason: review.hidden_reason ?? reason,
         updated_at: now,
       }).where('review_id', '=', targetId).execute()
+      return
+    }
+    if (targetType === 'profile_media') {
+      // Same shape as the owner deleting the item (188): soft delete, the
+      // attachment expired so the bytes answer nobody, saved pointers
+      // gone, and the current pointer plus still url cleared when this
+      // picture was current. Reactions and comments stay with the
+      // soft-deleted item, unreachable.
+      const item = await db.selectFrom('greenfield_profile_media_items').selectAll()
+        .where('item_id', '=', targetId).where('deleted_at', 'is', null).forUpdate().executeTakeFirst()
+      if (!item) throw Object.assign(new Error('Reported content not found'), {code: 'NOT_FOUND'})
+      await db.updateTable('greenfield_profile_media_items').set({deleted_at: now}).where('item_id', '=', targetId).execute()
+      await db.updateTable('attachments').set({status: 'expired', updated_at: now})
+        .where('attachment_id', '=', item.attachment_id).execute()
+      await db.deleteFrom('greenfield_saved_items')
+        .where('item_type', '=', 'profile_media').where('item_id', '=', targetId).execute()
+      const pointer = await db.selectFrom('profile_media').select('attachment_id')
+        .where('profile_id', '=', item.profile_id).where('kind', '=', item.kind).executeTakeFirst()
+      if (pointer?.attachment_id === item.attachment_id) {
+        await db.deleteFrom('profile_media')
+          .where('profile_id', '=', item.profile_id).where('kind', '=', item.kind).execute()
+        const changes = item.kind === 'avatar' ? {avatar_url: null} : {cover_url: null}
+        await db.updateTable('profiles')
+          .set({...changes, updated_at: now, version: sql`version + 1`})
+          .where('id', '=', item.profile_id).execute()
+      }
       return
     }
     throw Object.assign(new Error('Content removal is not valid for this target type'), {code: 'VALIDATION_FAILED'})

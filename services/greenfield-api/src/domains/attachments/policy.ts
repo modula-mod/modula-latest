@@ -18,6 +18,9 @@ const definitions: AttachmentDefinition[] = [
   {kind: 'image', mimeType: 'image/png', extension: 'png', maxBytes: 20 * MiB},
   {kind: 'image', mimeType: 'image/webp', extension: 'webp', maxBytes: 20 * MiB},
   {kind: 'image', mimeType: 'image/heic', extension: 'heic', maxBytes: 20 * MiB},
+  // Animated identity pictures (188): a GIF is capped at 10 MiB at upload
+  // and again at identity-media binding, so no path stores a larger one.
+  {kind: 'image', mimeType: 'image/gif', extension: 'gif', maxBytes: 10 * MiB},
   {kind: 'video', mimeType: 'video/mp4', extension: 'mp4', maxBytes: 100 * MiB},
   {kind: 'video', mimeType: 'video/quicktime', extension: 'mov', maxBytes: 100 * MiB},
   {kind: 'audio', mimeType: 'audio/mpeg', extension: 'mp3', maxBytes: 50 * MiB},

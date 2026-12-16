@@ -58,12 +58,12 @@ describeIfDb('Profile packages carry custom profile tabs (round-trip)', () => {
     const doc = exported.json().data
     const section = doc.assembly.profileTabs
     expect(Array.isArray(section)).toBe(true)
-    expect(section).toHaveLength(8)
-    expect(section.slice(0, 5).map((e: any) => e.builtinKey)).toEqual(['posts', 'media', 'video', 'modules', 'saved'])
+    expect(section).toHaveLength(9)
+    expect(section.slice(0, 6).map((e: any) => e.builtinKey)).toEqual(['posts', 'media', 'pictures', 'video', 'modules', 'saved'])
     expect(section.find((e: any) => e.builtinKey === 'saved')).toMatchObject({kind: 'builtin', hidden: true, target: {}})
     expect(section.filter((e: any) => e.kind === 'builtin' && e.builtinKey !== 'saved').every((e: any) => e.hidden === false)).toBe(true)
 
-    const customs = section.slice(5)
+    const customs = section.slice(6)
     expect(customs.map((e: any) => e.kind)).toEqual(['collection', 'feed', 'link'])
     expect(customs[0]).toMatchObject({title: 'Research', hidden: false})
     expect(customs[0].target).toEqual({collectionId: setup.collectionId, collectionName: 'Research'})
@@ -93,7 +93,7 @@ describeIfDb('Profile packages carry custom profile tabs (round-trip)', () => {
     })
     expect(unhidden.statusCode, unhidden.body).toBe(200)
     const wipedTabs = (await authed(user.accessToken, 'GET', '/v1/me/profile-tabs')).json().data.tabs
-    expect(wipedTabs).toHaveLength(5)
+    expect(wipedTabs).toHaveLength(6)
     expect(wipedTabs.every((t: any) => t.hidden === false)).toBe(true)
 
     const imported = await authed(user.accessToken, 'POST', '/v1/me/profiles', {name: 'Restored', package: doc})
@@ -104,7 +104,7 @@ describeIfDb('Profile packages carry custom profile tabs (round-trip)', () => {
 
     const tabs = (await authed(user.accessToken, 'GET', '/v1/me/profile-tabs')).json().data.tabs
     expect(tabs.map((t: any) => t.builtinKey ?? t.kind)).toEqual([
-      'posts', 'media', 'video', 'modules', 'saved', 'collection', 'feed', 'link',
+      'posts', 'media', 'pictures', 'video', 'modules', 'saved', 'collection', 'feed', 'link',
     ])
     const customs = tabs.filter((t: any) => t.kind !== 'builtin')
     expect(customs[0].target).toEqual({collectionId: setup.collectionId, collectionName: 'Research'})
@@ -139,7 +139,7 @@ describeIfDb('Profile packages carry custom profile tabs (round-trip)', () => {
     const fork = forked.json().data.profile
     // Hidden tabs must not fork: the owner hid 'saved', so it is absent.
     expect(fork.assembly.profileTabs.map((e: any) => e.builtinKey ?? e.kind)).toEqual([
-      'posts', 'media', 'video', 'modules', 'collection', 'feed', 'link',
+      'posts', 'media', 'pictures', 'video', 'modules', 'collection', 'feed', 'link',
     ])
     // The only hidden entry is the feed the forker cannot resolve (§10.3:
     // unresolvable targets are stored hidden + unresolved, source id removed).
@@ -184,7 +184,7 @@ describeIfDb('Profile packages carry custom profile tabs (round-trip)', () => {
       ['unknown key inside an entry', [{...linkEntry, bogus: 1}]],
       ['bad kind', [{...linkEntry, kind: 'widget'}]],
       ['ftp link url', [{...linkEntry, target: {url: 'ftp://example.com'}}]],
-      ['26 entries', Array.from({length: 26}, (_, i) => ({...linkEntry, title: `L${i}`}))],
+      ['27 entries', Array.from({length: 27}, (_, i) => ({...linkEntry, title: `L${i}`}))],
       ['target smuggling an excluded key', [{
         kind: 'collection', builtinKey: null, title: 'Sneaky', icon: null, hidden: false,
         target: {collectionId: 'whatever', collectionName: 'Research', apiToken: 'secret'},
@@ -230,7 +230,7 @@ describeIfDb('Profile packages carry custom profile tabs (round-trip)', () => {
     const priorActiveId = initial.json().data.activeProfileId as string
     expect(priorActiveId).toBeTruthy()
     const tabsBefore = (await authed(user.accessToken, 'GET', '/v1/me/profile-tabs')).json().data.tabs
-    expect(tabsBefore).toHaveLength(5)
+    expect(tabsBefore).toHaveLength(6)
 
     // 25 link entries pass package validation (section cap) but exceed the
     // live custom-tab cap (20), so the apply inside activate must fail.
@@ -287,7 +287,7 @@ describeIfDb('Profile packages carry custom profile tabs (round-trip)', () => {
 
     expect(shape(afterSecond)).toEqual(shape(afterFirst))
     expect(afterSecond.filter((t: any) => t.kind !== 'builtin')).toHaveLength(1)
-    expect(afterSecond).toHaveLength(6)
+    expect(afterSecond).toHaveLength(7)
   })
 
   function minimalPackage(profileTabs: unknown) {

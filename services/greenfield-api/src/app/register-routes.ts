@@ -164,6 +164,8 @@ import {registerGoalsRoutes} from './register-goals-routes.js'
 import {registerHandlesRoutes} from './register-handles-routes.js'
 import {registerFinanceRoutes} from './register-finance-routes.js'
 import {registerProfileTabsRoutes} from './register-profile-tabs-routes.js'
+import {registerIdentityMediaRoutes} from './register-identity-media-routes.js'
+import {IDENTITY_MEDIA_MAX_VIDEO_SECONDS} from '../domains/profiles/identity-media.js'
 import {registerProfilePackagesRoutes} from './register-profile-packages-routes.js'
 import {registerPostComposerRoutes} from './register-post-composer-routes.js'
 import {registerMolibooRoutes} from './register-moliboo-routes.js'
@@ -420,6 +422,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerLegalPolicyRoutes(app, {feedConfig})
   await registerHandlesRoutes(app, db, {profileConfig, writeConfig, handleCheckConfig, mutationsAllowed})
   await registerProfileTabsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerIdentityMediaRoutes(app, db, config, {profileConfig, feedConfig, writeConfig, mutationsAllowed})
   await registerProfilePackagesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerPostComposerRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
 
@@ -471,6 +474,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       e2eePq: config.e2eePq ?? {enabled: false, kem: 'ML-KEM-1024'},
       modulaMail: true,
       savedItems: true,
+      identityMedia: {enabled: true, maxVideoSeconds: IDENTITY_MEDIA_MAX_VIDEO_SECONDS},
       molibooBonding: true,
       inviteOnly: config.inviteOnly,
       atproto: config.atprotoEnabled,
@@ -3086,12 +3090,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const auth = requireCapability(request, reply, 'profile:update')
       if (!auth) return
       try {
-        const attachmentId = (request.body as {attachmentId?: unknown} | undefined)?.attachmentId
+        const body = request.body as {attachmentId?: unknown; altText?: unknown} | undefined
+        const attachmentId = body?.attachmentId
         if (typeof attachmentId !== 'string') {
           return sendError(reply, 'VALIDATION_FAILED', 'attachmentId is required', request.id)
         }
         const updated = await profileWrites.updateMedia(auth.actorId, auth.accountId, mediaKind, attachmentId, config.publicApiUrl, {
-          requestId: request.id, correlationId: request.id,
+          requestId: request.id, correlationId: request.id, altText: body?.altText,
         })
         return reply.send(successEnvelope(updated, request.id))
       } catch (error: any) {

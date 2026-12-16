@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "6ad955b40e668e6cb6b9d1e3152b1f687cf406fb",
-    "migrationTip": "187_founder_signing_approval",
-    "migrationCount": 187,
+    "migrationsTreeSha": "3530a4a579e7d538e4e8b9a161da2c2357936ce2",
+    "migrationTip": "188_identity_media",
+    "migrationCount": 188,
     "counts": {
-      "tables": 592,
+      "tables": 595,
       "byPrivacy": {
-        "public": 107,
+        "public": 110,
         "account-private": 284,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 162,
+        "replicable": 165,
         "metadata-only": 94,
         "non-replicable": 336
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 460,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -51,12 +51,12 @@
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 105,
+        "social": 108,
         "safety": 3,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 52,
+      "withRowLevel": 55,
       "withNeedsDecision": 9,
       "writerFromFallback": 67
     },
@@ -5254,6 +5254,46 @@
       "notes": "Assembly profiles (migration 163, Profile Packages): named arrangements of the shell owned by an account - tabs, Board layout, installed references, shareable settings, identity suggestions. Arrangement only, never content: no credentials, messages, drafts or Nodus/Moliboo state can be stored here (package validator allowlist + denylist). Like the Board layout store, it moves with the account."
     },
     {
+      "table": "greenfield_profile_media_comments",
+      "introducedIn": "188_identity_media.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-profile-media-comments",
+      "classificationSource": "rule",
+      "rowLevel": "only non-deleted comments on non-deleted items of public profiles replicate"
+    },
+    {
+      "table": "greenfield_profile_media_items",
+      "introducedIn": "188_identity_media.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-profile-media-items",
+      "classificationSource": "rule",
+      "rowLevel": "only non-deleted items of public profiles replicate",
+      "notes": "Identity picture/cover history (migration 188, provisional): one item per bound attachment; profile_media stays the current pointer and an item inherits its profile viewer rule and blocks at read time."
+    },
+    {
+      "table": "greenfield_profile_media_reactions",
+      "introducedIn": "188_identity_media.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-profile-media-reactions",
+      "classificationSource": "rule",
+      "rowLevel": "only reactions on non-deleted items of public profiles replicate"
+    },
+    {
       "table": "greenfield_profile_tabs",
       "introducedIn": "164_profile_tabs.sql",
       "source": "migration",
@@ -5265,7 +5305,7 @@
       "classificationRule": "R-profile-tabs",
       "classificationSource": "rule",
       "rowLevel": "only non-hidden tabs of public profiles are visible to visitors; the full set incl. hidden tabs moves with the owner",
-      "notes": "Custom profile tabs (migration 164): the ordered tab set on a social profile page - built-ins (posts/media/video/modules/saved, reorderable and hideable, never deletable) plus owner-created collection/module/feed/link tabs. Targets are references re-pointed at the importer's own content on fork/import, never the source owner's content."
+      "notes": "Custom profile tabs (migration 164): the ordered tab set on a social profile page - built-ins (posts/media/pictures/video/modules/saved, reorderable and hideable, never deletable) plus owner-created collection/module/feed/link tabs. Targets are references re-pointed at the importer's own content on fork/import, never the source owner's content."
     },
     {
       "table": "greenfield_programme_governance_events",

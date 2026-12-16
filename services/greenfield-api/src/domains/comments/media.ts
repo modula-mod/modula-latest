@@ -119,9 +119,10 @@ export async function expireUnreferencedCommentAttachments(
 ): Promise<number> {
   let expired = 0
   for (const attachmentId of attachmentIds) {
-    const [post, profile, story, moduleRecord, comment] = await Promise.all([
+    const [post, profile, identityMedia, story, moduleRecord, comment] = await Promise.all([
       db.selectFrom('post_content').select('content_id').where('attachment_id', '=', attachmentId).executeTakeFirst(),
       db.selectFrom('profile_media').select('profile_id').where('attachment_id', '=', attachmentId).executeTakeFirst(),
+      db.selectFrom('greenfield_profile_media_items').select('item_id').where('attachment_id', '=', attachmentId).where('deleted_at', 'is', null).executeTakeFirst(),
       db.selectFrom('greenfield_story_items').select('item_id').where('attachment_id', '=', attachmentId).executeTakeFirst(),
       db.selectFrom('greenfield_module_record_media_bindings').select('binding_id').where('asset_id', '=', attachmentId).executeTakeFirst(),
       db.selectFrom('greenfield_comments').select('comment_id')
@@ -129,7 +130,7 @@ export async function expireUnreferencedCommentAttachments(
         .where(sql<boolean>`media @> ${JSON.stringify([{type: 'attachment', attachmentId}])}::jsonb`)
         .executeTakeFirst(),
     ])
-    if (post || profile || story || moduleRecord || comment) continue
+    if (post || profile || identityMedia || story || moduleRecord || comment) continue
     const updated = await db.updateTable('attachments').set({status: 'expired', attached_at: null, updated_at: now})
       .where('attachment_id', '=', attachmentId).where('attached_at', 'is not', null).executeTakeFirst()
     expired += Number(updated.numUpdatedRows ?? 0)
