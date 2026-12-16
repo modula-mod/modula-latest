@@ -42,7 +42,7 @@ export type AuthenticationDeliveryChannel = 'email' | 'authenticator' | 'webauth
 export type SecurityEventSeverity = 'info' | 'notice' | 'warning' | 'critical'
 export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
 export type FollowRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
-export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'live-stream' | 'other'
+export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'live-stream' | 'profile_media' | 'other'
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 export type DeveloperProgrammeState = 'NOT_ENROLLED' | 'PENDING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'TERMINATED'
@@ -417,6 +417,30 @@ export interface Database {
     attachment_id: string
     created_at: Date
     updated_at: Date
+  }
+  greenfield_profile_media_items: {
+    item_id: string
+    profile_id: string
+    kind: 'avatar' | 'cover'
+    attachment_id: string
+    alt_text: string | null
+    created_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_profile_media_reactions: {
+    item_id: string
+    actor_id: string
+    reaction_type: 'like' | 'love' | 'celebrate' | 'insightful' | 'support' | 'funny'
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_profile_media_comments: {
+    comment_id: string
+    item_id: string
+    author_actor_id: string
+    text: string
+    created_at: Date
+    deleted_at: Date | null
   }
   post_content: {
     content_id: string
@@ -2841,7 +2865,7 @@ export interface Database {
   greenfield_product_privacy_declarations: {ingestion_id: string; product_id: string; version: string; data_accessed: unknown; data_created: unknown; data_transmitted: unknown; processors: unknown; retention: string | null; export_policy: string | null; deletion_policy: string | null; telemetry: string | null; declaration: unknown; created_at: Date}
   greenfield_nodus_backup_consents: {account_id: string; key_salt: string; key_version: Generated<number>; enabled_at: Generated<Date>; created_at: Generated<Date>; updated_at: Generated<Date>}
   greenfield_nodus_backup_snapshots: {snapshot_id: string; account_id: string; kind: 'memory' | 'conversation'; client_id: string; ciphertext: Buffer; nonce: Buffer; key_version: number; ciphertext_sha256: string; byte_size: number; client_updated_at: Date; version: Generated<number>; created_at: Generated<Date>; updated_at: Generated<Date>}
-  greenfield_saved_items: {id: string; account_id: string; item_type: 'post' | 'module' | 'record'; item_id: string; item_context: string | null; created_at: Generated<Date>; updated_at: Generated<Date>}
+  greenfield_saved_items: {id: string; account_id: string; item_type: 'post' | 'module' | 'record' | 'profile_media'; item_id: string; item_context: string | null; created_at: Generated<Date>; updated_at: Generated<Date>}
   intelligence_missions: {mission_id: string; owner_account_id: string; workspace_id: string | null; objective_id: string | null; grant_id: string | null; objective: string; status: IntelligenceMissionStatus; correlation_id: string; created_at: Date; updated_at: Date; completed_at: Date | null}
   intelligence_plans: {plan_id: string; mission_id: string; version: number; summary: string; created_at: Date}
   intelligence_plan_steps: {step_id: string; plan_id: string; mission_id: string; order_index: number; description: string; capability: string; dependencies: unknown; state: 'pending' | 'ready' | 'authorized' | 'running' | 'completed' | 'failed' | 'blocked'; created_at: Date; updated_at: Date}

@@ -583,6 +583,7 @@
     ],
     "writes": [
       "failed",
+      "profile_media",
       "profiles"
     ],
     "emits": [],
@@ -1710,15 +1711,22 @@
       "actors",
       "greenfield_comments",
       "greenfield_module_reviews",
+      "greenfield_profile_media_items",
+      "profile_media",
       "reports"
     ],
     "writes": [
+      "attachments",
       "greenfield_comments",
       "greenfield_module_reviews",
+      "greenfield_profile_media_items",
+      "greenfield_saved_items",
       "greenfield_story_groups",
       "greenfield_story_items",
       "moderation_actions",
       "posts",
+      "profile_media",
+      "profiles",
       "reports"
     ],
     "emits": [],
@@ -10824,6 +10832,129 @@
       "services/greenfield-api/src/domains/profiles/about.ts#verificationBasis"
     ]
   },
+  "GET /v1/identity-media/:itemId/comments": {
+    "reads": [
+      "attachments",
+      "greenfield_profile_media_comments",
+      "greenfield_profile_media_items",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#commentDto",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#commentQuery",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#itemQuery",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#listComments",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#visibleItem"
+    ]
+  },
+  "POST /v1/identity-media/:itemId/comments": {
+    "reads": [
+      "attachments",
+      "greenfield_profile_media_comments",
+      "greenfield_profile_media_items",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_profile_media_comments"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#commentDto",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#commentQuery",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#createComment",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#itemQuery",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#lockLiveItem",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#visibleItem"
+    ]
+  },
+  "DELETE /v1/identity-media/:itemId/reaction": {
+    "reads": [
+      "attachments",
+      "greenfield_profile_media_items",
+      "greenfield_profile_media_reactions"
+    ],
+    "writes": [
+      "greenfield_profile_media_reactions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#itemQuery",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#reactionCount",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#removeReaction",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#visibleItem"
+    ]
+  },
+  "PUT /v1/identity-media/:itemId/reaction": {
+    "reads": [
+      "attachments",
+      "greenfield_profile_media_items",
+      "greenfield_profile_media_reactions"
+    ],
+    "writes": [
+      "greenfield_profile_media_reactions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#itemQuery",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#lockLiveItem",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#reactionCount",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#setReaction",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#visibleItem"
+    ]
+  },
+  "DELETE /v1/identity-media/:itemId/save": {
+    "reads": [],
+    "writes": [
+      "greenfield_saved_items"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#unsave"
+    ]
+  },
+  "POST /v1/identity-media/:itemId/save": {
+    "reads": [
+      "attachments",
+      "greenfield_profile_media_items"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#itemQuery",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#save",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#visibleItem"
+    ]
+  },
+  "DELETE /v1/identity-media/comments/:commentId": {
+    "reads": [
+      "greenfield_profile_media_comments",
+      "greenfield_profile_media_items",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_profile_media_comments"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#deleteComment"
+    ]
+  },
   "GET /v1/in-mail": {
     "reads": [
       "greenfield_inmail_folders"
@@ -15073,8 +15204,10 @@
   },
   "POST /v1/me/saved-items": {
     "reads": [
+      "attachments",
       "greenfield_module_records",
       "greenfield_module_releases",
+      "greenfield_profile_media_items",
       "greenfield_saved_items",
       "posts"
     ],
@@ -19830,6 +19963,25 @@
       "services/greenfield-api/src/domains/profiles/writes.ts#follow"
     ]
   },
+  "GET /v1/profiles/:profileId/identity-media": {
+    "reads": [
+      "attachments",
+      "greenfield_profile_media_comments",
+      "greenfield_profile_media_items",
+      "greenfield_profile_media_reactions",
+      "greenfield_saved_items",
+      "profile_media"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#dtos",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#itemQuery",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#list"
+    ]
+  },
   "DELETE /v1/profiles/:profileId/mute": {
     "reads": [
       "profiles"
@@ -19879,6 +20031,7 @@
       "greenfield_accounts",
       "greenfield_handle_history",
       "greenfield_handles",
+      "profile_media",
       "profiles"
     ],
     "emits": [],
@@ -19899,11 +20052,14 @@
   "DELETE /v1/profiles/me/avatar": {
     "reads": [
       "attachments",
+      "greenfield_profile_media_items",
+      "history",
       "profile_media",
       "profiles"
     ],
     "writes": [
       "attachments",
+      "greenfield_profile_media_items",
       "profile_media",
       "profiles"
     ],
@@ -19917,12 +20073,15 @@
   "POST /v1/profiles/me/avatar": {
     "reads": [
       "attachments",
+      "greenfield_profile_media_items",
+      "history",
       "profile_media",
       "profiles"
     ],
     "writes": [
       "attachments",
       "failed",
+      "greenfield_profile_media_items",
       "profile_media",
       "profiles"
     ],
@@ -19936,11 +20095,14 @@
   "DELETE /v1/profiles/me/cover": {
     "reads": [
       "attachments",
+      "greenfield_profile_media_items",
+      "history",
       "profile_media",
       "profiles"
     ],
     "writes": [
       "attachments",
+      "greenfield_profile_media_items",
       "profile_media",
       "profiles"
     ],
@@ -19954,12 +20116,15 @@
   "POST /v1/profiles/me/cover": {
     "reads": [
       "attachments",
+      "greenfield_profile_media_items",
+      "history",
       "profile_media",
       "profiles"
     ],
     "writes": [
       "attachments",
       "failed",
+      "greenfield_profile_media_items",
       "profile_media",
       "profiles"
     ],
@@ -19981,6 +20146,50 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/profiles/writes.ts#listIncomingFollowRequests"
+    ]
+  },
+  "DELETE /v1/profiles/me/identity-media/:itemId": {
+    "reads": [
+      "greenfield_profile_media_items",
+      "profile_media",
+      "profiles"
+    ],
+    "writes": [
+      "attachments",
+      "greenfield_profile_media_items",
+      "greenfield_saved_items",
+      "profile_media",
+      "profiles"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#deleteItem"
+    ]
+  },
+  "POST /v1/profiles/me/identity-media/:itemId/current": {
+    "reads": [
+      "attachments",
+      "greenfield_profile_media_comments",
+      "greenfield_profile_media_items",
+      "greenfield_profile_media_reactions",
+      "greenfield_saved_items",
+      "profile_media",
+      "profiles"
+    ],
+    "writes": [
+      "attachments",
+      "profile_media",
+      "profiles"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#dtos",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#itemQuery",
+      "services/greenfield-api/src/domains/profiles/identity-media.ts#setCurrent"
     ]
   },
   "GET /v1/providers/:capabilityRole": {
@@ -21457,6 +21666,7 @@
       "greenfield_comments",
       "greenfield_family_links",
       "greenfield_module_reviews",
+      "greenfield_profile_media_items",
       "greenfield_story_groups",
       "greenfield_story_items",
       "live_streams",

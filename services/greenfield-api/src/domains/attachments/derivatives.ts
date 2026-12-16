@@ -12,7 +12,10 @@ import sharp from 'sharp'
  *
  * Tools (all optional at runtime; a missing tool only means that derivative
  * is skipped, never a failed upload):
- * - `sharp` (bundled dep): resizes JPEG/PNG/WebP stills. It also reads HEIC
+ * - `sharp` (bundled dep): resizes JPEG/PNG/WebP stills and the first
+ *   frame of a GIF (sharp is not asked for an animated image, so both
+ *   derivatives are still JPEGs -- what old clients get for an animated
+ *   identity picture). It also reads HEIC
  *   metadata, but the prebuilt libvips ships libheif without an HEVC
  *   decoder, so HEIC pixels are decoded with `heif-convert` instead when
  *   that binary is present (Debian bookworm: `libheif-examples` plus

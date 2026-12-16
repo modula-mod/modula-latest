@@ -21,7 +21,7 @@ function mapError(reply: any, error: any, requestId: string, fallback: string) {
     details ? {details} : undefined))
 }
 
-const itemTypeParam = {type: 'string', pattern: '^(post|module|record)$'}
+const itemTypeParam = {type: 'string', pattern: '^(post|module|record|profile_media)$'}
 const itemIdParam = {type: 'string', minLength: 1, maxLength: 128}
 const itemParams = {
   type: 'object', additionalProperties: false, required: ['itemType', 'itemId'],
@@ -33,7 +33,7 @@ const itemParams = {
  *
  * Until now "saved" only existed per type (posts in post_saves, nothing
  * else). These endpoints own the generic collection: save any post,
- * module or module record by reference, list what an account saved with
+ * module, module record or identity picture (188) by reference, list what an account saved with
  * an optional type filter, check whether a single item is saved, and
  * unsave it. A saved item is a pointer, not content — saving validates
  * the target exists and the account may see it, and unsave is a hard

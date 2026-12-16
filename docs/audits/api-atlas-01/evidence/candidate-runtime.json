@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-16T10:18:09.050Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
+    "branch": "feat/identity-media-pictures-1216",
+    "headAtCapture": "dc372af9539f351ea09a0ca1d4720071ae86e15f",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "apiSourceSha256": "d3f882e548570dbfe748259a224b0c75f8732347dbec4ed3eae2980477d34f4a"
   },
   "runtimeRoutes": [
     {
@@ -3826,6 +3826,114 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:profileId/identity-media",
+      "path": "/v1/profiles/:profileId/identity-media",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:profileId/identity-media",
+      "path": "/v1/profiles/:profileId/identity-media",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/profiles/me/identity-media/:itemId/current",
+      "path": "/v1/profiles/me/identity-media/:itemId/current",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/profiles/me/identity-media/:itemId",
+      "path": "/v1/profiles/me/identity-media/:itemId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/identity-media/:itemId/reaction",
+      "path": "/v1/identity-media/:itemId/reaction",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/identity-media/:itemId/reaction",
+      "path": "/v1/identity-media/:itemId/reaction",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/identity-media/:itemId/save",
+      "path": "/v1/identity-media/:itemId/save",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/identity-media/:itemId/save",
+      "path": "/v1/identity-media/:itemId/save",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identity-media/:itemId/comments",
+      "path": "/v1/identity-media/:itemId/comments",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identity-media/:itemId/comments",
+      "path": "/v1/identity-media/:itemId/comments",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/identity-media/:itemId/comments",
+      "path": "/v1/identity-media/:itemId/comments",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/identity-media/comments/:commentId",
+      "path": "/v1/identity-media/comments/:commentId",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -24482,7 +24590,7 @@
           "properties": {
             "itemType": {
               "type": "string",
-              "pattern": "^(post|module|record)$"
+              "pattern": "^(post|module|record|profile_media)$"
             },
             "itemId": {
               "type": "string",
@@ -24512,7 +24620,7 @@
           "properties": {
             "type": {
               "type": "string",
-              "pattern": "^(post|module|record)$"
+              "pattern": "^(post|module|record|profile_media)$"
             },
             "limit": {
               "type": "integer",
@@ -24542,7 +24650,7 @@
           "properties": {
             "type": {
               "type": "string",
-              "pattern": "^(post|module|record)$"
+              "pattern": "^(post|module|record|profile_media)$"
             },
             "limit": {
               "type": "integer",
@@ -24576,7 +24684,7 @@
           "properties": {
             "itemType": {
               "type": "string",
-              "pattern": "^(post|module|record)$"
+              "pattern": "^(post|module|record|profile_media)$"
             },
             "itemId": {
               "type": "string",
@@ -24605,7 +24713,7 @@
           "properties": {
             "itemType": {
               "type": "string",
-              "pattern": "^(post|module|record)$"
+              "pattern": "^(post|module|record|profile_media)$"
             },
             "itemId": {
               "type": "string",
@@ -24634,7 +24742,7 @@
           "properties": {
             "itemType": {
               "type": "string",
-              "pattern": "^(post|module|record)$"
+              "pattern": "^(post|module|record|profile_media)$"
             },
             "itemId": {
               "type": "string",

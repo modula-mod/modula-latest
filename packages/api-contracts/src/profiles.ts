@@ -40,7 +40,7 @@ export type ProfileLocation = {
   visibility: ProfileVisibility
 }
 
-export type ProfileTabBuiltinKey = 'posts' | 'media' | 'video' | 'modules' | 'saved'
+export type ProfileTabBuiltinKey = 'posts' | 'media' | 'pictures' | 'video' | 'modules' | 'saved'
 
 export type ProfileTabKind = 'builtin' | 'collection' | 'module' | 'feed' | 'link'
 
@@ -156,7 +156,7 @@ export type ModulaProfileDto = {
   /**
    * Custom profile tabs (§10): the owner's ordered tab set. Hidden tabs are
    * excluded unless the viewer is the owner. Additive — older servers omit
-   * the field and clients fall back to the canonical five built-ins.
+   * the field and clients fall back to the canonical built-ins.
    */
   tabs?: ProfileTabDto[]
   /**
@@ -224,4 +224,49 @@ export type PatchProfileInput = {
   visibility?: ProfileVisibility
   focusStatus?: {id: string; label: string; message: string}
   expectedVersion: number
+}
+
+/**
+ * Identity media (188): one picture or cover an identity has used, still,
+ * GIF or short video. Dedicated history, never a post. `url` is the
+ * original bytes (animated for a GIF, the clip for a video);
+ * `thumbnailUrl` / `previewUrl` are still JPEG derivatives when they
+ * exist. The profile DTO's avatarUri / coverUri always stay a still, so
+ * old clients never receive an animation they cannot render. Visibility
+ * inherits the profile's viewer rule and blocks; external-URL identities
+ * have no items.
+ */
+export type IdentityMediaKind = 'avatar' | 'cover'
+export type IdentityMediaReactionType = 'like' | 'love' | 'celebrate' | 'insightful' | 'support' | 'funny'
+export type IdentityMediaItemDto = {
+  id: string
+  profileId: string
+  kind: IdentityMediaKind
+  attachmentId: string
+  mediaKind: 'image' | 'video'
+  mimeType: string
+  url: string
+  thumbnailUrl?: string
+  previewUrl?: string
+  width?: number
+  height?: number
+  durationSeconds?: number
+  altText?: string
+  isCurrent: boolean
+  createdAt: string
+  reactionCount: number
+  commentCount: number
+  viewerReaction: IdentityMediaReactionType | null
+  viewerSaved: boolean
+  canComment: boolean
+}
+
+/** Flat v1 comment on an identity-media item. `author.id` is the author's profile id. Comment notifications are out of v1. */
+export type IdentityMediaCommentDto = {
+  id: string
+  itemId: string
+  author: {id: string; handle: string; displayName: string; avatarUri?: string}
+  text: string
+  createdAt: string
+  canDelete: boolean
 }

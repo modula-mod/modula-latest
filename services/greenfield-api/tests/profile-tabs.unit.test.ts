@@ -24,9 +24,9 @@ describe('validateProfileTabsSection', () => {
     expect(entries[5]).toMatchObject({kind: 'link', target: {url: 'https://example.com'}})
   })
 
-  it('rejects more than 25 entries', () => {
-    const many = Array.from({length: 26}, (_, i) => ({kind: 'link', title: `L${i}`, target: {url: 'https://example.com'}}))
-    expect(() => validateProfileTabsSection(many)).toThrow(/at most 25/)
+  it('rejects more than 26 entries', () => {
+    const many = Array.from({length: 27}, (_, i) => ({kind: 'link', title: `L${i}`, target: {url: 'https://example.com'}}))
+    expect(() => validateProfileTabsSection(many)).toThrow(/at most 26/)
   })
 
   it('rejects non-http link URLs and bad shapes per kind', () => {
