@@ -399,7 +399,7 @@ jobs:
           && node -e "const report=require('/tmp/publisher-signing-boundary-vitest.json');
           if(report.numTotalTests!==18||report.numPassedTests!==18||report.numPendingTests!==0||report.numFailedTests!==0)
           {console.error('Expected canonical publisher boundary result 18 passed, 0 skipped, 0 failed');process.exit(1)}"
-      - name: Publisher grant lifecycle on restricted roles (9 tests, zero skips)
+      - name: Publisher grant lifecycle on restricted roles (10 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
@@ -421,8 +421,8 @@ jobs:
           /tmp/signing-authorization-lifecycle-vitest.json
           tests/signing-authorization-lifecycle.integration.test.ts
           && node -e "const report=require('/tmp/signing-authorization-lifecycle-vitest.json');
-          if(report.numTotalTests!==9||report.numPassedTests!==9||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected signing authorization lifecycle result 9 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==10||report.numPassedTests!==10||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected signing authorization lifecycle result 10 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Independent human release approval authority (1 test, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test

@@ -1124,6 +1124,19 @@
       "services/greenfield-api/src/developers/publisher-governance-service.ts#withGovernance"
     ]
   },
+  "GET /v1/admin/developer/signing-recovery": {
+    "reads": [
+      "greenfield_accounts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/admin-account-overview-service.ts#requireFounder",
+      "services/greenfield-api/src/developers/admin-account-overview-service.ts#signingRecovery"
+    ]
+  },
   "GET /v1/admin/effects": {
     "reads": [
       "greenfield_effects"
