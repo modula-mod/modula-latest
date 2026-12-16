@@ -100,4 +100,28 @@ describe('handoff reinstall candidate uniqueness', () => {
       'module_reinstall_candidates must not repeat a catalogue_id (b.module)',
     ])
   })
+
+  it('refuses a whitespace-padded variant that would evade uniqueness', () => {
+    const value = contract({
+      module_reinstall_candidates: [
+        {catalogue_id: 'digital.modula.vault-notes', version_preference: '>=2.0.0'},
+        {catalogue_id: ' digital.modula.vault-notes ', version_preference: '<2.0.0'},
+      ],
+    })
+    expect(transferContractProblems(value)).toEqual([
+      'module reinstall candidate catalogue_id must not contain whitespace',
+    ])
+    expect(() =>
+      prepareHandoff(value, {nodeId: value.source_node_id, epoch: 1}),
+    ).toThrow(HandoffError)
+  })
+
+  it('refuses whitespace-only and internally spaced catalogue ids', () => {
+    for (const catalogue_id of [' ', 'digital.modula. vault-notes', 'digital.modula.vault-notes\n']) {
+      const value = contract({module_reinstall_candidates: [{catalogue_id}]})
+      expect(transferContractProblems(value)).toEqual([
+        'module reinstall candidate catalogue_id must not contain whitespace',
+      ])
+    }
+  })
 })

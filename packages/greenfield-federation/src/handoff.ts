@@ -399,10 +399,18 @@ export function transferContractProblems(value: unknown): string[] {
         problems.push('each module reinstall candidate needs a catalogue_id')
         continue
       }
-      // One candidate per module: a repeated catalogue_id, above all with
-      // a different version_preference, gives the destination two answers
-      // for one module and no rule to choose between them.
-      if (seenCatalogueIds.has(candidate.catalogue_id)) {
+      // A catalogue_id is an exact identifier in a digested contract, so it
+      // is never trimmed or rewritten here. Whitespace in one is refused:
+      // a padded variant would otherwise evade the uniqueness check below
+      // while naming no catalogue entry exactly, and a whitespace-only id
+      // names nothing at all. Case is left exact - no canonical catalogue
+      // id format has been decided in this layer.
+      if (/\s/.test(candidate.catalogue_id)) {
+        problems.push('module reinstall candidate catalogue_id must not contain whitespace')
+      } else if (seenCatalogueIds.has(candidate.catalogue_id)) {
+        // One candidate per module: a repeated catalogue_id, above all with
+        // a different version_preference, gives the destination two answers
+        // for one module and no rule to choose between them.
         if (!repeatedCatalogueIds.has(candidate.catalogue_id)) {
           repeatedCatalogueIds.add(candidate.catalogue_id)
           problems.push(
