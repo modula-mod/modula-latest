@@ -24,7 +24,7 @@ export class GreenfieldModulePermissionService {
       permission !== null && typeof permission === 'object' && typeof (permission as {permission?: unknown}).permission === 'string')
     const firstParty = (manifest as {trust?: {requestedLevel?: string}}).trust?.requestedLevel === 'firstParty'
     const community = !firstParty
-    const errors = permissions.flatMap(permission => validatePermissionRequest(permission, {firstParty, community}))
+    const errors = permissions.flatMap(permission => validatePermissionRequest(permission, {firstParty, community, manifest}))
     if (errors.length) throw moduleError('VALIDATION_FAILED', errors.join('; '))
     return permissions.map(permission => ({
       permission: permission.permission,

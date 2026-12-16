@@ -23,7 +23,7 @@ import {canPublisherUseNamespace, isGreenfieldModuleId} from './identity.js'
 import {isSha256, stableJson} from './integrity.js'
 import {GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION, GREENFIELD_MODULE_MANIFEST_VERSION, type GreenfieldModuleManifest} from './manifest.js'
 import {validateGreenfieldModuleMonetisation} from './monetisation.js'
-import {validatePermissionRequest} from './permissions.js'
+import {isGovernedFunctionId, validatePermissionRequest, type PermissionReviewContext} from './permissions.js'
 import {isGitHubRepository, isImmutableGitCommit, isMutableGitReference, isSafeManifestPath} from './source.js'
 
 export type GreenfieldManifestValidationIssue = {
@@ -159,7 +159,11 @@ export function validateGreenfieldModuleManifest(
   validateSource(manifest.source, add)
   validateLicense(manifest.license, add)
   validateCompatibility(manifest.compatibility, add)
-  validatePermissions(manifest.permissions, {firstParty, community: manifest.trust?.requestedLevel !== 'firstParty'}, add)
+  validatePermissions(manifest.permissions, {
+    manifest: {moduleId: manifest.moduleId, contributions: manifest.contributions},
+    firstParty,
+    community: manifest.trust?.requestedLevel !== 'firstParty',
+  }, add)
   validateDependencies(manifest.dependencies, manifest.moduleId, add)
   validateContributions(manifest.contributions, manifest.moduleId, manifest.standardVersion, add)
   // The top-level `browser` section follows the same §3.1 rules as a
@@ -271,7 +275,7 @@ function validateCompatibility(
 
 function validatePermissions(
   permissions: any,
-  options: {firstParty: boolean; community: boolean},
+  options: PermissionReviewContext,
   add: (path: string, code: string, message: string) => void,
 ) {
   if (!Array.isArray(permissions) || permissions.length > 80) {
@@ -373,21 +377,6 @@ function validateContributions(
   validateBrowserExtensions(contributions.browserExtensions, moduleId, standardVersion, add)
   validateComposerPanels(contributions.composerPanels, standardVersion, add)
   validateEffects(contributions.effects, moduleId, standardVersion, add)
-}
-
-/**
- * A governed function id is either a local lowercase identifier (echo) or a
- * fully-qualified id namespaced under its own module
- * (digital.modula.vault-notes.function.note.create). The fully-qualified form
- * is what module frontends invoke, so validation must accept it; the local
- * segments after the `function.` marker follow the same lowercase rules.
- */
-function isGovernedFunctionId(value: unknown, moduleId: string): boolean {
-  if (typeof value !== 'string') return false
-  if (/^[a-z][a-z0-9-]*$/.test(value)) return true
-  const prefix = `${moduleId}.function.`
-  if (!value.startsWith(prefix)) return false
-  return value.slice(prefix.length).split('.').every(part => /^[a-z][a-z0-9-]+$/.test(part))
 }
 
 const PLUGIN_HOOKS = new Set<string>(GREENFIELD_PLUGIN_HOOKS)

@@ -14,6 +14,7 @@ import {
   openingItemsFromGrouped,
   runtimeSupportDiagnosticsForManifest,
   validateGreenfieldModuleManifest,
+  validatePermissionRequest,
   validateOpeningAssetsAgainstPackage,
 } from '../src/index.js'
 import type {GreenfieldModuleBrowserExtensionContribution, GreenfieldModuleComposerPanelContribution, GreenfieldModuleFeedContribution, GreenfieldModuleNewsroomContribution} from '../src/index.js'
@@ -137,20 +138,47 @@ describe('Greenfield Module Manifest v1 validation', () => {
     expect(validateGreenfieldModuleManifest(validManifest()).valid).toBe(true)
   })
 
+  const governed = (functionId: string) => ({
+    id: `digital.modula.vault-notes.functions.${functionId.split('.').pop()}`,
+    title: 'Governed',
+    functionId,
+    version: '1.0.0',
+    inputSchema: {type: 'object', properties: {title: {type: 'string'}}, required: ['title'], additionalProperties: false},
+    outputSchema: {type: 'object', properties: {id: {type: 'string'}}, required: ['id']},
+    requiredCapabilities: ['records:module.digital.modula.vault-notes.note:write'],
+    executionMode: 'server',
+    mutating: true,
+    timeoutMs: 10_000,
+    executionRequired: true,
+  })
+
+  it('reviews multi-part invocations only against their own executable declaration', () => {
+    const functionId = 'digital.modula.vault-notes.function.note.create-daily'
+    const request = {permission: `functions:${functionId}:invoke`, reason: 'Create a daily note'}
+    const check = (functions: unknown[], permission = request.permission) => validateGreenfieldModuleManifest(validManifest({
+      contributions: {functions},
+      permissions: [{...request, permission}],
+    }))
+    const declared = governed(functionId)
+    expect(check([declared]).valid).toBe(true)
+    expect(validatePermissionRequest(request)).not.toEqual([])
+    for (const result of [
+      check([]),
+      check([governed('digital.modula.vault-notes.function.note.create')]),
+      check([{...declared, executionRequired: false}]),
+      check([{...declared, executionMode: 'unreviewed'}]),
+      check([{functionId, id: declared.id, title: 'Legacy function'}]),
+      check([declared], request.permission.replace('create-daily', '*')),
+      check([declared], request.permission.replace('create-daily', '.create-daily')),
+      check([declared], request.permission.replace('vault-notes', 'other')),
+      check([declared], request.permission.replace(':invoke', ':register')),
+      check([declared], request.permission + ':extra'),
+    ]) {
+      expect(result.issues.map(issue => issue.code)).toContain('INVALID_PERMISSION')
+    }
+  })
+
   it('accepts governed functions by local id and by fully-qualified module id (D1)', () => {
-    const governed = (functionId: string) => ({
-      id: `digital.modula.vault-notes.functions.${functionId.split('.').pop()}`,
-      title: 'Governed',
-      functionId,
-      version: '1.0.0',
-      inputSchema: {type: 'object', properties: {title: {type: 'string'}}, required: ['title'], additionalProperties: false},
-      outputSchema: {type: 'object', properties: {id: {type: 'string'}}, required: ['id']},
-      requiredCapabilities: ['records:module.digital.modula.vault-notes.note:write'],
-      executionMode: 'server',
-      mutating: true,
-      timeoutMs: 10_000,
-      executionRequired: true,
-    })
     const local = validateGreenfieldModuleManifest(validManifest({
       contributions: {functions: [governed('echo')]},
     }))
