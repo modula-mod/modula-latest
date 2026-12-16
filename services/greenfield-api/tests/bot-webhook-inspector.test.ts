@@ -98,7 +98,8 @@ describeIfDb('find 155 bot webhook inspector', () => {
     await db.insertInto('greenfield_bot_events').values({
       event_id: eventId, bot_id: botId, event_type: type,
       conversation_id: null, actor_id: null, message_id: null,
-      payload: JSON.stringify(payload), webhook_status: status, created_at: new Date(at),
+      // The string goes to Postgres untouched: new Date(at) would truncate microseconds.
+      payload: JSON.stringify(payload), webhook_status: status, created_at: at,
     } as never).execute()
     return eventId
   }
@@ -109,7 +110,7 @@ describeIfDb('find 155 bot webhook inspector', () => {
     const botId = await makeBot(owner, `f155bot${suffix}`)
     const failedOld = await seedEvent(botId, 'failed', '2026-12-16T10:00:00Z')
     const delivered = await seedEvent(botId, 'delivered', '2026-12-16T11:00:00Z')
-    const never = await seedEvent(botId, null, '2026-12-16T12:00:00Z')
+    const noOutcome = await seedEvent(botId, null, '2026-12-16T12:00:00Z')
     const failedNew = await seedEvent(botId, 'failed', '2026-12-16T13:00:00Z', {callbackData: 'secret-tap-value', answered: true})
 
     const forbidden = await authed(other, 'GET', `/v1/bots/${botId}/webhook-deliveries`)
@@ -121,11 +122,17 @@ describeIfDb('find 155 bot webhook inspector', () => {
     expect(res.statusCode, res.body).toBe(200)
     expect(res.body).not.toContain('secret-tap-value')
     const data = res.json().data
-    expect(data.counts).toEqual({failed: 2, delivered: 1, notAttempted: 1})
+    expect(data.counts).toEqual({failed: 2, delivered: 1, noOutcomeRecorded: 1})
     expect(data.webhookConfigured).toBe(true)
-    expect(data.deliveries.map((d: any) => d.eventId)).toEqual([failedNew, never, delivered, failedOld])
+    expect(data.deliveries.map((d: any) => d.eventId)).toEqual([failedNew, noOutcome, delivered, failedOld])
     expect(data.deliveries[0]).toMatchObject({status: 'failed', redeliverable: true, payloadKeys: ['answered', 'callbackData']})
-    expect(data.deliveries[1]).toMatchObject({status: 'not_attempted', redeliverable: false})
+    // NULL is only ever no_outcome_recorded: a webhook IS configured on
+    // this bot, so the row could equally be in flight or interrupted.
+    expect(data.deliveries[1]).toMatchObject({status: 'no_outcome_recorded', redeliverable: false})
+    expect(data.unavailable.note).toContain('still be in flight')
+    expect(data.unavailable.note).toContain('interrupted')
+    const noOutcomeOnly = (await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries?status=no_outcome_recorded`)).json().data
+    expect(noOutcomeOnly.deliveries.map((d: any) => d.eventId)).toEqual([noOutcome])
     expect(data.deliveries[2]).toMatchObject({status: 'delivered', redeliverable: false})
     expect(data.unavailable).toMatchObject({attemptHistory: false, automaticRetries: false, nextRetryAt: null})
     expect(data.nextCursor).toBeNull()
@@ -138,7 +145,7 @@ describeIfDb('find 155 bot webhook inspector', () => {
     expect(page2.deliveries.map((d: any) => d.eventId)).toEqual([failedOld])
     expect(page2.nextCursor).toBeNull()
 
-    for (const bad of ['status=pending', 'limit=0', 'limit=101', 'limit=abc', 'cursor=not-a-cursor']) {
+    for (const bad of ['status=pending', 'status=not_attempted', 'limit=0', 'limit=101', 'limit=abc', 'cursor=not-a-cursor']) {
       const refused = await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries?${bad}`)
       expect(refused.statusCode, bad).toBe(400)
     }
@@ -151,7 +158,7 @@ describeIfDb('find 155 bot webhook inspector', () => {
     const bareBotId = await makeBot(owner, `f155barebot${suffix}`, false)
     const failed = await seedEvent(botId, 'failed', '2026-12-16T10:00:00Z', {callbackData: 'tap-1', answered: true})
     const delivered = await seedEvent(botId, 'delivered', '2026-12-16T11:00:00Z')
-    const never = await seedEvent(botId, null, '2026-12-16T12:00:00Z')
+    const noOutcome = await seedEvent(botId, null, '2026-12-16T12:00:00Z')
     const bareFailed = await seedEvent(bareBotId, 'failed', '2026-12-16T10:00:00Z')
     const url = (bot: string, event: string) => `/v1/bots/${bot}/webhook-deliveries/${event}/redeliver`
     const confirm = {confirmDuplicateRisk: true}
@@ -160,7 +167,11 @@ describeIfDb('find 155 bot webhook inspector', () => {
     expect((await authed(owner, 'POST', url(botId, failed), {confirmDuplicateRisk: true, force: true})).statusCode).toBe(400)
     expect((await authed(other, 'POST', url(botId, failed), confirm)).statusCode).toBe(403)
     expect((await authed(owner, 'POST', url(botId, delivered), confirm)).statusCode).toBe(409)
-    expect((await authed(owner, 'POST', url(botId, never), confirm)).statusCode).toBe(409)
+    const noOutcomeRefusal = await authed(owner, 'POST', url(botId, noOutcome), confirm)
+    expect(noOutcomeRefusal.statusCode).toBe(409)
+    expect(noOutcomeRefusal.body).toContain('no outcome recorded')
+    expect(noOutcomeRefusal.body).toContain('still be in flight')
+    expect(noOutcomeRefusal.body).not.toContain('never attempted')
     expect((await authed(owner, 'POST', url(bareBotId, bareFailed), confirm)).statusCode).toBe(409)
     expect((await authed(owner, 'POST', url(botId, randomUUID()), confirm)).statusCode).toBe(404)
     // Another bot of the same owner cannot claim this bot's event.
@@ -199,5 +210,37 @@ describeIfDb('find 155 bot webhook inspector', () => {
       .rejects.toMatchObject({code: 'FORBIDDEN'})
     const listed = (await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries`)).json().data
     expect(listed.deliveries[0]).toMatchObject({status: 'failed', redeliverable: false})
+  })
+
+  it('a limit=1 cursor walk returns every delivery in the same millisecond', async () => {
+    const owner = await createVerifiedUser(`f155cursor${suffix}`)
+    const botId = await makeBot(owner, `f155cursorbot${suffix}`)
+    // The review probe exactly: TIMESTAMPTZ keeps microseconds, so a
+    // millisecond-truncated cursor after .123456 skipped .123123 entirely.
+    const newest = await seedEvent(botId, 'failed', '2026-12-16T10:00:00.123456Z')
+    const middle = await seedEvent(botId, 'failed', '2026-12-16T10:00:00.123123Z')
+    const oldest = await seedEvent(botId, 'failed', '2026-12-16T10:00:00.100000Z')
+
+    const seen: string[] = []
+    let cursor: string | null = null
+    for (let page = 0; page < 10; page++) {
+      const query = cursor ? `?status=failed&limit=1&cursor=${encodeURIComponent(cursor)}` : '?status=failed&limit=1'
+      const res = await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries${query}`)
+      expect(res.statusCode, res.body).toBe(200)
+      const data = res.json().data
+      seen.push(...data.deliveries.map((d: any) => d.eventId))
+      cursor = data.nextCursor
+      if (!cursor) break
+    }
+    expect(cursor).toBeNull()
+    expect(seen).toEqual([newest, middle, oldest])
+
+    // A crafted cursor without full precision, or naming no real instant,
+    // is refused rather than truncated or left to fail in the database.
+    for (const createdAt of ['2026-12-16T10:00:00.123Z', '2026-02-30T10:00:00.123456Z', '2026-12-16T25:00:00.123456Z']) {
+      const crafted = Buffer.from(JSON.stringify([createdAt, newest])).toString('base64url')
+      const refused = await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries?cursor=${encodeURIComponent(crafted)}`)
+      expect(refused.statusCode, createdAt).toBe(400)
+    }
   })
 })

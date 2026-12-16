@@ -17,9 +17,13 @@ import {deliverBotWebhook, domainError} from './service.js'
  *
  * Redelivery safety:
  *  - only a row whose stored status is 'failed' is eligible. A delivered
- *    event is never re-POSTed (that would be a duplicate external action),
- *    and a never-attempted row (recorded while no webhook was configured)
- *    is not sent to a webhook added later.
+ *    event is never re-POSTed (that would be a duplicate external action).
+ *    A NULL status is no_outcome_recorded, never more certain than that:
+ *    recordEvent inserts the row first and stores the outcome after the
+ *    bounded delivery, so NULL covers no webhook configured, a delivery
+ *    still in flight, and an interruption before the outcome was stored.
+ *    Such an event may already have reached the receiver, so it is not
+ *    redelivered either.
  *  - the owner must explicitly confirm the duplicate risk: a 'failed'
  *    attempt may still have reached the receiver (for example a timeout
  *    after the receiver acted), so the same eventId is sent again and the
@@ -43,6 +47,10 @@ type EventRow = {
   conversation_id: string | null; actor_id: string | null; message_id: string | null
   payload: unknown; webhook_status: string | null; created_at: Date
 }
+/** created_at at the database's full microsecond precision, for the cursor
+ * only: the pg Date (and toISOString) truncates to milliseconds, and a
+ * truncated cursor would silently skip rows in the same millisecond. */
+type ListRow = EventRow & {created_at_cursor: string}
 
 const UNAVAILABLE = {
   attemptHistory: false,
@@ -50,10 +58,10 @@ const UNAVAILABLE = {
   responseStatus: false,
   automaticRetries: false,
   nextRetryAt: null,
-  note: 'One stored status per event: no attempt history, failure class, response status or automatic retry exists to show. Redelivery is manual and overwrites that status.',
+  note: 'One stored status per event: no attempt history, failure class, response status or automatic retry exists to show. Redelivery is manual and overwrites that status. A no_outcome_recorded event has no stored outcome: no webhook may have been configured, delivery may still be in flight, or it may have been interrupted before the outcome was stored; those cannot be told apart, so it is not redelivered.',
 } as const
 
-const STATUSES = ['failed', 'delivered', 'not_attempted'] as const
+const STATUSES = ['failed', 'delivered', 'no_outcome_recorded'] as const
 type StatusFilter = (typeof STATUSES)[number]
 
 export class BotWebhookInspectorService {
@@ -74,25 +82,27 @@ export class BotWebhookInspectorService {
     const limit = parseLimit(query.limit)
     const cursor = parseCursor(query.cursor)
 
-    let q = this.db.selectFrom('greenfield_bot_events').selectAll().where('bot_id', '=', botId)
-    if (status === 'not_attempted') q = q.where('webhook_status', 'is', null)
+    let q = this.db.selectFrom('greenfield_bot_events').selectAll()
+      .select(sql<string>`to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.as('created_at_cursor'))
+      .where('bot_id', '=', botId)
+    if (status === 'no_outcome_recorded') q = q.where('webhook_status', 'is', null)
     else if (status) q = q.where('webhook_status', '=', status)
     if (cursor) {
       q = q.where(sql<boolean>`(created_at, event_id) < (${cursor.createdAt}::timestamptz, ${cursor.eventId})`)
     }
     const rows = (await q.orderBy('created_at', 'desc').orderBy('event_id', 'desc')
-      .limit(limit + 1).execute()) as EventRow[]
+      .limit(limit + 1).execute()) as ListRow[]
     const page = rows.slice(0, limit)
     const last = page[page.length - 1]
 
     const grouped = await this.db.selectFrom('greenfield_bot_events')
       .select(['webhook_status', sql<number>`count(*)::int`.as('n')])
       .where('bot_id', '=', botId).groupBy('webhook_status').execute()
-    const counts = {failed: 0, delivered: 0, notAttempted: 0}
+    const counts = {failed: 0, delivered: 0, noOutcomeRecorded: 0}
     for (const row of grouped) {
       if (row.webhook_status === 'failed') counts.failed = row.n
       else if (row.webhook_status === 'delivered') counts.delivered = row.n
-      else counts.notAttempted = row.n
+      else counts.noOutcomeRecorded = row.n
     }
 
     return {
@@ -102,7 +112,7 @@ export class BotWebhookInspectorService {
       counts,
       deliveries: page.map(row => deliveryDto(row, bot)),
       nextCursor: rows.length > limit && last
-        ? Buffer.from(JSON.stringify([iso(last.created_at), last.event_id])).toString('base64url')
+        ? Buffer.from(JSON.stringify([last.created_at_cursor, last.event_id])).toString('base64url')
         : null,
       ordering: 'newest first; delivery order to the receiver is not guaranteed',
       unavailable: UNAVAILABLE,
@@ -127,7 +137,7 @@ export class BotWebhookInspectorService {
         throw domainError('CONFLICT', 'This event was already delivered; redelivering it would duplicate an external action')
       }
       if (row.webhook_status !== 'failed') {
-        throw domainError('CONFLICT', 'This event was never attempted (no webhook was configured when it was recorded); it is not sent to a webhook added later')
+        throw domainError('CONFLICT', 'This event has no outcome recorded: no webhook may have been configured when it was recorded, delivery may still be in flight, or it may have been interrupted before the outcome was stored. It may already have reached the receiver, so it is not redelivered')
       }
       const status = await this.deliver(bot, {
         eventId: row.event_id, type: row.event_type,
@@ -151,7 +161,7 @@ function deliveryDto(row: EventRow, bot: Bot) {
   return {
     eventId: row.event_id,
     type: row.event_type,
-    status: row.webhook_status ?? 'not_attempted',
+    status: row.webhook_status ?? 'no_outcome_recorded',
     conversationId: row.conversation_id,
     actorId: row.actor_id,
     messageId: row.message_id,
@@ -200,9 +210,19 @@ function parseCursor(value: unknown): {createdAt: string; eventId: string} | nul
     const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as unknown
     if (!Array.isArray(parsed) || parsed.length !== 2) throw new Error('bad')
     const [createdAt, eventId] = parsed as unknown[]
-    if (typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))) throw new Error('bad')
+    // Only the shape this endpoint issues: UTC with all six microsecond
+    // digits. The string is passed through untouched -- round-tripping it
+    // through a Date would truncate it to milliseconds and skip rows.
+    // The millisecond prefix must still be a real instant, so a crafted
+    // cursor cannot make the timestamptz cast fail in the database.
+    const match = typeof createdAt === 'string'
+      ? /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.(\d{3})\d{3}Z$/.exec(createdAt) : null
+    if (!match) throw new Error('bad')
+    const millisecond = `${match[1]}.${match[2]}Z`
+    const instant = new Date(millisecond)
+    if (Number.isNaN(instant.getTime()) || instant.toISOString() !== millisecond) throw new Error('bad')
     if (typeof eventId !== 'string' || !eventId || eventId.length > 100) throw new Error('bad')
-    return {createdAt: new Date(createdAt).toISOString(), eventId}
+    return {createdAt: createdAt as string, eventId}
   } catch {
     throw domainError('VALIDATION_FAILED', 'cursor is not a cursor this endpoint issued')
   }

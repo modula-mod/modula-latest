@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/finds-155-webhook-inspector-1216",
-      "sourceSha256": "40b2254176acfa37b62cacf3e9984250e4c30a1e5a76fdc4b61368699913ba82",
-      "capturedAt": "2026-12-16T18:05:35.121Z",
+      "sourceSha256": "16367dce3ca504fe4238c9b8c6ab08ad487df83c9209155f16fd7a591a422272",
+      "capturedAt": "2026-12-16T18:37:25.795Z",
       "routeCount": 1844
     },
     "status": "PASS"

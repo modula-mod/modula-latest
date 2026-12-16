@@ -535,28 +535,35 @@
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 199,
+      "line": 209,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof value !== 'string' || value.length > 300) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 201,
+      "line": 211,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Array.isArray(parsed) || parsed.length !== 2) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 203,
+      "line": 220,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "if (typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))) throw new Error('bad')"
+      "excerpt": "if (!match) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 204,
+      "line": 223,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (Number.isNaN(instant.getTime()) || instant.toISOString() !== millisecond) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 224,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof eventId !== 'string' || !eventId || eventId.length > 100) throw new Error('bad')"
@@ -4653,28 +4660,35 @@
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 199,
+      "line": 209,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof value !== 'string' || value.length > 300) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 201,
+      "line": 211,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Array.isArray(parsed) || parsed.length !== 2) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 203,
+      "line": 220,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "if (typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))) throw new Error('bad')"
+      "excerpt": "if (!match) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 204,
+      "line": 223,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (Number.isNaN(instant.getTime()) || instant.toISOString() !== millisecond) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 224,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof eventId !== 'string' || !eventId || eventId.length > 100) throw new Error('bad')"
