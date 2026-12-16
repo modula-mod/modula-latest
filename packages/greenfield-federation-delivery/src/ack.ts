@@ -120,11 +120,32 @@ export function buildAck(
   if (!UUID_V7_PATTERN.test(input.eventId)) {
     throw new FederationAckError('MALFORMED', `event_id ${input.eventId} is not a UUIDv7`)
   }
+  // Never sign an ack the verifier's own shape check would reject: a
+  // signed-but-MALFORMED ack can never mark the envelope delivered.
+  if (typeof input.receiverNodeId !== 'string' || input.receiverNodeId.length === 0) {
+    throw new FederationAckError('MALFORMED', 'receiver_node_id must be a non-empty string')
+  }
+  if (typeof input.transportNonce !== 'string' || !NONCE_PATTERN.test(input.transportNonce)) {
+    throw new FederationAckError('MALFORMED', 'transport_nonce is not a 128-bit base64url nonce')
+  }
+  let receivedAt: string
+  if (input.receivedAt !== undefined) {
+    if (typeof input.receivedAt !== 'string' || Number.isNaN(Date.parse(input.receivedAt))) {
+      throw new FederationAckError('MALFORMED', 'received_at is not a parseable timestamp')
+    }
+    receivedAt = input.receivedAt
+  } else {
+    const now = input.now ?? new Date()
+    if (!Number.isFinite(now.getTime())) {
+      throw new FederationAckError('MALFORMED', 'the caller clock is not a valid date')
+    }
+    receivedAt = now.toISOString()
+  }
   const unsigned: FederationAckUnsigned = {
     protocol_version: FEDERATION_PROTOCOL_VERSION,
     event_id: input.eventId,
     receiver_node_id: input.receiverNodeId,
-    received_at: input.receivedAt ?? (input.now ?? new Date()).toISOString(),
+    received_at: receivedAt,
     status: 'received',
     transport_nonce: input.transportNonce,
   }
