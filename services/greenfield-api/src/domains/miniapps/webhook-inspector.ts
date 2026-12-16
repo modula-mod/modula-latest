@@ -218,10 +218,21 @@ function parseCursor(value: unknown): {createdAt: string; eventId: string} | nul
     const match = typeof createdAt === 'string'
       ? /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.(\d{3})\d{3}Z$/.exec(createdAt) : null
     if (!match) throw new Error('bad')
+    // Year 0000, including its leap day, is a valid JS Date that
+    // round-trips below, but Postgres timestamptz rejects it: without
+    // this, a crafted cursor would 500 in the database instead of 400.
+    // The valid bounds this shape allows are 0001 through 9999.
+    if ((createdAt as string).startsWith('0000-')) throw new Error('bad')
     const millisecond = `${match[1]}.${match[2]}Z`
     const instant = new Date(millisecond)
     if (Number.isNaN(instant.getTime()) || instant.toISOString() !== millisecond) throw new Error('bad')
-    if (typeof eventId !== 'string' || !eventId || eventId.length > 100) throw new Error('bad')
+    // Control characters are never in an issued event id, and a NUL
+    // would make the database reject the bound parameter outright.
+    if (typeof eventId !== 'string' || !eventId || eventId.length > 100
+      || [...eventId].some(char => {
+        const code = char.codePointAt(0) ?? 0
+        return code <= 0x1f || (code >= 0x7f && code <= 0x9f)
+      })) throw new Error('bad')
     return {createdAt: createdAt as string, eventId}
   } catch {
     throw domainError('VALIDATION_FAILED', 'cursor is not a cursor this endpoint issued')

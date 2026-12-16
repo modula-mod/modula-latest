@@ -556,17 +556,24 @@
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 223,
+      "line": 225,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if ((createdAt as string).startsWith('0000-')) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 228,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (Number.isNaN(instant.getTime()) || instant.toISOString() !== millisecond) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 224,
+      "line": 235,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "if (typeof eventId !== 'string' || !eventId || eventId.length > 100) throw new Error('bad')"
+      "excerpt": "})) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
@@ -4681,17 +4688,24 @@
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 223,
+      "line": 225,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if ((createdAt as string).startsWith('0000-')) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 228,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (Number.isNaN(instant.getTime()) || instant.toISOString() !== millisecond) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
-      "line": 224,
+      "line": 235,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "if (typeof eventId !== 'string' || !eventId || eventId.length > 100) throw new Error('bad')"
+      "excerpt": "})) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",

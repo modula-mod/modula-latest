@@ -242,5 +242,29 @@ describeIfDb('find 155 bot webhook inspector', () => {
       const refused = await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries?cursor=${encodeURIComponent(crafted)}`)
       expect(refused.statusCode, createdAt).toBe(400)
     }
+
+    // Review 6378182033 regressions: these reached the database and
+    // returned 500. Year 0000 is a valid JS Date (leap day included)
+    // that Postgres timestamptz rejects, and a NUL in the event id
+    // makes the bound parameter invalid; every control character is
+    // refused the same way, before any query runs.
+    const cursorFor = (createdAt: string, eventId: string) =>
+      Buffer.from(JSON.stringify([createdAt, eventId])).toString('base64url')
+    for (const createdAt of ['0000-01-01T00:00:00.000000Z', '0000-02-29T00:00:00.000000Z']) {
+      const refused = await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries?cursor=${encodeURIComponent(cursorFor(createdAt, newest))}`)
+      expect(refused.statusCode, createdAt).toBe(400)
+    }
+    for (const eventId of ['a\u0000b', 'a\nb', 'a\u001fb', 'a\u007fb', 'a\u0085b']) {
+      const refused = await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries?cursor=${encodeURIComponent(cursorFor('2026-12-16T10:00:00.123456Z', eventId))}`)
+      expect(refused.statusCode, JSON.stringify(eventId)).toBe(400)
+    }
+    // The bounds either side stay valid cursors, not collateral damage:
+    // 0001 pages past every row, 9999 pages from before all of them.
+    const earliest = await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries?cursor=${encodeURIComponent(cursorFor('0001-01-01T00:00:00.000000Z', newest))}`)
+    expect(earliest.statusCode, earliest.body).toBe(200)
+    expect(earliest.json().data.deliveries).toEqual([])
+    const latest = await authed(owner, 'GET', `/v1/bots/${botId}/webhook-deliveries?cursor=${encodeURIComponent(cursorFor('9999-12-31T23:59:59.999999Z', newest))}`)
+    expect(latest.statusCode, latest.body).toBe(200)
+    expect(latest.json().data.deliveries.map((d: any) => d.eventId)).toEqual([newest, middle, oldest])
   })
 })
