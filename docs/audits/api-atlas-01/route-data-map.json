@@ -12848,6 +12848,42 @@
       "services/greenfield-api/src/domains/collections/service.ts#removeItem"
     ]
   },
+  "PUT /v1/me/collections/:collectionId/items/order": {
+    "reads": [
+      "greenfield_saved_collection_items",
+      "greenfield_saved_collections"
+    ],
+    "writes": [
+      "greenfield_saved_collections"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collections/service.ts#get",
+      "services/greenfield-api/src/domains/collections/service.ts#ownedCollection",
+      "services/greenfield-api/src/domains/collections/service.ts#reorderItems"
+    ]
+  },
+  "POST /v1/me/collections/:collectionId/items/transfer": {
+    "reads": [
+      "greenfield_saved_collection_items",
+      "greenfield_saved_collections",
+      "post_saves"
+    ],
+    "writes": [
+      "greenfield_saved_collection_items",
+      "greenfield_saved_collections"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collections/service.ts#get",
+      "services/greenfield-api/src/domains/collections/service.ts#ownedCollection",
+      "services/greenfield-api/src/domains/collections/service.ts#transferItems"
+    ]
+  },
   "GET /v1/me/digest/daily": {
     "reads": [
       "actors",

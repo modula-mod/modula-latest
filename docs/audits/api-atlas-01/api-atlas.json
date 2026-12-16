@@ -8,19 +8,19 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/signing-recovery-status-20261215",
-      "sourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc",
-      "capturedAt": "2026-12-15T20:39:45.063Z",
-      "routeCount": 1841
+      "branch": "feat/finds-135-collection-order-1216",
+      "sourceSha256": "ba47ebb15f7da6940227ed695ce968a8dfeae79bad786408918bd73d620ac1be",
+      "capturedAt": "2026-12-16T17:23:53.169Z",
+      "routeCount": 1843
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1841,
-    "applicationRuntimeRoutes": 1310,
-    "mappedApplicationRoutes": 1310,
+    "runtimeMethodRoutes": 1843,
+    "applicationRuntimeRoutes": 1312,
+    "mappedApplicationRoutes": 1312,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1310,
+    "sourceRoutes": 1312,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 531,
     "frameworkRoutes": [
@@ -2681,7 +2681,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1841 = 1310 application + 531 framework-derived"
+    "equation": "1843 = 1312 application + 531 framework-derived"
   },
   "routes": [
     {
@@ -3916,6 +3916,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -4458,6 +4459,7 @@
           "services/greenfield-api/tests/ads.test.ts",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -4660,6 +4662,7 @@
           "services/greenfield-api/tests/ads.test.ts",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -7224,6 +7227,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -7698,6 +7702,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -88025,6 +88030,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
@@ -88137,6 +88143,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
@@ -88247,6 +88254,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
@@ -88355,6 +88363,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
@@ -88471,6 +88480,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
@@ -88580,6 +88590,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
@@ -88695,6 +88706,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
@@ -88806,6 +88818,241 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
+          "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
+          "services/greenfield-api/tests/profile-tabs.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "PUT /v1/me/collections/:collectionId/items/order",
+      "domain": "Platform",
+      "method": "PUT",
+      "effectiveRoute": "/v1/me/collections/:collectionId/items/order",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/collections/:collectionId/items/order",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
+        "line": 193
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "collections.reorderItems"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "saved:manage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{collectionId: string}"
+        ],
+        "query": [],
+        "body": [
+          "{expectedVersion: number"
+        ],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_saved_collection_items",
+          "greenfield_saved_collections"
+        ],
+        "writes": [
+          "greenfield_saved_collections"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/collections/service.ts#get",
+          "services/greenfield-api/src/domains/collections/service.ts#ownedCollection",
+          "services/greenfield-api/src/domains/collections/service.ts#reorderItems"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
+          "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
+          "services/greenfield-api/tests/profile-tabs.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/me/collections/:collectionId/items/transfer",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/me/collections/:collectionId/items/transfer",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/collections/:collectionId/items/transfer",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
+        "line": 214
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "collections.transferItems"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "saved:manage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{collectionId: string}"
+        ],
+        "query": [],
+        "body": [
+          "{targetCollectionId: string"
+        ],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_saved_collection_items",
+          "greenfield_saved_collections",
+          "post_saves"
+        ],
+        "writes": [
+          "greenfield_saved_collection_items",
+          "greenfield_saved_collections"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/collections/service.ts#get",
+          "services/greenfield-api/src/domains/collections/service.ts#ownedCollection",
+          "services/greenfield-api/src/domains/collections/service.ts#transferItems"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
@@ -88948,7 +89195,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 191
+        "line": 241
       },
       "handler": "inline",
       "controllerServices": [
@@ -89055,7 +89302,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 202
+        "line": 252
       },
       "handler": "inline",
       "controllerServices": [
@@ -89171,7 +89418,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 243
+        "line": 293
       },
       "handler": "inline",
       "controllerServices": [
@@ -89286,7 +89533,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 217
+        "line": 267
       },
       "handler": "inline",
       "controllerServices": [
@@ -89396,7 +89643,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 226
+        "line": 276
       },
       "handler": "inline",
       "controllerServices": [
@@ -89514,7 +89761,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 256
+        "line": 306
       },
       "handler": "inline",
       "controllerServices": [
@@ -127950,6 +128197,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -128110,6 +128358,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -128272,6 +128521,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -128440,6 +128690,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -128594,6 +128845,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -128764,6 +129016,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -128922,6 +129175,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -129106,6 +129360,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -129260,6 +129515,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -129432,6 +129688,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -129586,6 +129843,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -129741,6 +129999,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -129897,6 +130156,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -130068,6 +130328,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -130252,6 +130513,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -130436,6 +130698,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -130591,6 +130854,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -130762,6 +131026,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -130934,6 +131199,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -131101,6 +131367,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -131271,6 +131538,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -131430,6 +131698,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -131594,6 +131863,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -131760,6 +132030,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -131913,6 +132184,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -132075,6 +132347,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -132259,6 +132532,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -132443,6 +132717,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -132627,6 +132902,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -132811,6 +133087,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -132971,6 +133248,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts",
           "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
@@ -149388,6 +149666,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -149627,6 +149906,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
+          "services/greenfield-api/tests/collection-order-finds-135.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
@@ -198206,11 +198486,14 @@
         "PATCH /v1/me/collections/:collectionId",
         "GET /v1/me/collections/:collectionId/items",
         "POST /v1/me/collections/:collectionId/items",
+        "PUT /v1/me/collections/:collectionId/items/order",
+        "POST /v1/me/collections/:collectionId/items/transfer",
         "GET /v1/me/export"
       ],
       "routeWrites": [
         "POST /v1/me/collections/:collectionId/items",
-        "DELETE /v1/me/collections/:collectionId/items/:itemId"
+        "DELETE /v1/me/collections/:collectionId/items/:itemId",
+        "POST /v1/me/collections/:collectionId/items/transfer"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -198247,6 +198530,8 @@
         "GET /v1/me/collections/:collectionId/items",
         "POST /v1/me/collections/:collectionId/items",
         "DELETE /v1/me/collections/:collectionId/items/:itemId",
+        "PUT /v1/me/collections/:collectionId/items/order",
+        "POST /v1/me/collections/:collectionId/items/transfer",
         "GET /v1/me/export",
         "POST /v1/me/profile-tabs",
         "PATCH /v1/me/profile-tabs/:tabId"
@@ -198256,7 +198541,9 @@
         "DELETE /v1/me/collections/:collectionId",
         "PATCH /v1/me/collections/:collectionId",
         "POST /v1/me/collections/:collectionId/items",
-        "DELETE /v1/me/collections/:collectionId/items/:itemId"
+        "DELETE /v1/me/collections/:collectionId/items/:itemId",
+        "PUT /v1/me/collections/:collectionId/items/order",
+        "POST /v1/me/collections/:collectionId/items/transfer"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -207195,6 +207482,7 @@
         "GET /v1/feed/profile/:profileId",
         "GET /v1/me/collections/:collectionId/items",
         "POST /v1/me/collections/:collectionId/items",
+        "POST /v1/me/collections/:collectionId/items/transfer",
         "GET /v1/me/export",
         "GET /v1/media/:mediaFile",
         "GET /v1/posts/:postId",
