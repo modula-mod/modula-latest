@@ -41,6 +41,15 @@ type SearchRows = {
   updated_at: Date
   indexed_at: Date
   score: string | number | null
+  score_text_match: string | number | null
+  score_exact_handle: string | number | null
+  score_handle_prefix: string | number | null
+  score_exact_title: string | number | null
+  score_title_prefix: string | number | null
+  score_requested_tags: string | number | null
+  score_result_type: string | number | null
+  score_recency: string | number | null
+  score_publisher_trust: string | number | null
 }
 
 export class SearchRepository {
@@ -571,8 +580,14 @@ export class SearchRepository {
     const orderBy = orderBySql(input.sort)
     const handleQuery = input.normalizedQuery.replace(/^@/, '')
 
+    // Find 987: the score is built from named components in one place
+    // and summed in the next, so the explanation a result carries is
+    // the ranking that ran, never a second description of it. Two
+    // guards ride along: an empty handle query (searching "@") no
+    // longer awards exact/prefix handle points to every document with
+    // no handle, and the no-tag sentinel can no longer earn tag points.
     const result = await sql<SearchRows>`
-      WITH ranked AS (
+      WITH components AS (
         SELECT
           document_id,
           entity_type,
@@ -592,14 +607,13 @@ export class SearchRepository {
           created_at,
           updated_at,
           indexed_at,
-          (
-            ts_rank_cd(search_vector, websearch_to_tsquery('english', ${input.query})) * 100
-            + (CASE WHEN lower(coalesce(metadata->>'handle', '')) = ${handleQuery} THEN 90 ELSE 0 END)::float
-            + (CASE WHEN lower(coalesce(metadata->>'handle', '')) LIKE ${`${escapeLike(handleQuery)}%`} THEN 45 ELSE 0 END)::float
-            + (CASE WHEN lower(coalesce(title, '')) = ${input.normalizedQuery} THEN 70 ELSE 0 END)::float
-            + (CASE WHEN lower(coalesce(title, '')) LIKE ${`${escapeLike(input.normalizedQuery)}%`} THEN 35 ELSE 0 END)::float
-            + (CASE WHEN tags && ${tagFilter}::text[] THEN 20 ELSE 0 END)::float
-            + CASE entity_type
+          (ts_rank_cd(search_vector, websearch_to_tsquery('english', ${input.query})) * 100)::float AS score_text_match,
+          (CASE WHEN ${handleQuery} <> '' AND lower(coalesce(metadata->>'handle', '')) = ${handleQuery} THEN 90 ELSE 0 END)::float AS score_exact_handle,
+          (CASE WHEN ${handleQuery} <> '' AND lower(coalesce(metadata->>'handle', '')) LIKE ${`${escapeLike(handleQuery)}%`} THEN 45 ELSE 0 END)::float AS score_handle_prefix,
+          (CASE WHEN lower(coalesce(title, '')) = ${input.normalizedQuery} THEN 70 ELSE 0 END)::float AS score_exact_title,
+          (CASE WHEN lower(coalesce(title, '')) LIKE ${`${escapeLike(input.normalizedQuery)}%`} THEN 35 ELSE 0 END)::float AS score_title_prefix,
+          (CASE WHEN ${input.tags.length > 0} AND tags && ${tagFilter}::text[] THEN 20 ELSE 0 END)::float AS score_requested_tags,
+          (CASE entity_type
               WHEN 'profile' THEN ${rankWeights.profile}::float
               WHEN 'module' THEN ${rankWeights.module}::float
               WHEN 'module-release' THEN ${rankWeights.release}::float
@@ -607,17 +621,22 @@ export class SearchRepository {
               WHEN 'vault-folder' THEN ${rankWeights.folder}::float
               WHEN 'module-record' THEN ${rankWeights.record}::float
               ELSE ${rankWeights.post}::float
-            END
-            + LEAST(10, GREATEST(0, 10 - EXTRACT(EPOCH FROM (NOW() - updated_at)) / 86400 / 14))::float
-            + (CASE
+            END)::float AS score_result_type,
+          LEAST(10, GREATEST(0, 10 - EXTRACT(EPOCH FROM (NOW() - updated_at)) / 86400 / 14))::float AS score_recency,
+          (CASE
               WHEN entity_type IN ('module','module-release') AND metadata->>'trustState' = 'firstParty' THEN 8
               WHEN entity_type IN ('module','module-release') AND metadata->>'trustState' = 'verifiedPublisher' THEN 4
               ELSE 0
-            END)::float
-          )::float AS score
+            END)::float AS score_publisher_trust
         FROM search_documents
         WHERE ${searchPredicates(input, actor)}
           AND entity_type = ANY(${input.entityTypes}::text[])
+      ), ranked AS (
+        SELECT *,
+          (score_text_match + score_exact_handle + score_handle_prefix + score_exact_title
+            + score_title_prefix + score_requested_tags + score_result_type + score_recency
+            + score_publisher_trust)::float AS score
+        FROM components
       )
       SELECT *
       FROM ranked
@@ -761,6 +780,17 @@ function toSearchDocumentRow(row: SearchRows): SearchDocumentRow {
     updatedAt: row.updated_at.toISOString(),
     indexedAt: row.indexed_at.toISOString(),
     score: Number(row.score ?? 0),
+    scoreComponents: {
+      textMatch: Number(row.score_text_match ?? 0),
+      exactHandle: Number(row.score_exact_handle ?? 0),
+      handlePrefix: Number(row.score_handle_prefix ?? 0),
+      exactTitle: Number(row.score_exact_title ?? 0),
+      titlePrefix: Number(row.score_title_prefix ?? 0),
+      requestedTags: Number(row.score_requested_tags ?? 0),
+      resultType: Number(row.score_result_type ?? 0),
+      recency: Number(row.score_recency ?? 0),
+      publisherTrust: Number(row.score_publisher_trust ?? 0),
+    },
   }
 }
 

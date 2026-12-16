@@ -98,6 +98,48 @@ export type ExploreGridCellDto = {
 
 export type TopicFeedKind = 'hashtag' | 'local'
 
+/**
+ * Find 415: related posts for after a thread truly ends. Opt-in and
+ * off by default; `enabled: false` carries no items and says nothing
+ * about the source post. The basis names the whole mechanism - shared
+ * hashtags inside a bounded newest-first candidate window, ordered by
+ * shared-tag count then newest, no ads and no opaque score - so a
+ * client label can be exactly as wide as the truth.
+ */
+export type RelatedPostsDto = {
+  enabled: boolean
+  sourcePostId: string
+  basis: {
+    kind: 'shared-hashtags'
+    scope: 'public-feed-posts'
+    candidateWindow: number
+    ordering: 'shared-tag-count-then-newest'
+    ads: false
+  }
+  items: Array<{
+    post: SocialPostDto
+    reasons: Array<{kind: 'shared-hashtags'; tags: string[]}>
+  }>
+}
+
+/**
+ * Find 855, honest slice: an identity's frequent public hashtags.
+ * `chosen` is false because no chosen-topic store exists yet; these
+ * are derived, never presented as subjects the person picked.
+ * `postCount` counts distinct public, non-deleted posts only.
+ */
+export type IdentityTopicsDto = {
+  handle: string
+  basis: {kind: 'frequent-public-hashtags'; chosen: false; scope: 'public-non-deleted-posts'}
+  items: Array<{
+    tag: string
+    /** Most recent casing the identity used, so #ModulaNative stays readable. */
+    displayTag: string
+    postCount: number
+    lastUsedAt: string
+  }>
+}
+
 /** One curated topic feed (P10): STEM / Local and later additions. */
 export type TopicFeedDto = {
   slug: string
