@@ -42,7 +42,7 @@ export type AuthenticationDeliveryChannel = 'email' | 'authenticator' | 'webauth
 export type SecurityEventSeverity = 'info' | 'notice' | 'warning' | 'critical'
 export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
 export type FollowRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
-export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'live-stream' | 'other'
+export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'live-stream' | 'thought' | 'other'
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 export type DeveloperProgrammeState = 'NOT_ENROLLED' | 'PENDING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'TERMINATED'
@@ -2460,6 +2460,30 @@ export interface Database {
     amount_delta: string
     note: string | null
     recorded_at: Date
+  }
+  // Thoughts (provisional migration 188): one non-deleted thought per
+  // owner; expiry is a read-time clock comparison.
+  greenfield_thoughts: {
+    thought_id: string
+    owner_actor_id: string
+    text: string | null
+    feeling_id: string | null
+    emojis: unknown
+    gif: unknown | null
+    audience: 'public' | 'followers' | 'close' | 'private'
+    created_at: Date
+    updated_at: Date
+    edited_at: Date | null
+    expires_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_thought_reactions: {
+    thought_id: string
+    actor_id: string
+    emoji: string
+    created_at: Generated<Date>
+    updated_at: Generated<Date>
   }
   // Finance bookkeeping (migration 180). DATE columns are date-only
   // strings on the wire; the driver may hand back local-midnight Dates,

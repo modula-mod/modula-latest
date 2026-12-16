@@ -1717,6 +1717,7 @@
       "greenfield_module_reviews",
       "greenfield_story_groups",
       "greenfield_story_items",
+      "greenfield_thoughts",
       "moderation_actions",
       "posts",
       "reports"
@@ -15324,6 +15325,85 @@
       "services/greenfield-api/src/domains/drafts/story-drafts.ts#toDto"
     ]
   },
+  "DELETE /v1/me/thought": {
+    "reads": [],
+    "writes": [
+      "greenfield_thoughts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#remove"
+    ]
+  },
+  "GET /v1/me/thought": {
+    "reads": [
+      "actors",
+      "blocks",
+      "greenfield_thought_reactions",
+      "greenfield_thoughts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#getMine",
+      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownThought",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
+      "services/greenfield-api/src/domains/thoughts/service.ts#present"
+    ]
+  },
+  "PATCH /v1/me/thought": {
+    "reads": [
+      "actors",
+      "blocks",
+      "greenfield_thought_reactions",
+      "greenfield_thoughts",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_thoughts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#normalizeGif",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
+      "services/greenfield-api/src/domains/thoughts/service.ts#patch",
+      "services/greenfield-api/src/domains/thoughts/service.ts#present",
+      "services/greenfield-api/src/domains/thoughts/service.ts#thoughtById"
+    ]
+  },
+  "PUT /v1/me/thought": {
+    "reads": [
+      "actors",
+      "blocks",
+      "greenfield_thought_reactions",
+      "greenfield_thoughts",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_thoughts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#assertOwnerProfile",
+      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#normalizeGif",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
+      "services/greenfield-api/src/domains/thoughts/service.ts#present",
+      "services/greenfield-api/src/domains/thoughts/service.ts#put",
+      "services/greenfield-api/src/domains/thoughts/service.ts#thoughtById"
+    ]
+  },
   "GET /v1/me/verification": {
     "reads": [
       "greenfield_verification_appeals",
@@ -21459,6 +21539,7 @@
       "greenfield_module_reviews",
       "greenfield_story_groups",
       "greenfield_story_items",
+      "greenfield_thoughts",
       "live_streams",
       "posts",
       "profiles",
@@ -22656,6 +22737,136 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/support/service.ts#contact"
+    ]
+  },
+  "GET /v1/thoughts": {
+    "reads": [
+      "actors",
+      "blocks",
+      "follows",
+      "greenfield_close_friends",
+      "greenfield_thought_reactions",
+      "greenfield_thoughts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#listForActors",
+      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
+      "services/greenfield-api/src/domains/thoughts/service.ts#present",
+      "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"
+    ]
+  },
+  "DELETE /v1/thoughts/:thoughtId/reaction": {
+    "reads": [],
+    "writes": [
+      "greenfield_thought_reactions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#removeReaction"
+    ]
+  },
+  "PUT /v1/thoughts/:thoughtId/reaction": {
+    "reads": [
+      "actors",
+      "blocks",
+      "follows",
+      "greenfield_close_friends",
+      "greenfield_thought_reactions",
+      "greenfield_thoughts",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_thought_reactions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#react",
+      "services/greenfield-api/src/domains/thoughts/service.ts#visibleThoughtForUpdate",
+      "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"
+    ]
+  },
+  "GET /v1/thoughts/:thoughtId/reactions": {
+    "reads": [
+      "actors",
+      "blocks",
+      "greenfield_thought_reactions",
+      "greenfield_thoughts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#listReactions",
+      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions"
+    ]
+  },
+  "POST /v1/thoughts/:thoughtId/replies": {
+    "reads": [
+      "actors",
+      "blocks",
+      "follows",
+      "greenfield_close_friends",
+      "greenfield_thoughts",
+      "idempotency_keys",
+      "profiles"
+    ],
+    "writes": [
+      "idempotency_keys"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#reply",
+      "services/greenfield-api/src/domains/thoughts/service.ts#visibleThoughtForUpdate",
+      "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"
+    ]
+  },
+  "GET /v1/thoughts/capabilities": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#capabilities"
+    ]
+  },
+  "GET /v1/thoughts/rail": {
+    "reads": [
+      "actors",
+      "blocks",
+      "follows",
+      "greenfield_close_friends",
+      "greenfield_thought_reactions",
+      "greenfield_thoughts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/thoughts/service.ts#liveThoughts",
+      "services/greenfield-api/src/domains/thoughts/service.ts#ownerVisibleReactions",
+      "services/greenfield-api/src/domains/thoughts/service.ts#present",
+      "services/greenfield-api/src/domains/thoughts/service.ts#rail",
+      "services/greenfield-api/src/domains/thoughts/service.ts#visibleTo"
     ]
   },
   "GET /v1/tools": {

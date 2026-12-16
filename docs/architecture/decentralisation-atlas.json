@@ -5,26 +5,26 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "6ad955b40e668e6cb6b9d1e3152b1f687cf406fb",
-    "migrationTip": "187_founder_signing_approval",
-    "migrationCount": 187,
+    "migrationsTreeSha": "9b54b6fffe36cfbb68a517550d8b0059ff971d88",
+    "migrationTip": "188_thoughts",
+    "migrationCount": 188,
     "counts": {
-      "tables": 592,
+      "tables": 594,
       "byPrivacy": {
-        "public": 107,
-        "account-private": 284,
+        "public": 108,
+        "account-private": 285,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 162,
-        "metadata-only": 94,
+        "replicable": 163,
+        "metadata-only": 95,
         "non-replicable": 336
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 458,
         "greenfield-worker": 27,
-        "api+worker": 69,
+        "api+worker": 70,
         "system": 39
       },
       "byOwner": {
@@ -51,12 +51,12 @@
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 105,
+        "social": 107,
         "safety": 3,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 52,
+      "withRowLevel": 53,
       "withNeedsDecision": 9,
       "writerFromFallback": 67
     },
@@ -6341,6 +6341,33 @@
       "classificationRule": "R-teen-safety-settings",
       "classificationSource": "rule",
       "notes": "P17 per-teen limits (screen time, quiet hours, messaging mode). Parental controls stay on the home node."
+    },
+    {
+      "table": "greenfield_thought_reactions",
+      "introducedIn": "188_thoughts.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "metadata-only",
+      "classificationRule": "R-thought-reactions",
+      "classificationSource": "rule",
+      "notes": "Reaction existence may move as metadata; the reaction is visible only to the thought owner and the reactor."
+    },
+    {
+      "table": "greenfield_thoughts",
+      "introducedIn": "188_thoughts.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-thoughts",
+      "classificationSource": "rule",
+      "rowLevel": "only live rows with audience public on a public profile replicate; followers, close and private rows never do",
+      "notes": "One short-lived thought per identity (provisional migration 188): text, feeling, emojis and an optional provider GIF, with an audience intersected against profile visibility at read time. Expired and deleted rows are purged after 30 days."
     },
     {
       "table": "greenfield_tools",
