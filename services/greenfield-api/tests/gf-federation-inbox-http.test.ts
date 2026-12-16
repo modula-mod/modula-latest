@@ -116,6 +116,17 @@ describe('federation inbox HTTP edge', () => {
     expect(response.status).toBe(413)
     expect(response.body.reason).toBe('OVERSIZED')
     expect(seen).toHaveLength(0)
+    // An unfinished body gets the same verdict the moment it crosses
+    // the cap. The 2s deadline makes this discriminating: waiting for
+    // the end of a body the caller never ends could only produce a
+    // BODY_TIMEOUT, and crossing the cap is already conclusive.
+    const startedAt = Date.now()
+    const unfinished = await send(port, {chunks: [Buffer.alloc(CAP), Buffer.alloc(1)], end: false})
+    expect(unfinished.status).toBe(413)
+    expect(unfinished.body.reason).toBe('OVERSIZED')
+    expect(unfinished.headers.connection).toBe('close')
+    expect(Date.now() - startedAt).toBeLessThan(1_000)
+    expect(seen).toHaveLength(0)
   })
 
   it('answers a slow trickle with a retryable deadline refusal', async () => {

@@ -19,8 +19,10 @@ import {FEDERATION_NODE_MAX_ENVELOPE_BYTES} from './node-identity.js'
  *    is read; a non-canonical one (duplicate, signed, padded) is malformed
  *    rather than guessed at.
  * 3. Chunked bodies are counted as they arrive and never stored past the
- *    cap: the chunk that crosses it and everything after are discarded,
- *    then the caller gets the same 413 OVERSIZED the seam would have sent.
+ *    cap: the chunk that crosses it settles the verdict at once, so the
+ *    caller gets the same 413 OVERSIZED the seam would have sent without
+ *    this node draining (or timing out on) the rest of a body that can
+ *    never be accepted.
  * 4. The whole body must arrive inside one deadline, so a slow trickle
  *    cannot hold the connection (and its bounded buffer) indefinitely.
  *    BODY_TIMEOUT is a retryable wire reason, not a verdict on the envelope.
@@ -77,15 +79,16 @@ type BodyOutcome =
   | {kind: 'aborted'}
 
 /**
- * Read at most `maxBytes` of body. Bytes past the cap are counted and
- * dropped, never retained, so peak memory is the cap plus one network
- * chunk however much the caller sends.
+ * Read at most `maxBytes` of body. The first chunk past the cap is
+ * dropped with everything stored and settles the read as oversized
+ * immediately, so peak memory is the cap plus one network chunk and an
+ * unfinished oversized body holds the connection for neither its own
+ * duration nor the whole-body deadline.
  */
 function readBoundedBody(req: IncomingMessage, maxBytes: number, timeoutMs: number): Promise<BodyOutcome> {
   return new Promise(resolve => {
     const chunks: Buffer[] = []
     let stored = 0
-    let oversized = false
     let settled = false
     const finish = (outcome: BodyOutcome) => {
       if (settled) return
@@ -98,16 +101,15 @@ function readBoundedBody(req: IncomingMessage, maxBytes: number, timeoutMs: numb
       resolve(outcome)
     }
     const onData = (chunk: Buffer) => {
-      if (oversized) return
       if (stored + chunk.length > maxBytes) {
-        oversized = true
         chunks.length = 0
+        finish({kind: 'oversized'})
         return
       }
       chunks.push(chunk)
       stored += chunk.length
     }
-    const onEnd = () => finish(oversized ? {kind: 'oversized'} : {kind: 'complete', rawBody: Buffer.concat(chunks)})
+    const onEnd = () => finish({kind: 'complete', rawBody: Buffer.concat(chunks)})
     const onAborted = () => finish({kind: 'aborted'})
     const timer = setTimeout(() => finish({kind: 'timeout'}), timeoutMs)
     req.on('data', onData)
@@ -170,7 +172,10 @@ export function createFederationInboxHttpHandler(input: {
       return
     }
     if (body.kind === 'oversized') {
-      return reject(res, 413, 'OVERSIZED', `Frame exceeds the ${maxEnvelopeBytes} bytes this node advertises`)
+      // The body may still be arriving; refuse and close rather than
+      // leaving the rest of it to be read as the next request.
+      refuseUnread(req, res, 413, 'OVERSIZED', `Frame exceeds the ${maxEnvelopeBytes} bytes this node advertises`)
+      return
     }
     let response
     try {
