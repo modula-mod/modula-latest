@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-16T18:08:25.459Z for branch `feat/finds-298-feed-recipe-1216`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-16T18:45:46.490Z for branch `feat/finds-298-feed-recipe-1216`; this does not claim deployment.
 
 - Runtime method routes: 1843
 - Application routes: 1311
@@ -29106,7 +29106,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `actors`, `follows`, `greenfield_custom_feeds`, `posts`, `profiles`
+- Database reads: `actors`, `follows`, `greenfield_custom_feeds`, `its`, `posts`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed

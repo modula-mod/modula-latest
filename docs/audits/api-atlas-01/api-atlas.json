@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/finds-298-feed-recipe-1216",
-      "sourceSha256": "4e5f7ae229ad85684f92a6afeaf80f0f5cd07accd7752a9d35396fefa90dab0a",
-      "capturedAt": "2026-12-16T18:08:25.459Z",
+      "sourceSha256": "64e8e26dd59025838ea2d10b48f9145eb02914e0ec085f41abe9f202734e110f",
+      "capturedAt": "2026-12-16T18:45:46.490Z",
       "routeCount": 1843
     },
     "status": "PASS"
@@ -66572,6 +66572,7 @@
           "actors",
           "follows",
           "greenfield_custom_feeds",
+          "its",
           "posts",
           "profiles"
         ],

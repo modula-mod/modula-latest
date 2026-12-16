@@ -44,9 +44,18 @@ export type FeedRecipeMatchedRule = {
   matched: string[]
 }
 
+export type FeedRecipeSection = {
+  kind: string
+  description: string
+  ordering: string
+  exclusions: string[]
+}
+
 export type FeedRecipe = {
   feedId: string
   title: string
+  /** What the resolver actually does, in plain words (see BUILT_IN_RECIPES). */
+  description: string
   feedKind: 'custom' | 'builtIn'
   owner: {accountId: string; handle: string | null} | null
   /** Custom feeds: the stored row's updated_at. Built-ins are code, so null. */
@@ -54,8 +63,12 @@ export type FeedRecipe = {
   /** Custom rules are OR-ed; built-ins resolve from their code sources. */
   combination: 'any-rule' | 'built-in-sources'
   rules: Array<{index: number; rule: CustomFeedRule; description: string}>
+  /** Null where manifest-shaped sources would be untrue (Discover: see sections). */
   sources: FeedSource[] | null
-  filters: FeedFilter
+  /** Fixed resolver sections (Discover only); null for single-list feeds. */
+  sections: FeedRecipeSection[] | null
+  /** Null where one feed-level filter set would be untrue (Discover: per-section exclusions). */
+  filters: FeedFilter | null
   alwaysExcluded: string[]
   ranking: {mode: string; description: string}
   chronologicalFollowing: {feedId: 'following'; available: true}
@@ -68,6 +81,148 @@ const UNAVAILABLE: FeedRecipe['unavailable'] = [
   {feature: 'definitionVersionHistory', reason: 'Only the current definition and when it last changed are stored.'},
   {feature: 'perRuleQuotas', reason: 'Rules have no quotas or weights; any matching rule admits a post.'},
 ]
+
+/**
+ * Built-in recipes, read off the resolvers in service.ts (and the
+ * repositories they call), NOT off the manifest summaries in
+ * built-ins.ts — the summaries are not the resolver: Discover's manifest
+ * says chrono posts/modules/reels while resolveDiscoverFeed returns
+ * fixed sections with positional paging and no ordinary post items, and
+ * Week Summary's manifest carries excludeBlockedMuted (a manifest
+ * invariant) while resolveNewsFeed ignores the viewer entirely. Each
+ * entry below states only what its resolver enforces. A built-in with no
+ * entry here is reported as recipe-unavailable rather than described
+ * from its manifest.
+ */
+type BuiltInRecipe = {
+  description: string
+  sources: FeedSource[] | null
+  sections: FeedRecipeSection[] | null
+  filters: FeedFilter | null
+  alwaysExcluded: string[]
+  ranking: {mode: string; description: string}
+}
+
+const BLOCKED = 'blocked-or-muted-authors'
+const CHRONO = {mode: 'chrono', description: 'Chronological, newest first (created_at descending, then id descending).'}
+
+const BUILT_IN_RECIPES: Record<string, BuiltInRecipe> = {
+  following: {
+    description:
+      'Public posts by identities the viewer follows (live follow edges only), with no feed-tag restriction. Empty when signed out.',
+    sources: [{type: 'posts', authors: 'following'}],
+    sections: null,
+    filters: {excludeBlockedMuted: true},
+    alwaysExcluded: ['non-public-posts', 'deleted-posts', BLOCKED],
+    ranking: CHRONO,
+  },
+  'for-you': {
+    description:
+      'Public posts from everyone, restricted to the forYou and following feed tags, scored by ranking-v1. The viewer only removes blocked or muted authors; the score itself is not personalised.',
+    sources: [{type: 'posts', authors: 'everyone'}],
+    sections: null,
+    filters: {excludeBlockedMuted: true},
+    alwaysExcluded: ['non-public-posts', 'deleted-posts', 'posts-outside-forYou-and-following-feed-tags', BLOCKED],
+    ranking: {
+      mode: 'ranking-v1',
+      description:
+        'ranking-v1: the deterministic engagement and recency score, frozen at one reference time per pagination session; ties newest first, then id descending.',
+    },
+  },
+  modules: {
+    description: 'Public posts carrying the modules feed tag (module updates and announcements).',
+    sources: [{type: 'posts', feedTag: 'modules'}],
+    sections: null,
+    filters: {excludeBlockedMuted: true},
+    alwaysExcluded: ['non-public-posts', 'deleted-posts', 'posts-without-the-modules-feed-tag', BLOCKED],
+    ranking: CHRONO,
+  },
+  video: {
+    description:
+      'Public posts with a ready video attachment (Reels). An active trial reel is hidden from a viewer who follows its author (never from the author); posts the post.read policy refuses are dropped when the reel is hydrated.',
+    sources: [{type: 'reels'}],
+    sections: null,
+    filters: {excludeBlockedMuted: true},
+    alwaysExcluded: [
+      'non-public-posts',
+      'deleted-posts',
+      'posts-without-a-ready-video-attachment',
+      'test-account-authors',
+      'active-trial-reels-of-authors-the-viewer-follows',
+      BLOCKED,
+    ],
+    ranking: CHRONO,
+  },
+  'week-summary': {
+    description:
+      'Stored news items published within the last 168 hours, with no source restriction in the resolver and duplicate URLs deduped within a page scan (newest occurrence kept). The viewer is ignored: news items have no authors, so blocks and mutes do not apply and excludeBlockedMuted is false here, whatever the manifest invariant says.',
+    sources: [{type: 'news'}],
+    sections: null,
+    filters: {excludeBlockedMuted: false, maxAgeHours: 168},
+    alwaysExcluded: ['news-older-than-168-hours', 'duplicate-urls-beyond-the-newest-occurrence-in-a-page-scan'],
+    ranking: {
+      mode: 'chrono',
+      description: 'Chronological, newest first (published_at descending, then news item id descending).',
+    },
+  },
+  discover: {
+    description:
+      'Fixed sections in the order listed, flattened and paged positionally by offset. It is not chronological overall and contains no ordinary post items; each section carries its own ordering and exclusions, so there is no single feed-level source list or filter set to state.',
+    sources: null,
+    sections: [
+      {
+        kind: 'live',
+        description: 'Live-now streams, only when live is enabled; up to 5 are fetched before blocked or muted hosts are removed.',
+        ordering: 'Viewer count descending, then start time descending.',
+        exclusions: ['streams-not-live', 'blocked-or-muted-hosts', 'streams-whose-host-does-not-resolve'],
+      },
+      {
+        kind: 'trending-topic',
+        description: 'Worker-computed trending topics.',
+        ordering: 'Decayed engagement score descending, then post count descending.',
+        exclusions: ['deleted-topics'],
+      },
+      {
+        kind: 'featured-module',
+        description: 'Stored featured modules.',
+        ordering: 'Stored sort_order ascending.',
+        exclusions: ['deleted-featured-modules'],
+      },
+      {
+        kind: 'suggested-profile',
+        description: 'Public identities; the resolver does not remove the viewer themself or identities already followed.',
+        ordering: 'Joined date ascending.',
+        exclusions: ['non-public-identities', 'deleted-identities', BLOCKED],
+      },
+      {
+        kind: 'media',
+        description: 'Post media rows from public posts, at most 24.',
+        ordering: 'Post created_at descending.',
+        exclusions: ['non-public-posts', 'deleted-posts', 'deleted-media', 'test-account-authors', BLOCKED],
+      },
+      {
+        kind: 'reel',
+        description:
+          'The same reels list as Video (public posts with a ready video attachment, active trial reels hidden from followers of the author), at most 30.',
+        ordering: 'Created_at descending, then id descending.',
+        exclusions: [
+          'non-public-posts',
+          'deleted-posts',
+          'posts-without-a-ready-video-attachment',
+          'test-account-authors',
+          'active-trial-reels-of-authors-the-viewer-follows',
+          BLOCKED,
+        ],
+      },
+    ],
+    filters: null,
+    alwaysExcluded: ['ordinary-post-items'],
+    ranking: {
+      mode: 'fixed-sections',
+      description: 'Fixed section order with positional offset paging over the flattened list; not a chronological or scored ranking.',
+    },
+  },
+}
 
 function rankingDescription(mode: string): string {
   if (mode === 'ranking-v1') {
@@ -112,25 +267,51 @@ export class FeedRecipeService {
   async getRecipe(feedId: string, viewerActorId: string | null, sampleLimit: number): Promise<FeedRecipe> {
     const builtIn = getBuiltInFeed(feedId)
     if (builtIn) {
+      const recipe = BUILT_IN_RECIPES[feedId]
+      if (!recipe) {
+        // Never describe a resolver from its manifest summary.
+        return {
+          feedId,
+          title: builtIn.title,
+          description: 'No resolver-checked recipe exists for this built-in feed yet.',
+          feedKind: 'builtIn',
+          owner: null,
+          lastChangedAt: null,
+          combination: 'built-in-sources',
+          rules: [],
+          sources: null,
+          sections: null,
+          filters: null,
+          alwaysExcluded: [],
+          ranking: {mode: 'unavailable', description: 'Unavailable until the resolver is read and pinned in BUILT_IN_RECIPES.'},
+          chronologicalFollowing: {feedId: 'following', available: true},
+          samples: [],
+          unavailable: [
+            ...UNAVAILABLE,
+            {feature: 'exactRecipe', reason: 'This built-in has no resolver-checked recipe; its manifest summary is not stated as one.'},
+            {feature: 'sampleExplanations', reason: 'Built-in feeds have no stored rules to match a sample against.'},
+          ],
+        }
+      }
       return {
         feedId,
         title: builtIn.title,
+        description: recipe.description,
         feedKind: 'builtIn',
         owner: null,
         lastChangedAt: null,
         combination: 'built-in-sources',
         rules: [],
-        sources: builtIn.sources,
-        filters: builtIn.filters,
-        alwaysExcluded: ['blocked-or-muted-authors'],
-        ranking: typeof builtIn.ranking === 'string'
-          ? {mode: builtIn.ranking, description: rankingDescription(builtIn.ranking)}
-          : {mode: 'function', description: `Ranked by the built-in function ${builtIn.ranking.functionId}.`},
+        sources: recipe.sources,
+        sections: recipe.sections,
+        filters: recipe.filters,
+        alwaysExcluded: recipe.alwaysExcluded,
+        ranking: recipe.ranking,
         chronologicalFollowing: {feedId: 'following', available: true},
         samples: [],
         unavailable: [
           ...UNAVAILABLE,
-          {feature: 'sampleExplanations', reason: 'Built-in feeds have no stored rules to match a sample against; their sources and ranking above are the whole recipe.'},
+          {feature: 'sampleExplanations', reason: 'Built-in feeds have no stored rules to match a sample against; the description, sections, exclusions and ranking above describe the resolver, and per-item explanations are not provided.'},
         ],
       }
     }
@@ -152,16 +333,20 @@ export class FeedRecipeService {
     return {
       feedId,
       title: row.title,
+      description:
+        'Public posts restricted to the forYou and following feed tags that match any stored rule, then the stored filters. An excludeAuthors entry matches the author actor id, or a legacy profile id for the same author.',
       feedKind: 'custom',
       owner: {accountId: row.owner_account_id, handle: ownerRow ? `@${ownerRow.handle}` : null},
       lastChangedAt: row.updated_at.toISOString(),
       combination: 'any-rule',
       rules: definition.rules.map((rule, index) => ({index, rule, description: ruleDescription(rule)})),
       sources: null,
+      sections: null,
       filters: customFeedFilters(definition),
       alwaysExcluded: [
         'non-public-posts',
         'deleted-posts',
+        'posts-outside-forYou-and-following-feed-tags',
         'module-announcement-posts',
         'blocked-or-muted-authors',
       ],

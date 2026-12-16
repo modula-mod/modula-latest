@@ -550,7 +550,13 @@ export class FeedService {
         const ageHours = (Date.now() - new Date(post.createdAt).getTime()) / 3_600_000
         if (ageHours > filters.maxAgeHours) return false
       }
-      if (filters.excludeAuthors?.includes(post.author.id)) return false
+      // Id-space healing, as listCustomFeed does for profiles rules:
+      // excludeAuthors entries are validated as ACTOR ids, but the post
+      // DTO's author.id is the PROFILE id (author.actorId is the actor),
+      // so comparing only author.id silently let an actor-id exclusion
+      // through. Match either id: actor-id entries now exclude, and any
+      // stored legacy profile-id entry keeps excluding as before.
+      if (filters.excludeAuthors && (filters.excludeAuthors.includes(post.author.actorId) || filters.excludeAuthors.includes(post.author.id))) return false
       // mediaOnly: a post counts as media if it carries legacy post_media
       // rows OR rich content attachments (image/video/audio/pdf/document).
       // Text posts carry neither in the DTO — hydrate only attaches them

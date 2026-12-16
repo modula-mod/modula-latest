@@ -203,4 +203,104 @@ describeIfDb('Find 298 feed recipe', () => {
     const none = await app.inject({method: 'GET', url: '/v1/feeds/following/recipe?samples=0'})
     expect(none.statusCode).toBe(200)
   })
+
+  it('every built-in recipe matches its resolver, not its manifest summary', async () => {
+    const get = async (id: string) => {
+      const res = await app.inject({method: 'GET', url: `/v1/feeds/${id}/recipe`})
+      expect(res.statusCode, res.body).toBe(200)
+      return res.json().data
+    }
+
+    const discover = await get('discover')
+    expect(discover.sources).toBeNull()
+    expect(discover.filters).toBeNull()
+    expect(discover.ranking.mode).toBe('fixed-sections')
+    expect(discover.ranking.description).toContain('positional')
+    expect(discover.alwaysExcluded).toEqual(['ordinary-post-items'])
+    expect(discover.sections.map((section: any) => section.kind)).toEqual(
+      ['live', 'trending-topic', 'featured-module', 'suggested-profile', 'media', 'reel'],
+    )
+    expect(discover.sections[1].ordering).toContain('score')
+    expect(discover.sections[2].ordering).toContain('sort_order')
+    expect(discover.sections[4].exclusions).toContain('test-account-authors')
+    expect(discover.description).toContain('no ordinary post items')
+    // No whole-recipe claim anywhere.
+    expect(JSON.stringify(discover.unavailable)).not.toContain('whole recipe')
+
+    const week = await get('week-summary')
+    expect(week.filters).toEqual({excludeBlockedMuted: false, maxAgeHours: 168})
+    expect(week.alwaysExcluded).not.toContain('blocked-or-muted-authors')
+    expect(week.description).toContain('viewer is ignored')
+    expect(week.sections).toBeNull()
+
+    const following = await get('following')
+    expect(following.alwaysExcluded).toEqual(['non-public-posts', 'deleted-posts', 'blocked-or-muted-authors'])
+    expect(following.description).toContain('Empty when signed out')
+
+    const forYou = await get('for-you')
+    expect(forYou.alwaysExcluded).toEqual(
+      ['non-public-posts', 'deleted-posts', 'posts-outside-forYou-and-following-feed-tags', 'blocked-or-muted-authors'],
+    )
+    expect(forYou.ranking.mode).toBe('ranking-v1')
+
+    const modules = await get('modules')
+    expect(modules.alwaysExcluded).toEqual(
+      ['non-public-posts', 'deleted-posts', 'posts-without-the-modules-feed-tag', 'blocked-or-muted-authors'],
+    )
+
+    const video = await get('video')
+    expect(video.alwaysExcluded).toEqual([
+      'non-public-posts',
+      'deleted-posts',
+      'posts-without-a-ready-video-attachment',
+      'test-account-authors',
+      'active-trial-reels-of-authors-the-viewer-follows',
+      'blocked-or-muted-authors',
+    ])
+  })
+
+  it('excludeAuthors excludes by actor id and by legacy profile id; mutes hold in samples', async () => {
+    const owner = await createVerifiedUser(`fr-excl-o-${suffix}`, 'Exclude Owner')
+    const author = await createVerifiedUser(`fr-excl-a-${suffix}`, 'Exclude Author')
+    const other = await createVerifiedUser(`fr-excl-b-${suffix}`, 'Exclude Other')
+    const viewer = await createVerifiedUser(`fr-excl-v-${suffix}`, 'Exclude Viewer')
+    const term = `excl${suffix}`
+    const excludedPost = await createPost(author, `Hidden by filter ${term}`)
+    const keptPost = await createPost(other, `Kept ${term}`)
+    const ids = (recipe: any) => recipe.samples.map((sample: any) => sample.post.id)
+
+    // The validated contract: actor ids. Before the fix applyPostFilters
+    // compared only the DTO profile id, so this sample contradicted the
+    // displayed filter.
+    const byActor = await createFeed(owner, {
+      title: 'Exclude by actor',
+      definition: {rules: [{type: 'keywords', terms: [term]}], filters: {excludeAuthors: [author.actorId]}},
+    })
+    const actorRecipe = (await app.inject({method: 'GET', url: `/v1/feeds/${byActor.id}/recipe?samples=10`})).json().data
+    expect(actorRecipe.filters.excludeAuthors).toEqual([author.actorId])
+    expect(ids(actorRecipe)).toContain(keptPost)
+    expect(ids(actorRecipe)).not.toContain(excludedPost)
+
+    // A stored legacy profile-id entry keeps excluding, as it did before.
+    const byProfile = await createFeed(owner, {
+      title: 'Exclude by profile',
+      definition: {rules: [{type: 'keywords', terms: [term]}], filters: {excludeAuthors: [author.profileId]}},
+    })
+    const profileRecipe = (await app.inject({method: 'GET', url: `/v1/feeds/${byProfile.id}/recipe?samples=10`})).json().data
+    expect(ids(profileRecipe)).toContain(keptPost)
+    expect(ids(profileRecipe)).not.toContain(excludedPost)
+
+    // Blocked/muted: samples are the resolver's own, so a muted author
+    // disappears for that viewer and only that viewer.
+    const open = await createFeed(owner, {
+      title: 'Open',
+      definition: {rules: [{type: 'keywords', terms: [term]}]},
+    })
+    expect((await authed(viewer, 'POST', `/v1/profiles/${author.profileId}/mute`)).statusCode).toBe(200)
+    const mutedRecipe = (await authed(viewer, 'GET', `/v1/feeds/${open.id}/recipe?samples=10`)).json().data
+    expect(ids(mutedRecipe)).toContain(keptPost)
+    expect(ids(mutedRecipe)).not.toContain(excludedPost)
+    const anonRecipe = (await app.inject({method: 'GET', url: `/v1/feeds/${open.id}/recipe?samples=10`})).json().data
+    expect(ids(anonRecipe)).toContain(excludedPost)
+  })
 })
