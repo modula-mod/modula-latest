@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/signing-recovery-status-20261215",
-      "sourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc",
-      "capturedAt": "2026-12-15T20:39:45.063Z",
+      "branch": "fix/nodes-outbox-applied-gap-1216-2217",
+      "sourceSha256": "4cb2de8fc33f1617151354aa36bcf3f492658dc973837cd351cebe119e3f770b",
+      "capturedAt": "2026-12-16T22:30:30.011Z",
       "routeCount": 1841
     },
     "status": "PASS"
