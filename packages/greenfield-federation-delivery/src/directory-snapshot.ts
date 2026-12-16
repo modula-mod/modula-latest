@@ -91,9 +91,6 @@ export function parsePinnedTrustRoots(value: unknown): MasterTrustRoot[] {
       refuse(`pinned trust root ${root.keyId} needs a publicKeyDerBase64`)
     }
     if (seenKeyIds.has(root.keyId)) refuse(`pinned trust root keyId ${root.keyId} appears twice`)
-    if (seenPublicKeys.has(root.publicKeyDerBase64)) {
-      refuse('the same Master public key is pinned under two keyIds')
-    }
     let publicKey
     try {
       publicKey = createPublicKey({
@@ -107,9 +104,20 @@ export function parsePinnedTrustRoots(value: unknown): MasterTrustRoot[] {
     if (publicKey!.asymmetricKeyType !== 'ed25519') {
       refuse(`pinned trust root ${root.keyId} is not Ed25519`)
     }
+    // One key, one identity, however it was spelled: Node's base64
+    // decoder ignores whitespace and stray characters and accepts
+    // missing or excess padding, so the raw string cannot be the
+    // identity. Re-export the parsed key as canonical SPKI DER and
+    // dedupe -- and return -- that spelling only.
+    const publicKeyDerBase64 = publicKey!
+      .export({format: 'der', type: 'spki'})
+      .toString('base64')
+    if (seenPublicKeys.has(publicKeyDerBase64)) {
+      refuse('the same Master public key is pinned under two keyIds')
+    }
     seenKeyIds.add(root.keyId)
-    seenPublicKeys.add(root.publicKeyDerBase64)
-    roots.push({keyId: root.keyId, publicKeyDerBase64: root.publicKeyDerBase64})
+    seenPublicKeys.add(publicKeyDerBase64)
+    roots.push({keyId: root.keyId, publicKeyDerBase64})
   }
   return roots
 }
