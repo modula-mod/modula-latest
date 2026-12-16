@@ -417,6 +417,65 @@ describe('D06-VEC-07 suspend and reinstate (AC3)', () => {
     assert.equal(certified.status, 'certified')
     assert.equal(certified.trust_level, 'certified')
   })
+
+  it('inconsistent certification fields fail closed and certified_at is preserved, not minted', async () => {
+    const store = new MemoryDirectoryStore()
+    let current = NOW
+    const dir = new DirectoryService(store, {now: () => current})
+
+    // A moving clock distinguishes the original certification stamp from
+    // one reinstatement might incorrectly mint at reinstatement time.
+    const certifiedId = mintTestNodeId()
+    const certifiedKey = makeKey('node-identity-01')
+    await registerCertified(
+      dir,
+      productionManifest(certifiedId, certifiedKey, {shortName: 'proof-preserved-stamp'}),
+      certifiedKey,
+    )
+    current = new Date(NOW.getTime() + 60 * 60 * 1000)
+    await dir.suspendNode(certifiedId, 'maintenance', 'master-operator')
+    const restored = await dir.reinstateNode(certifiedId, 'maintenance done', 'master-operator')
+    assert.equal(restored.status, 'certified')
+    assert.equal(restored.certified_at, NOW.toISOString())
+
+    // Records no in-repo write path should produce still fail closed if a
+    // row is inconsistent: neither half of the certification pair alone,
+    // nor both halves on a local_proof manifest, restores certification.
+    const cases = [
+      {shortName: 'proof-no-stamp', patch: {trust_level: 'certified', certified_at: null}},
+      {
+        shortName: 'proof-stamp-only',
+        patch: {trust_level: 'unverified', certified_at: NOW.toISOString()},
+      },
+    ]
+    for (const {shortName, patch} of cases) {
+      const nodeId = mintTestNodeId()
+      const key = makeKey('node-identity-01')
+      await registerPending(dir, productionManifest(nodeId, key, {shortName}), key)
+      await dir.suspendNode(nodeId, 'investigate', 'master-operator')
+      await store.updateRecord(nodeId, patch)
+      const reinstated = await dir.reinstateNode(nodeId, 'investigation done', 'master-operator')
+      assert.equal(reinstated.status, 'pending', shortName)
+      assert.equal(reinstated.trust_level, 'unverified', shortName)
+      assert.equal(reinstated.certified_at, null, shortName)
+      assert.equal(reinstated.suspended_at, null, shortName)
+      assert.equal(reinstated.suspension_reason, null, shortName)
+    }
+
+    const localId = mintTestNodeId()
+    const localKey = makeKey('node-identity-01')
+    await registerPending(
+      dir,
+      buildManifest(localId, localKey, 'http://127.0.0.1:4120', {shortName: 'proof-local-cert-fields'}),
+      localKey,
+    )
+    await dir.suspendNode(localId, 'investigate', 'master-operator')
+    await store.updateRecord(localId, {trust_level: 'certified', certified_at: NOW.toISOString()})
+    const local = await dir.reinstateNode(localId, 'investigation done', 'master-operator')
+    assert.equal(local.status, 'pending')
+    assert.equal(local.trust_level, 'unverified')
+    assert.equal(local.certified_at, null)
+  })
 })
 
 describe('D06-VEC-08 revoke is permanent (AC3)', () => {
