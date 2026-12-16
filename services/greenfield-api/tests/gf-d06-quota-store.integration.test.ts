@@ -232,6 +232,9 @@ describeIfDb.sequential('GF-D06-01 durable quota store (AC8)', () => {
       const stepped = await store.getState('receiver', peer)
       expect(stepped!.lastRefillAt.getTime()).toBe(t0.getTime() + 500)
       expect(stepped!.lastSeenAt.getTime()).toBe(t0.getTime() + 500)
+      // Diagnostics must not rewind either: updated_at stays at the
+      // latest mark rather than following the stepped-back clock.
+      expect(stepped!.updatedAt.getTime()).toBe(t0.getTime() + 500)
       // The clock returns to t0+500ms: that interval was already paid
       // for, so no second refill — 3 -> 2, never 3 + 5 - 1.
       const returned = await store.tryConsume('receiver', peer, new Date(t0.getTime() + 500))
@@ -240,6 +243,9 @@ describeIfDb.sequential('GF-D06-01 durable quota store (AC8)', () => {
       // And genuinely new time still refills: 500ms more is 5 tokens.
       const later = await store.tryConsume('receiver', peer, new Date(t0.getTime() + 1000))
       expect(later.tokensRemaining).toBeCloseTo(6, 6)
+      expect((await store.getState('receiver', peer))!.updatedAt.getTime()).toBe(
+        t0.getTime() + 1000,
+      )
     } finally {
       await pool.end()
     }

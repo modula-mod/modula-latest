@@ -106,7 +106,8 @@ const REFILLED_TOKENS = `LEAST(
  * rewound last_refill_at would pay the same interval out a second time
  * when the clock returned, and a rewound last_seen_at could let the
  * reaper sweep a bucket that was just used. Tokens already present may
- * still spend during the step.
+ * still spend during the step. updated_at is diagnostics only, but it
+ * takes the same guard so it never rewinds either.
  */
 const CLAIM_SQL = `
   INSERT INTO federation_quota_buckets
@@ -116,7 +117,7 @@ const CLAIM_SQL = `
     tokens = ${REFILLED_TOKENS} - 1,
     last_refill_at = GREATEST(federation_quota_buckets.last_refill_at, $5::timestamptz),
     last_seen_at = GREATEST(federation_quota_buckets.last_seen_at, $5::timestamptz),
-    updated_at = $5
+    updated_at = GREATEST(federation_quota_buckets.updated_at, $5::timestamptz)
   WHERE ${REFILLED_TOKENS} >= 1
   RETURNING tokens
 `
