@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/signing-recovery-status-20261215",
-      "sourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc",
-      "capturedAt": "2026-12-15T20:39:45.063Z",
-      "routeCount": 1841
+      "branch": "feat/finds-155-webhook-inspector-1216",
+      "sourceSha256": "40b2254176acfa37b62cacf3e9984250e4c30a1e5a76fdc4b61368699913ba82",
+      "capturedAt": "2026-12-16T18:05:35.121Z",
+      "routeCount": 1844
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1841,
-    "applicationRuntimeRoutes": 1310,
-    "mappedApplicationRoutes": 1310,
+    "runtimeMethodRoutes": 1844,
+    "applicationRuntimeRoutes": 1312,
+    "mappedApplicationRoutes": 1312,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1310,
+    "sourceRoutes": 1312,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 531,
+    "explicitlyExcludedFrameworkRoutes": 532,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -2016,6 +2016,11 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/bots/:botId/webhook-deliveries",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/bot-messages/:messageId/keyboard",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -2681,7 +2686,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1841 = 1310 application + 531 framework-derived"
+    "equation": "1844 = 1312 application + 532 framework-derived"
   },
   "routes": [
     {
@@ -3913,6 +3918,7 @@
           "services/greenfield-api/tests/ads.test.ts",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
@@ -4457,6 +4463,7 @@
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/ads.test.ts",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
@@ -4659,6 +4666,7 @@
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/ads.test.ts",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities-event-privacy.test.ts",
@@ -7221,6 +7229,7 @@
           "services/greenfield-api/tests/account-export.test.ts",
           "services/greenfield-api/tests/ads.test.ts",
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
@@ -7695,6 +7704,7 @@
           "services/greenfield-api/tests/account-export.test.ts",
           "services/greenfield-api/tests/ads.test.ts",
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
@@ -37614,7 +37624,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 159
+        "line": 167
       },
       "handler": "inline",
       "controllerServices": [
@@ -37716,7 +37726,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 163
+        "line": 171
       },
       "handler": "inline",
       "controllerServices": [
@@ -37813,7 +37823,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 157
+        "line": 165
       },
       "handler": "inline",
       "controllerServices": [],
@@ -37905,7 +37915,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 153
+        "line": 161
       },
       "handler": "inline",
       "controllerServices": [
@@ -38005,7 +38015,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 151
+        "line": 159
       },
       "handler": "inline",
       "controllerServices": [
@@ -38108,7 +38118,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 161
+        "line": 169
       },
       "handler": "inline",
       "controllerServices": [
@@ -38216,7 +38226,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 149
+        "line": 157
       },
       "handler": "inline",
       "controllerServices": [
@@ -38323,7 +38333,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 155
+        "line": 163
       },
       "handler": "inline",
       "controllerServices": [
@@ -38423,7 +38433,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 147
+        "line": 155
       },
       "handler": "inline",
       "controllerServices": [
@@ -38523,7 +38533,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 165
+        "line": 173
       },
       "handler": "inline",
       "controllerServices": [
@@ -38620,7 +38630,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 119
+        "line": 127
       },
       "handler": "inline",
       "controllerServices": [
@@ -38724,7 +38734,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 105
+        "line": 109
       },
       "handler": "inline",
       "controllerServices": [
@@ -38809,6 +38819,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/handles.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts"
         ]
@@ -38833,7 +38844,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 109
+        "line": 113
       },
       "handler": "inline",
       "controllerServices": [
@@ -38913,6 +38924,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/handles.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts"
         ]
@@ -38937,7 +38949,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 113
+        "line": 117
       },
       "handler": "inline",
       "controllerServices": [
@@ -39023,6 +39035,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/handles.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts"
         ]
@@ -39047,7 +39060,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 117
+        "line": 121
       },
       "handler": "inline",
       "controllerServices": [
@@ -39136,6 +39149,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/handles.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts"
         ]
@@ -39160,7 +39174,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 111
+        "line": 115
       },
       "handler": "inline",
       "controllerServices": [
@@ -39244,6 +39258,223 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
+          "services/greenfield-api/tests/handles.integration.test.ts",
+          "services/greenfield-api/tests/miniapps-bots.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/bots/:botId/webhook-deliveries",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/bots/:botId/webhook-deliveries",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/bots/:botId/webhook-deliveries",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
+        "line": 123
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "inspector.listDeliveries"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_bot_events",
+          "greenfield_bots"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts#listDeliveries",
+          "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts#ownBot"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
+          "services/greenfield-api/tests/handles.integration.test.ts",
+          "services/greenfield-api/tests/miniapps-bots.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/bots/:botId/webhook-deliveries/:eventId/redeliver",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/bots/:botId/webhook-deliveries/:eventId/redeliver",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/bots/:botId/webhook-deliveries/:eventId/redeliver",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
+        "line": 125
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "inspector.redeliver"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_bot_events",
+          "greenfield_bots"
+        ],
+        "writes": [
+          "greenfield_bot_events"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts#ownBot",
+          "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts#redeliver"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/handles.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts"
         ]
@@ -39268,7 +39499,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 107
+        "line": 111
       },
       "handler": "inline",
       "controllerServices": [
@@ -49075,7 +49306,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 115
+        "line": 119
       },
       "handler": "inline",
       "controllerServices": [
@@ -96658,7 +96889,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 139
+        "line": 147
       },
       "handler": "inline",
       "controllerServices": [
@@ -106721,7 +106952,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 125
+        "line": 133
       },
       "handler": "inline",
       "controllerServices": [
@@ -106823,7 +107054,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 123
+        "line": 131
       },
       "handler": "inline",
       "controllerServices": [
@@ -106933,7 +107164,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 127
+        "line": 135
       },
       "handler": "inline",
       "controllerServices": [
@@ -107036,7 +107267,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 137
+        "line": 145
       },
       "handler": "inline",
       "controllerServices": [
@@ -107143,7 +107374,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 135
+        "line": 143
       },
       "handler": "inline",
       "controllerServices": [
@@ -107252,7 +107483,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 141
+        "line": 149
       },
       "handler": "inline",
       "controllerServices": [
@@ -107358,7 +107589,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 129
+        "line": 137
       },
       "handler": "inline",
       "controllerServices": [
@@ -107469,7 +107700,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 131
+        "line": 139
       },
       "handler": "inline",
       "controllerServices": [
@@ -107577,7 +107808,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 143
+        "line": 151
       },
       "handler": "inline",
       "controllerServices": [
@@ -107688,7 +107919,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-miniapps-routes.ts",
-        "line": 133
+        "line": 141
       },
       "handler": "inline",
       "controllerServices": [
@@ -149385,6 +149616,7 @@
           "services/greenfield-api/tests/ads.test.ts",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
@@ -149624,6 +149856,7 @@
           "services/greenfield-api/tests/ads.test.ts",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/audio-rooms.integration.test.ts",
+          "services/greenfield-api/tests/bot-webhook-inspector.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/chat-media-e2ee.test.ts",
@@ -165680,20 +165913,25 @@
       "timestamps": [],
       "migrationIntroduced": "167_p18_miniapps_bots.sql",
       "sourceReads": [
-        "services/greenfield-api/src/domains/miniapps/service.ts"
+        "services/greenfield-api/src/domains/miniapps/service.ts",
+        "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts"
       ],
       "sourceWrites": [
-        "services/greenfield-api/src/domains/miniapps/service.ts"
+        "services/greenfield-api/src/domains/miniapps/service.ts",
+        "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts"
       ],
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
         "POST /v1/bot-api/answer-callback",
-        "GET /v1/bot-api/updates"
+        "GET /v1/bot-api/updates",
+        "GET /v1/bots/:botId/webhook-deliveries",
+        "POST /v1/bots/:botId/webhook-deliveries/:eventId/redeliver"
       ],
       "routeWrites": [
         "POST /v1/bot-api/answer-callback",
         "POST /v1/bots/:botId/callbacks",
+        "POST /v1/bots/:botId/webhook-deliveries/:eventId/redeliver",
         "POST /v1/conversations/:conversationId/bots/:botId",
         "POST /v1/miniapps/:id/send-data"
       ],
@@ -165748,7 +165986,8 @@
       "migrationIntroduced": "167_p18_miniapps_bots.sql",
       "sourceReads": [
         "services/greenfield-api/src/accounts/handle.ts",
-        "services/greenfield-api/src/domains/miniapps/service.ts"
+        "services/greenfield-api/src/domains/miniapps/service.ts",
+        "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/miniapps/service.ts"
@@ -165761,6 +166000,8 @@
         "PATCH /v1/bots/:botId",
         "POST /v1/bots/:botId/callbacks",
         "POST /v1/bots/:botId/rotate-token",
+        "GET /v1/bots/:botId/webhook-deliveries",
+        "POST /v1/bots/:botId/webhook-deliveries/:eventId/redeliver",
         "GET /v1/bots/mine",
         "POST /v1/conversations/:conversationId/bots/:botId",
         "POST /v1/miniapps",

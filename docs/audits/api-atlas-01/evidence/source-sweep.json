@@ -534,6 +534,34 @@
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
     },
     {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 199,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string' || value.length > 300) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 201,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(parsed) || parsed.length !== 2) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 203,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 204,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof eventId !== 'string' || !eventId || eventId.length > 100) throw new Error('bad')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
       "line": 129,
       "marker": "throw new Error",
@@ -4622,6 +4650,34 @@
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 199,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string' || value.length > 300) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 201,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(parsed) || parsed.length !== 2) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 203,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 204,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof eventId !== 'string' || !eventId || eventId.length > 100) throw new Error('bad')"
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
