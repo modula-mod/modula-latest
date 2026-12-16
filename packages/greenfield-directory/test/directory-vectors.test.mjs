@@ -436,6 +436,7 @@ describe('D06-VEC-07 suspend and reinstate (AC3)', () => {
     await dir.suspendNode(certifiedId, 'maintenance', 'master-operator')
     const restored = await dir.reinstateNode(certifiedId, 'maintenance done', 'master-operator')
     assert.equal(restored.status, 'certified')
+    assert.equal(restored.trust_level, 'certified')
     assert.equal(restored.certified_at, NOW.toISOString())
 
     // Records no in-repo write path should produce still fail closed if a
@@ -475,6 +476,8 @@ describe('D06-VEC-07 suspend and reinstate (AC3)', () => {
     assert.equal(local.status, 'pending')
     assert.equal(local.trust_level, 'unverified')
     assert.equal(local.certified_at, null)
+    assert.equal(local.suspended_at, null)
+    assert.equal(local.suspension_reason, null)
   })
 })
 
