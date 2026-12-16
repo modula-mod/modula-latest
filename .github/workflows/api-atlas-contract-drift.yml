@@ -413,7 +413,7 @@ jobs:
           && node -e "const report=require('/tmp/publisher-signing-boundary-vitest.json');
           if(report.numTotalTests!==18||report.numPassedTests!==18||report.numPendingTests!==0||report.numFailedTests!==0)
           {console.error('Expected canonical publisher boundary result 18 passed, 0 skipped, 0 failed');process.exit(1)}"
-      - name: Publisher grant lifecycle on restricted roles (9 tests, zero skips)
+      - name: Publisher grant lifecycle on restricted roles (10 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
@@ -435,8 +435,8 @@ jobs:
           /tmp/signing-authorization-lifecycle-vitest.json
           tests/signing-authorization-lifecycle.integration.test.ts
           && node -e "const report=require('/tmp/signing-authorization-lifecycle-vitest.json');
-          if(report.numTotalTests!==9||report.numPassedTests!==9||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected signing authorization lifecycle result 9 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==10||report.numPassedTests!==10||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected signing authorization lifecycle result 10 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Independent human release approval authority (1 test, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -581,7 +581,7 @@ jobs:
       # two fully migrated databases, the node runtime seam and the D05
       # engine/inbox over loopback (disposable test trust domain; the
       # inbox is not mounted). Zero-skip guard and exact count, as D05.
-      - name: Two communicating Children isolation proof (6 tests, zero skips)
+      - name: Two communicating Children isolation proof (14 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
@@ -591,6 +591,7 @@ jobs:
           && bash ops/node/prove-two-children-refusal.test.sh
           && CI=true pnpm --filter @modula/greenfield-api exec vitest run
           tests/gf-two-child-isolation.integration.test.ts
+          tests/gf-federation-inbox-http.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/gf-two-child-vitest.json
@@ -598,8 +599,8 @@ jobs:
           /tmp/gf-two-child-vitest.json
           tests/gf-two-child-isolation.integration.test.ts
           && node -e "const report=require('/tmp/gf-two-child-vitest.json');
-          if(report.numTotalTests!==6||report.numPassedTests!==6||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected two-Child proof result 6 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==14||report.numPassedTests!==14||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected two-Child proof result 14 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: API-FIX-01 worker database regressions
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test

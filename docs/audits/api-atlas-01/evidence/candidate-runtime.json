@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:26:55.861Z",
+  "capturedAt": "2026-12-16T01:18:35.433Z",
   "source": {
     "branch": "gf-principals-m1-1214",
-    "headAtCapture": "8a26d9dfadc19d9ffbfe14f866b2a3bbc0256d7d",
+    "headAtCapture": "a54c1d9554ad0655e3b28f2b1897e3096b765b0c",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "70a66cbd7fda4da9ab2cbf5c9e1e765299f90901b94838bdaf9a5eb85c687497"
+    "apiSourceSha256": "7a60f7f4a76bae214c7c46cfd5e9eb793a13dd1963bcd92d00580f527fc1342b"
   },
   "runtimeRoutes": [
     {
@@ -25297,6 +25297,24 @@
       "method": "HEAD",
       "url": "/v1/admin/developer/programme",
       "path": "/v1/admin/developer/programme",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/developer/signing-recovery",
+      "path": "/v1/admin/developer/signing-recovery",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/signing-recovery",
+      "path": "/v1/admin/developer/signing-recovery",
       "prefix": "",
       "schema": null,
       "config": null,
