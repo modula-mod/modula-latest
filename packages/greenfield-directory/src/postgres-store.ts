@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import type {DirectoryDocument} from '@modula/greenfield-federation-delivery'
-import {DirectoryError} from './errors.js'
+import {DirectoryError, isUniqueViolation} from './errors.js'
 import type {DirectoryStore, NewRollover, NewRotation, NewTransition, SqlExecutor} from './store.js'
 import type {
   CertificationRecord,
@@ -231,11 +231,25 @@ export class PostgresDirectoryStore implements DirectoryStore {
       sets.push(`${column} = $${params.length}${JSONB_COLUMNS.has(column) ? '::jsonb' : ''}`)
     }
     if (sets.length === 0) return this.getRecordByNodeId(nodeId)
-    const {rows} = await this.db.query<Row>(
-      `UPDATE greenfield_directory_records SET ${sets.join(', ')} WHERE node_id = $1 RETURNING *`,
-      params,
-    )
-    return rows[0] ? recordFromRow(rows[0]) : null
+    try {
+      const {rows} = await this.db.query<Row>(
+        `UPDATE greenfield_directory_records SET ${sets.join(', ')} WHERE node_id = $1 RETURNING *`,
+        params,
+      )
+      return rows[0] ? recordFromRow(rows[0]) : null
+    } catch (error) {
+      // The service checks the short-name holder first, but the check and
+      // this update are not atomic: a concurrent registration or re-issue
+      // can take the name in between. node_id is the primary key and is
+      // never in the patch, so a unique violation on a patch carrying
+      // short_name is that race, and it must answer the same 409 as the
+      // checked path and insertRecord, not a raw 23505 the HTTP guard
+      // cannot map. Anything else surfaces as itself.
+      if (patch.short_name !== undefined && isUniqueViolation(error)) {
+        throw new DirectoryError('SHORT_NAME_UNAVAILABLE', 'short_name is already held by another node')
+      }
+      throw error
+    }
   }
 
   async deleteRecord(nodeId: string): Promise<void> {

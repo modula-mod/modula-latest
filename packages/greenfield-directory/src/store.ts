@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {DirectoryError} from './errors.js'
 import type {DirectoryDocument} from '@modula/greenfield-federation-delivery'
 import type {
   CertificationRecord,
@@ -162,11 +163,10 @@ export class MemoryDirectoryStore implements DirectoryStore {
     if (patch.short_name !== undefined) {
       for (const existing of this.records.values()) {
         if (existing.short_name === patch.short_name && existing.node_id !== nodeId) {
-          const error = new Error(
-            `duplicate key value violates unique constraint "greenfield_directory_records_short_name_key"`,
-          ) as Error & {code: string}
-          error.code = '23505'
-          throw error
+          // Same answer as the Postgres store when the unique constraint
+          // catches a name taken between the service check and the
+          // update: 409 SHORT_NAME_UNAVAILABLE, not a raw 23505.
+          throw new DirectoryError('SHORT_NAME_UNAVAILABLE', 'short_name is already held by another node')
         }
       }
     }
