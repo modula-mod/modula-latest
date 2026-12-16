@@ -392,10 +392,25 @@ export function transferContractProblems(value: unknown): string[] {
   if (!Array.isArray(value.module_reinstall_candidates)) {
     problems.push('module_reinstall_candidates must be an array')
   } else {
+    const seenCatalogueIds = new Set<string>()
+    const repeatedCatalogueIds = new Set<string>()
     for (const candidate of value.module_reinstall_candidates) {
       if (!isPlainRecord(candidate) || !nonEmptyString(candidate.catalogue_id)) {
         problems.push('each module reinstall candidate needs a catalogue_id')
         continue
+      }
+      // One candidate per module: a repeated catalogue_id, above all with
+      // a different version_preference, gives the destination two answers
+      // for one module and no rule to choose between them.
+      if (seenCatalogueIds.has(candidate.catalogue_id)) {
+        if (!repeatedCatalogueIds.has(candidate.catalogue_id)) {
+          repeatedCatalogueIds.add(candidate.catalogue_id)
+          problems.push(
+            `module_reinstall_candidates must not repeat a catalogue_id (${candidate.catalogue_id})`,
+          )
+        }
+      } else {
+        seenCatalogueIds.add(candidate.catalogue_id)
       }
       const extra = Object.keys(candidate).filter(k => k !== 'catalogue_id' && k !== 'version_preference')
       if (extra.length > 0) {
