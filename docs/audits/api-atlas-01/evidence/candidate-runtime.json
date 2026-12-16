@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-16T10:57:29.952Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "branch": "feat/explainable-discovery-1216",
+    "headAtCapture": "1fb67287c7b08835d7caaae041b72a59470d420a",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "9ef820222b24e7afaba4bc2758d4ab1786506f837345e7621274eac848e09389"
   },
   "runtimeRoutes": [
     {
@@ -2359,6 +2359,42 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/related",
+      "path": "/v1/posts/:postId/related",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/related",
+      "path": "/v1/posts/:postId/related",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/topics",
+      "path": "/v1/profiles/:handle/topics",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/topics",
+      "path": "/v1/profiles/:handle/topics",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

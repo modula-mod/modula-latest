@@ -19204,6 +19204,19 @@
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost"
     ]
   },
+  "GET /v1/posts/:postId/related": {
+    "reads": [
+      "greenfield_account_app_preferences",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/discovery/explainable.ts#relatedPosts"
+    ]
+  },
   "PATCH /v1/posts/:postId/reply-permission": {
     "reads": [
       "posts"
@@ -19737,6 +19750,19 @@
       "services/greenfield-api/src/domains/posts/repository.ts#listRepliesForHandle",
       "services/greenfield-api/src/domains/posts/repository.ts#parseCreatedAtCursor",
       "services/greenfield-api/src/domains/posts/repository.ts#projectReplies"
+    ]
+  },
+  "GET /v1/profiles/:handle/topics": {
+    "reads": [
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/discovery/explainable.ts#identityTopics"
     ]
   },
   "DELETE /v1/profiles/:profileId/block": {
