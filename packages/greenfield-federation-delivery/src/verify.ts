@@ -37,11 +37,14 @@ import {
  * is D09/M6 work). The choke point keys on `payload.type`.
  */
 
-export const AUTHORITY_EVENT_PAYLOAD_TYPES = {
+// Frozen: this map is exported from the package index, and a mutable
+// reference would let any in-process holder add an ordinary payload type
+// or repoint a named one, which the choke point below would then honour.
+export const AUTHORITY_EVENT_PAYLOAD_TYPES = Object.freeze({
   'authority.cutover': 'cutover',
   'identity.delegation.accepted': 'delegation-acceptance',
   'authority.fencing': 'fencing',
-} as const
+} as const)
 
 export type AuthorityEventKind =
   (typeof AUTHORITY_EVENT_PAYLOAD_TYPES)[keyof typeof AUTHORITY_EVENT_PAYLOAD_TYPES]

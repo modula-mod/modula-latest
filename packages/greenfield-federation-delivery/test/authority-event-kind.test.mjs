@@ -1,6 +1,6 @@
 import {describe, it} from 'node:test'
 import assert from 'node:assert/strict'
-import {authorityEventKindForPayload} from '../dist/index.js'
+import {AUTHORITY_EVENT_PAYLOAD_TYPES, authorityEventKindForPayload} from '../dist/index.js'
 
 // The authority choke point (D06, U12) keys on payload.type, which is
 // peer/outbox-supplied text. Only the three named authority-changing
@@ -33,5 +33,23 @@ describe('authorityEventKindForPayload', () => {
     assert.equal(authorityEventKindForPayload({}), null)
     assert.equal(authorityEventKindForPayload(null), null)
     assert.equal(authorityEventKindForPayload([{type: 'authority.cutover'}]), null)
+  })
+
+  it('cannot be widened or rewritten through the exported map', () => {
+    // The map is exported from the package index. While it stayed mutable,
+    // any in-process code holding the reference could add an ordinary type
+    // or repoint a named one, and the choke point would honour the edit.
+    assert.equal(Object.isFrozen(AUTHORITY_EVENT_PAYLOAD_TYPES), true)
+    assert.throws(() => {
+      AUTHORITY_EVENT_PAYLOAD_TYPES['notification.follow'] = 'cutover'
+    }, TypeError)
+    assert.throws(() => {
+      AUTHORITY_EVENT_PAYLOAD_TYPES['authority.cutover'] = 'fencing'
+    }, TypeError)
+    assert.throws(() => {
+      delete AUTHORITY_EVENT_PAYLOAD_TYPES['authority.cutover']
+    }, TypeError)
+    assert.equal(authorityEventKindForPayload({type: 'notification.follow'}), null)
+    assert.equal(authorityEventKindForPayload({type: 'authority.cutover'}), 'cutover')
   })
 })
