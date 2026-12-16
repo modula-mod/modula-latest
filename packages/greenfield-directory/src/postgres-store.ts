@@ -231,25 +231,11 @@ export class PostgresDirectoryStore implements DirectoryStore {
       sets.push(`${column} = $${params.length}${JSONB_COLUMNS.has(column) ? '::jsonb' : ''}`)
     }
     if (sets.length === 0) return this.getRecordByNodeId(nodeId)
-    try {
-      const {rows} = await this.db.query<Row>(
-        `UPDATE greenfield_directory_records SET ${sets.join(', ')} WHERE node_id = $1 RETURNING *`,
-        params,
-      )
-      return rows[0] ? recordFromRow(rows[0]) : null
-    } catch (error) {
-      // The service checks the short-name holder first, but the check and
-      // this update are not atomic: a concurrent registration or re-issue
-      // can take the name in between. node_id is the primary key and is
-      // never in the patch, so a unique violation on a patch carrying
-      // short_name is that race, and it must answer the same 409 as the
-      // checked path and insertRecord, not a raw 23505 the HTTP guard
-      // cannot map. Anything else surfaces as itself.
-      if (patch.short_name !== undefined && isUniqueViolation(error)) {
-        throw new DirectoryError('SHORT_NAME_UNAVAILABLE', 'short_name is already held by another node')
-      }
-      throw error
-    }
+    const {rows} = await this.db.query<Row>(
+      `UPDATE greenfield_directory_records SET ${sets.join(', ')} WHERE node_id = $1 RETURNING *`,
+      params,
+    ).catch(error => { throw updateRecordFailure(error, patch) })
+    return rows[0] ? recordFromRow(rows[0]) : null
   }
 
   async deleteRecord(nodeId: string): Promise<void> {
@@ -691,4 +677,25 @@ export class PostgresDirectoryStore implements DirectoryStore {
     )
     return rows[0] ? asJson<DirectoryDocument>(rows[0], 'document') : null
   }
+}
+
+/**
+ * The failure an updateRecord caller should see. The service checks the
+ * short-name holder first, but the check and the update are not atomic:
+ * a concurrent registration or re-issue can take the name in between,
+ * and then the unique constraint is the only guard left. node_id is the
+ * primary key and is never in the patch, so a unique violation on a
+ * patch carrying short_name is that race, and it must answer the same
+ * 409 as the checked path and insertRecord, not a raw 23505 the HTTP
+ * guard cannot map. Anything else surfaces as itself. Kept at the end
+ * of the file so the update itself stays one query with one failure
+ * mapping, and no earlier line in this store moves.
+ */
+function updateRecordFailure(
+  error: unknown,
+  patch: Partial<Omit<StoredDirectoryRecord, 'node_id'>>,
+): unknown {
+  return patch.short_name !== undefined && isUniqueViolation(error)
+    ? new DirectoryError('SHORT_NAME_UNAVAILABLE', 'short_name is already held by another node')
+    : error
 }
