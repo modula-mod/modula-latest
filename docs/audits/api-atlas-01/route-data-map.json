@@ -6019,6 +6019,22 @@
       "services/greenfield-api/src/domains/channels/service.ts#updateChannel"
     ]
   },
+  "GET /v1/channels/:channelId/feed.atom": {
+    "reads": [
+      "greenfield_broadcast_channel_messages",
+      "greenfield_broadcast_channels",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#apiBase",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#atomFeed",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#feedUrl"
+    ]
+  },
   "DELETE /v1/channels/:channelId/follow": {
     "reads": [
       "greenfield_broadcast_channel_follows",
@@ -12633,6 +12649,21 @@
       "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
     ]
   },
+  "GET /v1/me/background-delta": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channel_messages",
+      "greenfield_broadcast_channels",
+      "notifications"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#backgroundDelta"
+    ]
+  },
   "GET /v1/me/call-settings": {
     "reads": [
       "greenfield_call_settings"
@@ -12682,6 +12713,50 @@
       "services/greenfield-api/src/domains/calls/service.ts#profiles",
       "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
       "services/greenfield-api/src/domains/calls/service.ts#toDto"
+    ]
+  },
+  "GET /v1/me/channel-subscriptions.opml": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#apiBase",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#exportOpml",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#feedUrl"
+    ]
+  },
+  "POST /v1/me/channel-subscriptions/import": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#apiBase",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#confirmImport",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#previewImport"
+    ]
+  },
+  "POST /v1/me/channel-subscriptions/import/preview": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#apiBase",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#previewImport"
     ]
   },
   "GET /v1/me/close-friends": {
