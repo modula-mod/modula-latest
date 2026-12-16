@@ -19207,6 +19207,7 @@
   "GET /v1/posts/:postId/related": {
     "reads": [
       "greenfield_account_app_preferences",
+      "greenfield_communities",
       "posts"
     ],
     "writes": [],
@@ -19754,6 +19755,7 @@
   },
   "GET /v1/profiles/:handle/topics": {
     "reads": [
+      "greenfield_communities",
       "posts",
       "profiles"
     ],

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-16T10:57:29.952Z",
+  "capturedAt": "2026-12-16T11:05:13.833Z",
   "source": {
     "branch": "feat/explainable-discovery-1216",
-    "headAtCapture": "1fb67287c7b08835d7caaae041b72a59470d420a",
+    "headAtCapture": "ad96ffbb51e51e40dfbacd7a6a837eac0c10a545",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9ef820222b24e7afaba4bc2758d4ab1786506f837345e7621274eac848e09389"
+    "apiSourceSha256": "f0f623d160b7276da8657647bedae1a3d58a5a90dd69cdbdad396d67812dd7dd"
   },
   "runtimeRoutes": [
     {

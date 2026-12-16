@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-16T10:57:29.952Z for branch `feat/explainable-discovery-1216`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-16T11:05:13.833Z for branch `feat/explainable-discovery-1216`; this does not claim deployment.
 
 - Runtime method routes: 1845
 - Application routes: 1312
@@ -55567,7 +55567,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `greenfield_account_app_preferences`, `posts`
+- Database reads: `greenfield_account_app_preferences`, `greenfield_communities`, `posts`
 - Database writes: none observed
 - Storage: `host bind mount: /var/lib/modula/greenfield-media`
 - Events produced: none observed
@@ -56841,7 +56841,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `posts`, `profiles`
+- Database reads: `greenfield_communities`, `posts`, `profiles`
 - Database writes: none observed
 - Storage: `host bind mount: /var/lib/modula/greenfield-media`
 - Events produced: none observed
