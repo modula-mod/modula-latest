@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-16T18:15:11.218Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "branch": "fix/nodes-inbox-store-cap-1216",
+    "headAtCapture": "85fe37e006aa9f2b547f1b812184ba86e83a0562",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "a70bb37aaa882443a730342377d68c94791a4e44dc310ca513470551221b9082"
   },
   "runtimeRoutes": [
     {
