@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import {readRecoveryStatus} from '../publisher/recovery-status.js'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {AuditRepository} from '../domains/audit/repository.js'
@@ -24,6 +25,14 @@ export class AdminAccountOverviewService {
       .where('account_id', '=', operatorId).where('status', '=', 'active')
       .where('primary_handle', '=', 'modula.digital').executeTakeFirst()
     if (!operator) throw moduleError('FORBIDDEN', 'This action requires an active operator')
+  }
+
+  async signingRecovery(operatorId: string, requestId: string) {
+    await this.requireFounder(operatorId)
+    const result = await readRecoveryStatus()
+    await new AuditRepository(this.db).append('admin.signing.recovery_status_viewed', {},
+      {type: 'signingRecovery', id: 'runner', actorId: operatorId}, {accountId: operatorId, requestId})
+    return result
   }
 
   async createProfile(operatorId: string, targetId: string, body: unknown, requestId: string) {

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T10:33:26.652Z",
+  "capturedAt": "2026-12-15T20:39:45.063Z",
   "source": {
-    "branch": "feat/rn-frontend-server-1215",
-    "headAtCapture": "71fb9339a1414904331f10620aef491e9666ddbb",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "0786c84724e332669f23ad50d887bf53c6e8a8b97a5c0565a417555f4cbf94a0"
+    "branch": "feature/signing-recovery-status-20261215",
+    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
   },
   "runtimeRoutes": [
     {
@@ -5401,24 +5401,6 @@
       "method": "HEAD",
       "url": "/v1/registry/releases/:releaseId/descriptor",
       "path": "/v1/registry/releases/:releaseId/descriptor",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "GET",
-      "url": "/v1/registry/releases/:releaseId/revocation",
-      "path": "/v1/registry/releases/:releaseId/revocation",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "HEAD",
-      "url": "/v1/registry/releases/:releaseId/revocation",
-      "path": "/v1/registry/releases/:releaseId/revocation",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -15399,6 +15381,33 @@
     },
     {
       "method": "POST",
+      "url": "/v1/conversations/:id/e2ee/disable",
+      "path": "/v1/conversations/:id/e2ee/disable",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/conversations/:id/e2ee/events",
+      "path": "/v1/conversations/:id/e2ee/events",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/conversations/:id/e2ee/events",
+      "path": "/v1/conversations/:id/e2ee/events",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/conversations/:id/e2ee/envelopes",
       "path": "/v1/conversations/:id/e2ee/envelopes",
       "prefix": "",
@@ -25288,6 +25297,24 @@
       "method": "HEAD",
       "url": "/v1/admin/developer/programme",
       "path": "/v1/admin/developer/programme",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/developer/signing-recovery",
+      "path": "/v1/admin/developer/signing-recovery",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/signing-recovery",
+      "path": "/v1/admin/developer/signing-recovery",
       "prefix": "",
       "schema": null,
       "config": null,

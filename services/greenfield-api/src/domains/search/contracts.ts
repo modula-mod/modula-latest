@@ -47,6 +47,8 @@ export type ParsedSearchRequest = GreenfieldSearchRequest & AdvancedSearchFilter
   tags: string[]
   sort: GreenfieldSearchSort
   limit: number
+  /** Search only: do not write the query to the account's recent searches. */
+  ephemeral: boolean
 }
 
 export type SearchCursor = {

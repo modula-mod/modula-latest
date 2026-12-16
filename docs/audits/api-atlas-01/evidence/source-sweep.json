@@ -485,6 +485,13 @@
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
+      "file": "services/greenfield-api/src/domains/e2ee/service.ts",
+      "line": 412,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* foreign key and its own index. A fake text message was rejected: no"
+    },
+    {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
       "line": 707,
       "marker": "throw new Error",
@@ -626,42 +633,42 @@
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 85,
+      "line": 86,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed || typeof parsed !== 'object') throw new Error('bad cursor')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 86,
+      "line": 87,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed.sort || !SORTS.has(parsed.sort)) throw new Error('bad sort')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 88,
+      "line": 89,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isSafeInteger(parsed.offset) || parsed.offset < 0 || parsed.offset > 1_000_000) throw new Error('bad offset')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 91,
+      "line": 92,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.updatedAt !== 'string' || Number.isNaN(Date.parse(parsed.updatedAt))) throw new Error('bad updatedAt')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 92,
+      "line": 93,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.documentId !== 'string' || parsed.documentId.length < 1 || parsed.documentId.length > 240) throw new Error('bad documentId')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 93,
+      "line": 94,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"
@@ -1592,14 +1599,14 @@
     },
     {
       "file": "services/greenfield-api/src/publisher/release-job-runner-main.ts",
-      "line": 12,
+      "line": 13,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!databaseUrl) throw new Error('MODULA_SIGNING_RUNNER_DATABASE_URL is required for the signing-only runner')"
     },
     {
       "file": "services/greenfield-api/src/publisher/release-job-runner-main.ts",
-      "line": 14,
+      "line": 15,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!signingProvider) throw new Error('A configured Vault Transit signing provider is required')"
@@ -1659,6 +1666,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (options.workerId.length < 3 || options.workerId.length > 240) throw new Error('Signing runner worker ID must contain 3 to 240 characters')"
+    },
+    {
+      "file": "services/greenfield-api/src/publisher/runner-health.ts",
+      "line": 19,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "case 501: return 'uninitialized'"
     },
     {
       "file": "services/greenfield-api/src/publisher/signing-identity-service.ts",
@@ -4561,6 +4575,13 @@
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
+      "file": "services/greenfield-api/src/domains/e2ee/service.ts",
+      "line": 412,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* foreign key and its own index. A fake text message was rejected: no"
+    },
+    {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
       "line": 707,
       "marker": "throw new Error",
@@ -4702,42 +4723,42 @@
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 85,
+      "line": 86,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed || typeof parsed !== 'object') throw new Error('bad cursor')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 86,
+      "line": 87,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed.sort || !SORTS.has(parsed.sort)) throw new Error('bad sort')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 88,
+      "line": 89,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isSafeInteger(parsed.offset) || parsed.offset < 0 || parsed.offset > 1_000_000) throw new Error('bad offset')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 91,
+      "line": 92,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.updatedAt !== 'string' || Number.isNaN(Date.parse(parsed.updatedAt))) throw new Error('bad updatedAt')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 92,
+      "line": 93,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.documentId !== 'string' || parsed.documentId.length < 1 || parsed.documentId.length > 240) throw new Error('bad documentId')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 93,
+      "line": 94,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"
@@ -5668,14 +5689,14 @@
     },
     {
       "file": "services/greenfield-api/src/publisher/release-job-runner-main.ts",
-      "line": 12,
+      "line": 13,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!databaseUrl) throw new Error('MODULA_SIGNING_RUNNER_DATABASE_URL is required for the signing-only runner')"
     },
     {
       "file": "services/greenfield-api/src/publisher/release-job-runner-main.ts",
-      "line": 14,
+      "line": 15,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!signingProvider) throw new Error('A configured Vault Transit signing provider is required')"
@@ -5735,6 +5756,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (options.workerId.length < 3 || options.workerId.length > 240) throw new Error('Signing runner worker ID must contain 3 to 240 characters')"
+    },
+    {
+      "file": "services/greenfield-api/src/publisher/runner-health.ts",
+      "line": 19,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "case 501: return 'uninitialized'"
     },
     {
       "file": "services/greenfield-api/src/publisher/signing-identity-service.ts",

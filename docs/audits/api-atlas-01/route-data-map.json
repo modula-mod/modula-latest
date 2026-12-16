@@ -1124,6 +1124,19 @@
       "services/greenfield-api/src/developers/publisher-governance-service.ts#withGovernance"
     ]
   },
+  "GET /v1/admin/developer/signing-recovery": {
+    "reads": [
+      "greenfield_accounts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/admin-account-overview-service.ts#requireFounder",
+      "services/greenfield-api/src/developers/admin-account-overview-service.ts#signingRecovery"
+    ]
+  },
   "GET /v1/admin/effects": {
     "reads": [
       "greenfield_effects"
@@ -7308,8 +7321,9 @@
     "confidence": "direct-handler-only",
     "evidence": []
   },
-  "POST /v1/conversations/:id/e2ee/enable": {
+  "POST /v1/conversations/:id/e2ee/disable": {
     "reads": [
+      "e2ee_device_keys",
       "greenfield_conversation_members",
       "greenfield_conversations"
     ],
@@ -7321,7 +7335,26 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/e2ee/service.ts#directConversation",
-      "services/greenfield-api/src/domains/e2ee/service.ts#enableForConversation"
+      "services/greenfield-api/src/domains/e2ee/service.ts#disableForConversation",
+      "services/greenfield-api/src/domains/e2ee/service.ts#switchEncryption"
+    ]
+  },
+  "POST /v1/conversations/:id/e2ee/enable": {
+    "reads": [
+      "e2ee_device_keys",
+      "greenfield_conversation_members",
+      "greenfield_conversations"
+    ],
+    "writes": [
+      "greenfield_conversations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#directConversation",
+      "services/greenfield-api/src/domains/e2ee/service.ts#enableForConversation",
+      "services/greenfield-api/src/domains/e2ee/service.ts#switchEncryption"
     ]
   },
   "GET /v1/conversations/:id/e2ee/envelopes": {
@@ -7365,6 +7398,21 @@
       "services/greenfield-api/src/domains/e2ee/service.ts#directConversation",
       "services/greenfield-api/src/domains/e2ee/service.ts#sendEnvelope",
       "services/greenfield-api/src/domains/e2ee/service.ts#sendEnvelopeOnce"
+    ]
+  },
+  "GET /v1/conversations/:id/e2ee/events": {
+    "reads": [
+      "audit_events",
+      "greenfield_conversation_members",
+      "greenfield_conversations"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#directConversation",
+      "services/greenfield-api/src/domains/e2ee/service.ts#listEncryptionEvents"
     ]
   },
   "GET /v1/conversations/:id/messages": {
