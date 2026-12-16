@@ -1087,3 +1087,79 @@ describe('D06-VEC-17 re-issue preserves status (AC2)', () => {
     )
   })
 })
+
+describe('D06-VEC-17b local_proof re-issue withdraws certification', () => {
+  async function reissue(dir, nodeId, key, manifest) {
+    const sub = await dir.submitRegistration(manifest)
+    assert.equal(sub.reissue, true)
+    return dir.answerChallenge({
+      nodeId,
+      nonce: sub.challenge.nonce,
+      signature: signNonce(key.pair, sub.challenge.nonce),
+    })
+  }
+
+  it('a certified node re-issuing as local_proof returns to pending, unverified, certification cleared', async () => {
+    const dir = service()
+    const nodeId = mintTestNodeId()
+    const key = makeKey('node-identity-01')
+    const v1 = productionManifest(nodeId, key, {shortName: 'proof-local-reissue'})
+    await registerCertified(dir, v1, key)
+    const v2 = buildManifest(nodeId, key, 'http://127.0.0.1:4120', {
+      shortName: 'proof-local-reissue',
+      previousManifestHash: manifestDigest(v1),
+    })
+    assert.equal(v2.local_proof, true)
+    const {record, reissued} = await reissue(dir, nodeId, key, v2)
+    assert.equal(reissued, true)
+    assert.equal(record.status, 'pending')
+    assert.equal(record.trust_level, 'unverified')
+    assert.equal(record.certified_at, null)
+    const last = (await dir.listTransitions(nodeId)).at(-1)
+    assert.equal(last.from_status, 'certified')
+    assert.equal(last.to_status, 'pending')
+    assert.equal(last.reason, 'manifest re-issued as local_proof; certification withdrawn')
+    // And it cannot simply be certified again on that manifest.
+    await assert.rejects(
+      () => dir.certifyNode(nodeId, fullChecklist(), 'master-operator'),
+      error => error.reason === 'CERTIFICATION_LOCAL_PROOF',
+    )
+  })
+
+  it('a suspended certified node stays suspended but loses certification, so reinstatement lands in pending', async () => {
+    const dir = service()
+    const nodeId = mintTestNodeId()
+    const key = makeKey('node-identity-01')
+    const v1 = productionManifest(nodeId, key, {shortName: 'proof-local-suspended'})
+    await registerCertified(dir, v1, key)
+    await dir.suspendNode(nodeId, 'investigate', 'master-operator')
+    const v2 = buildManifest(nodeId, key, 'http://127.0.0.1:4120', {
+      shortName: 'proof-local-suspended',
+      previousManifestHash: manifestDigest(v1),
+    })
+    const {record} = await reissue(dir, nodeId, key, v2)
+    assert.equal(record.status, 'suspended')
+    assert.equal(record.trust_level, 'unverified')
+    assert.equal(record.certified_at, null)
+    const reinstated = await dir.reinstateNode(nodeId, 'investigation done', 'master-operator')
+    assert.equal(reinstated.status, 'pending')
+    assert.equal(reinstated.certified_at, null)
+  })
+
+  it('an eligible production re-issue preserves trust and the original certified_at', async () => {
+    const dir = service()
+    const nodeId = mintTestNodeId()
+    const key = makeKey('node-identity-01')
+    const v1 = productionManifest(nodeId, key, {shortName: 'proof-prod-reissue'})
+    const {certified} = await registerCertified(dir, v1, key)
+    const v2 = buildManifest(nodeId, key, 'https://node.test.modula', {
+      shortName: 'proof-prod-reissue',
+      localProof: false,
+      previousManifestHash: manifestDigest(v1),
+    })
+    const {record} = await reissue(dir, nodeId, key, v2)
+    assert.equal(record.status, 'certified')
+    assert.equal(record.trust_level, 'certified')
+    assert.equal(record.certified_at, certified.certified_at)
+  })
+})
