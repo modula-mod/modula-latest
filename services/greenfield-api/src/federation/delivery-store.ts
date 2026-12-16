@@ -224,14 +224,18 @@ export class FederationDeliveryStore {
    * transition. Every state change below is guarded to the non-terminal
    * statuses, so a late or racing worker cannot regress an acked
    * predecessor (whose successors may already have been claimed) or
-   * revive a dead envelope. A guarded-out call is a no-op.
+   * revive a dead envelope. A guarded-out call is a no-op. The ack,
+   * retry and dead-letter transitions report whether this call made
+   * the transition, so callers never report an outcome that did not
+   * happen (a row already terminal, or absent, reports false).
    */
-  async markAcked(db: ModulaDb, eventId: string, now: Date): Promise<void> {
-    await sql`
+  async markAcked(db: ModulaDb, eventId: string, now: Date): Promise<boolean> {
+    const updated = await sql`
       UPDATE federation_delivery_state
       SET status = 'acked', lease_expires_at = NULL, last_error = NULL, updated_at = ${now}
       WHERE event_id = ${eventId} AND status IN ('pending', 'delivering')
     `.execute(db)
+    return Number(updated.numAffectedRows ?? 0) === 1
   }
 
   /**
@@ -321,13 +325,14 @@ export class FederationDeliveryStore {
     error: string,
     nextAttemptAt: Date,
     now: Date,
-  ): Promise<void> {
-    await sql`
+  ): Promise<boolean> {
+    const updated = await sql`
       UPDATE federation_delivery_state
       SET status = 'pending', attempts = attempts + 1, next_attempt_at = ${nextAttemptAt},
         lease_expires_at = NULL, last_error = ${error}, updated_at = ${now}
       WHERE event_id = ${eventId} AND status IN ('pending', 'delivering')
     `.execute(db)
+    return Number(updated.numAffectedRows ?? 0) === 1
   }
 
   async markDead(db: ModulaDb, eventId: string, error: string, now: Date): Promise<void> {
