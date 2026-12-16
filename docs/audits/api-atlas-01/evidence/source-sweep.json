@@ -2628,7 +2628,7 @@
     },
     {
       "file": "packages/greenfield-directory/src/types.ts",
-      "line": 65,
+      "line": 90,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('toPublicRecord: a quarantined record must never be published or served')"
@@ -6718,7 +6718,7 @@
     },
     {
       "file": "packages/greenfield-directory/src/types.ts",
-      "line": 65,
+      "line": 90,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('toPublicRecord: a quarantined record must never be published or served')"
