@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-16T10:24:43.761Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "branch": "feat/thought-domain-1216",
+    "headAtCapture": "bb516fa08d68402632e0ef42ce8ed88b7e513b77",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "1ca9dc3a1140542c2b1309161662e9c07ae9f86a8614b4f5cf4c043dd2f07099"
   },
   "runtimeRoutes": [
     {
@@ -3349,6 +3349,150 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/thoughts/capabilities",
+      "path": "/v1/thoughts/capabilities",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/thoughts/capabilities",
+      "path": "/v1/thoughts/capabilities",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/thought",
+      "path": "/v1/me/thought",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/thought",
+      "path": "/v1/me/thought",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/thought",
+      "path": "/v1/me/thought",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/me/thought",
+      "path": "/v1/me/thought",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/thought",
+      "path": "/v1/me/thought",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/thoughts",
+      "path": "/v1/thoughts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/thoughts",
+      "path": "/v1/thoughts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/thoughts/rail",
+      "path": "/v1/thoughts/rail",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/thoughts/rail",
+      "path": "/v1/thoughts/rail",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/thoughts/:thoughtId/reaction",
+      "path": "/v1/thoughts/:thoughtId/reaction",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/thoughts/:thoughtId/reaction",
+      "path": "/v1/thoughts/:thoughtId/reaction",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/thoughts/:thoughtId/reactions",
+      "path": "/v1/thoughts/:thoughtId/reactions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/thoughts/:thoughtId/reactions",
+      "path": "/v1/thoughts/:thoughtId/reactions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/thoughts/:thoughtId/replies",
+      "path": "/v1/thoughts/:thoughtId/replies",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
