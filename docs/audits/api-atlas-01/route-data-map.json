@@ -9301,31 +9301,19 @@
   },
   "GET /v1/feed/home": {
     "reads": [
-      "attachments",
       "blocks",
-      "follows",
-      "greenfield_post_articles",
-      "greenfield_quote_posts",
-      "greenfield_reactions",
-      "mutes",
-      "post_content",
-      "post_media",
-      "post_reposts",
-      "post_saves",
-      "posts"
+      "mutes"
     ],
     "writes": [],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/feeds/service.ts#applyPostFilters",
+      "services/greenfield-api/src/domains/feeds/service.ts#collectFilteredPosts",
+      "services/greenfield-api/src/domains/feeds/service.ts#listHomeForViewer",
       "services/greenfield-api/src/domains/moderation/repository.ts#blockedSet",
-      "services/greenfield-api/src/domains/moderation/repository.ts#mutedSet",
-      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
-      "services/greenfield-api/src/domains/posts/repository.ts#hydrateMany",
-      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
-      "services/greenfield-api/src/domains/posts/repository.ts#listHome",
-      "services/greenfield-api/src/domains/posts/repository.ts#listHomeForYou"
+      "services/greenfield-api/src/domains/moderation/repository.ts#mutedSet"
     ]
   },
   "GET /v1/feed/profile/:profileId": {
@@ -14862,6 +14850,75 @@
       "services/greenfield-api/src/domains/profile-packages/service.ts#exportDocument",
       "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow",
       "services/greenfield-api/src/domains/profile-packages/service.ts#tabsToSection"
+    ]
+  },
+  "GET /v1/me/quiet-words": {
+    "reads": [
+      "actors",
+      "greenfield_account_app_preferences"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#assertOwnIdentity",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#dto",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#list",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#rulesFrom"
+    ]
+  },
+  "POST /v1/me/quiet-words": {
+    "reads": [
+      "actors",
+      "greenfield_account_app_preferences"
+    ],
+    "writes": [
+      "greenfield_account_app_preferences"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#assertOwnIdentity",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#create",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#dto",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#mutate"
+    ]
+  },
+  "DELETE /v1/me/quiet-words/:ruleId": {
+    "reads": [
+      "actors",
+      "greenfield_account_app_preferences"
+    ],
+    "writes": [
+      "greenfield_account_app_preferences"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#assertOwnIdentity",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#mutate",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#remove"
+    ]
+  },
+  "POST /v1/me/quiet-words/:ruleId/renew": {
+    "reads": [
+      "actors",
+      "greenfield_account_app_preferences"
+    ],
+    "writes": [
+      "greenfield_account_app_preferences"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#assertOwnIdentity",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#dto",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#mutate",
+      "services/greenfield-api/src/domains/feeds/quiet-words.ts#renew"
     ]
   },
   "GET /v1/me/recap": {

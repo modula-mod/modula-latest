@@ -123,6 +123,7 @@ import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
+import {registerQuietWordsRoutes} from './register-quiet-words-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
 import {registerAdsRoutes} from '../domains/ads/routes.js'
@@ -1830,7 +1831,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       // drift could make a post near the boundary vanish between pages).
       const decodedRanked = homeMode === 'forYou' ? decodeRankedCursor(cursor) : null
       const ref = decodedRanked?.kind === 'ranked' ? decodedRanked.ref : new Date()
-      const items = await posts.listHome(homeMode, limit, cursor, excluded, viewerActorId, {rankedReferenceTime: ref})
+      const items = await feeds.listHomeForViewer(homeMode, limit, cursor, excluded, viewerActorId, ref)
       const rankingVersion = homeMode === 'forYou' ? 'ranking-v1' : homeMode === 'following' ? 'following-graph-v1' : 'modules-chrono-v1'
       const page = toCursorPage(items, limit, item => {
         if (homeMode === 'forYou') {
@@ -4253,6 +4254,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 

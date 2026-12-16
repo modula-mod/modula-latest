@@ -1183,6 +1183,7 @@ jobs:
           tests/module-update-feed.test.ts
           tests/post-polls.test.ts
           tests/council-hydrateMany-equivalence.test.ts
+          tests/quiet-words-149.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/feeds-service-vitest.json
@@ -1194,6 +1195,7 @@ jobs:
           tests/module-update-feed.test.ts
           tests/post-polls.test.ts
           tests/council-hydrateMany-equivalence.test.ts
+          tests/quiet-words-149.test.ts
       # Browser extensions (#336): the route suite is DB-gated and would
       # silently skip in the blanket api:test step, so it is named here
       # against its own fresh database, and the report check proves
