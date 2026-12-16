@@ -352,7 +352,7 @@ This matrix distinguishes transport reachability from application authorization.
 | DELETE | `/v1/channels/:channelId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2472` |
 | GET | `/v1/channels/:channelId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2442` |
 | PATCH | `/v1/channels/:channelId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2452` |
-| GET | `/v1/channels/:channelId/feed.atom` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:49` |
+| GET | `/v1/channels/:channelId/feed.atom` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:56` |
 | DELETE | `/v1/channels/:channelId/follow` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2511` |
 | POST | `/v1/channels/:channelId/follow` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2492` |
 | GET | `/v1/channels/:channelId/messages` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2530` |
@@ -764,13 +764,13 @@ This matrix distinguishes transport reachability from application authorization.
 | DELETE | `/v1/me/algorithm/topics/:tag` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:3667` |
 | PUT | `/v1/me/algorithm/topics/:tag` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:3654` |
 | GET | `/v1/me/audio-rooms` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-audio-rooms-routes.ts:111` |
-| GET | `/v1/me/background-delta` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:122` |
+| GET | `/v1/me/background-delta` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:133` |
 | GET | `/v1/me/call-settings` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-calls-routes.ts:317` |
 | PATCH | `/v1/me/call-settings` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-calls-routes.ts:327` |
 | GET | `/v1/me/calls` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-calls-routes.ts:181` |
-| GET | `/v1/me/channel-subscriptions.opml` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:66` |
-| POST | `/v1/me/channel-subscriptions/import` | no | yes | no | yes | no | social:follow | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:106` |
-| POST | `/v1/me/channel-subscriptions/import/preview` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:95` |
+| GET | `/v1/me/channel-subscriptions.opml` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:77` |
+| POST | `/v1/me/channel-subscriptions/import` | no | yes | no | yes | no | social:follow | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:117` |
+| POST | `/v1/me/channel-subscriptions/import/preview` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:106` |
 | GET | `/v1/me/close-friends` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:433` |
 | POST | `/v1/me/close-friends` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:443` |
 | DELETE | `/v1/me/close-friends/:actorId` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:458` |

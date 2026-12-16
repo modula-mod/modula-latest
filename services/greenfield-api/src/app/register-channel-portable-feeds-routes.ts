@@ -7,6 +7,13 @@ import {ChannelPortableFeedsService} from '../domains/channels/portable-feeds.js
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
+/** If-None-Match per RFC 9110: a list, `*`, and weak validators all match weakly. */
+function ifNoneMatchMatches(header: string | string[] | undefined, etag: string): boolean {
+  if (!header) return false
+  const candidates = (Array.isArray(header) ? header.join(',') : header).split(',').map(value => value.trim())
+  return candidates.some(candidate => candidate === '*' || candidate.replace(/^W\//, '') === etag)
+}
+
 function mapError(reply: any, error: any, requestId: string, fallback: string) {
   const code = error && typeof error === 'object' && 'code' in error ? String((error as any).code) : 'SERVER_ERROR'
   const allowed = new Set(['VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT', 'FORBIDDEN'])
@@ -55,8 +62,12 @@ export async function registerChannelPortableFeedsRoutes(
           .send(failureEnvelope('NOT_FOUND' as any, 'Channel not found', request.id))
       }
       const etag = `"${createHash('sha256').update(atom).digest('hex')}"`
-      reply.header('ETag', etag).header('Cache-Control', 'public, max-age=60')
-      if (request.headers['if-none-match'] === etag) return reply.code(304).send()
+      // no-cache, not a freshness lifetime: a shared cache must
+      // revalidate, so a deleted channel or message is gone on the
+      // next request everywhere, not up to a minute later. The ETag
+      // still makes an unchanged revalidation a bodyless 304.
+      reply.header('ETag', etag).header('Cache-Control', 'public, no-cache')
+      if (ifNoneMatchMatches(request.headers['if-none-match'], etag)) return reply.code(304).send()
       return reply.type('application/atom+xml; charset=utf-8').send(atom)
     } catch (error) {
       return mapError(reply, error, request.id, 'Failed to load channel feed')

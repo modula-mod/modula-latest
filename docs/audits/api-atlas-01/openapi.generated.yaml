@@ -10219,7 +10219,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:49",
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:56",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -22359,7 +22359,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:122",
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:133",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -22457,7 +22457,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:66",
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:77",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -22482,7 +22482,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:106",
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:117",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -22507,7 +22507,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:95",
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:106",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",

@@ -23,6 +23,15 @@ describe('OPML parser (find 990)', () => {
     ])
   })
 
+  it('does not read outlines inside XML comments', () => {
+    const outlines = parseOpml(`<opml version="2.0"><body>
+      <!-- <outline text="Gone" xmlUrl="https://example.com/gone.xml"/> -->
+      <outline text="Kept" xmlUrl="https://example.com/kept.xml"/>
+      <!-- unterminated <outline text="Also gone" xmlUrl="https://example.com/also.xml"/>
+    </body></opml>`)
+    expect(outlines).toEqual([{title: 'Kept', xmlUrl: 'https://example.com/kept.xml'}])
+  })
+
   it('refuses DOCTYPE, ENTITY, non-OPML and oversized documents', () => {
     expect(() => parseOpml('<!DOCTYPE opml [<!ENTITY x "y">]><opml></opml>')).toThrow(/DOCTYPE/)
     expect(() => parseOpml('<html></html>')).toThrow(/OPML/)
@@ -143,6 +152,27 @@ describeIfDb('Channel portable feeds and background delta (finds 990, 579)', () 
     expect(etag).toBeTruthy()
     const cached = await app.inject({method: 'GET', url: `/v1/channels/${channelId}/feed.atom`, headers: {'if-none-match': etag}})
     expect(cached.statusCode).toBe(304)
+    // RFC 9110 forms: star, a list, and a weak validator all match.
+    for (const header of ['*', `"someone-else", ${etag}`, `W/${etag}`]) {
+      const revalidated = await app.inject({method: 'GET', url: `/v1/channels/${channelId}/feed.atom`, headers: {'if-none-match': header}})
+      expect(revalidated.statusCode, header).toBe(304)
+    }
+    // No freshness lifetime for a shared cache to keep deleted content in.
+    expect(feed.headers['cache-control']).toBe('public, no-cache')
+
+    // Feed updated advances for a deletion and for a channel rename,
+    // and never moves backwards when the newest message goes.
+    await db.updateTable('greenfield_broadcast_channel_messages')
+      .set({updated_at: new Date('2029-01-01T00:00:00.000Z')})
+      .where('message_id', '=', gone).execute()
+    const afterDelete = await app.inject({method: 'GET', url: `/v1/channels/${channelId}/feed.atom`})
+    expect(afterDelete.body).toContain('<updated>2029-01-01T00:00:00.000Z</updated>')
+    expect(afterDelete.body).not.toContain('Delete me')
+    await db.updateTable('greenfield_broadcast_channels')
+      .set({updated_at: new Date('2030-01-01T00:00:00.000Z')})
+      .where('channel_id', '=', channelId).execute()
+    const afterRename = await app.inject({method: 'GET', url: `/v1/channels/${channelId}/feed.atom`})
+    expect(afterRename.body).toContain('<updated>2030-01-01T00:00:00.000Z</updated>')
 
     const missing = await app.inject({method: 'GET', url: `/v1/channels/${randomUUID()}/feed.atom`})
     expect(missing.statusCode).toBe(404)
@@ -195,6 +225,7 @@ describeIfDb('Channel portable feeds and background delta (finds 990, 579)', () 
     expect(confirmed.statusCode, confirmed.body).toBe(200)
     expect(confirmed.json().data.subscribed).toEqual([second])
     expect(confirmed.json().data.skipped).toHaveLength(9)
+    expect(confirmed.json().data.counts).toEqual(counts)
     follows = await db.selectFrom('greenfield_broadcast_channel_follows').select('channel_id')
       .where('actor_id', '=', reader.actorId).execute()
     expect(follows.map(row => row.channel_id)).toContain(second)
@@ -226,6 +257,7 @@ describeIfDb('Channel portable feeds and background delta (finds 990, 579)', () 
     expect(data.items[0].channelId).toBe(channelId)
     expect([...data.items[0].headline].length).toBeLessThanOrEqual(140)
     expect(data.payloadBytes).toBeLessThanOrEqual(data.budgetBytes)
+    expect(data.payloadBytes).toBe(Buffer.byteLength(JSON.stringify(data), 'utf8'))
     expect(data.budgetBytes).toBeLessThan(100_000)
     expect(JSON.stringify(data)).not.toContain('media')
 
@@ -244,6 +276,63 @@ describeIfDb('Channel portable feeds and background delta (finds 990, 579)', () 
     }).execute()
     const blocked = await authed(reader, 'GET', `/v1/me/background-delta?cursor=${encodeURIComponent(data.cursor)}`)
     expect(blocked.json().data.items).toEqual([])
+  })
+
+  it('dedupes a percent-encoded channel address and redacts credentialed ones', async () => {
+    const owner = await createVerifiedUser(`pf-dup-src-${suffix}`, 'Dup Source')
+    const reader = await createVerifiedUser(`pf-dup-reader-${suffix}`, 'Dup Reader')
+    const channelId = await makeChannel(owner, 'Dup channel')
+    const encoded = feedUrl(channelId.replaceAll('-', '%2D'))
+    const credentialed = `${api.replace('http://', 'http://PLACEHOLDER:PLACEHOLDER@')}/v1/channels/${channelId}/feed.atom?token=PLACEHOLDER`
+    const file = opmlOf([feedUrl(channelId), encoded, credentialed])
+
+    const preview = await authed(reader, 'POST', '/v1/me/channel-subscriptions/import/preview', {opml: file})
+    expect(preview.statusCode, preview.body).toBe(200)
+    expect(preview.json().data.counts).toEqual({
+      new: 1, alreadySubscribed: 0, owned: 0, unavailable: 0, unsupported: 0, invalid: 1, duplicate: 1,
+    })
+    expect(preview.body).not.toContain('PLACEHOLDER')
+
+    const confirmed = await authed(reader, 'POST', '/v1/me/channel-subscriptions/import', {opml: file})
+    expect(confirmed.statusCode, confirmed.body).toBe(200)
+    expect(confirmed.json().data.subscribed).toEqual([channelId])
+    expect(confirmed.json().data.counts.new).toBe(1)
+    expect(confirmed.body).not.toContain('PLACEHOLDER')
+  })
+
+  it('empty-channel baseline still returns a cursor, and the first burst is offered', async () => {
+    const owner = await createVerifiedUser(`pf-empty-src-${suffix}`, 'Empty Source')
+    const reader = await createVerifiedUser(`pf-empty-reader-${suffix}`, 'Empty Reader')
+    const channelId = await makeChannel(owner, 'Empty channel')
+    expect((await authed(reader, 'POST', `/v1/channels/${channelId}/follow`)).statusCode).toBe(200)
+
+    const baseline = await authed(reader, 'GET', '/v1/me/background-delta')
+    expect(baseline.statusCode, baseline.body).toBe(200)
+    expect(baseline.json().data.items).toEqual([])
+    expect(baseline.json().data.cursor).toBeTruthy()
+
+    const first = await post(owner, channelId, 'First ever message')
+    const second = await post(owner, channelId, 'Second in the burst')
+    const delta = await authed(reader, 'GET', `/v1/me/background-delta?cursor=${encodeURIComponent(baseline.json().data.cursor)}`)
+    expect(delta.statusCode, delta.body).toBe(200)
+    expect(delta.json().data.items.map((item: {messageId: string}) => item.messageId).sort()).toEqual([first, second].sort())
+  })
+
+  it('no-subscriptions baseline still returns a cursor, and the first message after following is offered', async () => {
+    const owner = await createVerifiedUser(`pf-nosub-src-${suffix}`, 'Nosub Source')
+    const reader = await createVerifiedUser(`pf-nosub-reader-${suffix}`, 'Nosub Reader')
+    const channelId = await makeChannel(owner, 'Later channel')
+
+    const baseline = await authed(reader, 'GET', '/v1/me/background-delta')
+    expect(baseline.statusCode, baseline.body).toBe(200)
+    expect(baseline.json().data.items).toEqual([])
+    expect(baseline.json().data.cursor).toBeTruthy()
+
+    expect((await authed(reader, 'POST', `/v1/channels/${channelId}/follow`)).statusCode).toBe(200)
+    const first = await post(owner, channelId, 'First after following')
+    const delta = await authed(reader, 'GET', `/v1/me/background-delta?cursor=${encodeURIComponent(baseline.json().data.cursor)}`)
+    expect(delta.statusCode, delta.body).toBe(200)
+    expect(delta.json().data.items.map((item: {messageId: string}) => item.messageId)).toEqual([first])
   })
 
   it('requires auth and refuses a non-primary acting identity', async () => {

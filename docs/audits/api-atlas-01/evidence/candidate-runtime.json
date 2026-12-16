@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-16T12:31:15.043Z",
+  "capturedAt": "2026-12-16T13:07:56.565Z",
   "source": {
     "branch": "feat/x990-channel-feeds-opml-1216",
-    "headAtCapture": "dc372af9539f351ea09a0ca1d4720071ae86e15f",
+    "headAtCapture": "38ed65205398a6026d050f892a603de26af5a8f9",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "738bebe9a0edd3276251bae357814437200eb723360fc3522f98decd54140f7f"
+    "apiSourceSha256": "a9dba3da5c23a8f47514ad9371ed09605d81c8fe9371d51ab9448ebaa25ea222"
   },
   "runtimeRoutes": [
     {

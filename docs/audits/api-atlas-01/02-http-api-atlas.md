@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-16T12:31:15.043Z for branch `feat/x990-channel-feeds-opml-1216`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-16T13:07:56.565Z for branch `feat/x990-channel-feeds-opml-1216`; this does not claim deployment.
 
 - Runtime method routes: 1849
 - Application routes: 1315
@@ -382,7 +382,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | DELETE | `/v1/channels/:channelId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2472` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/channels/:channelId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2442` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/channels/:channelId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2452` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/channels/:channelId/feed.atom` | PUBLIC | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:49` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/channels/:channelId/feed.atom` | PUBLIC | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:56` | candidate-registered-not-production-probed |
 | Social | DELETE | `/v1/channels/:channelId/follow` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2511` | candidate-registered-not-production-probed |
 | Social | POST | `/v1/channels/:channelId/follow` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2492` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/channels/:channelId/messages` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2530` | candidate-registered-not-production-probed |
@@ -794,13 +794,13 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | DELETE | `/v1/me/algorithm/topics/:tag` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3667` | candidate-registered-not-production-probed |
 | Platform | PUT | `/v1/me/algorithm/topics/:tag` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3654` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/audio-rooms` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-audio-rooms-routes.ts:111` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/background-delta` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:122` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/background-delta` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:133` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/call-settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:317` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/me/call-settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:327` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/calls` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:181` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/channel-subscriptions.opml` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:66` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/channel-subscriptions/import` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:106` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/channel-subscriptions/import/preview` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:95` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/channel-subscriptions.opml` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:77` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/channel-subscriptions/import` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:117` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/channel-subscriptions/import/preview` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:106` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/close-friends` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:433` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/close-friends` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:443` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/me/close-friends/:actorId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:458` | candidate-registered-not-production-probed |
@@ -18412,7 +18412,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/channels/:channelId/feed.atom`
 - Public URL: `https://api.modula.digital/v1/channels/:channelId/feed.atom`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:49`
+- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:56`
 - Handler: inline
 - Controller/service calls: `feeds.atomFeed`
 - Authentication: none
@@ -38600,7 +38600,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/background-delta`
 - Public URL: `https://api.modula.digital/v1/me/background-delta`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:122`
+- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:133`
 - Handler: inline
 - Controller/service calls: `feeds.backgroundDelta`
 - Authentication: legacy or bridged bearer session
@@ -38796,7 +38796,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/channel-subscriptions.opml`
 - Public URL: `https://api.modula.digital/v1/me/channel-subscriptions.opml`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:66`
+- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:77`
 - Handler: inline
 - Controller/service calls: `feeds.exportOpml`
 - Authentication: legacy or bridged bearer session
@@ -38845,7 +38845,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/channel-subscriptions/import`
 - Public URL: `https://api.modula.digital/v1/me/channel-subscriptions/import`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:106`
+- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:117`
 - Handler: inline
 - Controller/service calls: `feeds.confirmImport`
 - Authentication: legacy or bridged bearer session
@@ -38894,7 +38894,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/channel-subscriptions/import/preview`
 - Public URL: `https://api.modula.digital/v1/me/channel-subscriptions/import/preview`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:95`
+- Source file: `services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:106`
 - Handler: inline
 - Controller/service calls: `feeds.previewImport`
 - Authentication: legacy or bridged bearer session

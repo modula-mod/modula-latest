@@ -88,12 +88,16 @@ export type OpmlOutline = {title: string | null; xmlUrl: string}
 export function parseOpml(input: unknown): OpmlOutline[] {
   if (typeof input !== 'string' || input.trim().length === 0) fail('opml must be a non-empty string')
   if (Buffer.byteLength(input, 'utf8') > OPML_MAX_BYTES) fail(`opml must be at most ${OPML_MAX_BYTES} bytes`)
-  if (/<!DOCTYPE/i.test(input) || /<!ENTITY/i.test(input)) fail('opml with DOCTYPE or ENTITY declarations is not accepted')
-  if (!/<opml[\s>]/i.test(input)) fail('opml must be an OPML document')
+  // Comments are not subscriptions: a commented-out outline (or a
+  // commented-out root) must not be read. An unterminated comment
+  // swallows the rest of the document, as it would for an XML parser.
+  const document = input.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+  if (/<!DOCTYPE/i.test(document) || /<!ENTITY/i.test(document)) fail('opml with DOCTYPE or ENTITY declarations is not accepted')
+  if (!/<opml[\s>]/i.test(document)) fail('opml must be an OPML document')
   const outlines: OpmlOutline[] = []
   const outlinePattern = /<outline\b([^>]*)>/gi
   let match: RegExpExecArray | null
-  while ((match = outlinePattern.exec(input)) !== null) {
+  while ((match = outlinePattern.exec(document)) !== null) {
     const attributes = new Map<string, string>()
     const attributePattern = /([A-Za-z_][\w.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
     let attribute: RegExpExecArray | null
@@ -123,6 +127,16 @@ export type ImportEntry = {
 function truncate(value: string, max: number): string {
   const chars = [...value.trim()]
   return chars.length <= max ? chars.join('') : `${chars.slice(0, max - 1).join('')}…`
+}
+
+/** A display form of an imported address with no userinfo, query or fragment. */
+function redactedXmlUrl(raw: string, url?: URL): string {
+  if (url) {
+    return url.protocol === 'https:' || url.protocol === 'http:'
+      ? `${url.origin}${url.pathname}`
+      : `${url.protocol}${url.pathname}`
+  }
+  return raw.split(/[?#]/)[0]!.replace(/^([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^/@]*@/, '$1')
 }
 
 type DeltaCursor = {c: string; id: string}
@@ -164,16 +178,25 @@ export class ChannelPortableFeedsService {
     const channel = await this.db.selectFrom('greenfield_broadcast_channels').selectAll()
       .where('channel_id', '=', channelId).where('deleted_at', 'is', null).executeTakeFirst()
     if (!channel) return null
-    const [messages, owner] = await Promise.all([
+    const [messages, owner, latestChange] = await Promise.all([
       this.db.selectFrom('greenfield_broadcast_channel_messages').selectAll()
         .where('channel_id', '=', channelId).where('deleted_at', 'is', null)
         .orderBy('created_at', 'desc').orderBy('message_id', 'desc')
         .limit(ATOM_MAX_ENTRIES).execute(),
       this.db.selectFrom('profiles').select(['handle', 'display_name'])
         .where('actor_id', '=', channel.owner_actor_id).where('deleted_at', 'is', null).executeTakeFirst(),
+      // Only the timestamp of the latest message change, deleted ones
+      // included: a deletion is a feed change, so `updated` must advance
+      // for it rather than move backwards. No deleted content is read.
+      this.db.selectFrom('greenfield_broadcast_channel_messages').select('updated_at')
+        .where('channel_id', '=', channelId)
+        .orderBy('updated_at', 'desc').executeTakeFirst(),
     ])
     const self = this.feedUrl(channelId)
-    const updated = (messages[0]?.updated_at ?? channel.updated_at).toISOString()
+    // The channel's own updated_at counts too, so a rename advances the feed.
+    const updated = new Date(Math.max(
+      channel.updated_at.getTime(), latestChange?.updated_at.getTime() ?? 0,
+    )).toISOString()
     const author = owner ? `\n  <author><name>${escapeXml(owner.display_name)}</name></author>` : ''
     const entries = messages.map(message => {
       const headline = message.text?.trim()
@@ -252,19 +275,24 @@ export class ChannelPortableFeedsService {
       try {
         url = new URL(outline.xmlUrl)
       } catch {
-        return {...base, status: 'invalid' as const, reason: 'Not a valid address'}
+        return {...base, xmlUrl: redactedXmlUrl(outline.xmlUrl), status: 'invalid' as const, reason: 'Not a valid address'}
       }
+      // Never echo userinfo, a query token or a fragment back, even for
+      // the caller's own file: responses and client logs are no place
+      // for a third-party feed credential.
+      base.xmlUrl = redactedXmlUrl(outline.xmlUrl, url)
       if (url.protocol !== 'https:' && url.protocol !== 'http:') {
         return {...base, status: 'invalid' as const, reason: 'Only http and https feed addresses are accepted'}
       }
       if (url.username || url.password || url.search || url.hash) {
         return {...base, status: 'invalid' as const, reason: 'Tokenised or credentialed addresses are not accepted'}
       }
-      const key = url.toString()
-      if (seen.has(key)) return {...base, status: 'duplicate' as const, reason: 'Listed more than once in this file'}
-      seen.add(key)
+      const duplicate = {status: 'duplicate' as const, reason: 'Listed more than once in this file'}
       const path = /^\/v1\/channels\/([^/]+)\/feed\.atom$/.exec(url.pathname)
       if (url.origin !== apiOrigin || !path) {
+        const key = url.toString()
+        if (seen.has(key)) return {...base, ...duplicate}
+        seen.add(key)
         return {...base, status: 'unsupported' as const, reason: 'Only modula channel feeds can be subscribed here; external addresses are never fetched'}
       }
       let channelId: string
@@ -273,6 +301,11 @@ export class ChannelPortableFeedsService {
       } catch {
         return {...base, status: 'invalid' as const, reason: 'Malformed channel address'}
       }
+      // Dedupe by the decoded channel id, not the raw address, so the
+      // same channel listed plain and percent-encoded is one entry.
+      const key = `channel:${channelId}`
+      if (seen.has(key)) return {...base, ...duplicate}
+      seen.add(key)
       return {...base, status: 'new' as const, reason: null, wantedChannelId: channelId}
     })
 
@@ -328,13 +361,23 @@ export class ChannelPortableFeedsService {
           accountId, requestId: context.requestId, correlationId: context.requestId,
         })
         subscribed.push(entry.channelId)
-      } catch {
-        // Deleted, blocked or otherwise changed between preview and
-        // confirm: reported, never forced and never silently dropped.
+      } catch (error) {
+        // Only the canonical follow's own refusals (gone or hidden, or
+        // ownership changed) read as unavailable. A database fault is
+        // a fault: it propagates, and the idempotent follows already
+        // made stay made, so a retry is safe.
+        const code = error && typeof error === 'object' && 'code' in error ? String((error as {code: unknown}).code) : ''
+        if (code !== 'NOT_FOUND' && code !== 'VALIDATION_FAILED') throw error
         skipped.push({...entry, status: 'unavailable', channelTitle: null, reason: 'This channel is not available'})
       }
     }
-    return {subscribed, skipped, counts: preview.counts}
+    // Counts describe the outcome, not the preview, so they always
+    // agree with subscribed plus skipped.
+    const counts: Record<ImportEntryStatus, number> = {
+      new: subscribed.length, alreadySubscribed: 0, owned: 0, unavailable: 0, unsupported: 0, invalid: 0, duplicate: 0,
+    }
+    for (const entry of skipped) counts[entry.status] += 1
+    return {subscribed, skipped, counts}
   }
 
   /**
@@ -352,6 +395,9 @@ export class ChannelPortableFeedsService {
     payloadBytes: number
   }> {
     const cursor = decodeDeltaCursor(rawCursor)
+    // Captured before any read, so a message created while the baseline
+    // is being assembled is at or after this instant and is offered next.
+    const baselineAt = new Date()
     const excludedOwners = await channelExcludedActorIds(this.db, actorId)
 
     let unreadQuery = this.db.selectFrom('notifications')
@@ -381,15 +427,26 @@ export class ChannelPortableFeedsService {
     let items: Array<{channelId: string; channelTitle: string; messageId: string; kind: string; headline: string; createdAt: string}> = []
     let nextCursor: DeltaCursor | null = cursor
     let hasMore = false
-    if (visible.length > 0 && !cursor) {
-      const latest = await this.db.selectFrom('greenfield_broadcast_channel_messages')
+    if (!cursor) {
+      const latest = visible.length === 0 ? undefined : await this.db.selectFrom('greenfield_broadcast_channel_messages')
         .select(['message_id', 'created_at'])
         .where('channel_id', 'in', visible.map(channel => channel.channel_id))
         .where('deleted_at', 'is', null)
         .orderBy('created_at', 'desc').orderBy('message_id', 'desc')
         .executeTakeFirst()
-      nextCursor = latest ? {c: latest.created_at.toISOString(), id: latest.message_id} : null
-    } else if (visible.length > 0 && cursor) {
+      // A baseline always returns a usable cursor. With no message to
+      // anchor on (empty channels, or no subscriptions yet) the anchor
+      // is the baseline instant with an empty id: the empty id sorts
+      // before every message id, so a first message created in the
+      // same millisecond is still offered on the next call instead of
+      // the next call becoming another baseline that swallows it.
+      // A latest message at or after the baseline instant gets the
+      // same empty-id anchor: anchoring on its id could skip another
+      // message created in that millisecond with a smaller id.
+      nextCursor = latest && latest.created_at < baselineAt
+        ? {c: latest.created_at.toISOString(), id: latest.message_id}
+        : {c: baselineAt.toISOString(), id: ''}
+    } else if (visible.length > 0) {
       const at = new Date(cursor.c)
       const rows = await this.db.selectFrom('greenfield_broadcast_channel_messages').selectAll()
         .where('channel_id', 'in', visible.map(channel => channel.channel_id))
@@ -426,14 +483,24 @@ export class ChannelPortableFeedsService {
     // so the stated budget is a guarantee, not an estimate. Trimming
     // rewinds the cursor so trimmed headlines are offered again.
     let result = build()
-    while (Buffer.byteLength(JSON.stringify(result), 'utf8') > DELTA_BUDGET_BYTES && items.length > 0) {
+    // payloadBytes is part of the payload, so measure to a fixed point
+    // rather than reporting the size of a body still carrying 0.
+    const measure = (): number => {
+      let bytes = Buffer.byteLength(JSON.stringify(result), 'utf8')
+      while (bytes !== result.payloadBytes) {
+        result.payloadBytes = bytes
+        bytes = Buffer.byteLength(JSON.stringify(result), 'utf8')
+      }
+      return bytes
+    }
+    while (measure() > DELTA_BUDGET_BYTES && items.length > 0) {
       items = items.slice(0, -1)
       hasMore = true
       const last = items[items.length - 1]
       nextCursor = last ? {c: last.createdAt, id: last.messageId} : cursor
       result = build()
     }
-    result.payloadBytes = Buffer.byteLength(JSON.stringify(result), 'utf8')
+    measure()
     return result
   }
 }

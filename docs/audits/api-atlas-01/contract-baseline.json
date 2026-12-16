@@ -19942,7 +19942,7 @@
         "query": [],
         "body": [],
         "explicitFastifySchema": false,
-        "manualValidationObserved": false,
+        "manualValidationObserved": true,
         "pagination": {
           "style": "none observed",
           "defaultPageSize": null,
@@ -19958,7 +19958,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "bf66657d9cb49138e623b55a46bcc4c3bfcc11aac0984081572230fa8e4e6288"
+      "sourceContractSha256": "0907ac9b6c1ce6e7d3f9c7475f6f2914280ff59dafbaea8a02df6266010ce317"
     },
     {
       "id": "DELETE /v1/channels/:channelId/follow",
