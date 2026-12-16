@@ -20,8 +20,10 @@ import {PostRepository} from '../posts/repository.js'
  * cannot read exists. It fetches nothing: no preview request, no
  * redirect following, no claim that a destination is safe or still
  * says what it said. Reading position and the web view itself are
- * client state; links embedded in article bodies are not scanned
- * (only the stored post text is), and the response names that source.
+ * client state. For an article the stored post text is the article's
+ * plain body text, so a URL written out in the body is scanned; a
+ * structured span link whose target is not written in the text is not,
+ * and the response names the source as post-text.
  *
  * 426 (private History): one private hub over the two intentional
  * records modula already keeps -- post_saves and the canonical
@@ -231,15 +233,11 @@ export function extractPostLinks(text: string): {links: Array<{url: string; doma
   const seen = new Set<string>()
   let truncated = false
   for (const match of text.matchAll(/https?:\/\/[^\s<>"'`]+/gi)) {
-    let candidate = match[0]
-    while (candidate.length > 0) {
-      const last = candidate[candidate.length - 1]!
-      if ('.,;:!?'.includes(last)) candidate = candidate.slice(0, -1)
-      else if (last === ')' && count(candidate, ')') > count(candidate, '(')) candidate = candidate.slice(0, -1)
-      else if (last === ']' && count(candidate, ']') > count(candidate, '[')) candidate = candidate.slice(0, -1)
-      else if (last === '}' && count(candidate, '}') > count(candidate, '{')) candidate = candidate.slice(0, -1)
-      else break
-    }
+    const candidate = trimCandidateEnd(match[0])
+    // normaliseUrl refuses anything over 2048 characters, so a longer
+    // trimmed candidate is skipped without parsing it. Trimming first
+    // matters: a valid link under a long bracket run is still returned.
+    if (candidate.length > 2048) continue
     let url: URL
     try {
       const fragment = new URL(candidate).hash
@@ -260,8 +258,38 @@ export function extractPostLinks(text: string): {links: Array<{url: string; doma
   return {links, truncated}
 }
 
-function count(text: string, character: string): number {
-  return text.split(character).length - 1
+/**
+ * Sentence punctuation stuck to the end of a candidate, and a closing
+ * bracket only while the candidate closes more of that kind than it
+ * opened, removed in time linear in the candidate. An article's stored
+ * text can be 100,000 characters and one whitespace-free candidate
+ * nearly as long, so recounting brackets over the whole candidate per
+ * trimmed character -- or slicing the string per character -- would be
+ * quadratic synchronous CPU on an ordinary author's post. One count
+ * per bracket kind is enough: trimming only ever removes punctuation
+ * and closing brackets from the end, so the opening counts never
+ * change and each closing count is decremented as its bracket goes.
+ * The string is sliced once, at the end.
+ */
+function trimCandidateEnd(candidate: string): string {
+  const openerFor = new Map<string, string>([[')', '('], [']', '['], ['}', '{']])
+  const opens = new Map<string, number>()
+  const closes = new Map<string, number>()
+  for (const character of candidate) {
+    if ('([{'.includes(character)) opens.set(character, (opens.get(character) ?? 0) + 1)
+    else if (openerFor.has(character)) closes.set(character, (closes.get(character) ?? 0) + 1)
+  }
+  let end = candidate.length
+  while (end > 0) {
+    const last = candidate[end - 1]!
+    const opener = openerFor.get(last)
+    if ('.,;:!?'.includes(last)) end -= 1
+    else if (opener !== undefined && (closes.get(last) ?? 0) > (opens.get(opener) ?? 0)) {
+      closes.set(last, closes.get(last)! - 1)
+      end -= 1
+    } else break
+  }
+  return candidate.slice(0, end)
 }
 
 function decodeHistoryCursor(section: 'saved' | 'liked', cursor: string | null): Cursor | null {
@@ -269,8 +297,11 @@ function decodeHistoryCursor(section: 'saved' | 'liked', cursor: string | null):
   const parts = cursor.split('|')
   const at = parts.length === 3 ? new Date(parts[1]!) : null
   // A cursor belongs to the section that issued it: replaying a saved
-  // cursor against liked (or a hand-made one) is a validation error,
-  // never a silent restart from the top.
+  // cursor against liked, or a malformed one, is a validation error,
+  // never a silent restart from the top. A well-formed cursor for the
+  // right section is accepted -- cursors are unsigned, and every query
+  // is scoped to the session actor, so one can only reposition the
+  // caller inside their own history.
   if (parts.length !== 3 || parts[0] !== section || !at || Number.isNaN(at.valueOf()) || !parts[2]) {
     throw Object.assign(new Error('Invalid history cursor'), {code: 'VALIDATION_FAILED'})
   }

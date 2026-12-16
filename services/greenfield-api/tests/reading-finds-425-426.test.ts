@@ -36,6 +36,57 @@ describe('extractPostLinks (find 425)', () => {
     expect(cut.truncated).toBe(true)
     expect(extractPostLinks('no links here')).toEqual({links: [], truncated: false})
   })
+
+  it('trims only unbalanced closing brackets, of every kind, through punctuation', () => {
+    expect(extractPostLinks(
+      '(https://example.com/a(b)) [https://example.org/a[b]] ' +
+      '{https://example.net/a{b}}. https://example.com/plain).). ' +
+      'https://example.com/nested(b)] https://example.com/open(',
+    ).links).toEqual([
+      {url: 'https://example.com/a(b)', domain: 'example.com'},
+      {url: 'https://example.org/a[b]', domain: 'example.org'},
+      {url: 'https://example.net/a%7Bb%7D', domain: 'example.net'},
+      {url: 'https://example.com/plain', domain: 'example.com'},
+      {url: 'https://example.com/nested(b)', domain: 'example.com'},
+      {url: 'https://example.com/open(', domain: 'example.com'},
+    ])
+  })
+
+  it('stays linear on an article-length closing-bracket run and keeps the valid link', () => {
+    // An article stores its plain body text as the post text, up to
+    // 100,000 characters, and one whitespace-free candidate can be
+    // nearly all of it. Recounting brackets per trimmed character took
+    // 411 ms at 9,992 characters when this was reviewed, so the full
+    // size was tens of seconds of blocked event loop; the bound here is
+    // generous for a loaded machine and still far below that.
+    const link = 'https://example.com/story'
+    const text = link + ')'.repeat(100000 - link.length)
+    expect(text).toHaveLength(100000)
+    const started = performance.now()
+    const result = extractPostLinks(text)
+    expect(performance.now() - started).toBeLessThan(2000)
+    expect(result).toEqual({links: [{url: link, domain: 'example.com'}], truncated: false})
+    // Every bracket kind and punctuation interleaved, still one link.
+    expect(extractPostLinks('https://example.org/mixed' + ']).}'.repeat(10000)).links)
+      .toEqual([{url: 'https://example.org/mixed', domain: 'example.org'}])
+    // Trimming happens before the length cap, so a link exactly at the
+    // 2048 characters normaliseUrl accepts survives a bracket run.
+    const base = 'https://example.com/'
+    const longest = base + 'a'.repeat(2048 - base.length)
+    expect(extractPostLinks(longest + ')'.repeat(1000)).links)
+      .toEqual([{url: longest, domain: 'example.com'}])
+    // Still over the cap after trimming: left out, and scanning goes on.
+    expect(extractPostLinks(
+      'https://example.net/' + 'a'.repeat(5000) + ')'.repeat(5000) + ' https://example.com/after',
+    ).links).toEqual([{url: 'https://example.com/after', domain: 'example.com'}])
+  })
+
+  it('scans an article-length text and finds a plain URL written in the body', () => {
+    const link = 'https://example.com/at-the-end'
+    const text = 'reading '.repeat(12500).slice(0, 100000 - link.length - 1) + ' ' + link
+    expect(text).toHaveLength(100000)
+    expect(extractPostLinks(text)).toEqual({links: [{url: link, domain: 'example.com'}], truncated: false})
+  })
 })
 
 // Finds 425 and 426. The leak cases are the point: a link context must

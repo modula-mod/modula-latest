@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/finds-425-426-link-history",
-      "sourceSha256": "2a2441fc1f0bc7c02dd43ba8d27c4dab70be3bf6df2c89d173ec43c1ae7eedf9",
-      "capturedAt": "2026-12-16T14:59:34.817Z",
+      "sourceSha256": "ac9b20e8fc09391b18713f18f4a7f75b3734fb51de8897f561b3ef61876a568f",
+      "capturedAt": "2026-12-16T15:33:28.632Z",
       "routeCount": 1845
     },
     "status": "PASS"

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-16T14:59:34.817Z",
+  "capturedAt": "2026-12-16T15:33:28.632Z",
   "source": {
     "branch": "feat/finds-425-426-link-history",
-    "headAtCapture": "dc372af9539f351ea09a0ca1d4720071ae86e15f",
+    "headAtCapture": "ec4cb0dc9410206dd1c1418b6f1c0eee8b7452bc",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "2a2441fc1f0bc7c02dd43ba8d27c4dab70be3bf6df2c89d173ec43c1ae7eedf9"
+    "apiSourceSha256": "ac9b20e8fc09391b18713f18f4a7f75b3734fb51de8897f561b3ef61876a568f"
   },
   "runtimeRoutes": [
     {
