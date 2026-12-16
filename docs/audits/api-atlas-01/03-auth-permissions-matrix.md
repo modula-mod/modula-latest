@@ -1110,7 +1110,6 @@ This matrix distinguishes transport reachability from application authorization.
 | DELETE | `/v1/posts/:postId/reaction` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:107` |
 | PUT | `/v1/posts/:postId/reaction` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:93` |
 | GET | `/v1/posts/:postId/reactions` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:120` |
-| GET | `/v1/posts/:postId/related` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-explainable-discovery-routes.ts:43` |
 | PATCH | `/v1/posts/:postId/reply-permission` | no | yes | no | yes | no | post:update | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2174` |
 | DELETE | `/v1/posts/:postId/repost` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2218` |
 | POST | `/v1/posts/:postId/repost` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2218` |
@@ -1136,7 +1135,7 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/profiles/:handle/likes` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2893` |
 | GET | `/v1/profiles/:handle/posts` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2855` |
 | GET | `/v1/profiles/:handle/replies` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2877` |
-| GET | `/v1/profiles/:handle/topics` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-explainable-discovery-routes.ts:60` |
+| GET | `/v1/profiles/:handle/topics` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-explainable-discovery-routes.ts:41` |
 | DELETE | `/v1/profiles/:profileId/block` | no | yes | no | yes | no | social:block | no | no | no | `services/greenfield-api/src/app/register-routes.ts:3134` |
 | POST | `/v1/profiles/:profileId/block` | no | yes | no | yes | no | social:block | no | no | no | `services/greenfield-api/src/app/register-routes.ts:3118` |
 | DELETE | `/v1/profiles/:profileId/follow` | no | yes | no | yes | no | social:follow | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2976` |

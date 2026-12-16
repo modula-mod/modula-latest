@@ -33071,38 +33071,6 @@
         "x-modula-contract": null
       }
     },
-    "/v1/posts/{postId}/related": {
-      "get": {
-        "operationId": "get_v1_posts_postId_related",
-        "summary": "Posts: GET /v1/posts/:postId/related",
-        "tags": [
-          "Posts"
-        ],
-        "parameters": [
-          {
-            "name": "postId",
-            "in": "path",
-            "required": true,
-            "schema": {}
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Implementation response; schema is not registered"
-          }
-        },
-        "x-modula-source": "services/greenfield-api/src/app/register-explainable-discovery-routes.ts:43",
-        "x-modula-auth": "legacy or bridged bearer session",
-        "x-modula-rate-limit": null,
-        "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null,
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
     "/v1/posts/{postId}/reply-permission": {
       "patch": {
         "operationId": "patch_v1_posts_postId_reply_permission",
@@ -33817,7 +33785,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-explainable-discovery-routes.ts:60",
+        "x-modula-source": "services/greenfield-api/src/app/register-explainable-discovery-routes.ts:41",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",

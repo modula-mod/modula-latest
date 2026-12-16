@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-16T11:05:13.833Z for branch `feat/explainable-discovery-1216`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-16T11:39:27.850Z for branch `feat/explainable-discovery-1216`; this does not claim deployment.
 
-- Runtime method routes: 1845
-- Application routes: 1312
-- Automatically generated HEAD routes: 532
+- Runtime method routes: 1843
+- Application routes: 1311
+- Automatically generated HEAD routes: 531
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `1845 = 1312 application + 533 framework-derived`
+- Reconciliation: `1843 = 1311 application + 532 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,10 +17,10 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 1312 |
+| yes | yes | not yet | candidate-registered | 1311 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
-| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 533 |
+| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 532 |
 
 ## Error contract
 
@@ -1140,7 +1140,6 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Reactions | DELETE | `/v1/posts/:postId/reaction` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:107` | candidate-registered-not-production-probed |
 | Reactions | PUT | `/v1/posts/:postId/reaction` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:93` | candidate-registered-not-production-probed |
 | Reactions | GET | `/v1/posts/:postId/reactions` | PUBLIC | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:120` | candidate-registered-not-production-probed |
-| Posts | GET | `/v1/posts/:postId/related` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-explainable-discovery-routes.ts:43` | candidate-registered-not-production-probed |
 | Posts | PATCH | `/v1/posts/:postId/reply-permission` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2174` | candidate-registered-not-production-probed |
 | Sharing | DELETE | `/v1/posts/:postId/repost` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2218` | candidate-registered-not-production-probed |
 | Sharing | POST | `/v1/posts/:postId/repost` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2218` | candidate-registered-not-production-probed |
@@ -1166,7 +1165,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Reactions | GET | `/v1/profiles/:handle/likes` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2893` | candidate-registered-not-production-probed |
 | Profile | GET | `/v1/profiles/:handle/posts` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2855` | candidate-registered-not-production-probed |
 | Comments | GET | `/v1/profiles/:handle/replies` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2877` | candidate-registered-not-production-probed |
-| Profile | GET | `/v1/profiles/:handle/topics` | PUBLIC | none | `services/greenfield-api/src/app/register-explainable-discovery-routes.ts:60` | candidate-registered-not-production-probed |
+| Profile | GET | `/v1/profiles/:handle/topics` | PUBLIC | none | `services/greenfield-api/src/app/register-explainable-discovery-routes.ts:41` | candidate-registered-not-production-probed |
 | Social | DELETE | `/v1/profiles/:profileId/block` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3134` | candidate-registered-not-production-probed |
 | Social | POST | `/v1/profiles/:profileId/block` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3118` | candidate-registered-not-production-probed |
 | Social | DELETE | `/v1/profiles/:profileId/follow` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2976` | candidate-registered-not-production-probed |
@@ -38375,7 +38374,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/explainable-discovery.test.ts`
+- Tests: `services/greenfield-api/tests/discovery-p10.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38424,7 +38423,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/explainable-discovery.test.ts`
+- Tests: `services/greenfield-api/tests/discovery-p10.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38473,7 +38472,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/explainable-discovery.test.ts`
+- Tests: `services/greenfield-api/tests/discovery-p10.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -55544,55 +55543,6 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
-<summary><code>GET /v1/posts/:postId/related</code> — candidate-registered-not-production-probed</summary>
-
-- Domain: Posts
-- Method: GET
-- Effective route: `/v1/posts/:postId/related`
-- Public URL: `https://api.modula.digital/v1/posts/:postId/related`
-- API version: v1
-- Source file: `services/greenfield-api/src/app/register-explainable-discovery-routes.ts:43`
-- Handler: inline
-- Controller/service calls: `discovery.relatedPosts`
-- Authentication: legacy or bridged bearer session
-- Authorization: AUTHENTICATED
-- Ownership rule: authenticated account id is passed into the service/repository scope
-- Workspace rule: none observed
-- Capability/permission: none observed
-- Rate limit: none registered
-- Request params: `{postId: string}`
-- Request query: `Record<string, unknown>)?.limit, 5, 10)`
-- Request body: none observed
-- Pagination: bounded-limit or route-specific list
-- Response schema: not declared in Fastify
-- Success codes: `200`
-- Expected errors: `401`, `404`, `500`
-- Database reads: `greenfield_account_app_preferences`, `greenfield_communities`, `posts`
-- Database writes: none observed
-- Storage: `host bind mount: /var/lib/modula/greenfield-media`
-- Events produced: none observed
-- Jobs produced: none observed
-- External integrations: none observed
-- Known clients: `src/api/local/routes/commentRoutes.ts`, `src/api/local/routes/postRoutes.ts`, `src/data/repositories/api/ApiPostRepository.ts`, `src/features/composer/screens/ComposerScreen.tsx`, `src/features/social/data/useCommentsQuery.ts`, `src/features/social/data/useReactionMutation.ts`
-- Tests: `scripts/verify-greenfield-backend-v1-social.mjs`, `scripts/verify-phase6-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase6s-social-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-release-candidate.mjs`, `scripts/verify-phase7c-social-core.mjs`, `scripts/verify-phase7m-b7.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/collections-drafts.integration.test.ts`, `services/greenfield-api/tests/communities.integration.test.ts`, `services/greenfield-api/tests/community-notes.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/explainable-discovery.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`, `services/greenfield-api/tests/identity-views-look-known.test.ts`, `services/greenfield-api/tests/media-derivatives.test.ts`, `services/greenfield-api/tests/monetisation.test.ts`, `services/greenfield-api/tests/notification-fallback-groups.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post-polls.test.ts`, `services/greenfield-api/tests/post-scheduling-p13.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/quotes-list-210a.test.ts`, `services/greenfield-api/tests/recap.test.ts`, `services/greenfield-api/tests/saved-items.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`
-- Runtime registration: yes
-- Live probe: not executed
-- Status: candidate-registered-not-production-probed
-- Contract purpose: no mission-specific override; static/runtime record is authoritative
-- Contract owner: Posts
-- Contract authentication: legacy or bridged bearer session
-- Contract authorization: AUTHENTICATED
-- Contract request: see static request evidence above
-- Contract success: status 200; see response evidence above
-- Contract errors: 401, 404, 500
-- Contract pagination/filtering: bounded-limit or route-specific list
-- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
-- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
-
-</details>
-
-<details>
 <summary><code>PATCH /v1/posts/:postId/reply-permission</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Posts
@@ -56825,7 +56775,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/profiles/:handle/topics`
 - Public URL: `https://api.modula.digital/v1/profiles/:handle/topics`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-explainable-discovery-routes.ts:60`
+- Source file: `services/greenfield-api/src/app/register-explainable-discovery-routes.ts:41`
 - Handler: inline
 - Controller/service calls: `discovery.identityTopics`
 - Authentication: none

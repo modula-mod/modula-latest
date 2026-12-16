@@ -19204,20 +19204,6 @@
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost"
     ]
   },
-  "GET /v1/posts/:postId/related": {
-    "reads": [
-      "greenfield_account_app_preferences",
-      "greenfield_communities",
-      "posts"
-    ],
-    "writes": [],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/explainable.ts#relatedPosts"
-    ]
-  },
   "PATCH /v1/posts/:postId/reply-permission": {
     "reads": [
       "posts"

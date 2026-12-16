@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-16T11:05:13.833Z",
+  "capturedAt": "2026-12-16T11:39:27.850Z",
   "source": {
     "branch": "feat/explainable-discovery-1216",
-    "headAtCapture": "ad96ffbb51e51e40dfbacd7a6a837eac0c10a545",
+    "headAtCapture": "8bb8d97941b413265e00dd4a59f8192c695c71bb",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f0f623d160b7276da8657647bedae1a3d58a5a90dd69cdbdad396d67812dd7dd"
+    "apiSourceSha256": "aaf0f4039b8d5d9f6449ab87ff4b5bf6b61388f59287a8d3f71ab800fdd63913"
   },
   "runtimeRoutes": [
     {
@@ -2359,24 +2359,6 @@
           }
         }
       },
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "GET",
-      "url": "/v1/posts/:postId/related",
-      "path": "/v1/posts/:postId/related",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "HEAD",
-      "url": "/v1/posts/:postId/related",
-      "path": "/v1/posts/:postId/related",
-      "prefix": "",
-      "schema": null,
       "config": null,
       "handler": ""
     },
