@@ -366,9 +366,14 @@ export class ModerationRepository {
     }
     if (targetType === 'live-stream') return Boolean(await this.db.selectFrom('live_streams').select('id').where('id', '=', targetId).executeTakeFirst())
     if (targetType === 'thought') {
-      // A thought is reportable while its row exists, including after
-      // expiry (the 30-day retention window exists for this triage);
-      // a deleted thought is already gone.
+      // Conscious decision, matching the other report targets: existence
+      // only, with no visibility gate. A thought stays reportable while
+      // its row exists, including after expiry, an audience change or a
+      // block, because the 30-day retention window exists for exactly
+      // this triage and a visibility gate would let an owner escape a
+      // report by going private. The id is a random UUID the reporter
+      // must already hold, and the report response returns no thought
+      // content or owner. A deleted thought is already gone.
       return Boolean(await this.db.selectFrom('greenfield_thoughts').select('thought_id').where('thought_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst())
     }
     return true

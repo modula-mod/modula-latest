@@ -305,6 +305,23 @@ export class ThoughtService {
     )`
   }
 
+  /**
+   * Reactions an owner may see: the reactor profile still exists and
+   * neither side blocks the other. The count, the summary and the list
+   * all start here so their definitions cannot drift apart; only the
+   * returned list items are capped.
+   */
+  private ownerVisibleReactions(db: Executor, ownerActorId: string) {
+    return db.selectFrom('greenfield_thought_reactions as r')
+      .innerJoin('profiles as p', 'p.actor_id', 'r.actor_id')
+      .where('p.deleted_at', 'is', null)
+      .where(sql<boolean>`not exists (
+        select 1 from blocks b
+        where b.deleted_at is null
+          and ((b.blocker_actor_id = ${ownerActorId} and b.blocked_actor_id = r.actor_id)
+            or (b.blocker_actor_id = r.actor_id and b.blocked_actor_id = ${ownerActorId})))`)
+  }
+
   private async present(db: Executor, rows: ThoughtRow[], viewerActorId: string | null): Promise<ThoughtDto[]> {
     if (rows.length === 0) return []
     const thoughtIds = rows.map(row => row.thought_id)
@@ -317,19 +334,15 @@ export class ThoughtService {
         .execute()
       for (const row of mine) viewerReactions.set(row.thought_id, row.emoji)
     }
-    // Totals are owner-only and exclude blocked pairs, exactly like the
-    // owner reaction list, so the count and the list can never disagree.
+    // Totals are owner-only and use the owner reaction list definition
+    // (live reactor profile, no blocked pair). The list items are
+    // capped, so this total can exceed the number of items returned.
     const counts = new Map<string, number>()
     const ownedIds = rows.filter(row => row.owner_actor_id === viewerActorId).map(row => row.thought_id)
     if (viewerActorId && ownedIds.length > 0) {
-      const counted = await db.selectFrom('greenfield_thought_reactions as r')
+      const counted = await this.ownerVisibleReactions(db, viewerActorId)
         .select(['r.thought_id', eb => eb.fn.countAll<number>().as('count')])
         .where('r.thought_id', 'in', ownedIds)
-        .where(sql<boolean>`not exists (
-          select 1 from blocks b
-          where b.deleted_at is null
-            and ((b.blocker_actor_id = ${viewerActorId} and b.blocked_actor_id = r.actor_id)
-              or (b.blocker_actor_id = r.actor_id and b.blocked_actor_id = ${viewerActorId})))`)
         .groupBy('r.thought_id')
         .execute()
       for (const row of counted) counts.set(row.thought_id, Number(row.count))
@@ -673,19 +686,21 @@ export class ThoughtService {
     return {thoughtId, emoji, changed, reactedAt: now.toISOString()}
   }
 
+  /**
+   * Idempotent removal of the caller's own reaction row only. There is
+   * deliberately no thought lookup: an expired, deleted, invisible,
+   * unknown or malformed id all answer the same shape, and removed is
+   * true only when the caller's own reaction row existed, which the
+   * caller already knew from having reacted. Nothing about the
+   * thought itself is confirmed.
+   */
   async removeReaction(actorId: string, thoughtId: string) {
-    const removed = await this.db.transaction().execute(async trx => {
-      const thought = await this.visibleThoughtForUpdate(trx, actorId, thoughtId, new Date())
-      if (thought.owner_actor_id === actorId) {
-        fail('VALIDATION_FAILED', 'You cannot react to your own thought', 'own-thought')
-      }
-      const result = await trx.deleteFrom('greenfield_thought_reactions')
-        .where('thought_id', '=', thoughtId)
-        .where('actor_id', '=', actorId)
-        .executeTakeFirst()
-      return Number(result.numDeletedRows) > 0
-    })
-    return {thoughtId, removed}
+    if (!UUID.test(thoughtId)) return {thoughtId, removed: false}
+    const result = await this.db.deleteFrom('greenfield_thought_reactions')
+      .where('thought_id', '=', thoughtId)
+      .where('actor_id', '=', actorId)
+      .executeTakeFirst()
+    return {thoughtId, removed: Number(result.numDeletedRows) > 0}
   }
 
   /** Owner-only reactions, newest first. Blocked pairs are omitted. */
@@ -696,19 +711,19 @@ export class ThoughtService {
       .executeTakeFirst()
     // Never confirm that someone else's thought exists.
     if (!thought || thought.owner_actor_id !== actorId) fail('NOT_FOUND', 'Thought not found')
-    const rows = await this.db.selectFrom('greenfield_thought_reactions as r')
-      .innerJoin('profiles as p', 'p.actor_id', 'r.actor_id')
+    const rows = await this.ownerVisibleReactions(this.db, actorId)
       .select(['r.actor_id', 'r.emoji', 'r.updated_at', 'p.id as profile_id', 'p.handle', 'p.display_name', 'p.avatar_url'])
       .where('r.thought_id', '=', thoughtId)
-      .where('p.deleted_at', 'is', null)
-      .where(sql<boolean>`not exists (
-        select 1 from blocks b
-        where b.deleted_at is null
-          and ((b.blocker_actor_id = ${actorId} and b.blocked_actor_id = r.actor_id)
-            or (b.blocker_actor_id = r.actor_id and b.blocked_actor_id = ${actorId})))`)
       .orderBy('r.updated_at', 'desc')
       .orderBy('r.actor_id', 'desc')
       .limit(THOUGHT_REACTIONS_MAX)
+      .execute()
+    // The summary aggregates every owner-visible reaction, not just the
+    // capped items above, so it stays honest past the list cap.
+    const summarised = await this.ownerVisibleReactions(this.db, actorId)
+      .select(['r.emoji', eb => eb.fn.countAll<number>().as('count')])
+      .where('r.thought_id', '=', thoughtId)
+      .groupBy('r.emoji')
       .execute()
     const items: ThoughtReactionDto[] = rows.map(row => ({
       actorId: row.actor_id,
@@ -719,13 +734,11 @@ export class ThoughtService {
       emoji: row.emoji,
       reactedAt: row.updated_at.toISOString(),
     }))
-    const counts = new Map<string, number>()
-    for (const item of items) counts.set(item.emoji, (counts.get(item.emoji) ?? 0) + 1)
     return {
       items,
-      summary: [...counts.entries()]
-        .map(([emoji, count]) => ({emoji, count}))
-        .sort((a, b) => b.count - a.count),
+      summary: summarised
+        .map(row => ({emoji: row.emoji, count: Number(row.count)}))
+        .sort((a, b) => b.count - a.count || a.emoji.localeCompare(b.emoji)),
     }
   }
 

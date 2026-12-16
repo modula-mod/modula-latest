@@ -336,12 +336,20 @@ describeIfDb('GreenField thoughts domain (provisional migration 188)', () => {
     const changed = await authed(follower, 'PUT', `/v1/thoughts/${thought.thoughtId}/reaction`, {emoji: '✨'})
     expect(changed.json().data).toMatchObject({emoji: '✨', changed: true})
 
+    // A reactor whose profile is later deleted leaves the owner count,
+    // list and summary together: one definition for all three.
+    const departed = await createVerifiedUser(`th-dep-${suffix}`, 'Thought Departed')
+    await follow(departed, owner)
+    expect((await authed(departed, 'PUT', `/v1/thoughts/${thought.thoughtId}/reaction`, {emoji: '🎧'})).statusCode).toBe(200)
+    await db.updateTable('profiles').set({deleted_at: new Date()}).where('actor_id', '=', departed.actorId).execute()
+
     expect((await authed(follower, 'GET', `/v1/thoughts/${thought.thoughtId}/reactions`)).statusCode).toBe(404)
     const list = await authed(owner, 'GET', `/v1/thoughts/${thought.thoughtId}/reactions`)
     expect(list.statusCode, list.body).toBe(200)
     expect(list.json().data.items).toHaveLength(2)
     expect(list.json().data.items.map((item: any) => item.emoji).sort()).toEqual(['✨', '🌿'].sort())
     expect(list.json().data.summary).toHaveLength(2)
+    expect(list.json().data.summary.reduce((total: number, entry: any) => total + entry.count, 0)).toBe(2)
     expect((await authed(owner, 'GET', '/v1/me/thought')).json().data.thought.reactionCount).toBe(2)
     expect((await authed(follower, 'GET', `/v1/thoughts?actorIds=${owner.actorId}`)).json().data.items[0])
       .toMatchObject({viewerReaction: '✨', reactionCount: null})
@@ -351,6 +359,29 @@ describeIfDb('GreenField thoughts domain (provisional migration 188)', () => {
     const removedAgain = await authed(follower, 'DELETE', `/v1/thoughts/${thought.thoughtId}/reaction`)
     expect(removedAgain.json().data.removed).toBe(false)
     expect((await authed(owner, 'GET', '/v1/me/thought')).json().data.thought.reactionCount).toBe(1)
+
+    // Removing your own reaction is idempotent and needs no thought
+    // lookup: invisible, expired, unknown and malformed ids all answer
+    // the same shape, and only your own row can make removed true.
+    await authed(follower, 'PUT', `/v1/thoughts/${thought.thoughtId}/reaction`, {emoji: '🔥'})
+    await db.updateTable('greenfield_thoughts').set({audience: 'private'})
+      .where('thought_id', '=', thought.thoughtId).execute()
+    expect((await authed(follower, 'DELETE', `/v1/thoughts/${thought.thoughtId}/reaction`)).json().data)
+      .toEqual({thoughtId: thought.thoughtId, removed: true})
+    await db.updateTable('greenfield_thoughts').set({audience: 'followers'})
+      .where('thought_id', '=', thought.thoughtId).execute()
+    await authed(follower, 'PUT', `/v1/thoughts/${thought.thoughtId}/reaction`, {emoji: '🔥'})
+    await db.updateTable('greenfield_thoughts').set({created_at: new Date(Date.now() - 7_200_000), expires_at: new Date(Date.now() - 60_000)})
+      .where('thought_id', '=', thought.thoughtId).execute()
+    expect((await authed(follower, 'DELETE', `/v1/thoughts/${thought.thoughtId}/reaction`)).json().data)
+      .toEqual({thoughtId: thought.thoughtId, removed: true})
+    expect((await authed(follower, 'DELETE', `/v1/thoughts/${thought.thoughtId}/reaction`)).json().data)
+      .toEqual({thoughtId: thought.thoughtId, removed: false})
+    const unknown = randomUUID()
+    expect((await authed(follower, 'DELETE', `/v1/thoughts/${unknown}/reaction`)).json().data)
+      .toEqual({thoughtId: unknown, removed: false})
+    expect((await authed(follower, 'DELETE', '/v1/thoughts/not-a-uuid/reaction')).json().data)
+      .toEqual({thoughtId: 'not-a-uuid', removed: false})
   })
 
   it('replies are real DMs with identifier-only context, idempotent, and refused when encrypted', async () => {
