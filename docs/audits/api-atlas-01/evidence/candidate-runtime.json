@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-16T19:44:11.886Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "branch": "feat/finds-1002-1004-1216",
+    "headAtCapture": "76981a081916e848b923f59a2504ff8b92295ba5",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "c19360453390e8c4e0b2a4d40e93388a2d82edce7230fef874fa11259034eda8"
   },
   "runtimeRoutes": [
     {
@@ -21578,6 +21578,42 @@
       "method": "HEAD",
       "url": "/v1/identities/:handle/about",
       "path": "/v1/identities/:handle/about",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identities/me/public-preview",
+      "path": "/v1/identities/me/public-preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identities/me/public-preview",
+      "path": "/v1/identities/me/public-preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/interacted-posts",
+      "path": "/v1/me/interacted-posts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/interacted-posts",
+      "path": "/v1/me/interacted-posts",
       "prefix": "",
       "schema": null,
       "config": null,
