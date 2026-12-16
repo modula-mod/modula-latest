@@ -44,6 +44,77 @@ describe('find 113 export manifest', () => {
     expect(manifest.readme).toContain('not a signature')
   })
 
+  it('flags a section truncated for every real export truncation key', () => {
+    // The exact keys written by service.ts take() and moliboo-data.ts
+    // section(). Nested finance and Moliboo lists have no top-level
+    // section of their own, so each key alone must flag its parent --
+    // and only its parent.
+    const nested = {
+      finance: [
+        'financeEntries',
+        'financeInvoices',
+        'financeInvoiceLines',
+        'financeInvoicePayments',
+      ],
+      molibooData: [
+        'molibooCareActions',
+        'molibooInventory',
+        'molibooUserOutfits',
+        'molibooEquipped',
+        'molibooActiveBuffs',
+        'molibooEvents',
+        'molibooQuestProgress',
+        'molibooFriendship',
+        'molibooCreatorCharacters',
+        'molibooMarketplaceAdoptions',
+        'molibooMarketplaceEditionCopies',
+        'molibooMarketplaceAccessoryOwnership',
+        'molibooMarketplaceCertificates',
+        'molibooMarketplaceTransfers',
+      ],
+    }
+    const base = {
+      format: 'modula.account-export.v1',
+      exportedAt: '2026-12-16T13:00:00.000Z',
+      posts: [],
+      finance: {settings: null, entries: [], invoices: [], invoiceLines: [], invoicePayments: []},
+      molibooData: {careActions: [], inventory: []},
+    }
+    for (const [section, keys] of Object.entries(nested)) {
+      for (const key of keys) {
+        const manifest = buildAccountExportManifest({...base, truncated: {[key]: true}})
+        expect(manifest.sections.find(s => s.name === section)?.truncated, key).toBe(true)
+        expect(manifest.sections.filter(s => s.name !== section).every(s => !s.truncated), key).toBe(true)
+      }
+    }
+    // No nested flag set means no parent is reported truncated.
+    const complete = buildAccountExportManifest({
+      ...base,
+      truncated: {financeEntries: false, molibooCareActions: false},
+    })
+    expect(complete.sections.every(s => !s.truncated)).toBe(true)
+
+    for (const key of ['profiles', 'posts', 'comments', 'messages', 'attachments', 'records']) {
+      const manifest = buildAccountExportManifest({
+        format: base.format,
+        exportedAt: base.exportedAt,
+        [key]: [],
+        truncated: {[key]: true},
+      })
+      expect(manifest.sections.find(s => s.name === key)?.truncated, key).toBe(true)
+    }
+  })
+
+  it('canonicalises keys in the UTF-16 code unit order the manifest states', () => {
+    // U+10000 is the larger code point, but its first UTF-16 code unit
+    // (the D800 high surrogate) sorts before U+E000 in JavaScript string
+    // order, so an independent verifier must follow the stated form.
+    expect(canonicalJson({'\uE000': 1, '\u{10000}': 2})).toBe('{"\u{10000}":2,"\uE000":1}')
+    const stated = buildAccountExportManifest(payload()).canonicalisation
+    expect(stated).toContain('UTF-16 code unit (JavaScript string order)')
+    expect(stated).not.toContain('code point')
+  })
+
   it('checksums are stable across key order and change with the data', () => {
     expect(canonicalJson({b: 1, a: {d: [2], c: null}})).toBe(canonicalJson({a: {c: null, d: [2]}, b: 1}))
     expect(canonicalJson({a: undefined, b: 1})).toBe('{"b":1}')

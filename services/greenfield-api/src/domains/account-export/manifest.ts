@@ -62,7 +62,8 @@ export const ACCOUNT_EXPORT_EXCLUDED = [
 ] as const
 
 const CANONICALISATION =
-  'JSON with object keys sorted by code point at every depth, arrays in export order, ' +
+  'JSON with object keys sorted by UTF-16 code unit (JavaScript string order) at every depth, ' +
+  'arrays in export order, ' +
   'no insignificant whitespace, undefined object members omitted, encoded as UTF-8. ' +
   'Dates are already ISO 8601 strings in the export.'
 
@@ -96,6 +97,48 @@ export function sectionSha256(value: unknown): string {
 }
 
 /**
+ * Every key the export actually writes into `truncated`, mapped to the
+ * top-level manifest section that holds the data. service.ts records the
+ * exact sections below plus four finance lists nested under `finance`;
+ * moliboo-data.ts records fourteen lists nested under `molibooData`
+ * (Genesis itself is the separate, uncapped `moliboo` section). A parent
+ * is truncated when any of its nested lists is, so the manifest can never
+ * report a capped section as complete. Keep this in step with the
+ * `take()` calls in service.ts and the `section()` calls in
+ * moliboo-data.ts; a section not named here falls back to its own name.
+ */
+const SECTION_TRUNCATION_KEYS: Record<string, readonly string[]> = {
+  profiles: ['profiles'],
+  posts: ['posts'],
+  comments: ['comments'],
+  messages: ['messages'],
+  attachments: ['attachments'],
+  records: ['records'],
+  finance: [
+    'financeEntries',
+    'financeInvoices',
+    'financeInvoiceLines',
+    'financeInvoicePayments',
+  ],
+  molibooData: [
+    'molibooCareActions',
+    'molibooInventory',
+    'molibooUserOutfits',
+    'molibooEquipped',
+    'molibooActiveBuffs',
+    'molibooEvents',
+    'molibooQuestProgress',
+    'molibooFriendship',
+    'molibooCreatorCharacters',
+    'molibooMarketplaceAdoptions',
+    'molibooMarketplaceEditionCopies',
+    'molibooMarketplaceAccessoryOwnership',
+    'molibooMarketplaceCertificates',
+    'molibooMarketplaceTransfers',
+  ],
+}
+
+/**
  * Build the manifest from the payload exactly as it will be returned,
  * before the manifest itself is attached. `format`, `exportedAt` and
  * `accountId` are document metadata, not data sections, and `counts` /
@@ -116,7 +159,7 @@ export function buildAccountExportManifest(payload: {
     .map(name => ({
       name,
       itemCount: Array.isArray(payload[name]) ? (payload[name] as unknown[]).length : null,
-      truncated: truncated[name] === true,
+      truncated: (SECTION_TRUNCATION_KEYS[name] ?? [name]).some(key => truncated[key] === true),
       sha256: sectionSha256(payload[name]),
     }))
   return {
