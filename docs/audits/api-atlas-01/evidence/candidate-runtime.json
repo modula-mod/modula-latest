@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-16T06:18:54.496Z",
+  "capturedAt": "2026-12-16T06:42:30.336Z",
   "source": {
     "branch": "fix/claimdue-aggregate-ordering-1215",
-    "headAtCapture": "1358cd109793479e16b08e0639840d5266432aab",
+    "headAtCapture": "d62eb944a8ea77ba9a02a9438fbacb34a737fe15",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f97310118bf7ec84fe471ece5acd0fd4cef9cb9b960b5150b8db831dc6a0245c"
+    "apiSourceSha256": "febdc52438d404a73634fc9d939e4a71b0a325d4a6eb26d69aa4c7a26a435619"
   },
   "runtimeRoutes": [
     {
