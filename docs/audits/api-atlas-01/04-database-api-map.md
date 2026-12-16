@@ -4258,7 +4258,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `173_inmail_story_drafts.sql`
-- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/me/inmail/drafts`, `POST /v1/me/inmail/drafts`, `DELETE /v1/me/inmail/drafts/:draftId`, `GET /v1/me/inmail/drafts/:draftId`, `PATCH /v1/me/inmail/drafts/:draftId`, `POST /v1/me/inmail/drafts/:draftId/send`
+- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/me/inmail/drafts`, `POST /v1/me/inmail/drafts`, `DELETE /v1/me/inmail/drafts/:draftId`, `GET /v1/me/inmail/drafts/:draftId`, `PATCH /v1/me/inmail/drafts/:draftId`, `POST /v1/me/inmail/drafts/:draftId/send`, `GET /v1/me/storage-summary`
 - Routes writing: `DELETE /v1/me/inmail/drafts/:draftId`
 - API/worker source reads: `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/attachments/storage-summary.ts`, `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/inmail-drafts.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/drafts/inmail-drafts.ts`, `services/greenfield-api/src/domains/drafts/sweeps.ts`, `services/greenfield-worker/src/drafts/sweep.ts`
@@ -6332,7 +6332,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `087_greenfield_collections_and_drafts.sql`
-- Routes reading: `DELETE /v1/attachments/:attachmentId`, `POST /v1/posts`
+- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/me/storage-summary`, `POST /v1/posts`
 - Routes writing: `DELETE /v1/me/drafts/:draftId`
 - API/worker source reads: `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/attachments/storage-summary.ts`, `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/service.ts`, `services/greenfield-api/src/domains/posts/writes.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/drafts/service.ts`, `services/greenfield-api/src/domains/drafts/sweeps.ts`, `services/greenfield-worker/src/drafts/sweep.ts`
@@ -7794,7 +7794,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `149_post_scheduling_drafts_edits.sql`
-- Routes reading: `DELETE /v1/attachments/:attachmentId`, `POST /v1/posts`
+- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/me/storage-summary`, `POST /v1/posts`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/attachments/storage-summary.ts`, `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/service.ts`, `services/greenfield-api/src/domains/posts/scheduling.ts`, `services/greenfield-api/src/domains/posts/writes.ts`, `services/greenfield-worker/src/scheduled-posts/publish.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/posts/scheduling.ts`
@@ -8032,7 +8032,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `173_inmail_story_drafts.sql`
-- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/me/story-drafts`, `POST /v1/me/story-drafts`, `DELETE /v1/me/story-drafts/:draftId`, `GET /v1/me/story-drafts/:draftId`, `PATCH /v1/me/story-drafts/:draftId`, `POST /v1/me/story-drafts/:draftId/publish`
+- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/me/storage-summary`, `GET /v1/me/story-drafts`, `POST /v1/me/story-drafts`, `DELETE /v1/me/story-drafts/:draftId`, `GET /v1/me/story-drafts/:draftId`, `PATCH /v1/me/story-drafts/:draftId`, `POST /v1/me/story-drafts/:draftId/publish`
 - Routes writing: `POST /v1/me/story-drafts`, `DELETE /v1/me/story-drafts/:draftId`, `PATCH /v1/me/story-drafts/:draftId`, `POST /v1/me/story-drafts/:draftId/publish`
 - API/worker source reads: `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/attachments/storage-summary.ts`, `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/story-drafts.ts`, `services/greenfield-api/src/domains/drafts/sweeps.ts`, `services/greenfield-worker/src/drafts/sweep.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/drafts/story-drafts.ts`, `services/greenfield-api/src/domains/drafts/sweeps.ts`, `services/greenfield-worker/src/drafts/sweep.ts`

@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "finds-112-152-storage-archive",
-      "sourceSha256": "444a2f4929ffc8365ba6146d19a5951562d44f76e778855716b29b7824e8aca4",
-      "capturedAt": "2026-12-16T17:17:50.007Z",
+      "sourceSha256": "48f23bf50dd6f8476a134a11a4891dba7a2d95f833fb32038fd5e79a2780b681",
+      "capturedAt": "2026-12-16T17:56:04.100Z",
       "routeCount": 1843
     },
     "status": "PASS"
@@ -28376,7 +28376,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/storage-archive-finds-112-152.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -28507,7 +28508,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/storage-archive-finds-112-152.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -28634,7 +28636,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/storage-archive-finds-112-152.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -28752,7 +28755,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/storage-archive-finds-112-152.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -28870,7 +28874,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/storage-archive-finds-112-152.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -103060,10 +103065,14 @@
           "greenfield_community_events",
           "greenfield_conversation_messages",
           "greenfield_finance_entries",
+          "greenfield_inmail_draft_attachments",
           "greenfield_message_attachments",
           "greenfield_module_record_media_bindings",
           "greenfield_nodus_backup_snapshots",
           "greenfield_post_articles",
+          "greenfield_post_draft_content",
+          "greenfield_scheduled_post_content",
+          "greenfield_story_drafts",
           "greenfield_story_groups",
           "greenfield_story_items",
           "post_content",
@@ -180812,7 +180821,8 @@
         "DELETE /v1/me/inmail/drafts/:draftId",
         "GET /v1/me/inmail/drafts/:draftId",
         "PATCH /v1/me/inmail/drafts/:draftId",
-        "POST /v1/me/inmail/drafts/:draftId/send"
+        "POST /v1/me/inmail/drafts/:draftId/send",
+        "GET /v1/me/storage-summary"
       ],
       "routeWrites": [
         "DELETE /v1/me/inmail/drafts/:draftId"
@@ -193072,6 +193082,7 @@
       ],
       "routeReads": [
         "DELETE /v1/attachments/:attachmentId",
+        "GET /v1/me/storage-summary",
         "POST /v1/posts"
       ],
       "routeWrites": [
@@ -198556,6 +198567,7 @@
       "jobWrites": [],
       "routeReads": [
         "DELETE /v1/attachments/:attachmentId",
+        "GET /v1/me/storage-summary",
         "POST /v1/posts"
       ],
       "routeWrites": [],
@@ -199542,6 +199554,7 @@
       ],
       "routeReads": [
         "DELETE /v1/attachments/:attachmentId",
+        "GET /v1/me/storage-summary",
         "GET /v1/me/story-drafts",
         "POST /v1/me/story-drafts",
         "DELETE /v1/me/story-drafts/:draftId",
