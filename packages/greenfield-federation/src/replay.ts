@@ -69,6 +69,16 @@ export function applyEnvelope(
     }
   }
   const expectedSequence = state.nextSequenceByAggregate.get(envelope.aggregate_id) ?? 1
+  // Loaded state is an input too: NaN makes both ordering comparisons
+  // below false, so any sequence would apply and poison the next mark,
+  // while zero, fractional or unsafe marks can never be filled exactly.
+  // This is corrupt local state, not a verdict on the envelope, so refuse
+  // before mutating anything instead of mislabelling the envelope.
+  if (!Number.isSafeInteger(expectedSequence) || expectedSequence < 1) {
+    throw new RangeError(
+      `Replay state next sequence for aggregate ${envelope.aggregate_id} must be a positive safe integer`,
+    )
+  }
   if (envelope.sequence_or_clock < expectedSequence) {
     return {
       outcome: 'duplicate',
