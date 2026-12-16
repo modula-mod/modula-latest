@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-16T16:13:13.601Z for branch `feat/finds-512-677-community-ops-1216`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-16T16:48:04.569Z for branch `feat/finds-512-677-community-ops-1216`; this does not claim deployment.
 
 - Runtime method routes: 1846
 - Application routes: 1313
@@ -20092,7 +20092,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `greenfield_communities`, `greenfield_community_event_responses`, `greenfield_community_events`, `greenfield_community_memberships`, `profiles`
+- Database reads: `blocks`, `greenfield_communities`, `greenfield_community_event_responses`, `greenfield_community_events`, `greenfield_community_memberships`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed

@@ -948,8 +948,11 @@ export class CommunityService {
    * the count is the same eligible set, not the raw response count. The
    * handle and display name are read directly rather than through profile
    * visibility: an organiser must be able to recognise the members who
-   * said they are coming, and nothing else about them is included. No
-   * check-in state exists, so none is implied.
+   * said they are coming, and nothing else about them is included. Blocks
+   * are a different boundary and are honoured in both directions inside
+   * the shared eligible query, so a blocked pair is absent from the page
+   * and from goingCount alike; an unblocked organiser still sees the full
+   * list. No check-in state exists, so none is implied.
    */
   async eventDoorList(
     communityId: string,
@@ -982,6 +985,12 @@ export class CommunityService {
       .where('membership.status', '=', 'active')
       .where('membership.role', '!=', 'restricted')
       .where('profile.deleted_at', 'is', null)
+      .where(sql<boolean>`NOT EXISTS (
+        SELECT 1 FROM blocks
+        WHERE blocks.deleted_at IS NULL
+          AND ((blocks.blocker_actor_id = ${actorId} AND blocks.blocked_actor_id = response.actor_id)
+            OR (blocks.blocker_actor_id = response.actor_id AND blocks.blocked_actor_id = ${actorId}))
+      )`)
     const counted = await eligible().select(sql<number>`count(*)::int`.as('count')).executeTakeFirstOrThrow()
     let query = eligible()
       .select([

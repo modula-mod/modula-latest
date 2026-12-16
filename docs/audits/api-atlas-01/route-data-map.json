@@ -6714,6 +6714,7 @@
   },
   "GET /v1/communities/:communityId/events/:eventId/door-list": {
     "reads": [
+      "blocks",
       "greenfield_communities",
       "greenfield_community_event_responses",
       "greenfield_community_events",

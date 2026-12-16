@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/finds-512-677-community-ops-1216",
-      "sourceSha256": "c72030c61e8e9569f099d1cea5178b448816102b8770fff9c13cd6638f39197a",
-      "capturedAt": "2026-12-16T16:13:13.601Z",
+      "sourceSha256": "4d89cfc216f223756424f6b5ee8c53b43e9f5859fe769ea010d0327ae59e493e",
+      "capturedAt": "2026-12-16T16:48:04.569Z",
       "routeCount": 1846
     },
     "status": "PASS"
@@ -45880,6 +45880,7 @@
       ],
       "data": {
         "reads": [
+          "blocks",
           "greenfield_communities",
           "greenfield_community_event_responses",
           "greenfield_community_events",
@@ -161137,6 +161138,7 @@
         "services/greenfield-api/src/domains/channels/visibility.ts",
         "services/greenfield-api/src/domains/comments/live.ts",
         "services/greenfield-api/src/domains/comments/service.ts",
+        "services/greenfield-api/src/domains/communities/service.ts",
         "services/greenfield-api/src/domains/e2ee/service.ts",
         "services/greenfield-api/src/domains/live/service.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
@@ -161183,6 +161185,7 @@
         "GET /v1/calls/ids/:code",
         "POST /v1/calls/ids/:code/calls",
         "GET /v1/comments/:commentId/replies",
+        "GET /v1/communities/:communityId/events/:eventId/door-list",
         "DELETE /v1/connections/:connectionId",
         "POST /v1/connections/:connectionId/refresh",
         "POST /v1/conversations/:id/calls",

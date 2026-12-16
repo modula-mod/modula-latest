@@ -160,6 +160,9 @@ describeIfDb('Community blueprint and event door list (finds 512, 677)', () => {
     const second = await createVerifiedUser(`dgo2${runSuffix}`.slice(0, 20), 'Door Second')
     const interested = await createVerifiedUser(`dint${runSuffix}`.slice(0, 20), 'Door Interested')
     const left = await createVerifiedUser(`dleft${runSuffix}`.slice(0, 20), 'Door Left')
+    const moderator = await createVerifiedUser(`dmod${runSuffix}`.slice(0, 20), 'Door Moderator')
+    const banned = await createVerifiedUser(`dban${runSuffix}`.slice(0, 20), 'Door Banned')
+    const restricted = await createVerifiedUser(`dres${runSuffix}`.slice(0, 20), 'Door Restricted')
     const outsider = await createVerifiedUser(`dout${runSuffix}`.slice(0, 20), 'Door Outsider')
 
     const created = await authed(owner.accessToken, 'POST', '/v1/communities', {
@@ -168,7 +171,7 @@ describeIfDb('Community blueprint and event door list (finds 512, 677)', () => {
     })
     expect(created.statusCode, created.body).toBe(201)
     const communityId = created.json().data.community.id as string
-    for (const person of [going, second, interested, left]) {
+    for (const person of [going, second, interested, left, moderator, banned, restricted]) {
       expect((await authed(person.accessToken, 'POST', `/v1/communities/${communityId}/join`, {})).statusCode).toBe(200)
     }
     const endsAt = new Date(Date.now() + 176_400_000)
@@ -185,6 +188,16 @@ describeIfDb('Community blueprint and event door list (finds 512, 677)', () => {
     expect((await respond(second, 'going')).statusCode).toBe(200)
     expect((await respond(interested, 'interested')).statusCode).toBe(200)
     expect((await respond(left, 'going')).statusCode).toBe(200)
+    expect((await respond(banned, 'going')).statusCode).toBe(200)
+    expect((await respond(restricted, 'going')).statusCode).toBe(200)
+    // No role or moderation route exists yet, so these live membership
+    // states are set directly, as in the event-privacy suite.
+    await db.updateTable('greenfield_community_memberships').set({role: 'moderator'})
+      .where('community_id', '=', communityId).where('actor_id', '=', moderator.actorId).execute()
+    await db.updateTable('greenfield_community_memberships').set({status: 'banned', joined_at: null})
+      .where('community_id', '=', communityId).where('actor_id', '=', banned.actorId).execute()
+    await db.updateTable('greenfield_community_memberships').set({role: 'restricted'})
+      .where('community_id', '=', communityId).where('actor_id', '=', restricted.actorId).execute()
     // Leaving after responding removes the person from the door, even
     // though the raw response row still exists.
     expect((await authed(left.accessToken, 'POST', `/v1/communities/${communityId}/leave`, {})).statusCode).toBe(200)
@@ -199,6 +212,8 @@ describeIfDb('Community blueprint and event door list (finds 512, 677)', () => {
     expect(list.body).not.toContain(EVENT_LOCATION)
     expect(list.body).not.toContain(interested.actorId)
     expect(list.body).not.toContain(left.actorId)
+    expect(list.body).not.toContain(banned.actorId)
+    expect(list.body).not.toContain(restricted.actorId)
     const doorList = list.json().data.doorList
     expect(doorList).toMatchObject({
       communityId, eventId, eventStatus: 'scheduled', capacity: 10, goingCount: 2,
@@ -220,6 +235,58 @@ describeIfDb('Community blueprint and event door list (finds 512, 677)', () => {
     expect(secondPage.attendees).toHaveLength(1)
     expect(secondPage.attendees[0].actorId).not.toBe(firstPage.attendees[0].actorId)
     expect(secondPage.nextCursor).toBeNull()
+
+    // A moderator, not just the owner, can run the door.
+    const moderatorList = await authed(moderator.accessToken, 'GET', doorUrl)
+    expect(moderatorList.statusCode, moderatorList.body).toBe(200)
+    expect(moderatorList.json().data.doorList.goingCount).toBe(2)
+    expect(moderatorList.json().data.doorList.attendees.map((attendee: any) => attendee.actorId).sort())
+      .toEqual([going.actorId, second.actorId].sort())
+
+    // Blocks are honoured in both directions, in the page and the count:
+    // a block must not let an organiser learn that someone said they are
+    // coming, not even through goingCount. The unblocked moderator still
+    // sees the full list throughout.
+    const blockNow = new Date()
+    await db.insertInto('blocks').values({
+      id: `door-block-attendee-${runSuffix}`, blocker_actor_id: going.actorId, blocked_actor_id: owner.actorId,
+      created_at: blockNow, updated_at: blockNow, deleted_at: null, version: 1,
+    }).execute()
+    const blockedByAttendee = await authed(owner.accessToken, 'GET', doorUrl)
+    expect(blockedByAttendee.statusCode, blockedByAttendee.body).toBe(200)
+    expect(blockedByAttendee.body).not.toContain(going.actorId)
+    expect(blockedByAttendee.json().data.doorList.goingCount).toBe(1)
+    expect(blockedByAttendee.json().data.doorList.attendees.map((attendee: any) => attendee.actorId))
+      .toEqual([second.actorId])
+    await db.insertInto('blocks').values({
+      id: `door-block-caller-${runSuffix}`, blocker_actor_id: owner.actorId, blocked_actor_id: second.actorId,
+      created_at: blockNow, updated_at: blockNow, deleted_at: null, version: 1,
+    }).execute()
+    const blockedBothWays = await authed(owner.accessToken, 'GET', doorUrl)
+    expect(blockedBothWays.statusCode, blockedBothWays.body).toBe(200)
+    expect(blockedBothWays.body).not.toContain(going.actorId)
+    expect(blockedBothWays.body).not.toContain(second.actorId)
+    expect(blockedBothWays.json().data.doorList).toMatchObject({goingCount: 0, attendees: []})
+    const unblocked = await authed(moderator.accessToken, 'GET', doorUrl)
+    expect(unblocked.statusCode, unblocked.body).toBe(200)
+    expect(unblocked.json().data.doorList.goingCount).toBe(2)
+    expect(unblocked.json().data.doorList.attendees.map((attendee: any) => attendee.actorId).sort())
+      .toEqual([going.actorId, second.actorId].sort())
+
+    // An event that has ended has no door either. The times are moved into
+    // the past directly, because creation rightly refuses a past event.
+    const endedEvent = await authed(owner.accessToken, 'POST', `/v1/communities/${communityId}/events`, {
+      title: 'Ended meet-up', startsAt: new Date(Date.now() + 172_800_000).toISOString(),
+      endsAt: new Date(Date.now() + 176_400_000).toISOString(), timezone: 'Europe/London', capacity: 10,
+      location: {type: 'inPerson', name: EVENT_LOCATION},
+    })
+    expect(endedEvent.statusCode, endedEvent.body).toBe(201)
+    const endedId = endedEvent.json().data.event.id as string
+    await db.updateTable('greenfield_community_events')
+      .set({starts_at: new Date(Date.now() - 7_200_000), ends_at: new Date(Date.now() - 3_600_000)})
+      .where('event_id', '=', endedId).execute()
+    expect((await authed(owner.accessToken, 'GET',
+      `/v1/communities/${communityId}/events/${endedId}/door-list`)).statusCode).toBe(409)
 
     // A cancelled event has no door.
     const cancelled = await authed(owner.accessToken, 'PATCH', `/v1/communities/${communityId}/events/${eventId}`, {
