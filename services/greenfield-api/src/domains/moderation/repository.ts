@@ -6,7 +6,7 @@ import {AuditRepository} from '../audit/repository.js'
 import {commentAttachmentIds, expireUnreferencedCommentAttachments} from '../comments/media.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
-const REPORT_TARGETS = new Set(['profile', 'post', 'comment', 'story', 'message', 'module_review', 'live-stream', 'other'])
+const REPORT_TARGETS = new Set(['profile', 'post', 'comment', 'story', 'message', 'module_review', 'live-stream', 'thought', 'other'])
 const REPORT_CATEGORIES = new Set(['spam', 'harassment', 'impersonation', 'illegal-content', 'privacy', 'other'])
 const REVIEW_STATUSES = new Set<ReportStatus>(['reviewing', 'resolved', 'dismissed'])
 const ACTION_TYPES = new Set<ModerationActionType>(['warning_recorded', 'content_removed', 'no_action'])
@@ -365,6 +365,12 @@ export class ModerationRepository {
       return Boolean(await this.db.selectFrom('greenfield_story_groups').select('group_id').where('group_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst())
     }
     if (targetType === 'live-stream') return Boolean(await this.db.selectFrom('live_streams').select('id').where('id', '=', targetId).executeTakeFirst())
+    if (targetType === 'thought') {
+      // A thought is reportable while its row exists, including after
+      // expiry (the 30-day retention window exists for this triage);
+      // a deleted thought is already gone.
+      return Boolean(await this.db.selectFrom('greenfield_thoughts').select('thought_id').where('thought_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst())
+    }
     return true
   }
 
@@ -403,6 +409,11 @@ export class ModerationRepository {
         hidden_reason: review.hidden_reason ?? reason,
         updated_at: now,
       }).where('review_id', '=', targetId).execute()
+      return
+    }
+    if (targetType === 'thought') {
+      const result = await db.updateTable('greenfield_thoughts').set({deleted_at: now, updated_at: now}).where('thought_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst()
+      if (!Number(result.numUpdatedRows ?? 0)) throw Object.assign(new Error('Reported content not found'), {code: 'NOT_FOUND'})
       return
     }
     throw Object.assign(new Error('Content removal is not valid for this target type'), {code: 'VALIDATION_FAILED'})

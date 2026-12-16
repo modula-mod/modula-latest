@@ -1,5 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto'
 import {sql, type Transaction} from 'kysely'
+import type {ThoughtMessageContext} from '@modula/api-contracts'
 import {badgesForActors, NO_BADGES, type PublicBadgeFields} from '../../premium/badges.js'
 
 import {TEEN_SAFETY_DEFAULTS, type TeenSafetyConfig} from '../../config/index.js'
@@ -83,6 +84,8 @@ export type MessageDto = {
   editedAt?: string | null
   deleted?: boolean
   storyContext?: StoryMessageContext
+  /** Set when this message was sent as a reply to a thought; identifiers only, never a content snapshot. */
+  thoughtContext?: ThoughtMessageContext
   /** Send-as delivery state (DESIGN.md §3). Only outbound external messages carry it. */
   sendStatus?: 'queued' | 'sending' | 'sent' | 'failed'
   /** Short user-facing reason for a failed send; never a credential or SMTP transcript. */
@@ -903,6 +906,24 @@ export class MessagingService {
     return contexts
   }
 
+  private async thoughtContexts(messageIds: string[]): Promise<Map<string, ThoughtMessageContext>> {
+    const contexts = new Map<string, ThoughtMessageContext>()
+    if (messageIds.length === 0) return contexts
+    const rows = await this.db
+      .selectFrom('greenfield_domain_events')
+      .select(['aggregate_id', 'payload'])
+      .where('event_type', '=', 'message.thought-replied')
+      .where('aggregate_type', '=', 'conversation-message')
+      .where('aggregate_id', 'in', messageIds)
+      .execute()
+    for (const row of rows) {
+      const payload = asRecord(row.payload)
+      const context = thoughtMessageContext(payload.thoughtContext)
+      if (context) contexts.set(row.aggregate_id, context)
+    }
+    return contexts
+  }
+
   private async unreadCounts(rows: {conversation_id: string; last_read_at: Date | null; kind?: string}[], viewer: string) {
     const map = new Map<string, number>()
     const hidden = rows.some(row => row.kind === 'group') ? [...await this.blockedSet(viewer)] : []
@@ -1408,13 +1429,14 @@ export class MessagingService {
     const oldest = page.at(-1)
     const others = await this.otherMembers([conversationId], viewer)
     const othersReadAt = await this.visibleReadTimes(viewer, conversationId)
-    const [people, contexts, extras] = await Promise.all([
+    const [people, contexts, thoughtContexts, extras] = await Promise.all([
       this.participants([viewer, ...(others.get(conversationId) ?? []), ...page.map(r => r.sender_actor_id).filter((id): id is string => id !== null), ...page.flatMap(r => r.forwarded_from_actor_id ? [r.forwarded_from_actor_id] : [])]),
       this.storyContexts(page.map(row => row.message_id)),
+      this.thoughtContexts(page.map(row => row.message_id)),
       this.messageExtras(page, viewer),
     ])
     if (page.some(row => row.forwarded_from_actor_id)) extras.hiddenForwardSenders = await this.blockedSet(viewer)
-    const items = page.reverse().map(row => this.messageDto(row, viewer, people, othersReadAt, extras, contexts.get(row.message_id)))
+    const items = page.reverse().map(row => this.messageDto(row, viewer, people, othersReadAt, extras, contexts.get(row.message_id), undefined, undefined, thoughtContexts.get(row.message_id)))
     return {items, nextCursor: hasMore && oldest ? encodeCursor(oldest.created_at, oldest.message_id) : null, hasMore}
   }
 
@@ -1549,6 +1571,7 @@ export class MessagingService {
     storyContext?: StoryMessageContext,
     mail?: Map<string, MailMessageSummary>,
     fullBodies?: Map<string, string | null>,
+    thoughtContext?: ThoughtMessageContext,
   ): MessageDto {
     const isOwn = row.sender_actor_id === viewer
     const read = isOwn && othersReadAt.length > 0 && othersReadAt.every(t => t >= row.created_at.getTime())
@@ -1586,6 +1609,7 @@ export class MessagingService {
       deleted,
       ...(row.send_status ? {sendStatus: row.send_status, sendError: row.send_error ?? null} : {}),
       ...(storyContext ? {storyContext} : {}),
+      ...(thoughtContext && !deleted ? {thoughtContext} : {}),
       ...(row.forwarded_from_actor_id && !deleted
         ? {forwardedFrom: {
           sender: extras?.hiddenForwardSenders?.has(row.forwarded_from_actor_id) ? null : (people.get(row.forwarded_from_actor_id) ?? null),
@@ -3434,6 +3458,24 @@ function storyMessageContext(value: unknown): StoryMessageContext | null {
     groupId: context.groupId,
     ownerActorId: context.ownerActorId,
     mediaKind: context.mediaKind,
+    createdAt: context.createdAt,
+    expiresAt: context.expiresAt,
+  }
+}
+
+function thoughtMessageContext(value: unknown): ThoughtMessageContext | null {
+  const context = asRecord(value)
+  if (
+    context.type !== 'thought' ||
+    typeof context.thoughtId !== 'string' ||
+    typeof context.ownerActorId !== 'string' ||
+    typeof context.createdAt !== 'string' ||
+    typeof context.expiresAt !== 'string'
+  ) return null
+  return {
+    type: 'thought',
+    thoughtId: context.thoughtId,
+    ownerActorId: context.ownerActorId,
     createdAt: context.createdAt,
     expiresAt: context.expiresAt,
   }

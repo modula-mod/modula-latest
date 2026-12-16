@@ -28,6 +28,7 @@ import {RULES_SWEEP_INTERVAL_MS, runRulesPass} from './push/rules.js'
 import {runSessionExpirySweep} from './sessions/expiry.js'
 import {DRAFT_SWEEP_INTERVAL_MS, runDraftRetentionSweep} from './drafts/sweep.js'
 import {GOAL_SWEEP_INTERVAL_MS, runGoalRetentionSweep} from './goals/sweep.js'
+import {THOUGHT_SWEEP_INTERVAL_MS, runThoughtRetentionSweep} from './thoughts/sweep.js'
 import {INBOUND_MAIL_SWEEP_INTERVAL_MS, runInboundMailSweep} from './mail/inbound-poller.js'
 import {probeMailTransport} from './mail/transport-probe.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
@@ -88,6 +89,7 @@ async function main() {
   let lastSessionExpiry = 0
   let lastDraftSweep = 0
   let lastGoalSweep = 0
+  let lastThoughtSweep = 0
   const apnsConfig = loadApnsConfig()
   const apns = apnsConfig ? new ApnsSender(apnsConfig) : null
   const webPushConfig = loadWebPushConfig()
@@ -334,6 +336,20 @@ async function main() {
         } catch (error) {
           metrics.increment('goalSweepErrors')
           log.error({operation: 'goals.retention', error}, 'goal retention sweep failed')
+        }
+      }
+      // Thought retention (Thoughts domain, provisional migration 188):
+      // hard-purge thoughts 30 days after expiry or deletion; reactions
+      // cascade. Reads already hide them from the expiry moment.
+      if (now - lastThoughtSweep >= THOUGHT_SWEEP_INTERVAL_MS) {
+        lastThoughtSweep = now
+        try {
+          const result = await runThoughtRetentionSweep(db)
+          metrics.increment('thoughtSweepRuns')
+          if (result.purgedThoughts > 0) log.info({operation: 'thoughts.retention', ...result}, 'thought retention sweep')
+        } catch (error) {
+          metrics.increment('thoughtSweepErrors')
+          log.error({operation: 'thoughts.retention', error}, 'thought retention sweep failed')
         }
       }
       if (now - lastDigest >= DIGEST_PASS_INTERVAL_MS) {

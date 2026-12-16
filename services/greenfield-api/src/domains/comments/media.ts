@@ -7,10 +7,13 @@ import {StickerService} from './sticker-service.js'
 export type CommentMediaItem =
   | {type: 'attachment'; attachmentId: string; kind: 'image' | 'video' | 'audio' | 'pdf' | 'document'; mimeType: string; width: number | null; height: number | null;
      fileName?: string; byteSize?: number; voice?: {durationMs: number; waveform: number[]}}
-  | {type: 'gif'; provider: 'giphy'; id: string; url: string; previewUrl: string | null; width: number | null; height: number | null; title: string | null}
+  | ({type: 'gif'} & GiphyGif)
   | {type: 'sticker'; packId: string; stickerId: string; emoji: string; label: string}
   | {type: 'poll'; question: string; options: string[]; closesAt: string | null}
   | {type: 'location'; latitude: number; longitude: number; name: string | null}
+
+/** A provider GIF selected through the server GIF proxy. */
+export type GiphyGif = {provider: 'giphy'; id: string; url: string; previewUrl: string | null; width: number | null; height: number | null; title: string | null}
 
 const MAX_ITEMS = 4
 const GIF_HOST = /^(media\d*|i)\.giphy\.com$/
@@ -31,6 +34,27 @@ function httpsUrl(value: unknown, hostPattern: RegExp): string | null {
 const dimension = (value: unknown) => {
   const n = Number(value)
   return Number.isInteger(n) && n > 0 && n <= 10000 ? n : null
+}
+
+/**
+ * The one GIPHY GIF validator, shared by comments and thoughts. Only
+ * HTTPS provider-media hosts are accepted, credentials in a URL are
+ * refused, and a supplied provider other than giphy is never relabelled.
+ * Callers that accept a bare GIF object reject unknown fields before
+ * calling this; comment media carries its own `type` discriminator.
+ */
+export function normalizeGiphyGif(entry: unknown): GiphyGif {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw invalid('Invalid GIF')
+  const gif = entry as Record<string, unknown>
+  if (gif.provider !== undefined && gif.provider !== 'giphy') throw invalid('Invalid GIF')
+  const url = httpsUrl(gif.url, GIF_HOST)
+  if (!url || typeof gif.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(gif.id)) throw invalid('Invalid GIF')
+  return {
+    provider: 'giphy', id: gif.id, url,
+    previewUrl: httpsUrl(gif.previewUrl, GIF_HOST),
+    width: dimension(gif.width), height: dimension(gif.height),
+    title: typeof gif.title === 'string' ? gif.title.slice(0, 140) : null,
+  }
 }
 
 /** Validates client-supplied media. Attachments must be ready, owned by the author, and image/video. */
@@ -60,14 +84,7 @@ export async function normalizeCommentMedia(db: ModulaDb, accountId: string, raw
       }
       items.push(item)
     } else if (entry?.type === 'gif') {
-      const url = httpsUrl(entry.url, GIF_HOST)
-      if (!url || typeof entry.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(entry.id)) throw invalid('Invalid GIF')
-      items.push({
-        type: 'gif', provider: 'giphy', id: entry.id, url,
-        previewUrl: httpsUrl(entry.previewUrl, GIF_HOST),
-        width: dimension(entry.width), height: dimension(entry.height),
-        title: typeof entry.title === 'string' ? entry.title.slice(0, 140) : null,
-      })
+      items.push({type: 'gif', ...normalizeGiphyGif(entry)})
     } else if (entry?.type === 'sticker') {
       const found = await new StickerService(db, process.env.MODULA_PUBLIC_API_URL ?? '').find(entry.stickerId)
       if (!found) throw invalid('Unknown sticker')

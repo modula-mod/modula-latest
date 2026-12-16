@@ -38,6 +38,8 @@ export interface MetricsSnapshot {
   draftSweepRuns: number
   goalSweepRuns: number
   goalSweepErrors: number
+  thoughtSweepRuns: number
+  thoughtSweepErrors: number
   draftSweepErrors: number
 }
 
@@ -77,6 +79,8 @@ class WorkerMetrics {
     draftSweepRuns: 0,
     goalSweepRuns: 0,
     goalSweepErrors: 0,
+    thoughtSweepRuns: 0,
+    thoughtSweepErrors: 0,
     draftSweepErrors: 0,
   }
 
