@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS greenfield_community_event_transfers;
+DROP TABLE IF EXISTS greenfield_community_event_change_policies;
+DROP TABLE IF EXISTS greenfield_creator_subscription_surveys;

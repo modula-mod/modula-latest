@@ -169,6 +169,7 @@ import {registerCollectionsDraftsRoutes} from './register-collections-drafts-rou
 import {registerExplainableDiscoveryRoutes} from './register-explainable-discovery-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
 import {registerGoalsRoutes} from './register-goals-routes.js'
+import {registerSurveysEventChangesRoutes} from './register-surveys-event-changes-routes.js'
 import {registerHandlesRoutes} from './register-handles-routes.js'
 import {registerFinanceRoutes} from './register-finance-routes.js'
 import {registerProfileTabsRoutes} from './register-profile-tabs-routes.js'
@@ -427,6 +428,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerExplainableDiscoveryRoutes(app, db, {feedConfig})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerSurveysEventChangesRoutes(app, db, {profileConfig, writeConfig, mutationsAllowed})
   await registerLegalPolicyRoutes(app, {feedConfig})
   await registerHandlesRoutes(app, db, {profileConfig, writeConfig, handleCheckConfig, mutationsAllowed})
   await registerProfileTabsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
