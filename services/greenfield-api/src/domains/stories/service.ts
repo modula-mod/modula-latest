@@ -30,6 +30,37 @@ export type StoryRingState =
   | 'uploading'
   | 'failed'
 
+/**
+ * Real media for an expanded rail card, so a client never has to stand an
+ * avatar or initials in for the story itself.
+ *
+ * Selection: the first live, ready item this viewer has not seen, in story
+ * order — the item opening the group would land on. When every live item
+ * has been seen, or for the owner, the latest live, ready item.
+ *
+ * The URLs are not signed and grant nothing on their own: the attachment
+ * content/thumbnail/preview routes and the inline story-media route each
+ * re-check the group audience, blocks and expiry on every fetch, exactly
+ * as they do for the full group DTO. Prefer `previewUrl`, then
+ * `thumbnailUrl` (for a video attachment these are its generated poster);
+ * `mediaUrl` is the original, which is the only URL inline media has and
+ * the fallback while an attachment derivative does not exist yet. An
+ * inline video has no generated poster, so a client that cannot take a
+ * frame from `mediaUrl` should keep its neutral card for that item.
+ */
+export type StoryRailPreview = {
+  itemId: string
+  mediaKind: 'image' | 'video'
+  mediaUrl: string | null
+  /** Generated derivatives; omitted until the thumbnail/preview exist. */
+  thumbnailUrl?: string
+  previewUrl?: string
+  viewed: boolean
+  createdAt: string
+  /** When this item stops being live, never later than the group. */
+  expiresAt: string
+}
+
 export type StoryRailEntry = {
   groupId: string
   ownerActorId: string
@@ -42,6 +73,12 @@ export type StoryRailEntry = {
   unviewedCount: number
   expiresAt: string
   isOwner: boolean
+  /**
+   * Null when there is nothing real to show: the add-story entry, a group
+   * whose live items are only uploading or failed, or an owner this viewer
+   * has muted. A group the viewer may not see has no entry at all.
+   */
+  preview: StoryRailPreview | null
 }
 
 export type StoryItemDto = {
@@ -157,17 +194,34 @@ export class StoryService {
       .orderBy('g.updated_at', 'desc')
       .execute()
 
+    // Muting has never removed a rail entry, and this slice does not change
+    // rail membership — but a muted owner's story media is not put on a
+    // card the viewer asked to quiet. Their preview stays null.
+    const mutedOwnerIds = new Set<string>()
+    if (viewerActorId) {
+      const mutes = await this.db
+        .selectFrom('mutes')
+        .select('muted_actor_id')
+        .where('muter_actor_id', '=', viewerActorId)
+        .where('deleted_at', 'is', null)
+        .execute()
+      for (const mute of mutes) mutedOwnerIds.add(mute.muted_actor_id)
+    }
+
     const entries: StoryRailEntry[] = []
+    const previewAttachments: {preview: StoryRailPreview; attachmentId: string}[] = []
     for (const group of groups) {
       if (!(await this.canViewGroup(viewerActorId, group.owner_actor_id, group.visibility))) {
         continue
       }
       const items = await this.db
         .selectFrom('greenfield_story_items')
-        .select(['item_id', 'status'])
+        .select(['item_id', 'status', 'media_kind', 'media_url', 'attachment_id', 'created_at'])
         .where('group_id', '=', group.group_id)
         .where('deleted_at', 'is', null)
         .where('created_at', '>', liveCutoff)
+        .orderBy('sort_order', 'asc')
+        .orderBy('created_at', 'asc')
         .execute()
       // Hide groups with no live (unexpired) items.
       if (items.length === 0) continue
@@ -176,6 +230,7 @@ export class StoryService {
       if (readyOrPending.length === 0) continue
 
       let viewedCount = 0
+      const viewedIds = new Set<string>()
       if (viewerActorId) {
         const views = await this.db
           .selectFrom('greenfield_story_views')
@@ -188,6 +243,7 @@ export class StoryService {
           )
           .execute()
         viewedCount = views.length
+        for (const view of views) viewedIds.add(view.item_id)
       }
 
       const isOwner = viewerActorId === group.owner_actor_id
@@ -203,6 +259,33 @@ export class StoryService {
       else if (viewedCount < readyCount) ringState = 'partial'
       else ringState = 'viewed'
 
+      // Only a live, ready item can be previewed: the group passed the
+      // audience/block check above, the item query already excludes
+      // deleted and expired items, and an uploading or failed item has no
+      // media a card may show.
+      const readyItems = items.filter(item => item.status === 'ready')
+      const previewItem = readyItems.length === 0 || (!isOwner && mutedOwnerIds.has(group.owner_actor_id))
+        ? null
+        : isOwner
+          ? readyItems[readyItems.length - 1]!
+          : readyItems.find(item => !viewedIds.has(item.item_id)) ?? readyItems[readyItems.length - 1]!
+      const preview: StoryRailPreview | null = previewItem
+        ? {
+            itemId: previewItem.item_id,
+            mediaKind: previewItem.media_kind,
+            mediaUrl: previewItem.media_url,
+            viewed: viewedIds.has(previewItem.item_id),
+            createdAt: previewItem.created_at.toISOString(),
+            expiresAt: new Date(Math.min(
+              group.expires_at.getTime(),
+              previewItem.created_at.getTime() + STORY_TTL_MS,
+            )).toISOString(),
+          }
+        : null
+      if (preview && previewItem?.attachment_id) {
+        previewAttachments.push({preview, attachmentId: previewItem.attachment_id})
+      }
+
       entries.push({
         groupId: group.group_id,
         ownerActorId: group.owner_actor_id,
@@ -215,7 +298,20 @@ export class StoryService {
         unviewedCount: Math.max(0, readyCount - viewedCount),
         expiresAt: group.expires_at.toISOString(),
         isOwner,
+        preview,
       })
+    }
+
+    // One derivative lookup for the whole rail, not one per card. A URL is
+    // only advertised once its key exists, so a client is never sent to a
+    // thumbnail or poster that would 404.
+    const derivatives = await derivativeUrlsForAttachments(
+      this.db, this.config.publicApiUrl, previewAttachments.map(entry => entry.attachmentId),
+    )
+    for (const {preview, attachmentId} of previewAttachments) {
+      const urls = derivatives.get(attachmentId)
+      if (urls?.thumbnailURL) preview.thumbnailUrl = urls.thumbnailURL
+      if (urls?.previewURL) preview.previewUrl = urls.previewURL
     }
 
     // Owner Add Story always first when authenticated.
@@ -243,6 +339,7 @@ export class StoryService {
             unviewedCount: 0,
             expiresAt: new Date(Date.now() + STORY_TTL_MS).toISOString(),
             isOwner: true,
+            preview: null,
           })
         }
       }
