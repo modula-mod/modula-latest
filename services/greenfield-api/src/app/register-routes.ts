@@ -108,7 +108,10 @@ import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js
 import {registerMolibooCelebrationRoutes} from './register-moliboo-celebration-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
+import {registerChannelPortableFeedsRoutes} from './register-channel-portable-feeds-routes.js'
+import {registerIdentityStandingRoutes} from './register-identity-standing-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
+import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
@@ -123,6 +126,7 @@ import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
+import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
 import {registerAdsRoutes} from '../domains/ads/routes.js'
@@ -158,7 +162,9 @@ import {registerIntelligenceLedgerPrivacyRoutes} from '../intelligence/ledger-pr
 import {registerAttachmentRoutes} from './register-attachment-routes.js'
 import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
+import {registerEventScheduleRoutes} from './register-event-schedule-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
+import {registerExplainableDiscoveryRoutes} from './register-explainable-discovery-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
 import {registerGoalsRoutes} from './register-goals-routes.js'
 import {registerHandlesRoutes} from './register-handles-routes.js'
@@ -414,7 +420,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerAttachmentRoutes(app, db, config, {writeConfig, feedConfig, mediaContentConfig, mutationsAllowed})
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerEventScheduleRoutes(app, db, {profileConfig})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerExplainableDiscoveryRoutes(app, db, {feedConfig})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerLegalPolicyRoutes(app, {feedConfig})
@@ -4237,7 +4245,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooCelebrationRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAccountExportRoutes(app, db, config, {feedConfig})
+  await registerChannelPortableFeedsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerIdentityStandingRoutes(app, db, {feedConfig})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
+  await registerRelatedPostsRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
@@ -4253,6 +4264,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 

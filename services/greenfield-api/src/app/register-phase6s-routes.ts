@@ -11,6 +11,7 @@ import {MentionService} from '../domains/mentions/service.js'
 import {QuoteService} from '../domains/quotes/service.js'
 import {ReactionService} from '../domains/reactions/service.js'
 import {SaveService} from '../domains/saves/service.js'
+import {ReadingService, type HistorySection} from '../domains/reading/service.js'
 import {ExtensionLifecycleService} from '../extensions/lifecycle-service.js'
 import {FunctionJobService} from '../functions/job-service.js'
 import {GreenfieldSessionService} from '../sessions/service.js'
@@ -56,6 +57,7 @@ export async function registerPhase6sRoutes(
   const comments = new CommentService(db, config.publicApiUrl)
   const quotes = new QuoteService(db, config.publicApiUrl)
   const saves = new SaveService(db, config.publicApiUrl)
+  const reading = new ReadingService(db, config.publicApiUrl)
   const mentions = new MentionService(db)
   const appearance = new AppearanceService(db)
   // GF-AUTH-FLOWS-01b (#193): the legacy /v1/accounts/recovery/request route is part of the
@@ -316,6 +318,48 @@ export async function registerPhase6sRoutes(
       return reply.send(successEnvelope(page, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Failed to load saves')
+    }
+  })
+
+  // Find 425: link context for the reader -- links the server extracted
+  // from the stored post text, plus the originating post re-authorised
+  // for this viewer at request time. Authenticated only (social:read),
+  // so it is never a public enumeration surface; a missing, private,
+  // blocked, deleted or hidden post is one identical 404. Nothing is
+  // fetched and no client-supplied URL is accepted.
+  app.get('/v1/posts/:postId/link-context', {
+    ...opts.feedConfig,
+    schema: {querystring: {type: 'object', additionalProperties: false, properties: {}}},
+  }, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      return reply.send(successEnvelope(await reading.linkContext(auth.actorId, postId), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Failed to load link context')
+    }
+  })
+  // Find 426: private History over the caller's own saves and likes.
+  // saved:manage, the capability the saves list already requires, and
+  // no parameter naming another identity. Watching and Reading answer
+  // unavailable in the response: modula records no such progress and
+  // this route starts recording none.
+  app.get('/v1/me/history', {
+    ...opts.feedConfig,
+    schema: {querystring: {type: 'object', additionalProperties: false, properties: {
+      section: {type: 'string', enum: ['saved', 'liked', 'watching', 'reading']},
+      limit: {type: 'integer', minimum: 1, maximum: 50}, cursor: {type: 'string', minLength: 1, maxLength: 512},
+    }}},
+  }, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'saved:manage')
+    if (!auth) return
+    try {
+      const query = (request.query ?? {}) as Record<string, unknown>
+      const page = await reading.history(auth.actorId, (query.section as HistorySection | undefined) ?? 'saved', parseLimit(query.limit), decodeCursor(query.cursor))
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Failed to load history')
     }
   })
 

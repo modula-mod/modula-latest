@@ -6019,6 +6019,22 @@
       "services/greenfield-api/src/domains/channels/service.ts#updateChannel"
     ]
   },
+  "GET /v1/channels/:channelId/feed.atom": {
+    "reads": [
+      "greenfield_broadcast_channel_messages",
+      "greenfield_broadcast_channels",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#apiBase",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#atomFeed",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#feedUrl"
+    ]
+  },
   "DELETE /v1/channels/:channelId/follow": {
     "reads": [
       "greenfield_broadcast_channel_follows",
@@ -6575,6 +6591,20 @@
       "services/greenfield-api/src/domains/communities/service.ts#publish",
       "services/greenfield-api/src/domains/communities/service.ts#summary",
       "services/greenfield-api/src/domains/communities/service.ts#update"
+    ]
+  },
+  "GET /v1/communities/:communityId/event-conflicts": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_events",
+      "greenfield_community_memberships"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/event-schedule.ts#communityConflicts"
     ]
   },
   "GET /v1/communities/:communityId/events": {
@@ -8825,6 +8855,52 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/effects/service.ts#listFeatured"
+    ]
+  },
+  "GET /v1/entity-references/:kind/:id/preview": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_event_responses",
+      "greenfield_community_events",
+      "greenfield_community_memberships",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/entity-references/service.ts#communityPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#communityVisible",
+      "services/greenfield-api/src/domains/entity-references/service.ts#eventPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#postPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#preview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#resolve"
+    ]
+  },
+  "POST /v1/entity-references/drop-check": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_event_responses",
+      "greenfield_community_events",
+      "greenfield_community_memberships",
+      "greenfield_saved_collections",
+      "post_saves",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/entity-references/service.ts#communityPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#communityVisible",
+      "services/greenfield-api/src/domains/entity-references/service.ts#dropCheck",
+      "services/greenfield-api/src/domains/entity-references/service.ts#eventPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#postPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#resolve"
     ]
   },
   "GET /v1/extensions": {
@@ -12638,6 +12714,21 @@
       "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
     ]
   },
+  "GET /v1/me/background-delta": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channel_messages",
+      "greenfield_broadcast_channels",
+      "notifications"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#backgroundDelta"
+    ]
+  },
   "GET /v1/me/call-settings": {
     "reads": [
       "greenfield_call_settings"
@@ -12687,6 +12778,50 @@
       "services/greenfield-api/src/domains/calls/service.ts#profiles",
       "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
       "services/greenfield-api/src/domains/calls/service.ts#toDto"
+    ]
+  },
+  "GET /v1/me/channel-subscriptions.opml": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#apiBase",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#exportOpml",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#feedUrl"
+    ]
+  },
+  "POST /v1/me/channel-subscriptions/import": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#apiBase",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#confirmImport",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#previewImport"
+    ]
+  },
+  "POST /v1/me/channel-subscriptions/import/preview": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#apiBase",
+      "services/greenfield-api/src/domains/channels/portable-feeds.ts#previewImport"
     ]
   },
   "GET /v1/me/close-friends": {
@@ -13025,6 +13160,36 @@
       "services/greenfield-api/src/premium/service.ts#membership"
     ]
   },
+  "GET /v1/me/event-schedule": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_event_responses",
+      "greenfield_community_events",
+      "greenfield_community_memberships"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/event-schedule.ts#personalSchedule"
+    ]
+  },
+  "GET /v1/me/event-schedule/ics": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_event_responses",
+      "greenfield_community_events",
+      "greenfield_community_memberships"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/event-schedule.ts#personalSchedule"
+    ]
+  },
   "GET /v1/me/export": {
     "reads": [
       "actors",
@@ -13081,7 +13246,8 @@
       "profile_links",
       "profiles",
       "push_notification_preferences",
-      "saved_searches"
+      "saved_searches",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -13756,6 +13922,26 @@
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#enforceCheckLimits",
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#present",
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#watch"
+    ]
+  },
+  "GET /v1/me/history": {
+    "reads": [
+      "blocks",
+      "greenfield_reactions",
+      "mutes",
+      "post_saves",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reading/service.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/reading/service.ts#history",
+      "services/greenfield-api/src/domains/reading/service.ts#likedCandidates",
+      "services/greenfield-api/src/domains/reading/service.ts#savedCandidates",
+      "services/greenfield-api/src/domains/reading/service.ts#withoutHiddenQuote"
     ]
   },
   "GET /v1/me/identities": {
@@ -15232,6 +15418,26 @@
       "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
       "services/greenfield-api/src/domains/posts/scheduling.ts#sendNow",
       "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
+  "GET /v1/me/standing": {
+    "reads": [
+      "greenfield_comments",
+      "greenfield_module_reviews",
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "live_streams",
+      "moderation_actions",
+      "posts",
+      "profiles",
+      "reports"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moderation/standing.ts#standing"
     ]
   },
   "GET /v1/me/story-drafts": {
@@ -19034,6 +19240,19 @@
       "services/greenfield-api/src/domains/reactions/service.ts#setReaction"
     ]
   },
+  "GET /v1/posts/:postId/link-context": {
+    "reads": [
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reading/service.ts#linkContext",
+      "services/greenfield-api/src/domains/reading/service.ts#withoutHiddenQuote"
+    ]
+  },
   "GET /v1/posts/:postId/poll": {
     "reads": [
       "greenfield_post_poll_options",
@@ -19207,6 +19426,19 @@
     "evidence": [
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost"
+    ]
+  },
+  "GET /v1/posts/:postId/related": {
+    "reads": [
+      "posts",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/discovery/related-posts.ts#listRelated"
     ]
   },
   "PATCH /v1/posts/:postId/reply-permission": {
@@ -19742,6 +19974,20 @@
       "services/greenfield-api/src/domains/posts/repository.ts#listRepliesForHandle",
       "services/greenfield-api/src/domains/posts/repository.ts#parseCreatedAtCursor",
       "services/greenfield-api/src/domains/posts/repository.ts#projectReplies"
+    ]
+  },
+  "GET /v1/profiles/:handle/topics": {
+    "reads": [
+      "greenfield_communities",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/discovery/explainable.ts#identityTopics"
     ]
   },
   "DELETE /v1/profiles/:profileId/block": {
@@ -21456,6 +21702,14 @@
       "services/greenfield-api/src/modules/distribution-service.ts#releaseDescriptor",
       "services/greenfield-api/src/modules/distribution-service.ts#releaseDescriptorById"
     ]
+  },
+  "GET /v1/registry/releases/:releaseId/revocation": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "POST /v1/reports": {
     "reads": [
