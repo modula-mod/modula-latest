@@ -3757,6 +3757,46 @@
       "services/greenfield-api/src/domains/attachments/service.ts#openStored"
     ]
   },
+  "DELETE /v1/attachments/:attachmentId/focal-point": {
+    "reads": [
+      "attachments"
+    ],
+    "writes": [
+      "attachments"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/attachments/focal-point.ts#clear",
+      "services/greenfield-api/src/domains/attachments/focal-point.ts#update"
+    ]
+  },
+  "GET /v1/attachments/:attachmentId/focal-point": {
+    "reads": [
+      "attachments"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "direct-handler-only",
+    "evidence": []
+  },
+  "PUT /v1/attachments/:attachmentId/focal-point": {
+    "reads": [
+      "attachments"
+    ],
+    "writes": [
+      "attachments"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/attachments/focal-point.ts#set",
+      "services/greenfield-api/src/domains/attachments/focal-point.ts#update"
+    ]
+  },
   "GET /v1/attachments/:attachmentId/preview": {
     "reads": [],
     "writes": [],
