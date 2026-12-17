@@ -318,6 +318,47 @@ describe('GF-D07-01 reconciliation core', () => {
     )
   })
 
+  it('invalid observations in any row order are the same rejection', () => {
+    // Canonical ordering was scoped to valid observations, so a rejected
+    // input still reported its issues in arrival order: the same corrupt
+    // rows read back in a different store order produced a different
+    // plan object, and any caller comparing or logging plans saw row
+    // order as if it were evidence. Rejection is a plan too.
+    const corrupt = [
+      obs(2, 'held', {eventId: ''}),
+      obs(1, 'held', {digest: 'nope'}),
+      obs(2, 'held', {digest: 'also-bad'}),
+      obs(0),
+      {...obs(3, 'held'), status: 'unknown' as unknown as ReconciliationObservation['status']},
+      obs(1, 'held', {payloadDigest: 'bad'}),
+    ]
+    const expected = planAggregateReconciliation(input({observations: corrupt, headSequence: 3}))
+    expect(expected).toMatchObject({
+      status: 'invalid', action: 'reject_input', missingCount: 0, missingRanges: [],
+    })
+    // Every corrupt row is still reported exactly once, duplicates kept:
+    // ordering the issues must not drop or merge any of them.
+    expect(expected.issues).toHaveLength(corrupt.length)
+    expect(expected.issues.every((i) => i.reason === 'INVALID_INPUT')).toBe(true)
+    const permutations = [
+      [...corrupt].reverse(),
+      [corrupt[3]!, corrupt[5]!, corrupt[0]!, corrupt[4]!, corrupt[1]!, corrupt[2]!],
+      [corrupt[4]!, corrupt[2]!, corrupt[5]!, corrupt[3]!, corrupt[0]!, corrupt[1]!],
+    ]
+    for (const observations of permutations) {
+      expect(planAggregateReconciliation(input({observations, headSequence: 3}))).toEqual(expected)
+    }
+    // Header faults keep their fixed field order ahead of the rows, and
+    // the caller's array is not mutated to get there.
+    const unsorted = [...corrupt].reverse()
+    const withHeader = planAggregateReconciliation(
+      input({observations: unsorted, headSequence: 3, maxRepairSequences: 0}),
+    )
+    expect(withHeader.issues[0]?.detail).toContain('maxRepairSequences')
+    expect(withHeader.issues.slice(1)).toEqual(expected.issues)
+    expect(unsorted).toEqual([...corrupt].reverse())
+  })
+
   it('batch planning is deterministic and envelope observations round-trip', () => {
     const plans = planReconciliation([
       input({aggregateId: 'b'}),

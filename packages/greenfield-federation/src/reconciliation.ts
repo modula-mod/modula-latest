@@ -186,17 +186,41 @@ function validate(input: AggregateReconciliationInput): ReconciliationIssue[] {
   if (!isSafeInt(max, 1) || max > RECONCILIATION_MAX_REPAIR_SEQUENCES) {
     bad(`maxRepairSequences must be an integer in 1..${RECONCILIATION_MAX_REPAIR_SEQUENCES}`)
   }
+  // Row faults are collected apart from the header faults above, whose
+  // fixed field order is already deterministic, and sorted before they
+  // are appended. Canonical ordering of valid observations (below) left
+  // rejection itself in arrival order, so the same corrupt rows read
+  // back in a different store order produced a different plan object --
+  // row order presented as evidence on the one path a corrupt store is
+  // most likely to take. Sorting the issues, not the observations, keeps
+  // this safe for rows too malformed for the observation comparator: an
+  // issue carries only a reason, a detail and maybe a sequence, so
+  // sequence (missing first, relationally, exact at any safe integer)
+  // then detail is a total order, and comparator 0 means identical
+  // issues. Nothing is dropped or merged: every corrupt row is still
+  // reported exactly once, duplicates included.
+  const rowIssues: ReconciliationIssue[] = []
+  const badRow = (detail: string, sequence?: number) =>
+    rowIssues.push({reason: 'INVALID_INPUT', detail, ...(sequence === undefined ? {} : {sequence})})
   for (const o of input.local.observations) {
-    if (!isSafeInt(o.sequence, 1)) bad('observation sequence must be an integer >= 1')
-    else if (!o.eventId) bad('observation eventId is empty', o.sequence)
-    else if (!DIGEST_PATTERN.test(o.digest)) bad('observation digest is not a lowercase SHA-256 hex digest', o.sequence)
+    if (!isSafeInt(o.sequence, 1)) badRow('observation sequence must be an integer >= 1')
+    else if (!o.eventId) badRow('observation eventId is empty', o.sequence)
+    else if (!DIGEST_PATTERN.test(o.digest)) badRow('observation digest is not a lowercase SHA-256 hex digest', o.sequence)
     else if (o.payloadDigest !== undefined && !DIGEST_PATTERN.test(o.payloadDigest)) {
-      bad('observation payloadDigest is not a lowercase SHA-256 hex digest', o.sequence)
+      badRow('observation payloadDigest is not a lowercase SHA-256 hex digest', o.sequence)
     } else if (o.status !== 'applied' && o.status !== 'held' && o.status !== 'received') {
-      bad('observation status must be applied, held or received', o.sequence)
+      badRow('observation status must be applied, held or received', o.sequence)
     }
   }
-  return issues
+  rowIssues.sort((a, b) => {
+    if (a.sequence === undefined || b.sequence === undefined) {
+      if (a.sequence !== b.sequence) return a.sequence === undefined ? -1 : 1
+    } else if (a.sequence !== b.sequence) {
+      return a.sequence < b.sequence ? -1 : 1
+    }
+    return compareStrings(a.detail, b.detail)
+  })
+  return [...issues, ...rowIssues]
 }
 
 const STATUS_RANK: Record<ReconciliationObservationStatus, number> = {received: 0, held: 1, applied: 2}
