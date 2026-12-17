@@ -5,6 +5,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {GreenfieldEventBus} from '../../events/index.js'
 import {AuditRepository} from '../audit/repository.js'
+import {ageGroupForDateOfBirth, isUsableDateOfBirth} from '../teen-safety/policy.js'
 import {
   creatorShareOf,
   MAX_SINGLE_PAYMENT_MINOR,
@@ -28,6 +29,8 @@ type GiftRow = Database['greenfield_creator_gifts']
 type PayoutRow = Database['greenfield_creator_payouts']
 
 const LIVE_SUBSCRIPTION_STATUSES = ['pending_payment', 'active', 'cancelling', 'past_due'] as const
+/** Tips are 18+ by decision, not by the configurable teen-safety threshold. */
+const TIP_ADULT_POLICY = {teenAge: 18, youngTeenAge: 16} as const
 
 /**
  * Creator monetisation (P2): subscriptions, tips, gifts, ledger
@@ -60,7 +63,8 @@ const LIVE_SUBSCRIPTION_STATUSES = ['pending_payment', 'active', 'cancelling', '
  * - Gift/tip/subscription amounts are validated against the
  *   configured currency and the single-payment bounds. The creator's
  *   share is creatorShare (default 70%); tips settle 100% to the
- *   creator (tipPlatformFee default 0).
+ *   creator (a non-zero tip platform fee fails boot). Tips are
+ *   18+ on both sides and unknown age fails closed.
  *
  * Premium interaction: creator subscriptions are a separate product
  * from Modula Premium membership. These routes are NOT inside the
@@ -115,6 +119,7 @@ export class MonetisationService {
 
   async enableCreator(accountId: string): Promise<{enabled: boolean; payoutAccountConnected: boolean}> {
     this.requireMonetisationEnabled()
+    await this.requireAdult(accountId)
     const now = new Date()
     const profile = await this.db
       .insertInto('greenfield_creator_profiles')
@@ -230,6 +235,10 @@ export class MonetisationService {
     const creatorAccountId = await this.resolveCreator(input.creatorHandle)
     if (creatorAccountId === accountId) throw domainError('CONFLICT', 'You cannot tip yourself')
     await this.requireCreatorEnabled(creatorAccountId)
+    // Both sides, before any provider call: a pre-existing enabled
+    // profile does not make an unknown-age or minor creator tippable.
+    await this.requireAdult(accountId)
+    await this.requireAdult(creatorAccountId)
     const amountMinor = validateAmountMinor(input.amountMinor, 'amountMinor')
     if (input.currency !== undefined && input.currency !== this.config.currency) {
       throw domainError('VALIDATION_FAILED', `currency must be ${this.config.currency}`)
@@ -471,6 +480,23 @@ export class MonetisationService {
 
   private requireProviderConfigured(): void {
     if (!this.provider.configured) throw domainError('CAPABILITY_DISABLED', 'No payment provider is connected to Modula yet, so nothing can be earned or paid out.')
+  }
+
+  /**
+   * 18+ or nothing. Missing account, unknown, unusable or under-18
+   * date of birth all fail closed with the same generic refusal, so
+   * the response never carries a date of birth or says which side of
+   * a tip was ineligible. Self-declared DOB is a gate, not age
+   * assurance; provider/counsel answers are still owed before live.
+   */
+  private async requireAdult(accountId: string): Promise<void> {
+    const row = await this.db.selectFrom('greenfield_accounts').select('date_of_birth')
+      .where('account_id', '=', accountId).executeTakeFirst()
+    const dateOfBirth = row?.date_of_birth ?? null
+    const now = new Date()
+    if (!dateOfBirth || !isUsableDateOfBirth(dateOfBirth, now) || ageGroupForDateOfBirth(dateOfBirth, now, TIP_ADULT_POLICY) !== 'adult') {
+      throw domainError('FORBIDDEN', 'Tips are only available to adults aged 18 or over')
+    }
   }
 
   private tierForId(tierId: unknown): SubscriptionTierConfig {

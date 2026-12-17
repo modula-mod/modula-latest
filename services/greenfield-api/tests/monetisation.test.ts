@@ -67,7 +67,13 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
 
   type User = {accountId: string; actorId: string; profileId: string; handle: string; accessToken: string}
 
-  async function createVerifiedUser(handle: string, displayName: string): Promise<User> {
+  const adultDateOfBirth = new Date(Date.UTC(1990, 0, 1))
+  const minorDateOfBirth = (() => {
+    const now = new Date()
+    return new Date(Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()))
+  })()
+
+  async function createVerifiedUser(handle: string, displayName: string, dateOfBirth: Date | null = adultDateOfBirth): Promise<User> {
     const password = 'secure-pass-word-1'
     const email = `${handle}@example.com`
     const register = await app.inject({
@@ -85,6 +91,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     const me = await app.inject({method: 'GET', url: '/v1/accounts/me', headers: {authorization: `Bearer ${accessToken}`}})
     expect(me.statusCode).toBe(200)
     const accountId = me.json().data.accountId
+    await db.updateTable('greenfield_accounts').set({date_of_birth: dateOfBirth}).where('account_id', '=', accountId).execute()
     const profile = await db
       .selectFrom('actors')
       .innerJoin('profiles', 'profiles.actor_id', 'actors.id')
@@ -213,6 +220,44 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     })
     expect(refunded.json().data).toMatchObject({received: true, settled: true})
     expect(await creatorBalance(creator)).toBe(0)
+  })
+
+  it('refuses tips and creator enablement for unknown-age and minor accounts, with no provider intent', async () => {
+    const creator = await createVerifiedUser(`p2-age-creator-${suffix}`, 'P2 Age Creator')
+    const sender = await createVerifiedUser(`p2-age-sender-${suffix}`, 'P2 Age Sender')
+    expect((await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})).statusCode).toBe(201)
+    const unknownSender = await createVerifiedUser(`p2-age-usend-${suffix}`, 'Unknown Sender', null)
+    const minorSender = await createVerifiedUser(`p2-age-msend-${suffix}`, 'Minor Sender', minorDateOfBirth)
+    const unknownCreator = await createVerifiedUser(`p2-age-ucre-${suffix}`, 'Unknown Creator', null)
+    const minorCreator = await createVerifiedUser(`p2-age-mcre-${suffix}`, 'Minor Creator', minorDateOfBirth)
+
+    for (const ineligible of [unknownCreator, minorCreator]) {
+      const enable = await authed(ineligible, 'POST', '/v1/creator/monetisation/enable', {})
+      expect(enable.statusCode, enable.body).toBe(403)
+      expect(enable.json().error.code).toBe('FORBIDDEN')
+      // Defence in depth: even a pre-existing enabled profile is not tippable.
+      const now = new Date()
+      await db.insertInto('greenfield_creator_profiles')
+        .values({account_id: ineligible.accountId, enabled: true, stripe_account_id: null, created_at: now, updated_at: now})
+        .execute()
+    }
+
+    const intentsBefore = fake.paymentIntents.length
+    const tipsBefore = await db.selectFrom('greenfield_creator_tips').select('tip_id').execute()
+    const attempts = [
+      await authed(unknownSender, 'POST', '/v1/creator/tips', {creatorHandle: creator.handle, amountMinor: 1000}),
+      await authed(minorSender, 'POST', '/v1/creator/tips', {creatorHandle: creator.handle, amountMinor: 1000}),
+      await authed(sender, 'POST', '/v1/creator/tips', {creatorHandle: unknownCreator.handle, amountMinor: 1000}),
+      await authed(sender, 'POST', '/v1/creator/tips', {creatorHandle: minorCreator.handle, amountMinor: 1000}),
+    ]
+    for (const attempt of attempts) {
+      expect(attempt.statusCode, attempt.body).toBe(403)
+      expect(attempt.json().error).toMatchObject({code: 'FORBIDDEN', message: 'Tips are only available to adults aged 18 or over'})
+      expect(attempt.body).not.toContain('date_of_birth')
+      expect(attempt.body).not.toContain(minorDateOfBirth.toISOString().slice(0, 10))
+    }
+    expect(fake.paymentIntents).toHaveLength(intentsBefore)
+    expect(await db.selectFrom('greenfield_creator_tips').select('tip_id').execute()).toHaveLength(tipsBefore.length)
   })
 
   it('gifts on posts settle 70% to the creator', async () => {

@@ -5,11 +5,12 @@ import { DEFAULT_MAIL_WORDMARK_URL } from '../mail/contract.js'
 import {
   DEFAULT_CREATOR_SHARE,
   DEFAULT_PAYOUT_THRESHOLD_MINOR,
-  DEFAULT_TIP_PLATFORM_FEE,
   parseCurrency,
   parseShare,
   parseSubscriptionTiers,
   parseThresholdMinor,
+  parseTipPlatformFee,
+  stripeConfigured,
   type SubscriptionTierConfig,
 } from '../domains/monetisation/config.js'
 import {
@@ -1227,14 +1228,14 @@ function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig 
     provider,
     currency,
     creatorShare: parseShare(raw.MODULA_MONETISATION_CREATOR_SHARE, 'MODULA_MONETISATION_CREATOR_SHARE', DEFAULT_CREATOR_SHARE),
-    tipPlatformFee: parseShare(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE, 'MODULA_MONETISATION_TIP_PLATFORM_FEE', DEFAULT_TIP_PLATFORM_FEE),
+    tipPlatformFee: parseTipPlatformFee(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE),
     payoutThresholdMinor: parseThresholdMinor(raw.MODULA_MONETISATION_PAYOUT_THRESHOLD_MINOR),
     subscriptionTiers: parseSubscriptionTiers(raw.MODULA_MONETISATION_SUBSCRIPTION_TIERS, currency),
     stripe: {
       secretKey: raw.MODULA_STRIPE_SECRET_KEY ?? null,
       publishableKey: raw.MODULA_STRIPE_PUBLISHABLE_KEY ?? null,
       webhookSecret: raw.MODULA_STRIPE_WEBHOOK_SECRET ?? null,
-      configured: Boolean(raw.MODULA_STRIPE_SECRET_KEY),
+      configured: stripeConfigured(raw.MODULA_STRIPE_SECRET_KEY, raw.MODULA_STRIPE_WEBHOOK_SECRET),
     },
   }
 }
