@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "merge-train-g-1217",
-      "sourceSha256": "f6fd3fa591d54433196c3b3c9c4584231a7a1d3313810f1377dc4c5b2f175a91",
-      "capturedAt": "2026-12-17T15:07:06.101Z",
+      "branch": "merge-train-h-1217",
+      "sourceSha256": "642aa6d790657699b62002c1cc7b38482340d8d457188b169a0376a3895ddd3c",
+      "capturedAt": "2026-12-17T15:40:36.584Z",
       "routeCount": 1900
     },
     "status": "PASS"
@@ -5520,12 +5520,16 @@
         "reads": [
           "actors",
           "blocks",
-          "profiles"
+          "mutes",
+          "profiles",
+          "the",
+          "this"
         ],
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/settings-v2/service.ts#blocks",
-          "services/greenfield-api/src/settings-v2/service.ts#mapRelations"
+          "services/greenfield-api/src/settings-v2/service.ts#mapRelations",
+          "services/greenfield-api/src/settings-v2/service.ts#relationPage"
         ],
         "confidence": "method-level-static"
       },
@@ -6198,13 +6202,17 @@
       "data": {
         "reads": [
           "actors",
+          "blocks",
           "mutes",
-          "profiles"
+          "profiles",
+          "the",
+          "this"
         ],
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/settings-v2/service.ts#mapRelations",
-          "services/greenfield-api/src/settings-v2/service.ts#mutes"
+          "services/greenfield-api/src/settings-v2/service.ts#mutes",
+          "services/greenfield-api/src/settings-v2/service.ts#relationPage"
         ],
         "confidence": "method-level-static"
       },
@@ -165800,6 +165808,7 @@
       "jobWrites": [],
       "routeReads": [
         "GET /v1/accounts/me/blocks",
+        "GET /v1/accounts/me/mutes",
         "POST /v1/admin/ops/policy/evaluate",
         "POST /v1/audio-rooms/:roomId/invites",
         "POST /v1/audio-rooms/:roomId/join",
@@ -210660,6 +210669,7 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/accounts/me/blocks",
         "GET /v1/accounts/me/mutes",
         "GET /v1/activity",
         "GET /v1/comments/:commentId/replies",
