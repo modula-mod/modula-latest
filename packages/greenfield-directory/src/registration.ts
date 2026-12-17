@@ -242,7 +242,8 @@ export async function submitRegistration(
  * Answer the proof-of-possession challenge (D04 §2 step 4, AC2): the
  * registrant signs the nonce with its NODE_IDENTITY key. On success the
  * record is created `pending` / trust `unverified` (fresh registration)
- * or the stored manifest is updated (re-issue, status preserved).
+ * or the stored manifest is updated (re-issue, status preserved unless
+ * a local_proof manifest withdraws certification; see below).
  */
 export async function answerChallenge(
   store: DirectoryStore,
@@ -288,6 +289,22 @@ export async function answerChallenge(
         throw new DirectoryError('SHORT_NAME_UNAVAILABLE', `Short name ${manifest.short_name} is already held`)
       }
     }
+    // Certification was granted against a production manifest: certifyNode
+    // refuses a local_proof manifest outright, so a re-issue onto one cannot
+    // carry that certification over. Withdraw it here rather than serving a
+    // certified local_proof record. A suspended node stays suspended (the
+    // operator still decides reinstatement, which then lands in pending);
+    // only a certified node changes status. An eligible production re-issue
+    // preserves status and certification exactly as before. Whether other
+    // material manifest changes should also require re-certification is a
+    // policy question this does not decide.
+    const holdsCertification =
+      existing.status === 'certified' ||
+      existing.trust_level === 'certified' ||
+      existing.certified_at !== null
+    const withdrawCertification = manifest.local_proof === true && holdsCertification
+    const status =
+      withdrawCertification && existing.status === 'certified' ? 'pending' : existing.status
     const updated = await store.updateRecord(manifest.node_id, {
       short_name: manifest.short_name,
       manifest_digest: `sha256:${manifestDigest(manifest)}`,
@@ -301,13 +318,18 @@ export async function answerChallenge(
       capabilities: manifest.capabilities,
       manifest,
       updated_at: now.toISOString(),
+      ...(withdrawCertification
+        ? {status, trust_level: 'unverified' as const, certified_at: null}
+        : {}),
     })
     if (!updated) throw new DirectoryError('NODE_NOT_FOUND', `Node ${manifest.node_id} is not registered`)
     await store.insertTransition({
       node_id: manifest.node_id,
       from_status: existing.status,
-      to_status: existing.status,
-      reason: 'manifest re-issued',
+      to_status: status,
+      reason: withdrawCertification
+        ? 'manifest re-issued as local_proof; certification withdrawn'
+        : 'manifest re-issued',
       actor: `node:${manifest.node_id}`,
       created_at: now.toISOString(),
     })
