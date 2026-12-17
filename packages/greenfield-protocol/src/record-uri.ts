@@ -5,6 +5,18 @@
 
 const URI_PREFIX = 'modula://'
 
+/**
+ * One segment is one id and nothing else: URI structure characters
+ * (slash, query, fragment, backslash), whitespace/controls and dot
+ * segments are refused, so a peer cannot spell one record several ways
+ * or smuggle a query or fragment inside a parsed id.
+ */
+const SEGMENT_FORBIDDEN = /[/\\?#\s\u0000-\u001f\u007f]/
+
+function isRecordUriSegment(value: string): boolean {
+  return value.length > 0 && value !== '.' && value !== '..' && !SEGMENT_FORBIDDEN.test(value)
+}
+
 export type ParsedGreenfieldRecordUri = {
   accountId: string
   collection: string
@@ -19,8 +31,8 @@ export function formatGreenfieldRecordUri(
   if (!accountId || !collection || !recordId) {
     throw new Error('Greenfield record URI requires accountId, collection, and recordId')
   }
-  if (accountId.includes('/') || collection.includes('/') || recordId.includes('/')) {
-    throw new Error('Greenfield record URI segments must not contain "/"')
+  if (!isRecordUriSegment(accountId) || !isRecordUriSegment(collection) || !isRecordUriSegment(recordId)) {
+    throw new Error('Greenfield record URI segments must be single ids without URI structure characters')
   }
   return `${URI_PREFIX}${accountId}/${collection}/${recordId}`
 }
@@ -31,7 +43,7 @@ export function parseGreenfieldRecordUri(uri: string): ParsedGreenfieldRecordUri
   }
   const rest = uri.slice(URI_PREFIX.length)
   const parts = rest.split('/')
-  if (parts.length !== 3 || parts.some(part => !part)) {
+  if (parts.length !== 3 || parts.some(part => !isRecordUriSegment(part))) {
     throw new Error('Greenfield record URI must be modula://<accountId>/<collection>/<recordId>')
   }
   const [accountId, collection, recordId] = parts
