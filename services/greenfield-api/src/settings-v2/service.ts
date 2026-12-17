@@ -6,6 +6,7 @@ import {CredentialRegistryService} from '../auth/credentials/service.js'
 import type {GreenfieldSessionService} from '../sessions/service.js'
 import {minor} from '../domains/finance/money.js'
 import {resolveAppPreferences, validateAppPreferencePatch, type AppPreferences} from './preferences.js'
+import {CONVERSATION_MUTES_PREFERENCE_KEY} from '../domains/notifications/conversation-mute.js'
 
 export const INSIGHT_WINDOWS = [7, 28, 90] as const
 export type InsightWindow = (typeof INSIGHT_WINDOWS)[number]
@@ -55,7 +56,14 @@ export class SettingsV2Service {
     const now = new Date()
     await this.db.transaction().execute(async trx => {
       const current = await trx.selectFrom('greenfield_account_app_preferences').select(['preferences']).where('account_id', '=', accountId).forUpdate().executeTakeFirst()
-      const merged = {...resolveAppPreferences(current?.preferences), ...patch}
+      const merged: Record<string, unknown> = {...resolveAppPreferences(current?.preferences), ...patch}
+      // Find 416 mutes share this JSONB under a reserved key the app
+      // preference rules do not know; a preference patch must never wipe
+      // a member's muted conversations.
+      const stored = current?.preferences
+      if (stored && typeof stored === 'object' && !Array.isArray(stored) && CONVERSATION_MUTES_PREFERENCE_KEY in stored) {
+        merged[CONVERSATION_MUTES_PREFERENCE_KEY] = (stored as Record<string, unknown>)[CONVERSATION_MUTES_PREFERENCE_KEY]
+      }
       if (current) {
         await trx.updateTable('greenfield_account_app_preferences')
           .set({preferences: JSON.stringify(merged) as any, version: sql`version + 1` as any, updated_at: now})
