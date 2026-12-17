@@ -821,6 +821,7 @@ jobs:
           tests/phase7l.profile-update.test.ts
           tests/profile-not-visible.test.ts
           tests/post04.attachments.test.ts
+          tests/media-derivatives.test.ts
           tests/greenfield-backend-v1.social-completion.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
@@ -849,6 +850,7 @@ jobs:
           tests/phase7l.profile-update.test.ts
           tests/profile-not-visible.test.ts
           tests/post04.attachments.test.ts
+          tests/media-derivatives.test.ts
           tests/greenfield-backend-v1.social-completion.test.ts
 
       # GF-TEST-DB-01: backend v1 ledgers, fabrics, entitlements and privilege rollback.
