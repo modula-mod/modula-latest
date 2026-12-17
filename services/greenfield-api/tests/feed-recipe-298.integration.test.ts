@@ -90,12 +90,32 @@ describeIfDb('Find 298 feed recipe', () => {
       ...(payload === undefined ? {} : {payload}),
     })
 
-  async function createPost(user: User, text: string, audience = 'public'): Promise<string> {
+  async function createPost(user: User, text: string, audience = 'public', feed = 'forYou'): Promise<string> {
     const post = await authed(user, 'POST', '/v1/posts', {
-      text, audience, feed: 'forYou', idempotencyKey: `feed-recipe-${suffix}-${randomUUID()}`,
+      text, audience, feed, idempotencyKey: `feed-recipe-${suffix}-${randomUUID()}`,
     })
     expect(post.statusCode, post.body).toBe(201)
     return post.json().data.id as string
+  }
+
+  /** Every item id from a cursor-paged feed-items endpoint, as this viewer. */
+  async function collectItemIds(user: User, url: string): Promise<string[]> {
+    const seen: string[] = []
+    let cursor: string | null = null
+    for (let pageNo = 0; pageNo < 30; pageNo += 1) {
+      const query = `limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
+      const res = await authed(user, 'GET', `${url}?${query}`)
+      expect(res.statusCode, res.body).toBe(200)
+      const data = res.json().data
+      for (const item of data.items) {
+        const id = (item.payload?.id ?? item.id) as string
+        if (!seen.includes(id)) seen.push(id)
+      }
+      if (!data.hasMore) break
+      expect(data.nextCursor).not.toBeNull()
+      cursor = data.nextCursor
+    }
+    return seen
   }
 
   async function createFeed(user: User, body: unknown): Promise<any> {
@@ -234,19 +254,27 @@ describeIfDb('Find 298 feed recipe', () => {
     expect(week.sections).toBeNull()
 
     const following = await get('following')
-    expect(following.alwaysExcluded).toEqual(['non-public-posts', 'deleted-posts', 'blocked-or-muted-authors'])
+    expect(following.alwaysExcluded).toEqual([
+      'non-public-posts', 'deleted-posts', 'blocked-or-muted-authors',
+      'exclusive-feed-profile-members', 'posts-hidden-by-active-quiet-words',
+    ])
     expect(following.description).toContain('Empty when signed out')
 
     const forYou = await get('for-you')
-    expect(forYou.alwaysExcluded).toEqual(
-      ['non-public-posts', 'deleted-posts', 'posts-outside-forYou-and-following-feed-tags', 'blocked-or-muted-authors'],
-    )
+    expect(forYou.alwaysExcluded).toEqual([
+      'non-public-posts', 'deleted-posts', 'posts-outside-forYou-and-following-feed-tags',
+      'blocked-or-muted-authors', 'exclusive-feed-profile-members', 'posts-hidden-by-active-quiet-words',
+    ])
     expect(forYou.ranking.mode).toBe('ranking-v1')
+    // The old false claim must never return: the viewer removes more
+    // than blocked or muted authors here.
+    expect(forYou.description).not.toContain('only removes')
 
     const modules = await get('modules')
-    expect(modules.alwaysExcluded).toEqual(
-      ['non-public-posts', 'deleted-posts', 'posts-without-the-modules-feed-tag', 'blocked-or-muted-authors'],
-    )
+    expect(modules.alwaysExcluded).toEqual([
+      'non-public-posts', 'deleted-posts', 'posts-without-the-modules-feed-tag',
+      'blocked-or-muted-authors', 'posts-hidden-by-active-quiet-words',
+    ])
 
     const video = await get('video')
     expect(video.alwaysExcluded).toEqual([
@@ -257,6 +285,26 @@ describeIfDb('Find 298 feed recipe', () => {
       'active-trial-reels-of-authors-the-viewer-follows',
       'blocked-or-muted-authors',
     ])
+
+    // Scope, stated exactly: exclusive removal is following/for-you
+    // only, active Quiet words add modules, and video, Discover and
+    // Week Summary resolve with neither filter, so neither is claimed
+    // anywhere in their recipes.
+    for (const recipe of [following, forYou]) {
+      expect(recipe.description).toContain(
+        'Profile members of exclusive custom feeds owned by the signed-in account are also removed, never the viewer themself.',
+      )
+    }
+    for (const recipe of [following, forYou, modules]) {
+      expect(recipe.description).toContain(
+        'Active Quiet words for the viewing identity hide matching posts, including a match in quoted text, except posts by the viewer themself; a rule may also spare followed authors.',
+      )
+    }
+    expect(modules.description).not.toContain('exclusive')
+    for (const recipe of [video, discover, week]) {
+      expect(JSON.stringify(recipe).toLowerCase()).not.toContain('quiet')
+      expect(JSON.stringify(recipe).toLowerCase()).not.toContain('exclusive')
+    }
   })
 
   it('excludeAuthors excludes by actor id and by legacy profile id; mutes hold in samples', async () => {
@@ -302,5 +350,82 @@ describeIfDb('Find 298 feed recipe', () => {
     expect(ids(mutedRecipe)).not.toContain(excludedPost)
     const anonRecipe = (await app.inject({method: 'GET', url: `/v1/feeds/${open.id}/recipe?samples=10`})).json().data
     expect(ids(anonRecipe)).toContain(excludedPost)
+  })
+
+  it('recipe truth holds against an exclusive member and active Quiet words, feed by feed', async () => {
+    const viewer = await createVerifiedUser(`fr-truth-v-${suffix}`, 'Truth Viewer')
+    const member = await createVerifiedUser(`fr-truth-m-${suffix}`, 'Truth Member')
+    const author = await createVerifiedUser(`fr-truth-a-${suffix}`, 'Truth Author')
+    const stranger = await createVerifiedUser(`fr-truth-s-${suffix}`, 'Truth Stranger')
+    expect((await authed(viewer, 'POST', `/v1/profiles/${member.profileId}/follow`)).statusCode).toBe(200)
+    expect((await authed(viewer, 'POST', `/v1/profiles/${author.profileId}/follow`)).statusCode).toBe(200)
+
+    const term = `quiet${suffix}`
+    const sparedTerm = `spared${suffix}`
+    const memberPost = await createPost(member, `Member post ${suffix}`)
+    const memberModules = await createPost(member, `Member announcement ${suffix}`, 'public', 'modules')
+    const quietAuthorPost = await createPost(author, `Author ${term} post`)
+    const quietModules = await createPost(author, `Announcement ${term} post`, 'public', 'modules')
+    const quietStrangerPost = await createPost(stranger, `Stranger ${term} post`)
+    const ownQuietPost = await createPost(viewer, `Own ${term} post`)
+    const sparedFollowedPost = await createPost(author, `Followed ${sparedTerm} post`)
+    const sparedStrangerPost = await createPost(stranger, `Stranger ${sparedTerm} post`)
+
+    // The viewer lists themself too: exclusive removal must never remove
+    // the viewer, and the Quiet exception must keep their own post.
+    const creators = await createFeed(viewer, {
+      title: 'Creators only',
+      definition: {rules: [{type: 'profiles', actorIds: [member.actorId, viewer.actorId]}], exclusive: true},
+    })
+    const custom = await createFeed(viewer, {
+      title: 'Combined truth',
+      definition: {rules: [{type: 'keywords', terms: [term, sparedTerm]}]},
+    })
+    expect((await authed(viewer, 'POST', '/v1/me/quiet-words', {term})).statusCode).toBe(201)
+    expect((await authed(viewer, 'POST', '/v1/me/quiet-words', {term: sparedTerm, excludeFollowed: true})).statusCode).toBe(201)
+
+    // The resolvers first, so the recipe text below is pinned against
+    // behaviour this viewer actually gets, not against itself.
+    const followingIds = await collectItemIds(viewer, '/v1/feeds/following/items')
+    expect(followingIds).not.toContain(memberPost)
+    expect(followingIds).not.toContain(quietAuthorPost)
+    expect(followingIds).toContain(sparedFollowedPost)
+
+    const forYouIds = await collectItemIds(viewer, '/v1/feeds/for-you/items')
+    expect(forYouIds).not.toContain(memberPost)
+    expect(forYouIds).not.toContain(quietAuthorPost)
+    expect(forYouIds).not.toContain(quietStrangerPost)
+    expect(forYouIds).not.toContain(sparedStrangerPost)
+    expect(forYouIds).toContain(ownQuietPost)
+    expect(forYouIds).toContain(sparedFollowedPost)
+
+    // Announcements are never removed by an exclusive feed, but an
+    // active Quiet word still hides a matching one.
+    const modulesIds = await collectItemIds(viewer, '/v1/feeds/modules/items')
+    expect(modulesIds).toContain(memberModules)
+    expect(modulesIds).not.toContain(quietModules)
+
+    // The custom feed itself is unchanged by its flag, and its recipe
+    // neither claims the Home removal nor exposes the flag.
+    expect(await collectItemIds(viewer, `/v1/feeds/${creators.id}/items`)).toContain(memberPost)
+    const creatorsRecipe = (await authed(viewer, 'GET', `/v1/feeds/${creators.id}/recipe?samples=10`)).json().data
+    expect(creatorsRecipe.samples.map((sample: any) => sample.post.id)).toContain(memberPost)
+    expect(JSON.stringify(creatorsRecipe).toLowerCase()).not.toContain('exclusive')
+
+    const customRecipe = (await authed(viewer, 'GET', `/v1/feeds/${custom.id}/recipe?samples=10`)).json().data
+    const customSampleIds = customRecipe.samples.map((sample: any) => sample.post.id)
+    expect(customSampleIds).not.toContain(quietAuthorPost)
+    expect(customSampleIds).not.toContain(quietStrangerPost)
+    expect(customSampleIds).not.toContain(sparedStrangerPost)
+    expect(customSampleIds).toContain(ownQuietPost)
+    expect(customSampleIds).toContain(sparedFollowedPost)
+    expect(customRecipe.alwaysExcluded).toEqual([
+      'non-public-posts', 'deleted-posts', 'posts-outside-forYou-and-following-feed-tags',
+      'module-announcement-posts', 'blocked-or-muted-authors', 'posts-hidden-by-active-quiet-words',
+    ])
+    expect(customRecipe.description).toContain(
+      'Active Quiet words for the viewing identity hide matching posts, including a match in quoted text, except posts by the viewer themself; a rule may also spare followed authors.',
+    )
+    expect(customRecipe.description).not.toContain('exclusive')
   })
 })

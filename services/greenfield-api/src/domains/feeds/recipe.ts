@@ -21,9 +21,9 @@ import {FeedService} from './service.js'
  *
  * Truth rules:
  * - Samples come from FeedService.resolveFeed itself, so audience,
- *   blocks/mutes, stored filters and ranking are exactly the ones the
- *   feed items route enforces — a sample can never show a post the feed
- *   would not show this viewer.
+ *   blocks/mutes, active Quiet words, stored filters and ranking are
+ *   exactly the ones the feed items route enforces — a sample can never
+ *   show a post the feed would not show this viewer.
  * - Each sample's matched rules are re-evaluated against the stored post
  *   row (author + full text), mirroring PostRepository.listCustomFeed:
  *   profiles (including the profile-id healing), following (viewer
@@ -104,25 +104,39 @@ type BuiltInRecipe = {
 }
 
 const BLOCKED = 'blocked-or-muted-authors'
+const EXCLUSIVE = 'exclusive-feed-profile-members'
+const QUIET = 'posts-hidden-by-active-quiet-words'
 const CHRONO = {mode: 'chrono', description: 'Chronological, newest first (created_at descending, then id descending).'}
+
+// Read off the combined resolvers, not generalised across feeds:
+// resolvePostFeed removes exclusive-feed profile members for following
+// and for-you only (modules is explicitly untouched, and a custom feed
+// is never changed by the flag), while its Quiet context and the one in
+// resolveCustomFeed cover following, for-you, modules and custom feeds.
+// Video, Discover and Week Summary resolve without either filter, so
+// neither sentence nor exclusion appears in their recipes.
+const EXCLUSIVE_DESCRIPTION =
+  'Profile members of exclusive custom feeds owned by the signed-in account are also removed, never the viewer themself.'
+const QUIET_DESCRIPTION =
+  'Active Quiet words for the viewing identity hide matching posts, including a match in quoted text, except posts by the viewer themself; a rule may also spare followed authors.'
 
 const BUILT_IN_RECIPES: Record<string, BuiltInRecipe> = {
   following: {
     description:
-      'Public posts by identities the viewer follows (live follow edges only), with no feed-tag restriction. Empty when signed out.',
+      `Public posts by identities the viewer follows (live follow edges only), with no feed-tag restriction. Blocked or muted authors are removed. ${EXCLUSIVE_DESCRIPTION} ${QUIET_DESCRIPTION} Empty when signed out.`,
     sources: [{type: 'posts', authors: 'following'}],
     sections: null,
     filters: {excludeBlockedMuted: true},
-    alwaysExcluded: ['non-public-posts', 'deleted-posts', BLOCKED],
+    alwaysExcluded: ['non-public-posts', 'deleted-posts', BLOCKED, EXCLUSIVE, QUIET],
     ranking: CHRONO,
   },
   'for-you': {
     description:
-      'Public posts from everyone, restricted to the forYou and following feed tags, scored by ranking-v1. The viewer only removes blocked or muted authors; the score itself is not personalised.',
+      `Public posts from everyone, restricted to the forYou and following feed tags, scored by ranking-v1. Blocked or muted authors are removed. ${EXCLUSIVE_DESCRIPTION} ${QUIET_DESCRIPTION} The score itself is not personalised.`,
     sources: [{type: 'posts', authors: 'everyone'}],
     sections: null,
     filters: {excludeBlockedMuted: true},
-    alwaysExcluded: ['non-public-posts', 'deleted-posts', 'posts-outside-forYou-and-following-feed-tags', BLOCKED],
+    alwaysExcluded: ['non-public-posts', 'deleted-posts', 'posts-outside-forYou-and-following-feed-tags', BLOCKED, EXCLUSIVE, QUIET],
     ranking: {
       mode: 'ranking-v1',
       description:
@@ -130,11 +144,12 @@ const BUILT_IN_RECIPES: Record<string, BuiltInRecipe> = {
     },
   },
   modules: {
-    description: 'Public posts carrying the modules feed tag (module updates and announcements).',
+    description:
+      `Public posts carrying the modules feed tag (module updates and announcements). Blocked or muted authors are removed. ${QUIET_DESCRIPTION}`,
     sources: [{type: 'posts', feedTag: 'modules'}],
     sections: null,
     filters: {excludeBlockedMuted: true},
-    alwaysExcluded: ['non-public-posts', 'deleted-posts', 'posts-without-the-modules-feed-tag', BLOCKED],
+    alwaysExcluded: ['non-public-posts', 'deleted-posts', 'posts-without-the-modules-feed-tag', BLOCKED, QUIET],
     ranking: CHRONO,
   },
   video: {
@@ -334,7 +349,7 @@ export class FeedRecipeService {
       feedId,
       title: row.title,
       description:
-        'Public posts restricted to the forYou and following feed tags that match any stored rule, then the stored filters. An excludeAuthors entry matches the author actor id, or a legacy profile id for the same author.',
+        `Public posts restricted to the forYou and following feed tags that match any stored rule, then the stored filters. Blocked or muted authors are removed. ${QUIET_DESCRIPTION} An excludeAuthors entry matches the author actor id, or a legacy profile id for the same author.`,
       feedKind: 'custom',
       owner: {accountId: row.owner_account_id, handle: ownerRow ? `@${ownerRow.handle}` : null},
       lastChangedAt: row.updated_at.toISOString(),
@@ -348,7 +363,8 @@ export class FeedRecipeService {
         'deleted-posts',
         'posts-outside-forYou-and-following-feed-tags',
         'module-announcement-posts',
-        'blocked-or-muted-authors',
+        BLOCKED,
+        QUIET,
       ],
       ranking: {mode: definition.ranking, description: rankingDescription(definition.ranking)},
       chronologicalFollowing: {feedId: 'following', available: true},
