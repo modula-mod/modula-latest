@@ -27,6 +27,17 @@ function stubSigner(signature: string): MasterSigner {
   }
 }
 
+function storedDocument(issued_at: string, signature: string) {
+  return {
+    protocol_version: 'greenfield-directory-document/1.0' as const,
+    records: [],
+    issued_at,
+    expires_at: '2026-12-18T10:00:00.000Z',
+    digest: '0'.repeat(64),
+    signature,
+  }
+}
+
 describe('directory document publication ordering', () => {
   it('refuses a document older than the published latest', async () => {
     const service = new DirectoryService(new MemoryDirectoryStore())
@@ -47,5 +58,58 @@ describe('directory document publication ordering', () => {
     await expect(
       service.publishRecordSet(stubSigner('signature-current'), T1),
     ).rejects.toMatchObject({reason: 'INVALID_TRANSITION', status: 409})
+  })
+
+  it('selects the memory latest by instant, not timestamp spelling', async () => {
+    const store = new MemoryDirectoryStore()
+    // 12:00+02:00 is 10:00Z, so the 10:30Z document is newer even
+    // though its raw issued_at string sorts earlier.
+    await store.storePublishedDocument(
+      storedDocument('2026-12-17T12:00:00.000+02:00', 'signature-offset'),
+    )
+    const newer = storedDocument('2026-12-17T10:30:00.000Z', 'signature-newer')
+    await store.storePublishedDocument(newer)
+    expect(await store.getLatestPublishedDocument()).toEqual(newer)
+
+    // Same instant in different spellings: the last stored document wins.
+    const tied = new MemoryDirectoryStore()
+    await tied.storePublishedDocument(
+      storedDocument('2026-12-17T12:30:00.000+02:00', 'signature-offset'),
+    )
+    await tied.storePublishedDocument(newer)
+    expect(await tied.getLatestPublishedDocument()).toEqual(newer)
+  })
+
+  it('guard follows the true latest after an offset-format document', async () => {
+    const store = new MemoryDirectoryStore()
+    await store.storePublishedDocument(
+      storedDocument('2026-12-17T12:00:00.000+02:00', 'signature-offset'),
+    )
+    const service = new DirectoryService(store)
+    const newer = await service.publishRecordSet(
+      stubSigner('signature-newer'),
+      new Date('2026-12-17T10:30:00.000Z'),
+    )
+    expect(await service.getLatestPublishedDocument()).toEqual(newer)
+    await expect(
+      service.publishRecordSet(
+        stubSigner('signature-older'),
+        new Date('2026-12-17T10:15:00.000Z'),
+      ),
+    ).rejects.toMatchObject({reason: 'INVALID_TRANSITION', status: 409})
+  })
+
+  it('does not silently skip a stored document with an unparseable issued_at', async () => {
+    const store = new MemoryDirectoryStore()
+    await store.storePublishedDocument(
+      storedDocument('2026-12-17T10:30:00.000Z', 'signature-valid'),
+    )
+    const corrupt = storedDocument('not-a-timestamp', 'signature-corrupt')
+    await store.storePublishedDocument(corrupt)
+    expect(await store.getLatestPublishedDocument()).toEqual(corrupt)
+    const service = new DirectoryService(store)
+    await expect(
+      service.publishRecordSet(stubSigner('signature-newer'), T2),
+    ).rejects.toMatchObject({reason: 'MALFORMED'})
   })
 })
