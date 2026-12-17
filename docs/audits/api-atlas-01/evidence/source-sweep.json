@@ -696,7 +696,21 @@
     },
     {
       "file": "services/greenfield-api/src/federation/peer-post.ts",
-      "line": 49,
+      "line": 54,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 68,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 86,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error("
@@ -2628,7 +2642,7 @@
     },
     {
       "file": "packages/greenfield-directory/src/types.ts",
-      "line": 65,
+      "line": 90,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('toPublicRecord: a quarantined record must never be published or served')"
@@ -2879,29 +2893,36 @@
       "excerpt": "const fail = (reason) => { throw new Error(reason) }"
     },
     {
+      "file": "packages/greenfield-protocol/src/event-envelope.ts",
+      "line": 43,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('eventHash does not match the Greenfield record event fields')"
+    },
+    {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 20,
+      "line": 44,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI requires accountId, collection, and recordId')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 23,
+      "line": 47,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "throw new Error('Greenfield record URI segments must not contain \"/\"')"
+      "excerpt": "throw new Error('Greenfield record URI segments must be single ids without URI structure characters')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 30,
+      "line": 54,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI must start with modula://')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 35,
+      "line": 59,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI must be modula://<accountId>/<collection>/<recordId>')"
@@ -4786,7 +4807,21 @@
     },
     {
       "file": "services/greenfield-api/src/federation/peer-post.ts",
-      "line": 49,
+      "line": 54,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 68,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 86,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error("
@@ -6718,7 +6753,7 @@
     },
     {
       "file": "packages/greenfield-directory/src/types.ts",
-      "line": 65,
+      "line": 90,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('toPublicRecord: a quarantined record must never be published or served')"
@@ -6955,29 +6990,36 @@
       "excerpt": "const fail = (reason) => { throw new Error(reason) }"
     },
     {
+      "file": "packages/greenfield-protocol/src/event-envelope.ts",
+      "line": 43,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('eventHash does not match the Greenfield record event fields')"
+    },
+    {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 20,
+      "line": 44,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI requires accountId, collection, and recordId')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 23,
+      "line": 47,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "throw new Error('Greenfield record URI segments must not contain \"/\"')"
+      "excerpt": "throw new Error('Greenfield record URI segments must be single ids without URI structure characters')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 30,
+      "line": 54,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI must start with modula://')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 35,
+      "line": 59,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI must be modula://<accountId>/<collection>/<recordId>')"
