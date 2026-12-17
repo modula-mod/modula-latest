@@ -3,6 +3,7 @@ import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {
   CommunityService,
+  type CommunityBlueprintCreateInput,
   type CommunityCreateInput,
   type CommunityEventCreateInput,
   type CommunityEventPatchInput,
@@ -464,6 +465,69 @@ export async function registerCommunitiesRoutes(
       return reply.send(successEnvelope({poll}, request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to vote in community poll')
+    }
+  })
+
+  // Find 512: structure-only blueprint preview and creation. The preview
+  // is a live version-pinned read for the community's own owner/admin;
+  // there is no saved template, link or revocation to serve.
+  app.get('/v1/communities/:communityId/blueprint', {...profileConfig, schema: {params: communityParams}}, async (request, reply) => {
+    const auth = requireAuth(request, reply)
+    if (!auth) return
+    try {
+      const {communityId} = request.params as {communityId: string}
+      return reply.send(successEnvelope({blueprint: await communities.blueprint(communityId, auth.actorId)}, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to preview community blueprint')
+    }
+  })
+
+  app.post('/v1/communities/:communityId/blueprint/create', {
+    ...writeConfig,
+    preValidation: rejectUnknownBody([
+      'name', 'slug', 'description', 'expectedSourceVersion', 'expectedSettingsVersion', 'includeBlockedWords',
+    ]),
+    schema: {params: communityParams, body: {
+      type: 'object', additionalProperties: false,
+      required: ['name', 'expectedSourceVersion', 'expectedSettingsVersion'],
+      properties: {
+        name: {type: 'string', minLength: 1, maxLength: 120},
+        slug: {type: 'string', minLength: 2, maxLength: 120},
+        description: {type: 'string', maxLength: 5000},
+        expectedSourceVersion: {type: 'integer', minimum: 1},
+        expectedSettingsVersion: {type: 'integer', minimum: 1},
+        includeBlockedWords: {type: 'boolean'},
+      },
+    }},
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireAuth(request, reply)
+    if (!auth) return
+    try {
+      const {communityId} = request.params as {communityId: string}
+      const community = await communities.createFromBlueprint(
+        auth.actorId, communityId, request.body as CommunityBlueprintCreateInput, contextFor(request))
+      return reply.code(201).send(successEnvelope({community}, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to create community from blueprint')
+    }
+  })
+
+  // Find 677: the organiser's minimal door list for one scheduled event.
+  // No check-in state exists; the response says so explicitly.
+  app.get('/v1/communities/:communityId/events/:eventId/door-list', {
+    ...profileConfig, schema: {params: eventParams, querystring: pageQuery},
+  }, async (request, reply) => {
+    const auth = requireAuth(request, reply)
+    if (!auth) return
+    try {
+      const {communityId, eventId} = request.params as {communityId: string; eventId: string}
+      const query = (request.query ?? {}) as Record<string, unknown>
+      const doorList = await communities.eventDoorList(
+        communityId, eventId, auth.actorId, parseLimit(query.limit), decodeCursor(query.cursor))
+      return reply.send(successEnvelope({doorList}, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to load event door list')
     }
   })
 }
