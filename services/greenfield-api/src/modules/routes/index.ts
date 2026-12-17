@@ -55,6 +55,7 @@ import {validateHostCapabilityDescriptor, type HostCapabilityDescriptor} from '@
 import {GreenfieldGubicService} from '../gubic-service.js'
 import {GreenfieldRegistryAuthorityService} from '../registry-authority-service.js'
 import {GreenfieldReleaseRevocationService} from '../revocation-epoch-service.js'
+import {applyDeprecationHeaders, REGISTRY_RELEASE_ARTIFACT_DEPRECATION} from '../../app/api-deprecations.js'
 
 type RouteConfig = Record<string, unknown>
 
@@ -457,13 +458,15 @@ export async function registerModuleRoutes(
 
   // Immutable release package, when the registry holds the verified bytes.
   app.get('/v1/registry/releases/:releaseId/artifact', artifactConfig, async (request, reply) => {
+    // Find 201: stamped first, so a registry-off or 404 response from
+    // this handler carries the deprecation signal too. No sunset date
+    // exists; see app/api-deprecations.ts.
+    applyDeprecationHeaders(reply, REGISTRY_RELEASE_ARTIFACT_DEPRECATION)
     if (!requireRegistry(reply, request.id)) return
     try {
       const legacy = await registry.presentation.readReleaseArtifact(String((request.params as {releaseId?: string}).releaseId ?? ''))
       const artifact = await distribution.readArtifact(legacy.sha256, request.auth?.accountId ?? null)
-      reply
-        .header('Deprecation', 'true')
-        .header('Link', `</v1/registry/artifacts/${legacy.sha256}>; rel="successor-version"`)
+      applyDeprecationHeaders(reply, REGISTRY_RELEASE_ARTIFACT_DEPRECATION, `/v1/registry/artifacts/${legacy.sha256}`)
       return sendArtifactBytes(request, reply, artifact)
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Release artifact lookup failed')

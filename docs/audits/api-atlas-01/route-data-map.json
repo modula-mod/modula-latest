@@ -3552,6 +3552,22 @@
       "services/greenfield-api/src/ai/credential-service.ts#store"
     ]
   },
+  "GET /v1/ai/quota": {
+    "reads": [
+      "ai_quota_consumption",
+      "ai_usage_limits",
+      "greenfield_ai_request_ledger"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/quota-service.ts#accountQuotaSummary",
+      "services/greenfield-api/src/ai/quota-service.ts#deniedRequests",
+      "services/greenfield-api/src/ai/quota-service.ts#recentBuckets"
+    ]
+  },
   "POST /v1/ai/requests": {
     "reads": [
       "actors"
@@ -3604,6 +3620,22 @@
       "services/greenfield-api/src/ai/tool-broker.ts#validateAndRecord",
       "services/greenfield-api/src/modules/runtime-access.ts#resolve"
     ]
+  },
+  "GET /v1/api/deprecations": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "GET /v1/api/deprecations/:deprecationId": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
   },
   "GET /v1/atproto/connections": {
     "reads": [
@@ -14982,6 +15014,24 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboos/service.ts#ownership"
+    ]
+  },
+  "GET /v1/me/morning-highlights": {
+    "reads": [
+      "blocks",
+      "greenfield_account_app_preferences",
+      "greenfield_saved_collection_items",
+      "greenfield_saved_collections",
+      "post_saves",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/morning-highlights/service.ts#get",
+      "services/greenfield-api/src/domains/morning-highlights/service.ts#ownCollectionsBySave"
     ]
   },
   "GET /v1/me/nodus/backup": {

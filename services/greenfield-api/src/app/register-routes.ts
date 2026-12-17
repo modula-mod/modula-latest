@@ -114,12 +114,14 @@ import {registerIdentityStandingRoutes} from './register-identity-standing-route
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
 import {registerFeedRecipeRoutes} from './register-feed-recipe-routes.js'
+import {registerMorningHighlightsRoutes} from './register-morning-highlights-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
 import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
 import {registerIdentityAboutRoutes} from './register-identity-about-routes.js'
 import {registerFinds1002And1004Routes} from './register-finds-1002-1004-routes.js'
+import {registerApiDeprecationRoutes} from './api-deprecations.js'
 import {resolveActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
@@ -4272,12 +4274,14 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
   await registerRelatedPostsRoutes(app, db, config, {feedConfig})
   await registerFeedRecipeRoutes(app, db, config, {feedConfig})
+  await registerMorningHighlightsRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerCompanyPagesRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityAboutRoutes(app, db, {profileConfig})
   await registerFinds1002And1004Routes(app, db, {profileConfig, feedConfig, publicApiUrl: config.publicApiUrl})
+  await registerApiDeprecationRoutes(app, {profileConfig})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })
