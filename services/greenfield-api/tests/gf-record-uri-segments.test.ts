@@ -59,4 +59,28 @@ describe('greenfield record URI segments', () => {
     }
     expect(() => formatGreenfieldRecordUri('a/b', 'c.d', 'e')).toThrow()
   })
+
+  it('refuses percent spellings and a bare percent in both directions', () => {
+    // Percent is refused outright rather than decoded: ids here are plain
+    // ids, so any percent spelling is either an alternate spelling of an
+    // ordinary id or an encoded structure character, and a normalising
+    // consumer would see a different structure from this parser.
+    for (const bad of ['r%65c', '%2e%2e', 'rec%2Fother', 'rec%3Fx', 'rec%', '%']) {
+      expect(isGreenfieldRecordUri(`modula://acct/modula.social.post/${bad}`)).toBe(false)
+      expect(() => parseGreenfieldRecordUri(`modula://acct/modula.social.post/${bad}`)).toThrow()
+      expect(() => formatGreenfieldRecordUri('acct', 'modula.social.post', bad)).toThrow()
+      expect(() => formatGreenfieldRecordUri(bad, 'modula.social.post', 'rec')).toThrow()
+      expect(() => formatGreenfieldRecordUri('acct', bad, 'rec')).toThrow()
+    }
+    expect(isGreenfieldRecordUri('modula://%2e%2e/modula.social.post/rec')).toBe(false)
+  })
+
+  it('refuses C1 controls U+0080 to U+009F in both directions', () => {
+    for (const bad of ['rec\u0080x', 'rec\u0085x', 'rec\u009fx', '\u0080', '\u009f']) {
+      expect(isGreenfieldRecordUri(`modula://acct/modula.social.post/${bad}`)).toBe(false)
+      expect(() => parseGreenfieldRecordUri(`modula://acct/modula.social.post/${bad}`)).toThrow()
+      expect(() => formatGreenfieldRecordUri('acct', 'modula.social.post', bad)).toThrow()
+      expect(() => formatGreenfieldRecordUri(bad, 'modula.social.post', 'rec')).toThrow()
+    }
+  })
 })
