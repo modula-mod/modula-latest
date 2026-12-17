@@ -21,7 +21,16 @@ export function createKyselyDirectoryExecutor(db: ModulaDb): SqlExecutor {
     async query<T = Record<string, unknown>>(text: string, params?: unknown[]) {
       const compiled = CompiledQuery.raw(text, params ?? [])
       const result = await db.executeQuery(compiled)
-      return {rows: result.rows as T[], rowCount: result.rows.length}
+      // Kysely sets numAffectedRows only for INSERT/UPDATE/DELETE/MERGE,
+      // whose rows are empty without RETURNING; SELECT leaves it undefined.
+      // pg rowCount covers both, and deleteExpiredChallenges returns it.
+      return {
+        rows: result.rows as T[],
+        rowCount:
+          result.numAffectedRows === undefined
+            ? result.rows.length
+            : Number(result.numAffectedRows),
+      }
     },
   }
 }
