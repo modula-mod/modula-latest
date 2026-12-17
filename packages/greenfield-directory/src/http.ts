@@ -224,14 +224,13 @@ export function retireHttp(service: DirectoryService, nodeId: string, body: unkn
         'Retirement needs the operator-confirmation note describing the out-of-band check',
       )
     }
-    const confirmedBy =
-      isRecord(body.operatorConfirmation) && typeof body.operatorConfirmation.confirmedBy === 'string'
-        ? body.operatorConfirmation.confirmedBy
-        : actor
-    const confirmedAt =
-      isRecord(body.operatorConfirmation) && typeof body.operatorConfirmation.confirmedAt === 'string'
-        ? body.operatorConfirmation.confirmedAt
-        : new Date().toISOString()
+    // Provenance is a server fact, not body input: the note is the only
+    // part of the confirmation the caller supplies. Who confirmed is the
+    // authenticated actor the route adapter passed in, and when is taken
+    // here, so a body can neither name another operator nor backdate (or
+    // garble) the out-of-band check in the retirement record.
+    const confirmedBy = actor
+    const confirmedAt = new Date().toISOString()
     const {record, retirement} = await service.retireNode(nodeId, reason, actor, {
       attestation,
       emergencyPlanId:
