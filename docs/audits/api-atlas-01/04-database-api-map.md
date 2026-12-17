@@ -824,9 +824,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `updated_at`
 - Migration introduced: `063_settings_backend_v2.sql`
-- Routes reading: `GET /v1/accounts/me/app-preferences`, `PATCH /v1/accounts/me/app-preferences`, `POST /v1/admin/newsroom/editions/:editionId/send`, `GET /v1/me/export`, `GET /v1/me/muted-conversations`, `POST /v1/newsroom/release-notes/:editionId/send`, `DELETE /v1/posts/:postId/mute-conversation`, `POST /v1/posts/:postId/mute-conversation`
+- Routes reading: `GET /v1/accounts/me/app-preferences`, `PATCH /v1/accounts/me/app-preferences`, `POST /v1/admin/newsroom/editions/:editionId/send`, `GET /v1/me/digest/daily`, `GET /v1/me/export`, `GET /v1/me/muted-conversations`, `POST /v1/newsroom/release-notes/:editionId/send`, `DELETE /v1/posts/:postId/mute-conversation`, `POST /v1/posts/:postId/mute-conversation`
 - Routes writing: `PATCH /v1/accounts/me/app-preferences`, `DELETE /v1/posts/:postId/mute-conversation`, `POST /v1/posts/:postId/mute-conversation`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/newsroom/service.ts`, `services/greenfield-api/src/domains/notifications/conversation-mute.ts`, `services/greenfield-api/src/settings-v2/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/notifications/conversation-mute.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/daily-digest/service.ts`, `services/greenfield-api/src/domains/newsroom/service.ts`, `services/greenfield-api/src/domains/notifications/conversation-mute.ts`, `services/greenfield-api/src/settings-v2/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/notifications/conversation-mute.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/notifications/conversation-mute.ts`, `services/greenfield-api/src/settings-v2/service.ts`
 - Disposition: active read/write or ledger/schema table
 

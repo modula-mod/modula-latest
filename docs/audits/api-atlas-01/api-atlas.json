@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/finds-416-conversation-mute-1217",
-      "sourceSha256": "1c29a1f266986237be3fe7e8dd68ee32bf940c9cf8965e24070c1ba20a80ac98",
-      "capturedAt": "2026-12-17T10:32:21.091Z",
+      "sourceSha256": "408b72bb65a5b688d4fad60e4c51384e3ebe0b3f080ef29430639c5fcbc323f5",
+      "capturedAt": "2026-12-17T11:00:10.695Z",
       "routeCount": 1845
     },
     "status": "PASS"
@@ -88906,7 +88906,9 @@
       ],
       "data": {
         "reads": [
+          "a",
           "actors",
+          "greenfield_account_app_preferences",
           "greenfield_comments",
           "greenfield_extension_installations",
           "greenfield_mentions",
@@ -88925,7 +88927,8 @@
           "services/greenfield-api/src/domains/daily-digest/service.ts#listMentions",
           "services/greenfield-api/src/domains/daily-digest/service.ts#listModuleUpdates",
           "services/greenfield-api/src/domains/daily-digest/service.ts#listMolibooEvents",
-          "services/greenfield-api/src/domains/daily-digest/service.ts#listReplies"
+          "services/greenfield-api/src/domains/daily-digest/service.ts#listReplies",
+          "services/greenfield-api/src/domains/daily-digest/service.ts#mutedConversationPostIds"
         ],
         "confidence": "method-level-static"
       },
@@ -88935,8 +88938,11 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/notifications/conversation-mute.ts"
+        ],
         "tests": [
+          "services/greenfield-api/tests/conversation-mute-416.test.ts",
           "services/greenfield-api/tests/daily-digest.test.ts"
         ]
       },
@@ -162337,6 +162343,7 @@
       "migrationIntroduced": "063_settings_backend_v2.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/account-export/service.ts",
+        "services/greenfield-api/src/domains/daily-digest/service.ts",
         "services/greenfield-api/src/domains/newsroom/service.ts",
         "services/greenfield-api/src/domains/notifications/conversation-mute.ts",
         "services/greenfield-api/src/settings-v2/service.ts",
@@ -162356,6 +162363,7 @@
         "GET /v1/accounts/me/app-preferences",
         "PATCH /v1/accounts/me/app-preferences",
         "POST /v1/admin/newsroom/editions/:editionId/send",
+        "GET /v1/me/digest/daily",
         "GET /v1/me/export",
         "GET /v1/me/muted-conversations",
         "POST /v1/newsroom/release-notes/:editionId/send",

@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-17T10:32:21.091Z for branch `feat/finds-416-conversation-mute-1217`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-17T11:00:10.695Z for branch `feat/finds-416-conversation-mute-1217`; this does not claim deployment.
 
 - Runtime method routes: 1845
 - Application routes: 1313
@@ -39251,14 +39251,14 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `403`, `404`, `500`
-- Database reads: `actors`, `greenfield_comments`, `greenfield_extension_installations`, `greenfield_mentions`, `greenfield_module_releases`, `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_instances`, `posts`, `profiles`
+- Database reads: `a`, `actors`, `greenfield_account_app_preferences`, `greenfield_comments`, `greenfield_extension_installations`, `greenfield_mentions`, `greenfield_module_releases`, `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_instances`, `posts`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/daily-digest.test.ts`
+- Tests: `services/greenfield-api/tests/conversation-mute-416.test.ts`, `services/greenfield-api/tests/daily-digest.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed

@@ -12850,7 +12850,9 @@
   },
   "GET /v1/me/digest/daily": {
     "reads": [
+      "a",
       "actors",
+      "greenfield_account_app_preferences",
       "greenfield_comments",
       "greenfield_extension_installations",
       "greenfield_mentions",
@@ -12872,7 +12874,8 @@
       "services/greenfield-api/src/domains/daily-digest/service.ts#listMentions",
       "services/greenfield-api/src/domains/daily-digest/service.ts#listModuleUpdates",
       "services/greenfield-api/src/domains/daily-digest/service.ts#listMolibooEvents",
-      "services/greenfield-api/src/domains/daily-digest/service.ts#listReplies"
+      "services/greenfield-api/src/domains/daily-digest/service.ts#listReplies",
+      "services/greenfield-api/src/domains/daily-digest/service.ts#mutedConversationPostIds"
     ]
   },
   "GET /v1/me/drafts": {
