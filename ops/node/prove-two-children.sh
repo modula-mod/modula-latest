@@ -28,8 +28,17 @@ PORT_A="${PROOF_PORT_A:-44121}"
 PORT_B="${PROOF_PORT_B:-44123}"
 PROJECT_A="${PROOF_PROJECT_A:-gf-two-child-proof-a}"
 PROJECT_B="${PROOF_PROJECT_B:-gf-two-child-proof-b}"
+# No arguments, or a lone --keep, and nothing else. An unknown argument
+# used to be ignored, so --help would boot two Children and a --keep typo
+# would run the proof and then delete it; refuse before Docker or any path
+# is touched.
 KEEP=0
-[ "${1:-}" = "--keep" ] && KEEP=1
+if [ "$#" -eq 1 ] && [ "$1" = "--keep" ]; then
+  KEEP=1
+elif [ "$#" -ne 0 ]; then
+  echo "usage: prove-two-children.sh [--keep]" >&2
+  exit 2
+fi
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 [ "$PORT_A" != "$PORT_B" ] || fail "the two Children need different loopback ports"
