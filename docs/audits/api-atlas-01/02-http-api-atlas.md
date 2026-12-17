@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-17T12:21:34.638Z for branch `merge-train-nodes-c-1217`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-17T13:17:59.336Z for branch `feat/money-developer-signal-1217`; this does not claim deployment.
 
 - Runtime method routes: 1841
 - Application routes: 1310
@@ -23470,7 +23470,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `greenfield_creator_ledger_entries`, `greenfield_creator_profiles`
+- Database reads: `greenfield_accounts`, `greenfield_creator_ledger_entries`, `greenfield_creator_profiles`, `greenfield_developer_programme_memberships`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed

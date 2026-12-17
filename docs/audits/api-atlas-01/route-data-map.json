@@ -7701,8 +7701,10 @@
   },
   "GET /v1/creator/monetisation": {
     "reads": [
+      "greenfield_accounts",
       "greenfield_creator_ledger_entries",
-      "greenfield_creator_profiles"
+      "greenfield_creator_profiles",
+      "greenfield_developer_programme_memberships"
     ],
     "writes": [],
     "emits": [],
@@ -7712,7 +7714,8 @@
       "services/greenfield-api/src/domains/monetisation/service.ts#ledgerBalances",
       "services/greenfield-api/src/domains/monetisation/service.ts#payoutsEnabled",
       "services/greenfield-api/src/domains/monetisation/service.ts#payoutsReason",
-      "services/greenfield-api/src/domains/monetisation/service.ts#status"
+      "services/greenfield-api/src/domains/monetisation/service.ts#status",
+      "services/greenfield-api/src/domains/monetisation/service.ts#viewerIsDeveloper"
     ]
   },
   "POST /v1/creator/monetisation/enable": {

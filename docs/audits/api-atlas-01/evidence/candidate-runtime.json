@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T12:21:34.638Z",
+  "capturedAt": "2026-12-17T13:17:59.336Z",
   "source": {
-    "branch": "merge-train-nodes-c-1217",
-    "headAtCapture": "4e29fe5fc9a69ab4fbdfdd2e1abb84057460b079",
+    "branch": "feat/money-developer-signal-1217",
+    "headAtCapture": "05f5fd25cf1784c0f91c8f6d74da4e8371fdc37f",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "867f8ab37d607f2731f5173ac7804da8e718386fde06a193dd829a2bf6ec6849"
+    "apiSourceSha256": "236d4dec14cb3b94ee001d03bbe3bde2603c7c3cba68283c66836ffdaf98aa98"
   },
   "runtimeRoutes": [
     {
