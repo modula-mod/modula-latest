@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T11:25:37.217Z",
+  "capturedAt": "2026-12-17T11:50:43.694Z",
   "source": {
-    "branch": "merge-train-nodes-a-1217",
-    "headAtCapture": "f54c8262e5ac60fd7a370a388d656c3c600ef49a",
+    "branch": "merge-train-nodes-b-1217",
+    "headAtCapture": "2da1b1db006e5ced1a0189c26f005d521dd76307",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "b8af2e9ba98b27c2deb1f6d4e531d89ec8a3c59e255ce4fabab7499eab82fa1a"
   },
