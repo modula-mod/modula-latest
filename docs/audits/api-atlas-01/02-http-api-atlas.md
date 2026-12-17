@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-17T16:20:41.453Z for branch `merge-train-i-1217`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-17T17:29:59.685Z for branch `merge-train-j-1217`; this does not claim deployment.
 
 - Runtime method routes: 1900
 - Application routes: 1346
