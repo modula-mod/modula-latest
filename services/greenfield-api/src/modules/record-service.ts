@@ -13,6 +13,13 @@ import {moduleError} from './module-errors.js'
 import {isCanonicalDate, isCanonicalDateTime} from './typed-date.js'
 import {collectionPermission, GreenfieldModuleRuntimeAccessService, type GreenfieldModuleRuntimeContext} from './runtime-access.js'
 import {GreenfieldModuleViewService} from './view-service.js'
+import {
+  assertRecordDataWithinLimits,
+  isRecordsOwnDefinition,
+  measureRecordData,
+  recordsOwnQuotaError,
+  RECORDS_OWN_LIMITS,
+} from '../product-standard/rn-records-own.js'
 import {GreenfieldModuleIdentityMigrationService} from './identity-migration-service.js'
 
 type ModuleRecordOperation = 'create' | 'update' | 'delete' | 'restore' | 'purge'
@@ -93,6 +100,17 @@ export class GreenfieldModuleRecordService {
       if (!definition.filterableFields.includes(key)) throw moduleError('VALIDATION_FAILED', `Unsupported filter field ${key}`)
     }
     const ranges = validateRecordRanges(definition, input.ranges)
+    if (isRecordsOwnDefinition(definition)) {
+      // records.own@1 query caps (MPS contract): bounded search text and
+      // at most six equality filters across filters+contains. Range
+      // fields are already capped at four for every product.
+      if (input.q && input.q.length > RECORDS_OWN_LIMITS.maxSearchTextChars) {
+        throw moduleError('VALIDATION_FAILED', `Search text exceeds the records.own@1 limit of ${RECORDS_OWN_LIMITS.maxSearchTextChars} characters`)
+      }
+      if (Object.keys(filters).length + Object.keys(contains).length > RECORDS_OWN_LIMITS.maxEqualityFilters) {
+        throw moduleError('VALIDATION_FAILED', `At most ${RECORDS_OWN_LIMITS.maxEqualityFilters} equality filters are supported for records.own@1`)
+      }
+    }
 
     let query = this.db
       .selectFrom('greenfield_module_records')
@@ -196,6 +214,9 @@ export class GreenfieldModuleRecordService {
   ) {
     const canonicalId = resolveCanonicalModuleId(moduleId)
     const context = await this.resolveRecordContext(accountId, canonicalId, collection, 'write')
+    if (isRecordsOwnDefinition(context.collectionDefinition) && input.visibility !== undefined && input.visibility !== 'private') {
+      throw moduleError('FORBIDDEN', 'records.own@1 records are private only')
+    }
     const data = requireRecordData(input.data)
     const visibility = normalizeVisibility(input.visibility ?? context.collectionDefinition.defaultVisibility)
     const mutationId = requireMutationId(input.mutationId)
@@ -226,6 +247,9 @@ export class GreenfieldModuleRecordService {
     actor: MutationActor = {},
   ) {
     const context = await this.resolveRecordContext(accountId, moduleId, collection, 'write')
+    if (isRecordsOwnDefinition(context.collectionDefinition) && input.visibility !== undefined && input.visibility !== 'private') {
+      throw moduleError('FORBIDDEN', 'records.own@1 records are private only')
+    }
     requireExpectedRevision(input.expectedRevision)
     const patchData = requireRecordData(input.data)
     const references = extractReferences(context.collectionDefinition, patchData)
@@ -255,6 +279,11 @@ export class GreenfieldModuleRecordService {
     actor: MutationActor = {},
   ) {
     const context = await this.resolveRecordContext(accountId, moduleId, collection, 'write')
+    if (isRecordsOwnDefinition(context.collectionDefinition)) {
+      // records.own@1 is private own records only: no sharing surface
+      // exists in v1, so a shared write can never be legitimate here.
+      throw moduleError('FORBIDDEN', 'records.own@1 records are private and are never shared')
+    }
     const share = await this.db.selectFrom('greenfield_module_record_shares').select('share_id')
       .where('owner_account_id', '=', ownerAccountId).where('recipient_account_id', '=', accountId)
       .where('module_id', '=', context.runtime.moduleId).where('record_type', '=', collection)
@@ -601,6 +630,46 @@ export class GreenfieldModuleRecordService {
       if (!data || !visibility) throw moduleError('VALIDATION_FAILED', 'Record mutation data is incomplete')
       validateRecordData(input.collectionDefinition, data, visibility, true)
 
+      if (isRecordsOwnDefinition(input.collectionDefinition) && input.operation !== 'delete') {
+        // records.own@1 quotas, enforced inside the mutation transaction
+        // under an account+product advisory lock so count-then-insert
+        // cannot race. Soft-deleted rows count until purge/retention.
+        // Delete is exempt: it never grows data or revision payload
+        // beyond its tombstone, and read, export and account deletion
+        // stay available at every bound.
+        await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${recordAccountId}:${runtime.moduleId}`}, 0))`.execute(trx)
+        assertRecordDataWithinLimits(data)
+        const totals = await sql<{records: string; collection_records: string; data_bytes: string}>`
+          SELECT count(*)::bigint AS records,
+            count(*) FILTER (WHERE collection = ${input.collectionDefinition.collection})::bigint AS collection_records,
+            coalesce(sum(octet_length(data::text)), 0)::bigint AS data_bytes
+          FROM greenfield_module_records
+          WHERE account_id = ${recordAccountId} AND module_id = ${runtime.moduleId}
+        `.execute(trx)
+        const totalsRow = totals.rows[0]
+        if (input.operation === 'create') {
+          if (Number(totalsRow?.collection_records ?? 0) >= RECORDS_OWN_LIMITS.maxRecordsPerCollection) {
+            throw recordsOwnQuotaError('maxRecordsPerCollection', `Collection exceeds the records.own@1 limit of ${RECORDS_OWN_LIMITS.maxRecordsPerCollection} records`)
+          }
+          if (Number(totalsRow?.records ?? 0) >= RECORDS_OWN_LIMITS.maxRecordsPerProductAccount) {
+            throw recordsOwnQuotaError('maxRecordsPerProductAccount', `Product records exceed the records.own@1 limit of ${RECORDS_OWN_LIMITS.maxRecordsPerProductAccount} records per account`)
+          }
+        }
+        const currentBytes = current ? measureRecordData(requireRecordData(current.data)).bytes : 0
+        const projectedBytes = Number(totalsRow?.data_bytes ?? 0) - currentBytes + measureRecordData(data).bytes
+        if (projectedBytes > RECORDS_OWN_LIMITS.maxRecordDataBytesPerProductAccount) {
+          throw recordsOwnQuotaError('maxRecordDataBytesPerProductAccount', `Product record data exceeds the records.own@1 limit of ${RECORDS_OWN_LIMITS.maxRecordDataBytesPerProductAccount} bytes per account`)
+        }
+        const revisionTotals = await sql<{revision_bytes: string}>`
+          SELECT coalesce(sum(octet_length(data_snapshot::text)), 0)::bigint AS revision_bytes
+          FROM greenfield_module_record_revisions
+          WHERE account_id = ${recordAccountId} AND module_id = ${runtime.moduleId}
+        `.execute(trx)
+        if (Number(revisionTotals.rows[0]?.revision_bytes ?? 0) >= RECORDS_OWN_LIMITS.maxRevisionBytesPerProductAccount) {
+          throw recordsOwnQuotaError('maxRevisionBytesPerProductAccount', `Product revisions exceed the records.own@1 limit of ${RECORDS_OWN_LIMITS.maxRevisionBytesPerProductAccount} bytes per account; reads, export and account deletion remain available`)
+        }
+      }
+
       const revision = current ? current.revision + 1 : 1
       const baseRevision = current?.revision ?? null
       const deleted = input.operation === 'delete'
@@ -933,8 +1002,20 @@ export class GreenfieldModuleRecordService {
     await new GreenfieldModuleIdentityMigrationService(this.db).normalizeAccount(accountId)
     const runtime = await this.access.resolve(accountId, canonicalId, {requireEnabled: true})
     this.access.enforceCapability(runtime, collectionPermission(canonicalId, collection, operation))
-    const collectionDefinition = (await this.views.collectionsForRelease(runtime)).find(item => item.collection === collection)
+    const definitions = await this.views.collectionsForRelease(runtime)
+    const collectionDefinition = definitions.find(item => item.collection === collection)
     if (!collectionDefinition) throw moduleError('FORBIDDEN', 'Module collection is not declared')
+    if (definitions.some(isRecordsOwnDefinition)) {
+      // A records.own@1 release never admits the fieldless manifest
+      // fallback: with no declared fields, unknown-field validation
+      // does not run, and RN v1 must never run unvalidated writes.
+      if (collectionDefinition.fields.length === 0) {
+        throw moduleError('FORBIDDEN', 'records.own@1 collections require a typed declaration; fieldless collections are not admitted')
+      }
+      if (isRecordsOwnDefinition(collectionDefinition) && collectionDefinition.defaultVisibility !== 'private') {
+        throw moduleError('FORBIDDEN', 'records.own@1 collections are private only')
+      }
+    }
     return {runtime, collectionDefinition}
   }
 

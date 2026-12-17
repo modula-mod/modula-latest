@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "merge-train-m-1217",
-      "sourceSha256": "86225a16cd6f2bcae7401cfa0b384b7c32df80febca069744524e9f183645aa4",
-      "capturedAt": "2026-12-17T19:07:27.653Z",
+      "branch": "feat/records-own-rn-1217",
+      "sourceSha256": "878c5994acd4f0ea22e6ec5ab59c32728f5df9b60ad8c03768a04a888e09b14d",
+      "capturedAt": "2026-12-17T20:07:48.306Z",
       "routeCount": 1908
     },
     "status": "PASS"
@@ -4109,6 +4109,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
@@ -7467,6 +7468,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
@@ -7955,6 +7957,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
@@ -22580,7 +22583,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1953
+        "line": 1980
       },
       "handler": "inline",
       "controllerServices": [
@@ -22706,7 +22709,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2058
+        "line": 2085
       },
       "handler": "inline",
       "controllerServices": [
@@ -22812,7 +22815,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2063
+        "line": 2090
       },
       "handler": "inline",
       "controllerServices": [
@@ -22924,7 +22927,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2074
+        "line": 2101
       },
       "handler": "inline",
       "controllerServices": [
@@ -23037,7 +23040,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2055
+        "line": 2082
       },
       "handler": "inline",
       "controllerServices": [
@@ -23142,7 +23145,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2052
+        "line": 2079
       },
       "handler": "inline",
       "controllerServices": [
@@ -23247,7 +23250,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2042
+        "line": 2069
       },
       "handler": "inline",
       "controllerServices": [
@@ -23354,7 +23357,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2045
+        "line": 2072
       },
       "handler": "inline",
       "controllerServices": [
@@ -23467,7 +23470,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2048
+        "line": 2075
       },
       "handler": "inline",
       "controllerServices": [
@@ -23576,7 +23579,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2001
+        "line": 2028
       },
       "handler": "inline",
       "controllerServices": [
@@ -23709,7 +23712,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1998
+        "line": 2025
       },
       "handler": "inline",
       "controllerServices": [
@@ -23831,7 +23834,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1967
+        "line": 1994
       },
       "handler": "inline",
       "controllerServices": [
@@ -23951,7 +23954,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1987
+        "line": 2014
       },
       "handler": "inline",
       "controllerServices": [
@@ -112283,7 +112286,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1853
+        "line": 1879
       },
       "handler": "inline",
       "controllerServices": [
@@ -112512,6 +112515,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -112550,7 +112554,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1714
+        "line": 1740
       },
       "handler": "inline",
       "controllerServices": [
@@ -112679,6 +112683,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -112851,6 +112856,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -113024,6 +113030,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -113198,6 +113205,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -113236,7 +113244,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1891
+        "line": 1918
       },
       "handler": "inline",
       "controllerServices": [
@@ -113355,6 +113363,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -113393,7 +113402,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1924
+        "line": 1951
       },
       "handler": "inline",
       "controllerServices": [
@@ -113515,6 +113524,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -113553,7 +113563,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1902
+        "line": 1929
       },
       "handler": "inline",
       "controllerServices": [
@@ -113678,6 +113688,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -113716,7 +113727,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1935
+        "line": 1962
       },
       "handler": "inline",
       "controllerServices": [
@@ -113831,6 +113842,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -113869,7 +113881,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1913
+        "line": 1940
       },
       "handler": "inline",
       "controllerServices": [
@@ -113990,6 +114002,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -114028,7 +114041,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1944
+        "line": 1971
       },
       "handler": "inline",
       "controllerServices": [
@@ -114143,6 +114156,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -114304,6 +114318,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -114465,6 +114480,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -114626,6 +114642,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -114791,6 +114808,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -114951,6 +114969,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -115121,6 +115140,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -115288,6 +115308,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -115444,6 +115465,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -115610,6 +115632,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -115787,6 +115810,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -115825,7 +115849,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1870
+        "line": 1896
       },
       "handler": "inline",
       "controllerServices": [
@@ -115948,6 +115972,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -116102,6 +116127,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -116140,7 +116166,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1738
+        "line": 1764
       },
       "handler": "inline",
       "controllerServices": [
@@ -116279,6 +116305,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -116317,7 +116344,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1881
+        "line": 1908
       },
       "handler": "inline",
       "controllerServices": [
@@ -116442,6 +116469,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -116480,7 +116508,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1767
+        "line": 1793
       },
       "handler": "inline",
       "controllerServices": [
@@ -116601,6 +116629,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -116639,7 +116668,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1780
+        "line": 1806
       },
       "handler": "inline",
       "controllerServices": [
@@ -116763,6 +116792,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -116801,7 +116831,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1791
+        "line": 1817
       },
       "handler": "inline",
       "controllerServices": [
@@ -116925,6 +116955,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -116963,7 +116994,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1815
+        "line": 1841
       },
       "handler": "inline",
       "controllerServices": [
@@ -117088,6 +117119,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -117126,7 +117158,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1802
+        "line": 1828
       },
       "handler": "inline",
       "controllerServices": [
@@ -117259,6 +117291,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -117420,6 +117453,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -117623,6 +117657,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -117784,6 +117819,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -117959,6 +117995,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -118128,6 +118165,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -118291,6 +118329,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -118464,6 +118503,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -118631,6 +118671,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -118669,7 +118710,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1379
+        "line": 1385
       },
       "handler": "inline",
       "controllerServices": [
@@ -118796,6 +118837,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -118834,7 +118876,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1334
+        "line": 1336
       },
       "handler": "inline",
       "controllerServices": [
@@ -118953,6 +118995,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -118991,7 +119034,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1368
+        "line": 1373
       },
       "handler": "inline",
       "controllerServices": [
@@ -119121,6 +119164,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -119159,7 +119203,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1357
+        "line": 1361
       },
       "handler": "inline",
       "controllerServices": [
@@ -119283,6 +119327,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -119321,7 +119366,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1345
+        "line": 1348
       },
       "handler": "inline",
       "controllerServices": [
@@ -119443,6 +119488,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -119481,7 +119527,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1405
+        "line": 1413
       },
       "handler": "inline",
       "controllerServices": [
@@ -119601,6 +119647,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -119639,7 +119686,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1444
+        "line": 1453
       },
       "handler": "inline",
       "controllerServices": [
@@ -119785,6 +119832,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -119823,7 +119871,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1665
+        "line": 1688
       },
       "handler": "inline",
       "controllerServices": [
@@ -119965,6 +120013,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -120003,7 +120052,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1477
+        "line": 1487
       },
       "handler": "inline",
       "controllerServices": [
@@ -120122,6 +120171,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -120160,7 +120210,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1631
+        "line": 1653
       },
       "handler": "inline",
       "controllerServices": [
@@ -120307,6 +120357,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -120345,7 +120396,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1499
+        "line": 1511
       },
       "handler": "inline",
       "controllerServices": [
@@ -120466,6 +120517,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -120504,7 +120556,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1510
+        "line": 1523
       },
       "handler": "inline",
       "controllerServices": [
@@ -120640,6 +120692,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -120678,7 +120731,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1543
+        "line": 1559
       },
       "handler": "inline",
       "controllerServices": [
@@ -120809,6 +120862,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -120847,7 +120901,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1532
+        "line": 1547
       },
       "handler": "inline",
       "controllerServices": [
@@ -120980,6 +121034,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -121018,7 +121073,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1521
+        "line": 1535
       },
       "handler": "inline",
       "controllerServices": [
@@ -121151,6 +121206,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -121189,7 +121245,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1703
+        "line": 1728
       },
       "handler": "inline",
       "controllerServices": [
@@ -121322,6 +121378,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -121360,7 +121417,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1596
+        "line": 1616
       },
       "handler": "inline",
       "controllerServices": [
@@ -121484,6 +121541,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -121522,7 +121580,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1684
+        "line": 1708
       },
       "handler": "inline",
       "controllerServices": [
@@ -121668,6 +121726,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -121706,7 +121765,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1614
+        "line": 1635
       },
       "handler": "inline",
       "controllerServices": [
@@ -121830,6 +121889,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -121868,7 +121928,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1554
+        "line": 1571
       },
       "handler": "inline",
       "controllerServices": [
@@ -121991,6 +122051,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -122029,7 +122090,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1579
+        "line": 1598
       },
       "handler": "inline",
       "controllerServices": [
@@ -122150,6 +122211,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -122188,7 +122250,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1568
+        "line": 1586
       },
       "handler": "inline",
       "controllerServices": [
@@ -122308,6 +122370,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -122346,7 +122409,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1488
+        "line": 1499
       },
       "handler": "inline",
       "controllerServices": [
@@ -122477,6 +122540,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -122515,7 +122579,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1323
+        "line": 1324
       },
       "handler": "inline",
       "controllerServices": [
@@ -122633,6 +122697,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -122787,6 +122852,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -122825,7 +122891,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1390
+        "line": 1397
       },
       "handler": "inline",
       "controllerServices": [
@@ -122953,6 +123019,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -123143,6 +123210,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -123307,6 +123375,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -123345,7 +123414,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1826
+        "line": 1852
       },
       "handler": "inline",
       "controllerServices": [
@@ -123466,6 +123535,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -123504,7 +123574,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1840
+        "line": 1866
       },
       "handler": "inline",
       "controllerServices": [
@@ -123623,6 +123693,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -123795,6 +123866,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -123949,6 +124021,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -124112,6 +124185,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -124265,6 +124339,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -124423,6 +124498,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -124611,6 +124687,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -124783,6 +124860,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -124941,6 +125019,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -125092,6 +125171,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -125249,6 +125329,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -125408,6 +125489,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-settings-permissions.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
           "services/greenfield-api/tests/module-version-switch.test.ts",
@@ -154895,6 +154977,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
@@ -155148,6 +155231,7 @@
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
           "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-records-own-rn.integration.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/module-update-feed.test.ts",
