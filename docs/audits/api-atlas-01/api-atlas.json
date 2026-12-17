@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "merge-train-h-1217",
-      "sourceSha256": "642aa6d790657699b62002c1cc7b38482340d8d457188b169a0376a3895ddd3c",
-      "capturedAt": "2026-12-17T15:40:36.584Z",
+      "branch": "merge-train-i-1217",
+      "sourceSha256": "23c44d0e7311c59b2ad43885b3713701380f83fd78ff322d46d873524753bc8c",
+      "capturedAt": "2026-12-17T16:20:41.453Z",
       "routeCount": 1900
     },
     "status": "PASS"
@@ -4136,6 +4136,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -4650,6 +4651,7 @@
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -4862,6 +4864,7 @@
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -7485,6 +7488,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -7971,6 +7975,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -28562,7 +28567,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -28694,7 +28700,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -28822,7 +28829,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -28958,7 +28966,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -29083,7 +29092,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -29219,7 +29229,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -29338,7 +29349,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -29457,7 +29469,8 @@
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts",
-          "services/greenfield-api/tests/reels-media-range.test.ts"
+          "services/greenfield-api/tests/reels-media-range.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -90298,6 +90311,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
@@ -90410,6 +90424,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
@@ -90517,6 +90532,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
@@ -138752,6 +138768,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -138929,6 +138946,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -139102,6 +139120,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -139275,6 +139294,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -139448,6 +139468,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -139612,6 +139633,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -139788,6 +139810,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -139958,6 +139981,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -140124,6 +140148,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -140286,6 +140311,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -140452,6 +140478,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -140622,6 +140649,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -140802,6 +140830,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -140982,6 +141011,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -141148,6 +141178,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -141315,6 +141346,7 @@
           "services/greenfield-api/tests/related-posts.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -154470,6 +154502,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -154721,6 +154754,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
@@ -157048,6 +157082,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
@@ -157176,6 +157211,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
@@ -157305,6 +157341,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
@@ -158094,6 +158131,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -158220,6 +158258,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -158338,6 +158377,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -158458,6 +158498,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -158577,6 +158618,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -158698,6 +158740,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -158818,6 +158861,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -158932,6 +158976,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -159054,6 +159099,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -159171,6 +159217,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -159290,6 +159337,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -159413,6 +159461,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -159535,6 +159584,7 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -159624,6 +159674,7 @@
           "greenfield_story_groups",
           "greenfield_story_items",
           "greenfield_story_views",
+          "mutes",
           "profiles"
         ],
         "writes": [],
@@ -159653,6 +159704,7 @@
           "scripts/verify-phase7i-live-api-parity.mjs",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/stories-rail-preview.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
@@ -210661,6 +210713,7 @@
         "services/greenfield-api/src/domains/posts/repository.ts",
         "services/greenfield-api/src/domains/quotes/service.ts",
         "services/greenfield-api/src/domains/reading/service.ts",
+        "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/settings-v2/service.ts"
       ],
       "sourceWrites": [
@@ -210691,7 +210744,8 @@
         "GET /v1/profiles/:handle/replies",
         "POST /v1/profiles/:profileId/mute",
         "GET /v1/reels",
-        "GET /v1/reels/:id"
+        "GET /v1/reels/:id",
+        "GET /v1/stories/rail"
       ],
       "routeWrites": [
         "DELETE /v1/profiles/:profileId/mute",
