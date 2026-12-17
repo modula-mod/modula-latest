@@ -23,6 +23,25 @@ export type AttachmentStatus = 'created' | 'uploading' | 'uploaded' | 'processin
 /** Find 856: the point a crop must not lose, chosen by the image's author. Normalised in the image as displayed (orientation applied), (0, 0) top-left, (1, 1) bottom-right. Never detected by the server, and not redaction: the original is unchanged. */
 export type AttachmentFocalPointDto = {x: number; y: number}
 
+/**
+ * Find 992: a tiny server-generated placeholder carried inline with the
+ * attachment, so a card can show a recognisable soft version in the right
+ * shape while the real bytes load. Version 1 is width x height pixels
+ * (at most 8 on the long edge), row-major from the top-left, each pixel
+ * one big-endian RGBA4444 word in base64 `pixels` (red in the top four
+ * bits, then green, blue, alpha; a nibble n expands to n * 17). Alpha is
+ * kept. `averageColor` is the alpha-weighted mean as #RRGGBB, or null for
+ * a fully transparent still. Absence means no placeholder was generated,
+ * never a guessed colour; opaque (E2EE) blobs never carry one.
+ */
+export type AttachmentPlaceholderDto = {
+  version: 1
+  width: number
+  height: number
+  averageColor: string | null
+  pixels: string
+}
+
 export type AttachmentDto = {
   id: string
   kind: AttachmentKind
@@ -40,6 +59,7 @@ export type AttachmentDto = {
   thumbnailURL?: string
   /** Present only on an image whose author set one (find 856). Absence means no chosen point, never a guessed centre. */
   focalPoint?: AttachmentFocalPointDto
+  placeholder?: AttachmentPlaceholderDto
 }
 
 export type PostContentDto = {
