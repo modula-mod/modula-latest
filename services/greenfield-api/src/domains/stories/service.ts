@@ -9,7 +9,7 @@ import type {Database} from '../../database/types.js'
 import {GreenfieldDomainEventRepository} from '../../events/domain-events.js'
 import {AttachmentPolicy} from '../attachments/policy.js'
 import {EffectsService} from '../effects/service.js'
-import {derivativeUrlsForAttachments, inspectImageDimensions, verifyAttachmentSignature} from '../attachments/service.js'
+import {inspectImageDimensions, mediaFactsForAttachments, verifyAttachmentSignature} from '../attachments/service.js'
 import {MessagingService, normalizeMessageText, type StoryMessageContext} from '../messaging/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {assertWithinEditWindow, normalizeMusic, normalizeStickersInput, StoryStickerService, type NormalizedSticker, type StoryMusic, type StoryStickerDto} from './stickers.js'
@@ -52,6 +52,9 @@ export type StoryItemDto = {
   /** Generated derivatives; omitted until the thumbnail/preview exist. */
   thumbnailUrl?: string
   previewUrl?: string
+  /** Canonical display dimensions of the bound attachment, as a pair; omitted for inline media and unknown sizes. */
+  width?: number
+  height?: number
   caption: string | null
   /** The effect applied to this item, if any (P9 Stage 1). */
   effectId: string | null
@@ -299,7 +302,7 @@ export class StoryService {
         .execute()
       for (const view of views) viewedIds.add(view.item_id)
     }
-    const derivatives = await derivativeUrlsForAttachments(
+    const derivatives = await mediaFactsForAttachments(
       this.db, this.config.publicApiUrl, items.map(item => item.attachment_id),
     )
     const stickerMap = await this.stickers.loadForItems(
@@ -323,6 +326,8 @@ export class StoryService {
         mediaUrl: item.media_url,
         thumbnailUrl: item.attachment_id ? derivatives.get(item.attachment_id)?.thumbnailURL : undefined,
         previewUrl: item.attachment_id ? derivatives.get(item.attachment_id)?.previewURL : undefined,
+        width: item.attachment_id ? derivatives.get(item.attachment_id)?.width : undefined,
+        height: item.attachment_id ? derivatives.get(item.attachment_id)?.height : undefined,
         caption: item.caption,
         effectId: item.effect_id,
         status: item.status,
