@@ -165,6 +165,8 @@ export async function registerFinanceRoutes(
       kind: {type: 'string', enum: ['all', 'income', 'expense', 'invoices', 'creator', 'receipts']},
       currency, from: dateOnly, to: dateOnly,
       hasReceipt: {type: 'boolean'}, timeZone: str(64),
+      category: {type: 'string', minLength: 1, maxLength: 40},
+      uncategorised: {type: 'boolean'},
       limit: {type: 'integer', minimum: 1, maximum: 50}, cursor: str(512),
     },
   }}}, async (request, reply) => {
@@ -175,10 +177,32 @@ export async function registerFinanceRoutes(
       const page = await finance.activity(auth.accountId, {
         q: query.q, kind: query.kind, currency: query.currency, from: query.from, to: query.to,
         hasReceipt: typeof query.hasReceipt === 'boolean' ? query.hasReceipt : null,
+        category: query.category,
+        uncategorised: typeof query.uncategorised === 'boolean' ? query.uncategorised : null,
         timeZone: query.timeZone, limit: parseLimit(query.limit), cursor: decodeCursor(query.cursor),
       })
       return noStore(reply).send(successEnvelope(page, request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to load Finance activity') }
+  })
+
+  // Find 359: the segmented category bar. Manual entries only, exact
+  // reconciliation, and the activity category/uncategorised filter above
+  // is what a tapped segment applies to the ledger below it.
+  app.get('/v1/me/finance/category-segments', {...profileConfig, schema: {querystring: {
+    type: 'object', additionalProperties: false, properties: {
+      month: {type: 'string', pattern: '^\\d{4}-\\d{2}$'},
+      kind: {type: 'string', enum: ['income', 'expense']},
+      currency, ...todayQuery,
+    },
+  }}}, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const query = queryOf(request)
+      const segments = await finance.categorySegments(auth.accountId,
+        {month: query.month, kind: query.kind, currency: query.currency, today: financeToday(query.today)})
+      return noStore(reply).send(successEnvelope(segments, request.id))
+    } catch (error) { return mapError(reply, error, request.id, 'Unable to load Finance category segments') }
   })
 
   app.post('/v1/me/finance/entries', {
