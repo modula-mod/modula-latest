@@ -116,6 +116,17 @@ describe('federation inbox HTTP edge', () => {
     expect(response.status).toBe(413)
     expect(response.body.reason).toBe('OVERSIZED')
     expect(seen).toHaveLength(0)
+    // An unfinished body gets the same verdict the moment it crosses
+    // the cap. The 2s deadline makes this discriminating: waiting for
+    // the end of a body the caller never ends could only produce a
+    // BODY_TIMEOUT, and crossing the cap is already conclusive.
+    const startedAt = Date.now()
+    const unfinished = await send(port, {chunks: [Buffer.alloc(CAP), Buffer.alloc(1)], end: false})
+    expect(unfinished.status).toBe(413)
+    expect(unfinished.body.reason).toBe('OVERSIZED')
+    expect(unfinished.headers.connection).toBe('close')
+    expect(Date.now() - startedAt).toBeLessThan(1_000)
+    expect(seen).toHaveLength(0)
   })
 
   it('answers a slow trickle with a retryable deadline refusal', async () => {
@@ -139,7 +150,7 @@ describe('federation inbox HTTP edge', () => {
     expect(seen).toHaveLength(0)
   })
 
-  it('keeps handler failure text off the wire and refuses unsafe caps at construction', async () => {
+  it('keeps handler failure text off the wire and refuses unsafe caps and deadlines at construction', async () => {
     const port = await start(async () => {
       throw new Error('database password hunter2 at /srv/secret')
     })
@@ -149,5 +160,18 @@ describe('federation inbox HTTP edge', () => {
     for (const maxEnvelopeBytes of [0, -1, 1.5, Number.NaN, 17 * 1024 * 1024]) {
       expect(() => createFederationInboxHttpHandler({handler: async () => ({status: 200, body: {reason: 'x', detail: 'y'}}), maxEnvelopeBytes})).toThrow(RangeError)
     }
+    // A body deadline Node timers would overflow is refused the same
+    // way: setTimeout accepts at most 2^31-1 ms, and anything larger
+    // warns TimeoutOverflowWarning and runs after 1 ms, so a deadline
+    // meant to be generous would refuse essentially every body as
+    // timed out. Kept in this case so the CI two-Child proof's pinned
+    // exact test count stays true.
+    const handler = async () => ({status: 200, body: {reason: 'x', detail: 'y'}})
+    for (const bodyTimeoutMs of [2_147_483_648, Number.MAX_SAFE_INTEGER]) {
+      expect(() => createFederationInboxHttpHandler({handler, maxEnvelopeBytes: CAP, bodyTimeoutMs})).toThrow(RangeError)
+    }
+    expect(() =>
+      createFederationInboxHttpHandler({handler, maxEnvelopeBytes: CAP, bodyTimeoutMs: 2_147_483_647}),
+    ).not.toThrow()
   })
 })
