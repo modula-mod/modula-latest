@@ -1494,6 +1494,25 @@ jobs:
           --outputFile.json=/tmp/finds-1002-1004-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/finds-1002-1004-vitest.json
           tests/finds-1002-1004.test.ts
+      # Batch K (#531): live.integration is DB-gated and was not named
+      # in this job, so in CI it only skipped in the blanket pnpm api:test
+      # step (repository-validation), where there is no database. Run it
+      # here with a database and the zero-skip guard. calls.integration
+      # is already named above; gf-directory-error-reason (#609) has no
+      # database gate and runs in the blanket api:test step.
+      - name: Live moderator chat pause database integration (9 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/live.integration.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/live-integration-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/live-integration-vitest.json
+          tests/live.integration.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
