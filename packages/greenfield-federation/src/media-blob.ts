@@ -471,6 +471,22 @@ export type OpenMediaBlobInput = {
  */
 export function openMediaBlob(input: OpenMediaBlobInput): OpenMediaBlobResult {
   const observedAt = input.observedAt ?? new Date()
+  // An invalid Date resolves to NaN, and every skew/expiry comparison
+  // against NaN is false - refuse the caller clock before anything else,
+  // so a blob a valid clock would refuse can never slip through on it.
+  // Runtime callers are not bound by the Date type, so refuse non-Dates
+  // rather than throw on them, and read the underlying time once through
+  // Date.prototype: an overridden getTime must not move the clock between
+  // this guard and the comparisons below.
+  let observedMs: number
+  try {
+    observedMs = Date.prototype.getTime.call(observedAt)
+  } catch {
+    return reject('MALFORMED', 'Caller observedAt clock must be a valid date')
+  }
+  if (!Number.isFinite(observedMs)) {
+    return reject('MALFORMED', 'Caller observedAt clock must be a valid date')
+  }
   const header = parseHeader(input.header)
   if (header === null) return reject('MALFORMED', 'Header must have exactly the gf-media-1.0 fields with valid types')
   if (header.version !== MEDIA_BLOB_VERSION) {
@@ -510,7 +526,7 @@ export function openMediaBlob(input: OpenMediaBlobInput): OpenMediaBlobResult {
   if (senderKey.state === 'REVOKED') return reject('KEY_REVOKED', 'The source node identity key is revoked')
   if (senderKey.state === 'ROTATED') {
     const graceUntil = rotationGraceUntil(senderKey)
-    if (graceUntil === null || !(new Date(graceUntil).getTime() > observedAt.getTime())) {
+    if (graceUntil === null || !(new Date(graceUntil).getTime() > observedMs)) {
       return reject('KEY_NOT_USABLE', 'The source node identity key rotated past the grace window')
     }
   }
@@ -523,13 +539,13 @@ export function openMediaBlob(input: OpenMediaBlobInput): OpenMediaBlobResult {
   }
   const issuedMs = new Date(header.issued_at).getTime()
   const expiresMs = new Date(header.expires_at).getTime()
-  if (issuedMs - observedAt.getTime() > MEDIA_BLOB_MAX_CLOCK_SKEW_MS) {
+  if (issuedMs - observedMs > MEDIA_BLOB_MAX_CLOCK_SKEW_MS) {
     return reject('NOT_YET_VALID', 'Blob issued_at is too far in the future')
   }
   if (!(expiresMs > issuedMs) || expiresMs - issuedMs > MEDIA_BLOB_MAX_TTL_MS) {
     return reject('MALFORMED', 'Blob lifetime must be positive and at most 7 days')
   }
-  if (expiresMs <= observedAt.getTime()) return reject('EXPIRED', `Blob expired at ${header.expires_at}`)
+  if (expiresMs <= observedMs) return reject('EXPIRED', `Blob expired at ${header.expires_at}`)
   // Length before copying: the declared size is already capped above, so
   // a hostile oversized buffer is refused without being duplicated.
   if (input.ciphertext.length !== header.ciphertext_bytes) {

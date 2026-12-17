@@ -186,6 +186,52 @@ describe('GF-D08-01 sealed media blobs', () => {
     expect(sealed.header.version).toBe('gf-media-1.0')
   })
 
+  it('refuses an invalid caller observation clock before the header, and records no acceptance', () => {
+    const {sender, recipient, sealed, open, plaintext} = sealedFixture()
+    const invalidClock = new Date(Number.NaN)
+    const refusal = {
+      valid: false,
+      reason: 'MALFORMED',
+      detail: 'Caller observedAt clock must be a valid date',
+    }
+    // Otherwise valid blob: NaN must not silently disable the skew and
+    // expiry comparisons, which are both false against it.
+    expect(open({observedAt: invalidClock})).toEqual(refusal)
+    // Both clock and header bad: the caller-clock detail wins, pinning the
+    // guard before header parsing.
+    expect(open({observedAt: invalidClock, header: {...sealed.header, extra: true}})).toEqual(refusal)
+    // Runtime callers are not bound by the TypeScript Date type: a string
+    // must be refused rather than throw, and a forged finite getTime is
+    // not a date at all.
+    expect(open({observedAt: NOW.toISOString()})).toEqual(refusal)
+    expect(open({observedAt: {getTime: () => NOW.getTime()}})).toEqual(refusal)
+    // Nor may an overridden getTime move the clock between the guard and
+    // the expiry check: the underlying date is past expiry, so that is
+    // the verdict however the override answers.
+    const shifting = new Date(NOW.getTime() + 25 * 60 * 60 * 1000)
+    let calls = 0
+    shifting.getTime = () => (++calls === 1 ? NOW.getTime() : Number.NaN)
+    expect(open({observedAt: shifting})).toMatchObject({valid: false, reason: 'EXPIRED'})
+    // The same blob still opens at a valid clock.
+    const opened = open()
+    expect(opened.valid).toBe(true)
+    if (opened.valid) expect(opened.plaintext).toEqual(plaintext)
+    // The refusal records nothing, so a later valid-clock accept succeeds.
+    const state = createMediaBlobReplayState()
+    const input = {
+      header: sealed.header,
+      ciphertext: sealed.ciphertext,
+      senderDirectory: {nodeId: sourceNodeId, keys: [sender.descriptor]},
+      recipientKey: recipient.descriptor,
+      recipientPrivateKey: recipient.privateKey,
+      expectedContextId: 'migration-1',
+      observedAt: NOW,
+    }
+    expect(acceptMediaBlob(state, {...input, observedAt: invalidClock}))
+      .toMatchObject({outcome: 'rejected', reason: 'MALFORMED'})
+    expect(acceptMediaBlob(state, input).outcome).toBe('accepted')
+  })
+
   it('accepts exactly once: replay is a duplicate, reuse with new bytes a conflict', () => {
     const {sender, recipient, sealed} = sealedFixture()
     const state = createMediaBlobReplayState()
