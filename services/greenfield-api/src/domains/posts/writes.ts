@@ -811,7 +811,8 @@ export class PostWriteService {
   }
 }
 
-function containsBlockedCommunityWord(text: string, blockedWords: string[]): boolean {
+/** The one blocked-word rule, shared by post creation and find 839 preflight. */
+export function containsBlockedCommunityWord(text: string, blockedWords: string[]): boolean {
   const normalized = text.normalize('NFKC').toLocaleLowerCase()
   return blockedWords.some(value => {
     const word = value.normalize('NFKC').trim().toLocaleLowerCase()

@@ -82,6 +82,26 @@ export type CreateCommunityPostInput = {
   idempotencyKey?: string
 }
 
+export type CommunityPostPreflightIssue = {
+  code: 'membership-required' | 'posting-restricted' | 'empty-post' | 'text-too-long' | 'attachments-disabled' | 'too-many-attachments' | 'blocked-word'
+  field: 'membership' | 'text' | 'attachments'
+  message: string
+}
+
+/**
+ * Find 839: composer guidance evaluated by the server against the same
+ * community rules post creation enforces, without storing the draft.
+ * A clean preflight is not a promise: creation re-evaluates everything,
+ * and settingsVersion names the rules that were checked.
+ */
+export type CommunityPostPreflightDto = {
+  communityId: string
+  canPost: boolean
+  issues: CommunityPostPreflightIssue[]
+  settingsVersion: number
+  draftStored: false
+}
+
 export type CommunityEventResponse = 'going' | 'interested'
 export type CommunityEventStatus = 'scheduled' | 'cancelled'
 export type CommunityEventLocationType = 'online' | 'inPerson' | 'tba'

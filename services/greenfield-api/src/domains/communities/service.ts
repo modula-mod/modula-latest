@@ -11,6 +11,8 @@ import type {
   CommunityRole,
   CommunitySettingsDto,
   CommunitySummaryDto,
+  CommunityPostPreflightDto,
+  CommunityPostPreflightIssue,
   CreateCommunityPostInput,
 } from '@modula/api-contracts'
 import {sql, type Transaction} from 'kysely'
@@ -20,7 +22,8 @@ import type {Database} from '../../database/types.js'
 import {GreenfieldEventBus} from '../../events/index.js'
 import {AuditRepository} from '../audit/repository.js'
 import {PostRepository} from '../posts/repository.js'
-import {PostWriteService, type PostWriteContext} from '../posts/writes.js'
+import {POST_TEXT_MAX} from '../posts/article-content.js'
+import {containsBlockedCommunityWord, PostWriteService, type PostWriteContext} from '../posts/writes.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {communityListVisibility} from './visibility.js'
 
@@ -529,6 +532,61 @@ export class CommunityService {
       featuredAt: row.community_featured_at?.toISOString() ?? null,
       post,
     }
+  }
+
+  /**
+   * Find 839: composer guidance before anything is removed. The server
+   * re-evaluates the exact community rules post creation enforces
+   * (membership, posting policy, attachments, the shared blocked-word
+   * rule, and the post text bound) and answers with precise, correctable
+   * issues. The draft is never stored, audited or counted, so there are
+   * no abandoned-draft metrics to claim. Eligibility is answered alone:
+   * a non-member or restricted poster gets no content-rule oracle, the
+   * blocked-word list and the matched word are never returned, and a
+   * private community stays a 404 to non-members. This is non-E2EE
+   * community posting only. A clean answer is not a promise, because
+   * creation re-evaluates everything under the settings then current;
+   * settingsVersion names the rules checked. Appeals and moderator
+   * review queues do not exist and are not claimed.
+   */
+  async preflightPost(
+    actorId: string,
+    communityId: string,
+    input: {text?: unknown; attachmentCount?: unknown},
+  ): Promise<CommunityPostPreflightDto> {
+    const access = await this.communityAccess(communityId, actorId)
+    const settings = await this.db.selectFrom('greenfield_community_settings').selectAll()
+      .where('community_id', '=', communityId).executeTakeFirstOrThrow()
+    const answer = (issues: CommunityPostPreflightIssue[]): CommunityPostPreflightDto => ({
+      communityId, canPost: issues.length === 0, issues, settingsVersion: settings.version, draftStored: false,
+    })
+    const membership = access.membership
+    if (!membership || membership.status !== 'active' || membership.role === 'restricted') {
+      return answer([{code: 'membership-required', field: 'membership', message: 'Active community membership is required to post here.'}])
+    }
+    if (access.community.posting_policy === 'moderators' && !['owner', 'admin', 'moderator'].includes(membership.role)) {
+      return answer([{code: 'posting-restricted', field: 'membership', message: 'Posting in this community is restricted to moderators.'}])
+    }
+    if (input.text !== undefined && typeof input.text !== 'string') throw domainError('VALIDATION_FAILED', 'text must be a string')
+    const text = typeof input.text === 'string' ? input.text.trim() : ''
+    const attachmentCount = input.attachmentCount === undefined ? 0 : input.attachmentCount
+    if (!Number.isInteger(attachmentCount) || (attachmentCount as number) < 0 || (attachmentCount as number) > 100) {
+      throw domainError('VALIDATION_FAILED', 'attachmentCount must be an integer between 0 and 100')
+    }
+    const count = attachmentCount as number
+    const issues: CommunityPostPreflightIssue[] = []
+    if (!text && count === 0) issues.push({code: 'empty-post', field: 'text', message: 'Write something or add an attachment.'})
+    if (text.length > POST_TEXT_MAX) {
+      issues.push({code: 'text-too-long', field: 'text', message: `Posts can be at most ${POST_TEXT_MAX} characters.`})
+    }
+    if (count > 10) issues.push({code: 'too-many-attachments', field: 'attachments', message: 'A post supports at most 10 attachments.'})
+    if (!settings.allow_attachments && count > 0) {
+      issues.push({code: 'attachments-disabled', field: 'attachments', message: 'Attachments are disabled for this community.'})
+    }
+    if (text && containsBlockedCommunityWord(text, settings.blocked_words)) {
+      issues.push({code: 'blocked-word', field: 'text', message: 'This text contains a word this community does not allow. Please reword it.'})
+    }
+    return answer(issues)
   }
 
   async listEvents(communityId: string, viewerActorId: string | null, limit: number, cursor: string | null): Promise<CommunityEventDto[]> {

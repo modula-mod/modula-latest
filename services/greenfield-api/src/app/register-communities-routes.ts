@@ -262,6 +262,30 @@ export async function registerCommunitiesRoutes(
     }
   })
 
+  // Find 839: composer preflight. A POST because the draft travels in the
+  // body, never a URL; nothing is stored, so mutations gating does not
+  // apply, but the same capability as creating the post does.
+  app.post('/v1/communities/:communityId/posts/preflight', {
+    ...writeConfig,
+    preValidation: rejectUnknownBody(['text', 'attachmentCount']),
+    schema: {params: communityParams, body: {
+      type: 'object', additionalProperties: false,
+      properties: {
+        text: {type: 'string', maxLength: 20000},
+        attachmentCount: {type: 'integer', minimum: 0, maximum: 100},
+      },
+    }},
+  }, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    try {
+      const {communityId} = request.params as {communityId: string}
+      return reply.send(successEnvelope(await communities.preflightPost(auth.actorId, communityId, (request.body ?? {}) as any), request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to check community post')
+    }
+  })
+
   app.get('/v1/communities/:communityId/settings', {...profileConfig, schema: {params: communityParams}}, async (request, reply) => {
     const auth = requireAuth(request, reply)
     if (!auth) return
