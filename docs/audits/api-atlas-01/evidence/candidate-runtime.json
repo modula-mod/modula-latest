@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T12:50:52.979Z",
+  "capturedAt": "2026-12-17T13:21:36.754Z",
   "source": {
-    "branch": "merge-train-d-1217",
-    "headAtCapture": "2ea398d41cbedfa90d00578ea16fce90c1c0bb21",
+    "branch": "merge-train-e-1217",
+    "headAtCapture": "9451f9c55de86c05e9c9fecacaafaa1bf09a0e5e",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "84207457f2c658dcc5dcf027cdb076e4bc45ae72596fd6f73741e20021e2caea"
+    "apiSourceSha256": "a28a5b519cde3fafeaea274f279dbd1a21111f72cd87b727b57c06d23ef132a7"
   },
   "runtimeRoutes": [
     {
@@ -60,6 +60,42 @@
       "method": "DELETE",
       "url": "/v1/attachments/:attachmentId",
       "path": "/v1/attachments/:attachmentId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -21363,6 +21399,24 @@
     },
     {
       "method": "GET",
+      "url": "/v1/feeds/:feedId/recipe",
+      "path": "/v1/feeds/:feedId/recipe",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/feeds/:feedId/recipe",
+      "path": "/v1/feeds/:feedId/recipe",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/me/recap",
       "path": "/v1/me/recap",
       "prefix": "",
@@ -25341,6 +25395,133 @@
                   "format": "uuid"
                 }
               }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/quiet-words",
+      "path": "/v1/me/quiet-words",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/quiet-words",
+      "path": "/v1/me/quiet-words",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/quiet-words",
+      "path": "/v1/me/quiet-words",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "term"
+          ],
+          "properties": {
+            "term": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "text-and-tags",
+                "tags-only"
+              ]
+            },
+            "duration": {
+              "type": "string",
+              "enum": [
+                "forever",
+                "24h",
+                "7d",
+                "30d"
+              ]
+            },
+            "excludeFollowed": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/quiet-words/:ruleId/renew",
+      "path": "/v1/me/quiet-words/:ruleId/renew",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ruleId"
+          ],
+          "properties": {
+            "ruleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "duration"
+          ],
+          "properties": {
+            "duration": {
+              "type": "string",
+              "enum": [
+                "forever",
+                "24h",
+                "7d",
+                "30d"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/quiet-words/:ruleId",
+      "path": "/v1/me/quiet-words/:ruleId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ruleId"
+          ],
+          "properties": {
+            "ruleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
             }
           }
         }
