@@ -12,7 +12,13 @@ export function isPublicBridgeEligible(visibility: GreenfieldRecordVisibility): 
   return visibility === 'public'
 }
 
-/** Private and system records must never enter public event streams or bridges. */
+/**
+ * Private and system records must never enter public event streams or
+ * bridges. This is an allowlist of the known classifications that may
+ * appear, not a denylist: an unrecognised runtime value (a JavaScript
+ * caller, a database row, a node speaking a newer vocabulary) has not
+ * been shown to be safe to publish, so it is excluded too.
+ */
 export function mustExcludeFromPublicStreams(visibility: GreenfieldRecordVisibility): boolean {
-  return visibility === 'private' || visibility === 'system'
+  return visibility !== 'public' && visibility !== 'followers' && visibility !== 'teams'
 }
