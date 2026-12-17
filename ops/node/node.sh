@@ -11,7 +11,10 @@ export NODE_PROJECT="${NODE_PROJECT:-modula-node}"
 # Before anything else: a production-like project name is never touched.
 node "$HERE/node-state.mjs" check-project "$NODE_PROJECT"
 if [ -f "$NODE_DIR/node.json" ]; then
-  export NODE_API_PORT="${NODE_API_PORT:-$(node -e "console.log(require('$NODE_DIR/node.json').api_port)")}"
+  # The path travels as an argument, never inside the program text: a
+  # NODE_DIR with an apostrophe broke the inline require, and a plain
+  # relative NODE_DIR was resolved as a module name, not a file.
+  export NODE_API_PORT="${NODE_API_PORT:-$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).api_port)' "$NODE_DIR/node.json")}"
 else
   export NODE_API_PORT="${NODE_API_PORT:-44020}"
 fi
