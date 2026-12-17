@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/records-own-rn-1217",
-      "sourceSha256": "878c5994acd4f0ea22e6ec5ab59c32728f5df9b60ad8c03768a04a888e09b14d",
-      "capturedAt": "2026-12-17T20:07:48.306Z",
+      "sourceSha256": "76228cd028e23e9ad9c0cf8ca16979c8b5726b5dc35cf9f743beb4ea6331830e",
+      "capturedAt": "2026-12-17T22:18:44.195Z",
       "routeCount": 1908
     },
     "status": "PASS"
@@ -118786,6 +118786,7 @@
         "evidence": [
           "services/greenfield-api/src/modules/record-sharing-service.ts#emitRecipientChange",
           "services/greenfield-api/src/modules/record-sharing-service.ts#publishChange",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
           "services/greenfield-api/src/modules/record-sharing-service.ts#revoke"
         ],
         "confidence": "method-level-static"
@@ -118944,6 +118945,7 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/modules/record-sharing-service.ts#read",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
           "services/greenfield-api/src/modules/record-sharing-service.ts#requireActiveShare"
         ],
         "confidence": "method-level-static"
@@ -119113,6 +119115,7 @@
         "evidence": [
           "services/greenfield-api/src/modules/record-sharing-service.ts#emitRecipientChange",
           "services/greenfield-api/src/modules/record-sharing-service.ts#publishChange",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
           "services/greenfield-api/src/modules/record-sharing-service.ts#update"
         ],
         "confidence": "method-level-static"
@@ -119276,6 +119279,7 @@
         ],
         "evidence": [
           "services/greenfield-api/src/modules/record-sharing-service.ts#edit",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
           "services/greenfield-api/src/modules/record-sharing-service.ts#requireActiveShare"
         ],
         "confidence": "method-level-static"
@@ -119437,6 +119441,7 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/modules/record-sharing-service.ts#history",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
           "services/greenfield-api/src/modules/record-sharing-service.ts#requireActiveShare"
         ],
         "confidence": "method-level-static"
@@ -122489,6 +122494,7 @@
           "services/greenfield-api/src/modules/record-sharing-service.ts#create",
           "services/greenfield-api/src/modules/record-sharing-service.ts#emitRecipientChange",
           "services/greenfield-api/src/modules/record-sharing-service.ts#publishChange",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
           "services/greenfield-api/src/modules/record-sharing-service.ts#requireRuntime"
         ],
         "confidence": "method-level-static"
@@ -122646,6 +122652,8 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/modules/record-sharing-service.ts#listOwned",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#recordsOwnCollectionNames",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
           "services/greenfield-api/src/modules/record-sharing-service.ts#requireRuntime"
         ],
         "confidence": "method-level-static"
@@ -122801,6 +122809,8 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/modules/record-sharing-service.ts#listReceived",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#recordsOwnCollectionNames",
+          "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
           "services/greenfield-api/src/modules/record-sharing-service.ts#requireRuntime"
         ],
         "confidence": "method-level-static"

@@ -28,8 +28,11 @@ import {moduleError} from '../modules/module-errors.js'
  * - Private only, personal account only, online-only: the mapper
  *   refuses any non-private visibility, and the record service refuses
  *   non-private writes and fieldless fallback definitions for marked
- *   releases. Acting Page/organisation/other identities are refused on
- *   the records routes (see modules/routes/index.ts).
+ *   releases. The sharing and media-binding services refuse marked
+ *   collections outright (`refuseRecordsOwnSurface`), regardless of
+ *   any sharing:/media: permissions a release may hold. Acting
+ *   Page/organisation/other identities are refused on the records
+ *   routes (see modules/routes/index.ts).
  *
  * NOT wired into release registration/ingest: how an MPS 1.1 RN
  * panel/tab/module release is registered into
@@ -94,12 +97,60 @@ export function recordsOwnSchemaRef(productId: string, collection: string, schem
   return `${productId}/${collection}@${schemaVersion}`
 }
 
+/** True when a raw schemaDefinition value carries the records.own@1
+ * marker the mapper writes. Services that only hold the stored
+ * schema_definition column (e.g. media binding) check the marker
+ * through this helper instead of rebuilding a full definition. */
+export function hasRecordsOwnMarker(schemaDefinition: unknown): boolean {
+  if (!schemaDefinition || typeof schemaDefinition !== 'object' || Array.isArray(schemaDefinition)) return false
+  const marker = (schemaDefinition as Record<string, unknown>)[RECORDS_OWN_SCHEMA_MARKER_KEY]
+  return Boolean(marker) && typeof marker === 'object' && !Array.isArray(marker)
+    && (marker as Record<string, unknown>).capability === RECORDS_OWN_CAPABILITY
+}
+
 /** True when a collection definition came from the records.own@1
  * mapper (its schemaDefinition carries the marker). */
 export function isRecordsOwnDefinition(definition: GreenfieldModuleCollectionDefinition): boolean {
-  const marker = definition.schemaDefinition?.[RECORDS_OWN_SCHEMA_MARKER_KEY]
-  return Boolean(marker) && typeof marker === 'object' && !Array.isArray(marker)
-    && (marker as Record<string, unknown>).capability === RECORDS_OWN_CAPABILITY
+  return hasRecordsOwnMarker(definition.schemaDefinition)
+}
+
+/** records.own@1 is private own records only: no sharing surface and
+ * no media bindings exist in v1. Every service that could create,
+ * read, update or revoke a share, or bind/unbind/reorder/describe
+ * media for a record, refuses a marked collection through this single
+ * guard — the refusal does not depend on the release's granted
+ * permissions, so a release that somehow holds sharing:/media:
+ * permissions still cannot share or media-bind a marked record. */
+export function refuseRecordsOwnSurface(definition: GreenfieldModuleCollectionDefinition, surface: 'sharing' | 'media'): void {
+  if (!isRecordsOwnDefinition(definition)) return
+  throw moduleError('FORBIDDEN', surface === 'sharing'
+    ? 'records.own@1 records are private and are never shared'
+    : 'records.own@1 records are private and have no media bindings in v1')
+}
+
+/** Canonical byte total of stored record/revision payloads, measured
+ * with exactly the same measure as a new record (`measureRecordData`).
+ * The product byte quotas compare stored totals against new data, so
+ * both sides MUST use one measure: Postgres `octet_length(data::text)`
+ * is jsonb text output, whose escaping and number formatting differ
+ * from canonical JSON, and mixing the two made the projection neither
+ * the canonical total nor reliably conservative. Stored payloads are
+ * therefore fetched and measured here; the totals stay bounded by the
+ * quotas themselves (record data by the 100 MiB cap, counts by the
+ * per-product record cap), so the fetch is proportional to data the
+ * quota already admits. Non-object payloads measure as an empty record
+ * only when they are nullish; any other non-object is a data-integrity
+ * failure and refuses rather than silently under-counting. */
+export function sumCanonicalDataBytes(payloads: Iterable<unknown>): number {
+  let total = 0
+  for (const payload of payloads) {
+    if (payload === null || payload === undefined) continue
+    if (typeof payload !== 'object' || Array.isArray(payload)) {
+      throw moduleError('VALIDATION_FAILED', 'Stored record data is not a JSON object; records.own@1 quota accounting refused')
+    }
+    total += measureRecordData(payload as Record<string, unknown>).bytes
+  }
+  return total
 }
 
 export function recordsOwnQuotaError(limit: string, message: string): Error {

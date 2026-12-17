@@ -18,6 +18,7 @@ import {
   isRecordsOwnDefinition,
   measureRecordData,
   recordsOwnQuotaError,
+  sumCanonicalDataBytes,
   RECORDS_OWN_LIMITS,
 } from '../product-standard/rn-records-own.js'
 import {GreenfieldModuleIdentityMigrationService} from './identity-migration-service.js'
@@ -639,33 +640,46 @@ export class GreenfieldModuleRecordService {
         // stay available at every bound.
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${recordAccountId}:${runtime.moduleId}`}, 0))`.execute(trx)
         assertRecordDataWithinLimits(data)
-        const totals = await sql<{records: string; collection_records: string; data_bytes: string}>`
-          SELECT count(*)::bigint AS records,
-            count(*) FILTER (WHERE collection = ${input.collectionDefinition.collection})::bigint AS collection_records,
-            coalesce(sum(octet_length(data::text)), 0)::bigint AS data_bytes
-          FROM greenfield_module_records
-          WHERE account_id = ${recordAccountId} AND module_id = ${runtime.moduleId}
-        `.execute(trx)
-        const totalsRow = totals.rows[0]
+        // One byte measure everywhere: stored rows, the current record
+        // and the incoming data are all measured with the canonical
+        // measure (see sumCanonicalDataBytes). Postgres jsonb text
+        // length (octet_length(data::text)) is a different quantity and
+        // must never be mixed into this projection.
+        const storedRows = await trx
+          .selectFrom('greenfield_module_records')
+          .select(['collection', 'data'])
+          .where('account_id', '=', recordAccountId)
+          .where('module_id', '=', runtime.moduleId)
+          .execute()
+        const storedBytes = sumCanonicalDataBytes(storedRows.map(row => row.data))
         if (input.operation === 'create') {
-          if (Number(totalsRow?.collection_records ?? 0) >= RECORDS_OWN_LIMITS.maxRecordsPerCollection) {
+          const collectionRecords = storedRows.filter(row => row.collection === input.collectionDefinition.collection).length
+          if (collectionRecords >= RECORDS_OWN_LIMITS.maxRecordsPerCollection) {
             throw recordsOwnQuotaError('maxRecordsPerCollection', `Collection exceeds the records.own@1 limit of ${RECORDS_OWN_LIMITS.maxRecordsPerCollection} records`)
           }
-          if (Number(totalsRow?.records ?? 0) >= RECORDS_OWN_LIMITS.maxRecordsPerProductAccount) {
+          if (storedRows.length >= RECORDS_OWN_LIMITS.maxRecordsPerProductAccount) {
             throw recordsOwnQuotaError('maxRecordsPerProductAccount', `Product records exceed the records.own@1 limit of ${RECORDS_OWN_LIMITS.maxRecordsPerProductAccount} records per account`)
           }
         }
         const currentBytes = current ? measureRecordData(requireRecordData(current.data)).bytes : 0
-        const projectedBytes = Number(totalsRow?.data_bytes ?? 0) - currentBytes + measureRecordData(data).bytes
+        const projectedBytes = storedBytes - currentBytes + measureRecordData(data).bytes
         if (projectedBytes > RECORDS_OWN_LIMITS.maxRecordDataBytesPerProductAccount) {
           throw recordsOwnQuotaError('maxRecordDataBytesPerProductAccount', `Product record data exceeds the records.own@1 limit of ${RECORDS_OWN_LIMITS.maxRecordDataBytesPerProductAccount} bytes per account`)
         }
-        const revisionTotals = await sql<{revision_bytes: string}>`
-          SELECT coalesce(sum(octet_length(data_snapshot::text)), 0)::bigint AS revision_bytes
-          FROM greenfield_module_record_revisions
-          WHERE account_id = ${recordAccountId} AND module_id = ${runtime.moduleId}
-        `.execute(trx)
-        if (Number(revisionTotals.rows[0]?.revision_bytes ?? 0) >= RECORDS_OWN_LIMITS.maxRevisionBytesPerProductAccount) {
+        // The revision bound is projected, not just pre-checked: this
+        // mutation appends one immutable revision whose snapshot is
+        // exactly `data`, so it is admitted only when the canonical
+        // total including that snapshot stays within the bound. (The
+        // previous pre-mutation-only check admitted the mutation that
+        // crossed the bound.)
+        const revisionRows = await trx
+          .selectFrom('greenfield_module_record_revisions')
+          .select(['data_snapshot'])
+          .where('account_id', '=', recordAccountId)
+          .where('module_id', '=', runtime.moduleId)
+          .execute()
+        const projectedRevisionBytes = sumCanonicalDataBytes(revisionRows.map(row => row.data_snapshot)) + measureRecordData(data).bytes
+        if (projectedRevisionBytes > RECORDS_OWN_LIMITS.maxRevisionBytesPerProductAccount) {
           throw recordsOwnQuotaError('maxRevisionBytesPerProductAccount', `Product revisions exceed the records.own@1 limit of ${RECORDS_OWN_LIMITS.maxRevisionBytesPerProductAccount} bytes per account; reads, export and account deletion remain available`)
         }
       }

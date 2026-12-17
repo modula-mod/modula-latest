@@ -100,7 +100,14 @@ describeIf('records.own@1 RN records enforcement', () => {
     accountId = account.accountId
 
     definition = parseRnRecordCollections(moduleId, declaration)[0]!
-    const permissions = ['read', 'write', 'delete'].map(operation => `records:module.${moduleId}.task:${operation}`)
+    // The fixture deliberately grants sharing:/media: permissions too:
+    // the private-only refusals must hold even for a release that
+    // somehow holds those permission families (review blocker 1).
+    const permissions = [
+      ...['read', 'write', 'delete'].map(operation => `records:module.${moduleId}.task:${operation}`),
+      ...['read', 'write'].map(operation => `sharing:module.${moduleId}.task:${operation}`),
+      ...['read', 'write'].map(operation => `media:module.${moduleId}.task:${operation}`),
+    ]
     const manifest = moduleManifest(moduleId, definition, permissions)
     const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
     const imported = await releases.importPendingReview(manifest)
@@ -224,6 +231,127 @@ describeIf('records.own@1 RN records enforcement', () => {
     })
     expect(oversized.statusCode, oversized.body).toBe(400)
     expect(oversized.json().error.code).toBe('VALIDATION_FAILED')
+  })
+
+  it('updates a record, appending a revision under the projected revision bound', async () => {
+    const list = await request('GET', `/v1/modules/${moduleId}/records/task?limit=1`)
+    expect(list.statusCode, list.body).toBe(200)
+    const first = list.json().data.items[0]
+    const updated = await request('PATCH', `/v1/modules/${moduleId}/records/task/${first.record_id}`, {
+      mutationId: 'rn-update-1',
+      expectedRevision: first.revision,
+      data: {notes: 'Updated note'},
+    })
+    expect(updated.statusCode, updated.body).toBe(200)
+    expect(updated.json().data.revision).toBe(first.revision + 1)
+    expect(updated.json().data.data.notes).toBe('Updated note')
+    expect(updated.json().data.visibility).toBe('private')
+  })
+
+  it('refuses share creation and media binding for a marked record despite granted sharing:/media: permissions', async () => {
+    const suffix = Date.now().toString(36)
+    const recipient = await registerAccount(`rnown-recipient-${suffix}@example.com`, `rnrec${suffix}`.slice(0, 20))
+    const list = await request('GET', `/v1/modules/${moduleId}/records/task?limit=1`)
+    const recordId = list.json().data.items[0].record_id as string
+    const share = await request('POST', `/v1/modules/${moduleId}/records/task/${recordId}/shares`, {
+      mutationId: 'rn-share-1',
+      recipientAccountId: recipient.accountId,
+      permission: 'read',
+    })
+    expect(share.statusCode, share.body).toBe(403)
+    expect(share.json().error.code).toBe('FORBIDDEN')
+    const bind = await request('POST', `/v1/modules/${moduleId}/records/task/${recordId}/media`, {assetId: 'asset-not-reached'})
+    expect(bind.statusCode, bind.body).toBe(403)
+    expect(bind.json().error.code).toBe('FORBIDDEN')
+    const mediaList = await request('GET', `/v1/modules/${moduleId}/records/task/${recordId}/media`)
+    expect(mediaList.statusCode, mediaList.body).toBe(403)
+    // No share row was created as a side effect.
+    const shares = await db.selectFrom('greenfield_module_record_shares').select('share_id')
+      .where('module_id', '=', moduleId).where('record_id', '=', recordId).execute()
+    expect(shares).toHaveLength(0)
+  })
+
+  it('refuses share read, update, revoke and shared edit for a marked record when a share row somehow exists', async () => {
+    const suffix = Date.now().toString(36)
+    const recipient = await registerAccount(`rnown-recipient2-${suffix}@example.com`, `rnrec2${suffix}`.slice(0, 20))
+    const list = await request('GET', `/v1/modules/${moduleId}/records/task?limit=1`)
+    const recordId = list.json().data.items[0].record_id as string
+    const now = new Date()
+    // The recipient also needs an enabled installation and a permission
+    // review granting records:/sharing: for this module, or the
+    // recipient-side runtime resolution stops before the marked
+    // refusal can be exercised.
+    const ownerInstallation = await db.selectFrom('greenfield_extension_installations').selectAll()
+      .where('installation_id', '=', installationId).executeTakeFirstOrThrow()
+    const collectionRow = await db.selectFrom('greenfield_module_record_collections').select('release_id')
+      .where('module_id', '=', moduleId).executeTakeFirstOrThrow()
+    const recipientInstallationId = `rnown-installation:${moduleId}:${recipient.accountId}`
+    const granted = [
+      ...['read', 'write', 'delete'].map(operation => `records:module.${moduleId}.task:${operation}`),
+      ...['read', 'write'].map(operation => `sharing:module.${moduleId}.task:${operation}`),
+      ...['read', 'write'].map(operation => `media:module.${moduleId}.task:${operation}`),
+    ]
+    await db.insertInto('greenfield_extension_installations').values({
+      installation_id: recipientInstallationId,
+      extension_version_id: ownerInstallation.extension_version_id,
+      account_id: recipient.accountId,
+      status: 'enabled',
+      config: {},
+      created_at: now,
+      updated_at: now,
+    }).execute()
+    await db.insertInto('greenfield_module_permission_reviews').values({
+      review_id: `rnown-review:${moduleId}:${recipient.accountId}`,
+      installation_id: recipientInstallationId,
+      release_id: collectionRow.release_id,
+      account_id: recipient.accountId,
+      granted_permissions: jsonb(granted),
+      denied_permissions: jsonb([]),
+      high_risk_increase: false,
+      idempotency_key: `review:${moduleId}:${recipient.accountId}`,
+      reviewed_at: now,
+    }).execute()
+    await db.insertInto('greenfield_module_record_shares').values({
+      share_id: 'rn-seeded-share',
+      owner_account_id: accountId,
+      recipient_account_id: recipient.accountId,
+      source_installation_id: installationId,
+      module_id: moduleId,
+      record_type: 'task',
+      record_id: recordId,
+      permission: 'edit',
+      mutation_id: 'rn-seeded-share-mutation',
+      payload_hash: 'a'.repeat(64),
+      created_at: now,
+      updated_at: now,
+      expires_at: null,
+      revoked_at: null,
+      visibility_lost_at: null,
+    }).execute()
+    const owned = await request('GET', `/v1/modules/${moduleId}/records/shares/owned?recordType=task&recordId=${recordId}`)
+    expect(owned.statusCode, owned.body).toBe(403)
+    const read = await app.inject({
+      method: 'GET',
+      url: `/v1/modules/${moduleId}/record-shares/rn-seeded-share`,
+      headers: {authorization: `Bearer ${recipient.token}`},
+    })
+    expect(read.statusCode, read.body).toBe(403)
+    const sharedEdit = await app.inject({
+      method: 'PATCH',
+      url: `/v1/modules/${moduleId}/record-shares/rn-seeded-share/record`,
+      headers: {authorization: `Bearer ${recipient.token}`},
+      payload: {mutationId: 'rn-shared-edit-1', expectedRevision: 1, data: {title: 'Hijacked'}},
+    })
+    expect(sharedEdit.statusCode, sharedEdit.body).toBe(403)
+    const update = await request('PATCH', `/v1/modules/${moduleId}/record-shares/rn-seeded-share`, {permission: 'read'})
+    expect(update.statusCode, update.body).toBe(403)
+    const revoke = await request('DELETE', `/v1/modules/${moduleId}/record-shares/rn-seeded-share`)
+    expect(revoke.statusCode, revoke.body).toBe(403)
+    // The seeded share is untouched: neither updated nor revoked.
+    const row = await db.selectFrom('greenfield_module_record_shares').selectAll()
+      .where('share_id', '=', 'rn-seeded-share').executeTakeFirstOrThrow()
+    expect(row.permission).toBe('edit')
+    expect(row.revoked_at).toBeNull()
   })
 
   it('exports completely, including soft-deleted records, beyond no row cap', async () => {

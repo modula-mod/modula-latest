@@ -1,11 +1,14 @@
 import {describe, expect, it} from 'vitest'
 import {
   assertRecordDataWithinLimits,
+  hasRecordsOwnMarker,
   isRecordsOwnDefinition,
   measureRecordData,
   parseRnRecordCollections,
   recordsOwnPermission,
   recordsOwnSchemaRef,
+  refuseRecordsOwnSurface,
+  sumCanonicalDataBytes,
   RECORDS_OWN_LIMITS,
 } from '../src/product-standard/rn-records-own.js'
 
@@ -146,6 +149,62 @@ describe('records.own@1 MPS-RN declaration parser/mapper', () => {
     expect(() => parseRnRecordCollections(productId, dotted)).toThrow(/collection id/)
     const dup = [...validDeclaration(), ...validDeclaration()]
     expect(() => parseRnRecordCollections(productId, dup)).toThrow(/duplicate collection id/)
+  })
+
+  it('refuses sharing and media surfaces for a marked definition, whatever permissions a release holds', () => {
+    const [definition] = parseRnRecordCollections(productId, validDeclaration())
+    expect(() => refuseRecordsOwnSurface(definition, 'sharing')).toThrow(/never shared/)
+    expect(() => refuseRecordsOwnSurface(definition, 'media')).toThrow(/no media bindings/)
+    // An unmarked definition (same shape, no marker) is untouched.
+    const unmarked = {...definition, schemaDefinition: undefined}
+    expect(isRecordsOwnDefinition(unmarked)).toBe(false)
+    expect(() => refuseRecordsOwnSurface(unmarked, 'sharing')).not.toThrow()
+    expect(() => refuseRecordsOwnSurface(unmarked, 'media')).not.toThrow()
+  })
+
+  it('detects the records.own marker in a raw stored schema_definition', () => {
+    const [definition] = parseRnRecordCollections(productId, validDeclaration())
+    expect(hasRecordsOwnMarker(definition.schemaDefinition)).toBe(true)
+    expect(hasRecordsOwnMarker({})).toBe(false)
+    expect(hasRecordsOwnMarker({recordsOwn: {capability: 'records.own@2'}})).toBe(false)
+    expect(hasRecordsOwnMarker(null)).toBe(false)
+    expect(hasRecordsOwnMarker('recordsOwn')).toBe(false)
+    expect(hasRecordsOwnMarker([{recordsOwn: {capability: 'records.own@1'}}])).toBe(false)
+  })
+
+  it('sums stored payloads in the same canonical measure as new records', () => {
+    const stored = [{title: 'x', done: false}, {b: 2, a: 1}, {notes: 'café ☕'}]
+    // The stored total is exactly the sum of the per-record canonical
+    // measures — the quantity the quota projection compares against.
+    expect(sumCanonicalDataBytes(stored)).toBe(stored.reduce((sum, row) => sum + measureRecordData(row).bytes, 0))
+    // Key order does not change the measure (canonical serialisation).
+    expect(sumCanonicalDataBytes([{b: 2, a: 1}])).toBe(sumCanonicalDataBytes([{a: 1, b: 2}]))
+    // The canonical measure is NOT the jsonb text measure: Postgres
+    // jsonb text output inserts spaces after ':' and ',' — the mixed
+    // measure the quota block used before. Pin that they differ so the
+    // two can never be silently recombined.
+    const jsonbTextStyle = '{"done": false, "title": "x"}'
+    expect(sumCanonicalDataBytes([{title: 'x', done: false}])).not.toBe(Buffer.byteLength(jsonbTextStyle, 'utf8'))
+    // Nullish stored payloads contribute nothing; a non-object payload
+    // is an integrity failure, never a silent under-count.
+    expect(sumCanonicalDataBytes([null, undefined, {title: 'x'}])).toBe(measureRecordData({title: 'x'}).bytes)
+    expect(() => sumCanonicalDataBytes(['not-an-object'])).toThrow(/quota accounting refused/)
+  })
+
+  it('accounts the 100 MiB product quota exactly at the boundary in one measure', () => {
+    const cap = RECORDS_OWN_LIMITS.maxRecordDataBytesPerProductAccount
+    const overhead = measureRecordData({blob: ''}).bytes
+    const atCap = {blob: 'x'.repeat(cap - overhead)}
+    const storedTotal = sumCanonicalDataBytes([atCap])
+    expect(storedTotal).toBe(cap)
+    // Projection in the service's form: stored - current + new. At the
+    // cap exactly the product is full; one more canonical byte in the
+    // replacement record projects over the cap and must be refused.
+    const projected = storedTotal - measureRecordData(atCap).bytes + measureRecordData({blob: 'x'.repeat(cap - overhead + 1)}).bytes
+    expect(projected).toBe(cap + 1)
+    expect(projected > cap).toBe(true)
+    const projectedSame = storedTotal - measureRecordData(atCap).bytes + measureRecordData(atCap).bytes
+    expect(projectedSame > cap).toBe(false)
   })
 
   it('measures record data and enforces the per-record byte and depth caps', () => {

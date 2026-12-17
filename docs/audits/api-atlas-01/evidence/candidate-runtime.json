@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T20:07:48.306Z",
+  "capturedAt": "2026-12-17T22:18:44.195Z",
   "source": {
     "branch": "feat/records-own-rn-1217",
-    "headAtCapture": "7e72139424c86f9c31bb0293928bc9a1eaf45eec",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "878c5994acd4f0ea22e6ec5ab59c32728f5df9b60ad8c03768a04a888e09b14d"
+    "headAtCapture": "917f426606f952e92b001c0b0cc44fd78e3bf713",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "76228cd028e23e9ad9c0cf8ca16979c8b5726b5dc35cf9f743beb4ea6331830e"
   },
   "runtimeRoutes": [
     {
