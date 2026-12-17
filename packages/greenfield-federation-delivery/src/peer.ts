@@ -413,6 +413,9 @@ export function verifyDirectoryDocument(
   if (!verified) {
     return {valid: false, reason: 'BAD_MASTER_SIGNATURE', detail: 'Directory signature does not verify under any Master trust root'}
   }
+  if (issuedAt > now.getTime()) {
+    return {valid: false, reason: 'NOT_YET_VALID', detail: 'Directory document issued_at is in the future'}
+  }
   if (expiresAt <= now.getTime()) {
     return {valid: false, reason: 'EXPIRED', detail: `Directory document expired at ${doc.expires_at}`}
   }
@@ -479,6 +482,9 @@ export function verifyDiscoveryRecord(
   )
   if (!verified) {
     return {valid: false, reason: 'BAD_MASTER_SIGNATURE', detail: 'Discovery signature does not verify under any Master trust root'}
+  }
+  if (issuedAt > now.getTime()) {
+    return {valid: false, reason: 'NOT_YET_VALID', detail: 'Discovery record issued_at is in the future'}
   }
   if (expiresAt <= now.getTime()) {
     return {valid: false, reason: 'EXPIRED', detail: `Discovery record expired at ${record.expires_at}`}

@@ -134,13 +134,18 @@ function buildRecord(nodeId: string, manifest: NodeManifest, overrides: Partial<
   }
 }
 
-function buildDirectoryDocument(records: DirectoryRecord[], master: ReturnType<typeof makeKey>): DirectoryDocument {
+function buildDirectoryDocument(
+  records: DirectoryRecord[],
+  master: ReturnType<typeof makeKey>,
+  overrides: Partial<DirectoryDocument> = {},
+): DirectoryDocument {
   const now = new Date()
   const payload = {
     protocol_version: 'greenfield-directory-document/1.0' as const,
     records,
     issued_at: now.toISOString(),
     expires_at: new Date(now.getTime() + 24 * 3600_000).toISOString(),
+    ...overrides,
   }
   const digest = sha256Hex(canonicalJsonStringify(payload))
   const signature = ed25519Sign(master.pair.privateKey, canonicalSignableBytes(payload))
@@ -643,6 +648,35 @@ describeIfDb.sequential('GF-D05-01 authenticated two-node event delivery proof',
     // backoff in this proof), so remove its outbox row — otherwise the
     // next test's deliverBatch would claim it alongside its own envelope.
     await sql`DELETE FROM federation_outbox_envelopes WHERE event_id = ${secondFollow.envelope.event_id}`.execute(dbA!)
+    // A correctly signed but not-yet-in-force discovery record also
+    // refuses writes retryably: clock skew must not dead-letter delivery.
+    const futureIssued = new Date(Date.now() + 3600_000)
+    const futureDiscovery = buildDiscoveryRecord(targetPrincipalId, nodeBId, manifestB, masterKey, {
+      issued_at: futureIssued.toISOString(),
+      expires_at: new Date(futureIssued.getTime() + 24 * 3600_000).toISOString(),
+    })
+    const thirdFollow = await signFollow(uuidv7())
+    const results3 = await makeEngine({discover: () => futureDiscovery, postFrame: countingPost}).deliverBatch(10)
+    expect(results3[0]!.outcome).toBe('retried')
+    expect(results3[0]!.detail).toMatch(/NOT_YET_VALID/)
+    expect(posts).toBe(0)
+    await sql`DELETE FROM federation_outbox_envelopes WHERE event_id = ${thirdFollow.envelope.event_id}`.execute(dbA!)
+    // Same policy through resolvePeer: a future directory document is
+    // retried, not terminal, and nothing is POSTed.
+    const futureDocument = buildDirectoryDocument(
+      [buildRecord(nodeAId, manifestA), buildRecord(nodeBId, manifestB)],
+      masterKey,
+      {
+        issued_at: futureIssued.toISOString(),
+        expires_at: new Date(futureIssued.getTime() + 24 * 3600_000).toISOString(),
+      },
+    )
+    const fourthFollow = await signFollow(uuidv7())
+    const results4 = await makeEngine({document: futureDocument, postFrame: countingPost}).deliverBatch(10)
+    expect(results4[0]!.outcome).toBe('retried')
+    expect(results4[0]!.detail).toMatch(/NOT_YET_VALID/)
+    expect(posts).toBe(0)
+    await sql`DELETE FROM federation_outbox_envelopes WHERE event_id = ${fourthFollow.envelope.event_id}`.execute(dbA!)
   }, 60_000)
 
   it('AC7 — an envelope that keeps failing transport is dead-lettered with its original bytes', async () => {
