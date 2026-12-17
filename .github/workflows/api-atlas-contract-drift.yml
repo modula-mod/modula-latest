@@ -813,6 +813,7 @@ jobs:
           tests/bot-webhook-inspector.test.ts
           tests/collections-drafts.integration.test.ts
           tests/collection-order-finds-135.integration.test.ts
+          tests/morning-highlights-finds-884.integration.test.ts
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
@@ -842,6 +843,7 @@ jobs:
           tests/bot-webhook-inspector.test.ts
           tests/collections-drafts.integration.test.ts
           tests/collection-order-finds-135.integration.test.ts
+          tests/morning-highlights-finds-884.integration.test.ts
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts

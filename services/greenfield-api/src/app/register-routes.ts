@@ -114,6 +114,7 @@ import {registerIdentityStandingRoutes} from './register-identity-standing-route
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
 import {registerFeedRecipeRoutes} from './register-feed-recipe-routes.js'
+import {registerMorningHighlightsRoutes} from './register-morning-highlights-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
@@ -4272,6 +4273,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
   await registerRelatedPostsRoutes(app, db, config, {feedConfig})
   await registerFeedRecipeRoutes(app, db, config, {feedConfig})
+  await registerMorningHighlightsRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
