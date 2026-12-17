@@ -34,8 +34,12 @@ const get = (name, fallback) => {
 const name = get('name', 'child-01')
 const port = Number(get('port', '44020'))
 const out = resolve(get('out', join(HERE, '.node')))
-if (!Number.isInteger(port) || port < 1024 || port > 65535) {
-  console.error('init-node: --port must be 1024..65535')
+// Bootstrap is handed --port + 1 as its Postgres port, so the top of the
+// port range can never boot a node: 65535 would derive 65536. Refuse it
+// here, before the output directory is created, instead of letting the
+// bootstrap child fail with a stack trace over a half-made node directory.
+if (!Number.isInteger(port) || port < 1024 || port > 65534) {
+  console.error('init-node: --port must be 1024..65534 (the node bootstrap uses --port + 1 for Postgres)')
   process.exit(1)
 }
 if (existsSync(join(out, 'api.env')) || existsSync(join(out, 'node.env')) || existsSync(join(out, 'keys'))) {
