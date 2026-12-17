@@ -9,6 +9,7 @@ import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import {derivativeKey, derivativeUrl, generateImageDerivatives, generateVideoPoster, type DerivativeKind} from './derivatives.js'
 import {focalPointFromMetadata} from './focal-point.js'
+import {probeImageDisplayDimensions} from './image-metadata.js'
 import {storedPlaceholder} from './placeholder.js'
 import {AttachmentPolicy, domainError} from './policy.js'
 import {probeVideoMetadata} from './video-probe.js'
@@ -169,8 +170,8 @@ export class AttachmentService {
       const opaque = definition.kind === 'unknown'
       const inspectionBytes = opaque ? null : await readPrefix(tempPath, 64 * 1024)
       if (inspectionBytes) verifyAttachmentSignature(definition.mimeType, inspectionBytes)
-      const dimensions = inspectionBytes ? inspectImageDimensions(definition.mimeType, inspectionBytes) : null
-      if (['image/jpeg', 'image/png', 'image/webp'].includes(definition.mimeType) && !dimensions) {
+      const headerDimensions = inspectionBytes ? inspectImageDimensions(definition.mimeType, inspectionBytes) : null
+      if (['image/jpeg', 'image/png', 'image/webp'].includes(definition.mimeType) && !headerDimensions) {
         throw domainError('Image dimensions are missing or outside policy', 'VALIDATION_FAILED')
       }
       await rename(tempPath, finalPath)
@@ -190,6 +191,22 @@ export class AttachmentService {
         }))
       }
       const canonical = video?.ok ? video.metadata : null
+      // Same rule for stills: canonical dimensions are the display size
+      // of the stored bytes (HEIC included, EXIF/container rotation
+      // applied, one frame for an animation), so they agree with the
+      // rotated derivatives instead of the coded header size. Metadata
+      // only, best-effort, new uploads only; a failed probe keeps the
+      // header dimensions rather than failing the upload.
+      const image = definition.kind === 'image'
+        ? await probeImageDisplayDimensions(finalPath, definition.mimeType)
+        : null
+      if (definition.kind === 'image' && !image) {
+        console.warn(JSON.stringify({
+          level: 'warn', msg: 'attachment image probe failed; header dimensions kept',
+          attachmentId: attachment.attachment_id, mimeType: definition.mimeType,
+        }))
+      }
+      const dimensions = image ?? headerDimensions
       const completedAt = new Date()
       await this.db.transaction().execute(async trx => {
         const completed = await trx.updateTable('attachment_upload_sessions').set({
@@ -369,30 +386,46 @@ export function toDto(row: any, publicApiUrl: string): AttachmentDto {
   }
 }
 
+export type AttachmentMediaFacts = {
+  thumbnailURL?: string
+  previewURL?: string
+  /** Canonical display dimensions; both set or both omitted. */
+  width?: number
+  height?: number
+}
+
 /**
- * Derivative URLs for a batch of attachments, keyed by attachment id. Only
- * attachments whose keys are set are included, so callers never advertise a
- * thumbnail/preview URL that would 404. Used by story and message DTOs,
- * which embed attachments without going through {@link toDto}.
+ * Derivative URLs and canonical display dimensions for a batch of ready
+ * attachments, keyed by attachment id. A URL is included only when its
+ * key is set, so callers never advertise a thumbnail/preview that would
+ * 404; dimensions are included even without derivatives (a HEIC whose
+ * pixel decoder was absent still has a truthful size), and only as a
+ * pair. Used by story DTOs, which embed attachments without going
+ * through {@link toDto}; authorisation stays the caller's job and must
+ * happen before any of this is emitted for an item.
  */
-export async function derivativeUrlsForAttachments(
+export async function mediaFactsForAttachments(
   db: ModulaDb,
   publicApiUrl: string,
   attachmentIds: (string | null | undefined)[],
-): Promise<Map<string, {thumbnailURL?: string; previewURL?: string}>> {
-  const urls = new Map<string, {thumbnailURL?: string; previewURL?: string}>()
+): Promise<Map<string, AttachmentMediaFacts>> {
+  const facts = new Map<string, AttachmentMediaFacts>()
   const ids = [...new Set(attachmentIds.filter((id): id is string => Boolean(id)))]
-  if (ids.length === 0) return urls
+  if (ids.length === 0) return facts
   const rows = await db.selectFrom('attachments')
-    .select(['attachment_id', 'thumbnail_key', 'preview_key'])
+    .select(['attachment_id', 'thumbnail_key', 'preview_key', 'width', 'height'])
     .where('attachment_id', 'in', ids).where('status', '=', 'ready').execute()
   for (const row of rows) {
-    const entry: {thumbnailURL?: string; previewURL?: string} = {}
+    const entry: AttachmentMediaFacts = {}
     if (row.thumbnail_key) entry.thumbnailURL = derivativeUrl(publicApiUrl, row.attachment_id, 'thumbnail')
     if (row.preview_key) entry.previewURL = derivativeUrl(publicApiUrl, row.attachment_id, 'preview')
-    if (entry.thumbnailURL || entry.previewURL) urls.set(row.attachment_id, entry)
+    if (row.width !== null && row.height !== null && row.width > 0 && row.height > 0) {
+      entry.width = row.width
+      entry.height = row.height
+    }
+    if (entry.thumbnailURL || entry.previewURL || entry.width !== undefined) facts.set(row.attachment_id, entry)
   }
-  return urls
+  return facts
 }
 
 /**
@@ -459,10 +492,10 @@ export function verifyAttachmentSignature(mime: string, bytes: Buffer): void {
 }
 
 /**
- * Extract image dimensions from the uploaded bytes rather than trusting client
- * metadata. The formats here cover every browser/native raster format whose
- * dimensions can be obtained without a platform codec. HEIC remains valid but
- * its dimensions stay unset until a media processor is available.
+ * Extract coded image dimensions from a bounded prefix rather than trusting
+ * client metadata. This is the upload gate for JPEG/PNG/WebP; the canonical
+ * stored size is the display size from image-metadata.ts (which also covers
+ * HEIC and applies rotation), with this as its fallback.
  */
 export function inspectImageDimensions(mime: string, bytes: Buffer): {width: number; height: number} | null {
   if (mime === 'image/png' && bytes.length >= 24 && bytes.subarray(12, 16).toString('ascii') === 'IHDR') {
