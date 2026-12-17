@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T13:56:53.910Z",
+  "capturedAt": "2026-12-17T14:25:11.008Z",
   "source": {
-    "branch": "merge-train-e-1217",
-    "headAtCapture": "2924d340af03fd44298502c3f508a6a9995981eb",
+    "branch": "merge-train-f-1217",
+    "headAtCapture": "5115766e1419a1fce6f35f087e33d06409b78f12",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "e3319f613a138e4440d7b5b8034a8bc6ef295d48cb3a6e828e385d1128a1bcc5"
+    "apiSourceSha256": "5b656411aa80141886a3f46015d35a7adfea4fbb00a9f07ef0276297a24f589a"
   },
   "runtimeRoutes": [
     {
@@ -878,6 +878,44 @@
       "handler": ""
     },
     {
+      "method": "POST",
+      "url": "/v1/communities/:communityId/posts/preflight",
+      "path": "/v1/communities/:communityId/posts/preflight",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "attachmentCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "GET",
       "url": "/v1/communities/:communityId/settings",
       "path": "/v1/communities/:communityId/settings",
@@ -1692,6 +1730,199 @@
     },
     {
       "method": "GET",
+      "url": "/v1/communities/:communityId/blueprint",
+      "path": "/v1/communities/:communityId/blueprint",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/blueprint",
+      "path": "/v1/communities/:communityId/blueprint",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/communities/:communityId/blueprint/create",
+      "path": "/v1/communities/:communityId/blueprint/create",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "expectedSourceVersion",
+            "expectedSettingsVersion"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 120
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "expectedSourceVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "expectedSettingsVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "includeBlockedWords": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/communities/:communityId/events/:eventId/door-list",
+      "path": "/v1/communities/:communityId/events/:eventId/door-list",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId",
+            "eventId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/events/:eventId/door-list",
+      "path": "/v1/communities/:communityId/events/:eventId/door-list",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId",
+            "eventId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/communities/:communityId/event-conflicts",
       "path": "/v1/communities/:communityId/event-conflicts",
       "prefix": "",
@@ -2256,6 +2487,122 @@
             "itemId": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/collections/:collectionId/items/order",
+      "path": "/v1/me/collections/:collectionId/items/order",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "collectionId"
+          ],
+          "properties": {
+            "collectionId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "expectedVersion",
+            "itemIds"
+          ],
+          "properties": {
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "itemIds": {
+              "type": "array",
+              "maxItems": 1000,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/collections/:collectionId/items/transfer",
+      "path": "/v1/me/collections/:collectionId/items/transfer",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "collectionId"
+          ],
+          "properties": {
+            "collectionId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "targetCollectionId",
+            "itemIds",
+            "mode",
+            "expectedSourceVersion",
+            "expectedTargetVersion"
+          ],
+          "properties": {
+            "targetCollectionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "itemIds": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "move",
+                "copy"
+              ]
+            },
+            "expectedSourceVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "expectedTargetVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "targetIndex": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
             }
           }
         }
@@ -11628,6 +11975,24 @@
       "method": "POST",
       "url": "/v1/reports",
       "path": "/v1/reports",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reports/forms",
+      "path": "/v1/reports/forms",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reports/forms",
+      "path": "/v1/reports/forms",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -21579,6 +21944,33 @@
     },
     {
       "method": "GET",
+      "url": "/v1/bots/:botId/webhook-deliveries",
+      "path": "/v1/bots/:botId/webhook-deliveries",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/bots/:botId/webhook-deliveries",
+      "path": "/v1/bots/:botId/webhook-deliveries",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bots/:botId/webhook-deliveries/:eventId/redeliver",
+      "path": "/v1/bots/:botId/webhook-deliveries/:eventId/redeliver",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/bot-messages/:messageId/keyboard",
       "path": "/v1/bot-messages/:messageId/keyboard",
       "prefix": "",
@@ -22202,6 +22594,42 @@
       "method": "HEAD",
       "url": "/v1/identities/:handle/about",
       "path": "/v1/identities/:handle/about",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identities/me/public-preview",
+      "path": "/v1/identities/me/public-preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identities/me/public-preview",
+      "path": "/v1/identities/me/public-preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/interacted-posts",
+      "path": "/v1/me/interacted-posts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/interacted-posts",
+      "path": "/v1/me/interacted-posts",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -31501,6 +31929,14 @@
               "type": "string",
               "maxLength": 64
             },
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "uncategorised": {
+              "type": "boolean"
+            },
             "limit": {
               "type": "integer",
               "minimum": 1,
@@ -31560,6 +31996,14 @@
               "type": "string",
               "maxLength": 64
             },
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "uncategorised": {
+              "type": "boolean"
+            },
             "limit": {
               "type": "integer",
               "minimum": 1,
@@ -31568,6 +32012,76 @@
             "cursor": {
               "type": "string",
               "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/finance/category-segments",
+      "path": "/v1/me/finance/category-segments",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "month": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "income",
+                "expense"
+              ]
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "today": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/finance/category-segments",
+      "path": "/v1/me/finance/category-segments",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "month": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "income",
+                "expense"
+              ]
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "today": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
             }
           }
         }

@@ -717,7 +717,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/finance/money.ts",
-      "line": 138,
+      "line": 167,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "|| Number.isNaN(new Date(parsed.ts).getTime())) throw new Error('shape')"
@@ -735,6 +735,62 @@
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 209,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string' || value.length > 300) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 211,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(parsed) || parsed.length !== 2) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 220,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!match) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 225,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if ((createdAt as string).startsWith('0000-')) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 228,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (Number.isNaN(instant.getTime()) || instant.toISOString() !== millisecond) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 235,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "})) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moderation/report-forms.ts",
+      "line": 48,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "['fake-engagement', 'Fake engagement'],"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moderation/report-forms.ts",
+      "line": 48,
+      "marker": "Fake",
+      "classification": "implementation-word-review",
+      "excerpt": "['fake-engagement', 'Fake engagement'],"
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
@@ -5052,7 +5108,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/finance/money.ts",
-      "line": 138,
+      "line": 167,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "|| Number.isNaN(new Date(parsed.ts).getTime())) throw new Error('shape')"
@@ -5070,6 +5126,62 @@
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 209,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string' || value.length > 300) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 211,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(parsed) || parsed.length !== 2) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 220,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!match) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 225,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if ((createdAt as string).startsWith('0000-')) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 228,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (Number.isNaN(instant.getTime()) || instant.toISOString() !== millisecond) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts",
+      "line": 235,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "})) throw new Error('bad')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moderation/report-forms.ts",
+      "line": 48,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "['fake-engagement', 'Fake engagement'],"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moderation/report-forms.ts",
+      "line": 48,
+      "marker": "Fake",
+      "classification": "implementation-word-review",
+      "excerpt": "['fake-engagement', 'Fake engagement'],"
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",

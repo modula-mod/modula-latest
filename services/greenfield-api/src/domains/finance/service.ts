@@ -5,6 +5,7 @@ import type {
   CreateFinanceInvoiceInput,
   FinanceActivityItem,
   FinanceActivityKindFilter,
+  FinanceCategorySegmentsDto,
   FinanceCreatorDto,
   FinanceEntryDto,
   FinanceEntryInput,
@@ -45,6 +46,7 @@ import {
   lineTotalMinor,
   minor,
   monthBounds,
+  shareBasisPoints,
 } from './money.js'
 
 type Exec = Kysely<Database> | Transaction<Database>
@@ -843,11 +845,18 @@ export class FinanceService {
   async activity(accountId: string, query: {
     q?: string | null; kind?: string | null; currency?: string | null
     from?: string | null; to?: string | null; hasReceipt?: boolean | null
+    category?: string | null; uncategorised?: boolean | null
     timeZone?: string | null; limit: number; cursor: string | null
   }): Promise<{items: FinanceActivityItem[]; nextCursor: string | null; hasMore: boolean}> {
     const kinds = ['all', 'income', 'expense', 'invoices', 'creator', 'receipts']
     if (query.kind && !kinds.includes(query.kind)) invalid('kind is not a Finance activity filter')
     if (query.q && query.q.length > 200) invalid('q must be at most 200 characters')
+    // Find 359: the segment a person tapped. Exact stored text (writes
+    // trim and cap category at 40), or the uncategorised segment — never
+    // both, which could only ever be an empty ledger by contradiction.
+    const category = query.category?.trim() || null
+    if (category && category.length > 40) invalid('category must be at most 40 characters')
+    if (category && query.uncategorised) invalid('category and uncategorised cannot be combined')
     const rows = await queryFinanceActivity(this.db, accountId, {
       q: query.q?.trim() || null,
       kind: (query.kind ?? 'all') as FinanceActivityKindFilter,
@@ -855,6 +864,8 @@ export class FinanceService {
       from: query.from ? assertDateOnly(query.from, 'from') : null,
       to: query.to ? assertDateOnly(query.to, 'to') : null,
       hasReceipt: query.hasReceipt ?? null,
+      category,
+      uncategorised: query.uncategorised === true,
       timeZone: assertTimeZone(query.timeZone),
       cursor: decodeActivityCursor(query.cursor),
       limit: query.limit,
@@ -1093,6 +1104,62 @@ export class FinanceService {
       currencies: [...buckets.values()].sort((a, b) =>
         a.currency === defaultCurrency ? -1 : b.currency === defaultCurrency ? 1 : a.currency.localeCompare(b.currency)),
       recent: recent.items,
+    }
+  }
+
+  /**
+   * Find 359 — category segments for one month, from real manual
+   * entries only (see the contract: expense is the whole money-out,
+   * income is manual income, never invoice/creator money with no
+   * category). Grouped in SQL per currency — no conversion, ever — and
+   * every category is returned, so segment totals reconcile exactly to
+   * the currency total and shares to 10000 basis points. The account
+   * entry cap bounds the row count; deleted entries are not spending.
+   * An explicitly requested currency with nothing in it is one honest
+   * zero bucket; with no currency requested, an empty month is [].
+   */
+  async categorySegments(accountId: string, query: {
+    month?: string | null; kind?: string | null; currency?: string | null; today: string
+  }): Promise<FinanceCategorySegmentsDto> {
+    const kind = query.kind ?? 'expense'
+    if (kind !== 'income' && kind !== 'expense') invalid('kind must be income or expense')
+    const currency = query.currency ? assertCurrency(query.currency) : null
+    const {month, start, nextStart} = monthBounds(query.month, query.today)
+    // @atlas-reads greenfield_finance_entries
+    const result = await sql<{currency: string; category: string | null; total: string; entries: string}>`
+      SELECT currency, category, SUM(amount_minor) AS total, COUNT(*) AS entries
+      FROM greenfield_finance_entries
+      WHERE account_id = ${accountId} AND deleted_at IS NULL AND kind = ${kind}
+        AND occurred_on >= ${start}::date AND occurred_on < ${nextStart}::date
+        AND (${currency}::text IS NULL OR currency = ${currency}::text)
+      GROUP BY currency, category
+    `.execute(this.db)
+    type Bucket = FinanceCategorySegmentsDto['currencies'][number]
+    const buckets = new Map<string, Bucket>()
+    for (const row of result.rows) {
+      const bucket = buckets.get(row.currency)
+        ?? {currency: row.currency, totalMinor: 0, entryCount: 0, segments: []}
+      buckets.set(row.currency, bucket)
+      const totalMinor = minor(row.total)
+      const entryCount = minor(row.entries)
+      bucket.totalMinor += totalMinor
+      bucket.entryCount += entryCount
+      bucket.segments.push({category: row.category, totalMinor, entryCount, shareBps: 0})
+    }
+    if (currency && !buckets.has(currency)) {
+      buckets.set(currency, {currency, totalMinor: 0, entryCount: 0, segments: []})
+    }
+    for (const bucket of buckets.values()) {
+      // Biggest segment first; ties by category text, uncategorised last,
+      // so the bar and its chips never reshuffle between identical reads.
+      bucket.segments.sort((a, b) => b.totalMinor - a.totalMinor
+        || (a.category === null ? 1 : b.category === null ? -1 : a.category.localeCompare(b.category)))
+      const shares = shareBasisPoints(bucket.segments.map(segment => segment.totalMinor))
+      bucket.segments.forEach((segment, index) => { segment.shareBps = shares[index]! })
+    }
+    return {
+      month, kind, source: 'manual_entries',
+      currencies: [...buckets.values()].sort((a, b) => a.currency.localeCompare(b.currency)),
     }
   }
 

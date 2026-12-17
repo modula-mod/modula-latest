@@ -42,6 +42,7 @@ import {getBuiltInFeed} from '../domains/feeds/built-ins.js'
 import {FeedService} from '../domains/feeds/service.js'
 import {StarterPackService} from '../domains/starter-packs/service.js'
 import {ModerationRepository} from '../domains/moderation/repository.js'
+import {REPORT_FORM_UNAVAILABLE, REPORT_FORM_VERSION, reportForms} from '../domains/moderation/report-forms.js'
 import {PostMediaStorage} from '../domains/media/post-media-storage.js'
 import {NotificationPreferencesService} from '../domains/notifications/preferences.js'
 import {NotificationRepository} from '../domains/notifications/repository.js'
@@ -118,6 +119,7 @@ import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
 import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
 import {registerIdentityAboutRoutes} from './register-identity-about-routes.js'
+import {registerFinds1002And1004Routes} from './register-finds-1002-1004-routes.js'
 import {resolveActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
@@ -3209,6 +3211,17 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Find 837: the typed report forms, owned and versioned by the server.
+  app.get('/v1/reports/forms', profileConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'report:create')
+    if (!auth) return
+    return reply.send(successEnvelope({
+      version: REPORT_FORM_VERSION,
+      forms: reportForms(),
+      unavailable: [...REPORT_FORM_UNAVAILABLE],
+    }, request.id))
+  })
+
   app.get('/v1/reports/me', profileConfig, async (request, reply) => {
     const auth = requireCapability(request, reply, 'report:create')
     if (!auth) return
@@ -3230,6 +3243,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const items = await moderation.listReports({
         status: typeof query.status === 'string' ? query.status : undefined,
         targetType: typeof query.targetType === 'string' ? query.targetType : undefined,
+        category: typeof query.category === 'string' ? query.category : undefined,
         limit,
         cursor,
       })
@@ -4263,6 +4277,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerCompanyPagesRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityAboutRoutes(app, db, {profileConfig})
+  await registerFinds1002And1004Routes(app, db, {profileConfig, feedConfig, publicApiUrl: config.publicApiUrl})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })
