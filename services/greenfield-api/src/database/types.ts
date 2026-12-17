@@ -2888,4 +2888,6 @@ export interface Database {
   forge_draft_declarations: {draft_id: string; owner_account_id: string; collects_data: boolean; data_categories: unknown; privacy_policy_url: string | null; licence_spdx: string; copyright_holder: string; rights_attested: boolean; revision: number; created_at: Date; updated_at: Date}
   ai_answer_corrections: {correction_id: string; execution_id: string; owner_account_id: string; source_type: string | null; source_id: string | null; note: string; state: 'open' | 'withdrawn'; created_at: Date; updated_at: Date}
   ai_answer_correction_events: {event_id: string; correction_id: string; execution_id: string; owner_account_id: string; event_type: 'correction.opened' | 'correction.withdrawn'; created_at: Date}
+  greenfield_collect_links: {link_id: string; owner_account_id: string; title: string; instructions: string | null; token_hash: string; allowed_mime_types: unknown; max_file_bytes: string; max_files: number; max_total_bytes: string; expires_at: Date; revoked_at: Date | null; created_at: Date; updated_at: Date}
+  greenfield_collect_submissions: {submission_id: string; link_id: string; submitter_account_id: string; attachment_id: string; status: 'quarantined' | 'accepted' | 'rejected'; byte_size: string; mime_type: string; decided_at: Date | null; created_at: Date; updated_at: Date}
 }

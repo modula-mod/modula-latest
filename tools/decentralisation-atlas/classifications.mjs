@@ -87,6 +87,8 @@ export const RULES = [
   {id: "R-e2ee-device-keys", prefix: "e2ee_device_keys", owner: "messaging", privacy: "internal", replication: "metadata-only", notes: "P14 key server: public key material only (identity, signed and KEM publics). No private keys exist server-side."},
   {id: "R-e2ee-prekeys", prefix: "e2ee_one_time_prekeys", owner: "messaging", privacy: "internal", replication: "metadata-only", notes: "P14 one-time prekey publics; single-use, consumed on bundle fetch."},
   {id: "R-e2ee-general", prefix: "e2ee_", owner: "messaging", privacy: "account-private", replication: "non-replicable", notes: "P14 opaque relay: envelopes hold ciphertext only, tombstones are content-free, disclosures are reporter-consented report content. Node-local."},
+  {id: "R-collect-links", exact: "greenfield_collect_links", owner: "media", privacy: "secret", replication: "non-replicable", notes: "Collect link token hashes (498); hash-only, never moves."},
+  {id: "R-collect-submissions", exact: "greenfield_collect_submissions", owner: "media", privacy: "account-private", replication: "non-replicable", notes: "Quarantined Collect submissions (498), node-local."},
   {id: "R-intelligence", prefix: "intelligence_", owner: "intelligence", privacy: "account-private", replication: "non-replicable"},
   {id: "R-kaizen", prefix: "nodus_kaizen_", owner: "intelligence", privacy: "account-private", replication: "non-replicable"},
   {id: "R-ai", prefix: "ai_", owner: "ai", privacy: "account-private", replication: "non-replicable"},
