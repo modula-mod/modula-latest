@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "merge-train-e-1217",
-      "sourceSha256": "a28a5b519cde3fafeaea274f279dbd1a21111f72cd87b727b57c06d23ef132a7",
-      "capturedAt": "2026-12-17T13:21:36.754Z",
+      "sourceSha256": "e3319f613a138e4440d7b5b8034a8bc6ef295d48cb3a6e828e385d1128a1bcc5",
+      "capturedAt": "2026-12-17T13:56:53.910Z",
       "routeCount": 1881
     },
     "status": "PASS"
@@ -103211,6 +103211,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/feed-recipe-298.integration.test.ts",
           "services/greenfield-api/tests/quiet-words-149.test.ts"
         ]
       },
@@ -103321,6 +103322,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/feed-recipe-298.integration.test.ts",
           "services/greenfield-api/tests/quiet-words-149.test.ts"
         ]
       },
@@ -103430,6 +103432,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/feed-recipe-298.integration.test.ts",
           "services/greenfield-api/tests/quiet-words-149.test.ts"
         ]
       },
@@ -103540,6 +103543,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/feed-recipe-298.integration.test.ts",
           "services/greenfield-api/tests/quiet-words-149.test.ts"
         ]
       },

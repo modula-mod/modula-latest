@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-17T13:21:36.754Z for branch `merge-train-e-1217`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-17T13:56:53.910Z for branch `merge-train-e-1217`; this does not claim deployment.
 
 - Runtime method routes: 1881
 - Application routes: 1334
@@ -45306,7 +45306,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/quiet-words-149.test.ts`
+- Tests: `services/greenfield-api/tests/feed-recipe-298.integration.test.ts`, `services/greenfield-api/tests/quiet-words-149.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -45355,7 +45355,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/quiet-words-149.test.ts`
+- Tests: `services/greenfield-api/tests/feed-recipe-298.integration.test.ts`, `services/greenfield-api/tests/quiet-words-149.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -45404,7 +45404,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/quiet-words-149.test.ts`
+- Tests: `services/greenfield-api/tests/feed-recipe-298.integration.test.ts`, `services/greenfield-api/tests/quiet-words-149.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -45453,7 +45453,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/quiet-words-149.test.ts`
+- Tests: `services/greenfield-api/tests/feed-recipe-298.integration.test.ts`, `services/greenfield-api/tests/quiet-words-149.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
