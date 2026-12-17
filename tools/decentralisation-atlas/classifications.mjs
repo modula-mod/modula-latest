@@ -450,6 +450,8 @@ export const RULES = [
   {id: "R-forge-drafts", prefix: "forge_drafts", owner: "modules", privacy: "account-private", replication: "replicable", notes: "The author-owned unpublished module drafts move with the author."},
   {id: "R-forge-draft-assets", prefix: "forge_draft_assets", owner: "modules", privacy: "account-private", replication: "replicable", notes: "Author-owned opening-media uploads for an unpublished draft; the bytes move with the draft."},
   {id: "R-forge-draft-declarations", prefix: "forge_draft_declarations", owner: "modules", privacy: "account-private", replication: "replicable", notes: "Author privacy/licence declarations move with the draft."},
+  {id: "R-forge-diagnostics", exact: "forge_diagnostic_runs", owner: "modules", privacy: "account-private", replication: "non-replicable", notes: "Owner-private static diagnostics and renders of an unpublished draft (473); never approval and never replicated."},
+  {id: "R-device-compatibility-tests", exact: "greenfield_device_compatibility_tests", owner: "registry", privacy: "internal", replication: "metadata-only", notes: "Exact-version device test records (474); the API serves outcome, reasons and date, not tester identity or evidence notes. Absence is Not tested yet."},
   {id: "R-forge-reviews", prefix: "forge_reviews", owner: "modules", privacy: "internal", replication: "non-replicable", notes: "Review decisions are node-local governance."},
   {id: "R-functions", prefix: "greenfield_functions", owner: "modules", privacy: "internal", replication: "metadata-only"},
   {id: "R-function-implementations", prefix: "greenfield_function_implementations", owner: "modules", privacy: "internal", replication: "metadata-only"},
