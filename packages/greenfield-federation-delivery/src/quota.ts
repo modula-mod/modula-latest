@@ -38,8 +38,11 @@ export class TokenBucket {
     readonly refillPerSecond: number,
     nowMs: number = Date.now(),
   ) {
-    if (!Number.isFinite(capacity) || capacity <= 0) {
-      throw new RangeError('TokenBucket capacity must be finite and positive')
+    // tryConsume spends exactly one token and refill is capped at
+    // capacity, so a capacity below one could never admit a delivery:
+    // refuse the misconfiguration instead of rate-limiting a peer forever.
+    if (!Number.isFinite(capacity) || capacity < 1) {
+      throw new RangeError('TokenBucket capacity must be finite and at least one token')
     }
     if (!Number.isFinite(refillPerSecond) || refillPerSecond < 0) {
       throw new RangeError('TokenBucket refillPerSecond must be finite and non-negative')
