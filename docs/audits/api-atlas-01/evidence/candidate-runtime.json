@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T18:37:18.256Z",
+  "capturedAt": "2026-12-17T19:07:27.653Z",
   "source": {
-    "branch": "merge-train-l-1217",
-    "headAtCapture": "165f863caa412c779ed846ddb9f180274f3fe5dd",
+    "branch": "merge-train-m-1217",
+    "headAtCapture": "48d2345d262983b8f88e29b3029ca3f911e5a8b3",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "6d7b70e23637c9153ed815d2e3e132623e5067dd8d2d66d4b45192c972c6b062"
+    "apiSourceSha256": "86225a16cd6f2bcae7401cfa0b384b7c32df80febca069744524e9f183645aa4"
   },
   "runtimeRoutes": [
     {
@@ -9655,6 +9655,24 @@
       "method": "HEAD",
       "url": "/v1/ai/preferences",
       "path": "/v1/ai/preferences",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/ai/quota",
+      "path": "/v1/ai/quota",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ai/quota",
+      "path": "/v1/ai/quota",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -21782,6 +21800,54 @@
     },
     {
       "method": "GET",
+      "url": "/v1/me/morning-highlights",
+      "path": "/v1/me/morning-highlights",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^([1-9]|10)$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/morning-highlights",
+      "path": "/v1/me/morning-highlights",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^([1-9]|10)$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/me/recap",
       "path": "/v1/me/recap",
       "prefix": "",
@@ -22630,6 +22696,42 @@
       "method": "HEAD",
       "url": "/v1/me/interacted-posts",
       "path": "/v1/me/interacted-posts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/api/deprecations",
+      "path": "/v1/api/deprecations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/api/deprecations",
+      "path": "/v1/api/deprecations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/api/deprecations/:deprecationId",
+      "path": "/v1/api/deprecations/:deprecationId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/api/deprecations/:deprecationId",
+      "path": "/v1/api/deprecations/:deprecationId",
       "prefix": "",
       "schema": null,
       "config": null,
