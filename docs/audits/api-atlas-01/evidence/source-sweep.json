@@ -696,7 +696,21 @@
     },
     {
       "file": "services/greenfield-api/src/federation/peer-post.ts",
-      "line": 49,
+      "line": 54,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 68,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 86,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error("
@@ -4786,7 +4800,21 @@
     },
     {
       "file": "services/greenfield-api/src/federation/peer-post.ts",
-      "line": 49,
+      "line": 54,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 68,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 86,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error("
