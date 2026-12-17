@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-17T10:53:53.605Z for branch `feat/money-tips-failclosed-1217`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-17T11:25:37.217Z for branch `merge-train-nodes-a-1217`; this does not claim deployment.
 
 - Runtime method routes: 1841
 - Application routes: 1310
