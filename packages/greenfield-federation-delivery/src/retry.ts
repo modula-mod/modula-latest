@@ -32,7 +32,15 @@ export function backoffMsForAttempt(attempt: number): number | null {
   return DELIVERY_BACKOFF_MS[attempt - 1] ?? null
 }
 
-/** Receiver rejection reasons that prove the sender's envelope is bad: never retry. */
+/**
+ * Receiver rejection reasons retrying cannot fix: never retry. Most prove
+ * the sender's envelope is bad; the standing peer refusals at the end are
+ * the inbox handler's documented terminal 403s about the origin itself
+ * (unknown, uncertified, revoked, retired), as named by the signed
+ * record. They are named here so the reason, not the status a peer or an
+ * intermediary happens to carry it on, decides — a suspended origin stays
+ * retryable below, because suspension lifts.
+ */
 export const TERMINAL_REJECTION_REASONS = [
   'MALFORMED',
   'UNSUPPORTED_VERSION',
@@ -48,6 +56,11 @@ export const TERMINAL_REJECTION_REASONS = [
   'NOT_ELIGIBLE',
   'PAYLOAD_DIGEST_MISMATCH',
   'PAYLOAD_SIGNATURE_INVALID',
+  // Standing refusals about the origin itself (inbox-handler.ts).
+  'UNKNOWN_PEER',
+  'PEER_NOT_TRUSTED',
+  'PEER_REVOKED',
+  'PEER_RETIRED',
 ] as const
 
 export type TerminalRejectionReason = (typeof TERMINAL_REJECTION_REASONS)[number]
@@ -70,6 +83,9 @@ export const RETRYABLE_REJECTION_REASONS = [
   'NODE_IDENTITY_EXPIRED',
   // The edge deadline (inbox-http.ts): the body was slow, not bad.
   'BODY_TIMEOUT',
+  // The receiver's own store/handler failure, answered "retry" on the
+  // wire: a verdict on that node, never on the envelope.
+  'INTERNAL',
 ] as const
 
 export function isRetryableRejectionReason(reason: string): boolean {
