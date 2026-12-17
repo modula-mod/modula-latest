@@ -1487,10 +1487,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `167_p18_miniapps_bots.sql`
-- Routes reading: `POST /v1/bot-api/answer-callback`, `GET /v1/bot-api/updates`
-- Routes writing: `POST /v1/bot-api/answer-callback`, `POST /v1/bots/:botId/callbacks`, `POST /v1/conversations/:conversationId/bots/:botId`, `POST /v1/miniapps/:id/send-data`
-- API/worker source reads: `services/greenfield-api/src/domains/miniapps/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/miniapps/service.ts`
+- Routes reading: `POST /v1/bot-api/answer-callback`, `GET /v1/bot-api/updates`, `GET /v1/bots/:botId/webhook-deliveries`, `POST /v1/bots/:botId/webhook-deliveries/:eventId/redeliver`
+- Routes writing: `POST /v1/bot-api/answer-callback`, `POST /v1/bots/:botId/callbacks`, `POST /v1/bots/:botId/webhook-deliveries/:eventId/redeliver`, `POST /v1/conversations/:conversationId/bots/:botId`, `POST /v1/miniapps/:id/send-data`
+- API/worker source reads: `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-api/src/domains/miniapps/webhook-inspector.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-api/src/domains/miniapps/webhook-inspector.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_bot_message_keyboards`
@@ -1521,9 +1521,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `167_p18_miniapps_bots.sql`
-- Routes reading: `POST /v1/bots`, `GET /v1/bots/:botId`, `PATCH /v1/bots/:botId`, `POST /v1/bots/:botId/callbacks`, `POST /v1/bots/:botId/rotate-token`, `GET /v1/bots/mine`, `POST /v1/conversations/:conversationId/bots/:botId`, `POST /v1/miniapps`, `POST /v1/miniapps/:id/send-data`
+- Routes reading: `POST /v1/bots`, `GET /v1/bots/:botId`, `PATCH /v1/bots/:botId`, `POST /v1/bots/:botId/callbacks`, `POST /v1/bots/:botId/rotate-token`, `GET /v1/bots/:botId/webhook-deliveries`, `POST /v1/bots/:botId/webhook-deliveries/:eventId/redeliver`, `GET /v1/bots/mine`, `POST /v1/conversations/:conversationId/bots/:botId`, `POST /v1/miniapps`, `POST /v1/miniapps/:id/send-data`
 - Routes writing: `POST /v1/bot-api/set-commands`, `POST /v1/bots`, `PATCH /v1/bots/:botId`, `POST /v1/bots/:botId/rotate-token`
-- API/worker source reads: `services/greenfield-api/src/accounts/handle.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`
+- API/worker source reads: `services/greenfield-api/src/accounts/handle.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-api/src/domains/miniapps/webhook-inspector.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/miniapps/service.ts`
 - Disposition: active read/write or ledger/schema table
 

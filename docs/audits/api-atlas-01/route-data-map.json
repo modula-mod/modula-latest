@@ -5538,6 +5538,36 @@
       "services/greenfield-api/src/domains/miniapps/service.ts#rotateBotToken"
     ]
   },
+  "GET /v1/bots/:botId/webhook-deliveries": {
+    "reads": [
+      "greenfield_bot_events",
+      "greenfield_bots"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts#listDeliveries",
+      "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts#ownBot"
+    ]
+  },
+  "POST /v1/bots/:botId/webhook-deliveries/:eventId/redeliver": {
+    "reads": [
+      "greenfield_bot_events",
+      "greenfield_bots"
+    ],
+    "writes": [
+      "greenfield_bot_events"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts#ownBot",
+      "services/greenfield-api/src/domains/miniapps/webhook-inspector.ts#redeliver"
+    ]
+  },
   "GET /v1/bots/mine": {
     "reads": [
       "greenfield_bots"
