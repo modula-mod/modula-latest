@@ -2,7 +2,9 @@ import type {FastifyInstance} from 'fastify'
 import {sql} from 'kysely'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
+import {AttachmentFocalPointService, focalPointFromMetadata} from '../domains/attachments/focal-point.js'
 import {AttachmentService} from '../domains/attachments/service.js'
+import {StorageSummaryService} from '../domains/attachments/storage-summary.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {ProfileRepository} from '../domains/profiles/repository.js'
 import {MessagingService} from '../domains/messaging/service.js'
@@ -52,6 +54,8 @@ export async function registerAttachmentRoutes(
   options: {writeConfig: Record<string, unknown>; feedConfig: Record<string, unknown>; mediaContentConfig: Record<string, unknown>; mutationsAllowed: boolean},
 ) {
   const attachments = new AttachmentService(db, config)
+  const focalPoints = new AttachmentFocalPointService(db)
+  const storageSummary = new StorageSummaryService(db)
   const posts = new PostRepository(db, config.publicApiUrl)
   const profiles = new ProfileRepository(db)
   const stories = new StoryService(db, config)
@@ -184,6 +188,19 @@ export async function registerAttachmentRoutes(
   }
 
 
+  // Find 112 server slice: own server-recorded storage only. The account
+  // comes from the session, never the query, and unavailable ledgers
+  // (device cache, quotas, rules) are named in the payload, not estimated.
+  app.get('/v1/me/storage-summary', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await storageSummary.ownSummary(auth.accountId), request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to load storage summary')
+    }
+  })
+
   app.post('/v1/attachments/uploads', writeConfig, async (request, reply) => {
     if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
     const auth = requireCapability(request, reply, 'attachment:upload')
@@ -237,6 +254,50 @@ export async function registerAttachmentRoutes(
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to remove attachment')
     }
+  })
+
+
+  // Find 856 — Keep This in Frame. The owner sets or clears the one
+  // normalised point a crop must not lose; reading it shares the media
+  // bytes' viewer check exactly, so the point is never more public than
+  // the picture. It also rides inline on the attachment DTO wherever
+  // that is built (post content, the owner's attachment status).
+  app.put('/v1/attachments/:attachmentId/focal-point', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'attachment:upload')
+    if (!auth) return
+    const {attachmentId} = request.params as {attachmentId: string}
+    try {
+      const focalPoint = await focalPoints.set(auth.accountId, attachmentId, request.body ?? {})
+      return reply.send(successEnvelope({attachmentId, focalPoint}, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to set the focal point')
+    }
+  })
+
+  app.delete('/v1/attachments/:attachmentId/focal-point', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'attachment:upload')
+    if (!auth) return
+    const {attachmentId} = request.params as {attachmentId: string}
+    try {
+      await focalPoints.clear(auth.accountId, attachmentId)
+      return reply.send(successEnvelope({attachmentId, focalPoint: null}, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to clear the focal point')
+    }
+  })
+
+  app.get('/v1/attachments/:attachmentId/focal-point', feedConfig, async (request, reply) => {
+    const {attachmentId} = request.params as {attachmentId: string}
+    const row = await db.selectFrom('attachments').select(['owner_account_id', 'status', 'kind', 'metadata'])
+      .where('attachment_id', '=', attachmentId).executeTakeFirst()
+    if (!row || row.status !== 'ready') return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
+    if (!(await canViewAttachment(request, attachmentId, row.owner_account_id))) {
+      return sendError(reply, 'FORBIDDEN', 'Attachment unavailable', request.id)
+    }
+    const focalPoint = row.kind === 'image' ? focalPointFromMetadata(row.metadata) ?? null : null
+    return reply.send(successEnvelope({attachmentId, focalPoint}, request.id))
   })
 
   // Media bytes get the playback rate limit, not the feed's, and full byte

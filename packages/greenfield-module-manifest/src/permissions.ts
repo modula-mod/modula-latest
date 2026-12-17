@@ -57,8 +57,28 @@ export const RESTRICTED_SYSTEM_PERMISSIONS = [
   'composer-panels:register',
 ] as const
 
+/**
+ * Host-local React Native bridge v1 permissions (2026-12-15), named
+ * exactly as the bridge actions so a host checks the granted list
+ * without a translation table. None of them reaches the server:
+ * settings.own is host-local namespaced storage (65,536 bytes, 64
+ * keys, deleted on uninstall/account purge), surface.* are requests
+ * the placement decides, share.host is the host sheet over text
+ * alone, diagnostics.log is a bounded code. Declaring one is never a
+ * grant; the registry permission review and the host both still gate
+ * it, and records/function actions keep their existing families.
+ */
+export const REACT_NATIVE_HOST_PERMISSIONS = [
+  'settings.own',
+  'surface.close',
+  'surface.resizeRequest',
+  'share.host',
+  'diagnostics.log',
+] as const
+
 const STATIC_PERMISSIONS = new Set([
   ...RESTRICTED_SYSTEM_PERMISSIONS,
+  ...REACT_NATIVE_HOST_PERMISSIONS,
   'settings:read',
   'settings:write',
   'jobs:create',
@@ -114,6 +134,10 @@ export function classifyPermissionRisk(permission: string): GreenfieldModulePerm
   // a pick; it never touches the draft), but they write into the user's
   // composer, so they are medium, not low.
   if (permission === 'composer.insertText' || permission === 'composer.insertMedia') return 'medium'
+  // The host sheet still puts contribution text in front of a person
+  // to send somewhere; the other host-local actions stay inside the
+  // contribution's own surface and settings.
+  if (permission === 'share.host') return 'medium'
   if (permission.endsWith(':delete') || permission === 'functions:register' || permission === 'jobs:create') return 'high'
   if (permission.endsWith('.delete') || permission.endsWith('.export')) return 'high'
   if (permission.endsWith('.create') || permission.endsWith('.update') || permission.endsWith('.manage')) return 'medium'

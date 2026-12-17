@@ -180,6 +180,27 @@ export function verifyDelegation(
 ): GreenfieldDelegationVerification {
   const {keyDirectory, knownEpoch, observedAt} = context
 
+  // 0. Verifier context. Read the caller clock once, through
+  // Date.prototype so only a real Date counts and an own getTime
+  // override cannot move it later. An invalid Date yields NaN, and
+  // every NaN comparison is false, so without this guard the rotation
+  // grace, not-yet-valid and expiry checks below all passed; a
+  // non-Date threw out of a fail-closed verifier. A NaN knownEpoch
+  // likewise disabled the stale-epoch check, so it must be null
+  // (first sight) or a real epoch.
+  let observedMs: number
+  try {
+    observedMs = Date.prototype.getTime.call(observedAt)
+  } catch {
+    return reject('MALFORMED', 'observedAt must be a valid Date')
+  }
+  if (!Number.isFinite(observedMs)) {
+    return reject('MALFORMED', 'observedAt must be a valid Date')
+  }
+  if (knownEpoch !== null && (!Number.isSafeInteger(knownEpoch) || knownEpoch < 1)) {
+    return reject('EPOCH_INVALID', 'knownEpoch must be null or a safe integer >= 1')
+  }
+
   // 1. Shape.
   if (!isPlainRecord(delegation)) return reject('MALFORMED', 'Delegation must be an object')
   if (delegation['protocol_version'] !== DELEGATION_PROTOCOL_VERSION) {
@@ -271,7 +292,7 @@ export function verifyDelegation(
       )
     }
     const graceUntil = rotationGraceUntil(key)
-    if (graceUntil === null || observedAt.getTime() > new Date(graceUntil).getTime()) {
+    if (graceUntil === null || observedMs > new Date(graceUntil).getTime()) {
       return reject(
         'KEY_ROTATED_EXPIRED',
         `Key ${keyId} rotation grace window has passed`,
@@ -287,10 +308,10 @@ export function verifyDelegation(
 
   // 8. Time window.
   const expiresAtMs = new Date(delegation['expires_at']).getTime()
-  if (issuedAtMs > observedAt.getTime()) {
+  if (issuedAtMs > observedMs) {
     return reject('NOT_YET_VALID', 'Delegation issued_at is in the future')
   }
-  if (expiresAtMs <= observedAt.getTime()) {
+  if (expiresAtMs <= observedMs) {
     return reject('EXPIRED', 'Delegation expires_at has passed')
   }
   if (expiresAtMs - issuedAtMs > MAX_DELEGATION_TTL_MS) {

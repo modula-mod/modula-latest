@@ -706,6 +706,7 @@ jobs:
           tests/calls.integration.test.ts
           tests/social-gaps-v1.integration.test.ts
           tests/messaging-features-4.integration.test.ts
+          tests/storage-archive-finds-112-152.integration.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/gf-call-01-api-vitest.json
@@ -716,6 +717,7 @@ jobs:
           tests/calls.integration.test.ts
           tests/social-gaps-v1.integration.test.ts
           tests/messaging-features-4.integration.test.ts
+          tests/storage-archive-finds-112-152.integration.test.ts
       # GF native endpoints: GET /v1/reels/:id visibility rules need Postgres;
       # the report check proves the suite ran rather than silently skipping.
       - name: GF native endpoints database integration
@@ -810,7 +812,9 @@ jobs:
           tests/communities.integration.test.ts
           tests/company-pages.integration.test.ts
           tests/broadcast-channels.test.ts
+          tests/bot-webhook-inspector.test.ts
           tests/collections-drafts.integration.test.ts
+          tests/collection-order-finds-135.integration.test.ts
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
@@ -835,7 +839,9 @@ jobs:
           tests/communities.integration.test.ts
           tests/company-pages.integration.test.ts
           tests/broadcast-channels.test.ts
+          tests/bot-webhook-inspector.test.ts
           tests/collections-drafts.integration.test.ts
+          tests/collection-order-finds-135.integration.test.ts
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
@@ -1183,6 +1189,8 @@ jobs:
           tests/module-update-feed.test.ts
           tests/post-polls.test.ts
           tests/council-hydrateMany-equivalence.test.ts
+          tests/feed-recipe-298.integration.test.ts
+          tests/quiet-words-149.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/feeds-service-vitest.json
@@ -1194,6 +1202,8 @@ jobs:
           tests/module-update-feed.test.ts
           tests/post-polls.test.ts
           tests/council-hydrateMany-equivalence.test.ts
+          tests/feed-recipe-298.integration.test.ts
+          tests/quiet-words-149.test.ts
       # Browser extensions (#336): the route suite is DB-gated and would
       # silently skip in the blanket api:test step, so it is named here
       # against its own fresh database, and the report check proves
@@ -1456,6 +1466,32 @@ jobs:
           --outputFile.json=/tmp/x406-408-saved-search-about-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/x406-408-saved-search-about-vitest.json
           tests/x406-408-saved-search-about.test.ts
+      - name: Explainable discovery database integration (5 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/explainable-discovery.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/explainable-discovery-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/explainable-discovery-vitest.json
+          tests/explainable-discovery.test.ts
+      - name: Public preview and interacted posts (finds 1004/1002) database integration (zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/finds-1002-1004.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/finds-1002-1004-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/finds-1002-1004-vitest.json
+          tests/finds-1002-1004.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
