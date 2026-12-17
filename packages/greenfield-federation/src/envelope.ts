@@ -267,6 +267,21 @@ export function verifyEnvelope(
   keyDirectory: GreenfieldKeyDirectory,
   observedAt: Date = new Date(),
 ): FederationEnvelopeVerification {
+  // Read the caller clock once, through Date.prototype so only a real
+  // Date (internal slot present, any realm) counts and an own getTime
+  // override cannot move it later. An invalid Date yields NaN, and every
+  // NaN comparison is false, so without this guard the expiry check below
+  // passed an expired envelope; a non-Date threw out of a verifier that
+  // promises never to throw. Fail closed with the existing MALFORMED.
+  let observedMs: number
+  try {
+    observedMs = Date.prototype.getTime.call(observedAt)
+  } catch {
+    return reject('MALFORMED', 'observedAt must be a valid Date')
+  }
+  if (!Number.isFinite(observedMs)) {
+    return reject('MALFORMED', 'observedAt must be a valid Date')
+  }
   const envelope = parseEnvelopeShape(value)
   if (envelope === null) {
     return reject('MALFORMED', 'Envelope must have exactly the ten D01 fields with valid types')
@@ -311,7 +326,7 @@ export function verifyEnvelope(
       signable.push(key)
     } else if (key.state === 'ROTATED') {
       const graceUntil = rotationGraceUntil(key)
-      if (graceUntil !== null && new Date(graceUntil).getTime() > observedAt.getTime()) {
+      if (graceUntil !== null && new Date(graceUntil).getTime() > observedMs) {
         signable.push(key)
       } else {
         sawExpiredRotation = true
@@ -323,7 +338,7 @@ export function verifyEnvelope(
   for (const key of signable) {
     if (ed25519Verify(key.publicKeyDerBase64, canonicalBytes, envelope.signature)) {
       // Expiry is checked after the signature (D01 step order: 5 then 6).
-      if (new Date(envelope.expiry).getTime() <= observedAt.getTime()) {
+      if (new Date(envelope.expiry).getTime() <= observedMs) {
         return reject('EXPIRED', `Envelope expired at ${envelope.expiry}`)
       }
       return {valid: true, envelope, keyId: key.keyId}
