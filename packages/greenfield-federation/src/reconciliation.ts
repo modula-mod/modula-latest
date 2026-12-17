@@ -201,6 +201,38 @@ function validate(input: AggregateReconciliationInput): ReconciliationIssue[] {
 
 const STATUS_RANK: Record<ReconciliationObservationStatus, number> = {received: 0, held: 1, applied: 2}
 
+/** Relational string order (UTF-16 code units), never locale-dependent. */
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+/**
+ * Total canonical order over valid observations. A durable store does
+ * not owe the planner any row order, so the order rows happen to arrive
+ * in must not be evidence: before this sort, the same forked history
+ * reported a different appliedThrough / heldSequences / issue order
+ * depending on which copy was read first -- first-write-wins, the very
+ * tiebreak this module says does not exist. Sorting is not a tiebreak
+ * that picks a history: a fork still quarantines the aggregate with no
+ * repair ranges, whichever copy sorts first. It only makes the plan a
+ * function of the evidence set, not of its arrival order. Sequence is
+ * compared relationally, not by subtraction, so it is exact at any safe
+ * integer; a missing payloadDigest sorts before any present one, so a
+ * payload fork is still seen against the merged digest.
+ */
+function compareObservations(
+  a: ReconciliationObservation,
+  b: ReconciliationObservation,
+): number {
+  if (a.sequence !== b.sequence) return a.sequence < b.sequence ? -1 : 1
+  return (
+    compareStrings(a.eventId, b.eventId) ||
+    compareStrings(a.digest, b.digest) ||
+    compareStrings(a.payloadDigest ?? '', b.payloadDigest ?? '') ||
+    STATUS_RANK[b.status] - STATUS_RANK[a.status]
+  )
+}
+
 export function planAggregateReconciliation(input: AggregateReconciliationInput): AggregateReconciliationPlan {
   const base = {
     aggregateId: input.aggregateId,
@@ -248,9 +280,12 @@ export function planAggregateReconciliation(input: AggregateReconciliationInput)
 
   // Dedupe identical observations; flag forks. Identical copies in
   // different local states collapse to the furthest state (applied wins).
+  // Processed in canonical order (compareObservations), on a copy, so
+  // the caller's array is never mutated and every later walk over
+  // bySequence is in sequence order too.
   const bySequence = new Map<number, ReconciliationObservation>()
   const byEvent = new Map<string, ReconciliationObservation>()
-  for (const o of local.observations) {
+  for (const o of [...local.observations].sort(compareObservations)) {
     const priorSeq = bySequence.get(o.sequence)
     if (
       priorSeq &&
