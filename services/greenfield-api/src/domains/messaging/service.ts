@@ -172,7 +172,7 @@ export type InMailThreadDto = {
 }
 export type ReactionDto = {emoji: string; count: number; mine: boolean}
 export type ReplyPreviewDto = {id: string; senderId: string | null; senderName: string; externalSender?: ExternalSenderDto | null; body: string; deleted: boolean}
-export type MessageKind = 'text' | 'voice' | 'media'
+export type MessageKind = 'text' | 'voice' | 'media' | 'checklist'
 export type MessageAttachmentDto = {
   id: string
   kind: 'audio' | 'image' | 'video' | 'pdf' | 'document'
@@ -1886,6 +1886,7 @@ export class MessagingService {
   async editMessage(viewer: string, conversationId: string, messageId: string, input: {text?: unknown}): Promise<MessageDto> {
     const {member, row} = await this.liveMessage(viewer, conversationId, messageId)
     assertConversationAcceptsPlaintext(member.encryption)
+    if (row.message_kind === 'checklist') fail('CONFLICT', 'Edit a checklist through its checklist route')
     if (row.sender_actor_id !== viewer) fail('FORBIDDEN', 'You can only edit your own messages')
     if (Date.now() - row.created_at.getTime() > EDIT_WINDOW_MS) fail('CONFLICT', 'This message can no longer be edited')
     const text = cleanText(input.text, MESSAGE_MAX, 'Message')
@@ -1921,6 +1922,8 @@ export class MessagingService {
       await trx.deleteFrom('greenfield_message_edits').where('message_id', '=', messageId).execute()
       await trx.deleteFrom('greenfield_message_pins').where('message_id', '=', messageId).execute()
       await trx.deleteFrom('greenfield_saved_messages').where('message_id', '=', messageId).execute()
+      // Find 477: unsending a checklist removes its items and history too.
+      await sql`DELETE FROM greenfield_message_checklists WHERE message_id = ${messageId}`.execute(trx)
     })
   }
 
