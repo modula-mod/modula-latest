@@ -186,20 +186,76 @@ function validate(input: AggregateReconciliationInput): ReconciliationIssue[] {
   if (!isSafeInt(max, 1) || max > RECONCILIATION_MAX_REPAIR_SEQUENCES) {
     bad(`maxRepairSequences must be an integer in 1..${RECONCILIATION_MAX_REPAIR_SEQUENCES}`)
   }
+  // Row faults are collected apart from the header faults above, whose
+  // fixed field order is already deterministic, and sorted before they
+  // are appended. Canonical ordering of valid observations (below) left
+  // rejection itself in arrival order, so the same corrupt rows read
+  // back in a different store order produced a different plan object --
+  // row order presented as evidence on the one path a corrupt store is
+  // most likely to take. Sorting the issues, not the observations, keeps
+  // this safe for rows too malformed for the observation comparator: an
+  // issue carries only a reason, a detail and maybe a sequence, so
+  // sequence (missing first, relationally, exact at any safe integer)
+  // then detail is a total order, and comparator 0 means identical
+  // issues. Nothing is dropped or merged: every corrupt row is still
+  // reported exactly once, duplicates included.
+  const rowIssues: ReconciliationIssue[] = []
+  const badRow = (detail: string, sequence?: number) =>
+    rowIssues.push({reason: 'INVALID_INPUT', detail, ...(sequence === undefined ? {} : {sequence})})
   for (const o of input.local.observations) {
-    if (!isSafeInt(o.sequence, 1)) bad('observation sequence must be an integer >= 1')
-    else if (!o.eventId) bad('observation eventId is empty', o.sequence)
-    else if (!DIGEST_PATTERN.test(o.digest)) bad('observation digest is not a lowercase SHA-256 hex digest', o.sequence)
+    if (!isSafeInt(o.sequence, 1)) badRow('observation sequence must be an integer >= 1')
+    else if (!o.eventId) badRow('observation eventId is empty', o.sequence)
+    else if (!DIGEST_PATTERN.test(o.digest)) badRow('observation digest is not a lowercase SHA-256 hex digest', o.sequence)
     else if (o.payloadDigest !== undefined && !DIGEST_PATTERN.test(o.payloadDigest)) {
-      bad('observation payloadDigest is not a lowercase SHA-256 hex digest', o.sequence)
+      badRow('observation payloadDigest is not a lowercase SHA-256 hex digest', o.sequence)
     } else if (o.status !== 'applied' && o.status !== 'held' && o.status !== 'received') {
-      bad('observation status must be applied, held or received', o.sequence)
+      badRow('observation status must be applied, held or received', o.sequence)
     }
   }
-  return issues
+  rowIssues.sort((a, b) => {
+    if (a.sequence === undefined || b.sequence === undefined) {
+      if (a.sequence !== b.sequence) return a.sequence === undefined ? -1 : 1
+    } else if (a.sequence !== b.sequence) {
+      return a.sequence < b.sequence ? -1 : 1
+    }
+    return compareStrings(a.detail, b.detail)
+  })
+  return [...issues, ...rowIssues]
 }
 
 const STATUS_RANK: Record<ReconciliationObservationStatus, number> = {received: 0, held: 1, applied: 2}
+
+/** Relational string order (UTF-16 code units), never locale-dependent. */
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+/**
+ * Total canonical order over valid observations. A durable store does
+ * not owe the planner any row order, so the order rows happen to arrive
+ * in must not be evidence: before this sort, the same forked history
+ * reported a different appliedThrough / heldSequences / issue order
+ * depending on which copy was read first -- first-write-wins, the very
+ * tiebreak this module says does not exist. Sorting is not a tiebreak
+ * that picks a history: a fork still quarantines the aggregate with no
+ * repair ranges, whichever copy sorts first. It only makes the plan a
+ * function of the evidence set, not of its arrival order. Sequence is
+ * compared relationally, not by subtraction, so it is exact at any safe
+ * integer; a missing payloadDigest sorts before any present one, so a
+ * payload fork is still seen against the merged digest.
+ */
+function compareObservations(
+  a: ReconciliationObservation,
+  b: ReconciliationObservation,
+): number {
+  if (a.sequence !== b.sequence) return a.sequence < b.sequence ? -1 : 1
+  return (
+    compareStrings(a.eventId, b.eventId) ||
+    compareStrings(a.digest, b.digest) ||
+    compareStrings(a.payloadDigest ?? '', b.payloadDigest ?? '') ||
+    STATUS_RANK[b.status] - STATUS_RANK[a.status]
+  )
+}
 
 export function planAggregateReconciliation(input: AggregateReconciliationInput): AggregateReconciliationPlan {
   const base = {
@@ -248,9 +304,12 @@ export function planAggregateReconciliation(input: AggregateReconciliationInput)
 
   // Dedupe identical observations; flag forks. Identical copies in
   // different local states collapse to the furthest state (applied wins).
+  // Processed in canonical order (compareObservations), on a copy, so
+  // the caller's array is never mutated and every later walk over
+  // bySequence is in sequence order too.
   const bySequence = new Map<number, ReconciliationObservation>()
   const byEvent = new Map<string, ReconciliationObservation>()
-  for (const o of local.observations) {
+  for (const o of [...local.observations].sort(compareObservations)) {
     const priorSeq = bySequence.get(o.sequence)
     if (
       priorSeq &&
