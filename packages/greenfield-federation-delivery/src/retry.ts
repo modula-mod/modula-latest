@@ -33,13 +33,22 @@ export function backoffMsForAttempt(attempt: number): number | null {
 }
 
 /**
- * Receiver rejection reasons retrying cannot fix: never retry. Most prove
- * the sender's envelope is bad; the standing peer refusals at the end are
- * the inbox handler's documented terminal 403s about the origin itself
- * (unknown, uncertified, revoked, retired), as named by the signed
- * record. They are named here so the reason, not the status a peer or an
- * intermediary happens to carry it on, decides — a suspended origin stays
- * retryable below, because suspension lifts.
+ * Receiver rejection reasons retrying cannot fix: never retry. These prove
+ * the sender's envelope is bad.
+ *
+ * Peer-state refusals (UNKNOWN_PEER / PEER_NOT_TRUSTED / PEER_REVOKED /
+ * PEER_RETIRED) are deliberately NOT here. A non-200 refusal body is
+ * unsigned — unlike the signed 200 ack it is bound to neither the peer
+ * key, a signed directory document, nor the transport nonce — and the
+ * receiver state behind it is mutable (a directory snapshot is accepted
+ * for up to 24 hours, so unknown/pending can simply predate registration
+ * or certification). Reason-first terminal treatment would let that
+ * assertion dead-letter, and cascade the aggregate, on any non-200.
+ * They are not flipped to the retryable list either: five attempts with
+ * second-scale backoff can exhaust long before a snapshot refreshes, so
+ * they need refresh-aware deferral, or an authenticated refusal, as its
+ * own decided policy. Until then they keep the engine's pre-existing
+ * status fallback, which is a known residual, not a fix.
  */
 export const TERMINAL_REJECTION_REASONS = [
   'MALFORMED',
@@ -56,11 +65,6 @@ export const TERMINAL_REJECTION_REASONS = [
   'NOT_ELIGIBLE',
   'PAYLOAD_DIGEST_MISMATCH',
   'PAYLOAD_SIGNATURE_INVALID',
-  // Standing refusals about the origin itself (inbox-handler.ts).
-  'UNKNOWN_PEER',
-  'PEER_NOT_TRUSTED',
-  'PEER_REVOKED',
-  'PEER_RETIRED',
 ] as const
 
 export type TerminalRejectionReason = (typeof TERMINAL_REJECTION_REASONS)[number]
