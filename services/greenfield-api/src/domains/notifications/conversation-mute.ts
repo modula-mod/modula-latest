@@ -21,8 +21,17 @@ import {GreenfieldPolicyEngine} from '../policy/index.js'
  *   filtered out in SQL, so pages never shorten;
  * - mentions are included on purpose — that is the point of muting a
  *   conversation — but only the social category is ever touched, so a
- *   security or system notification about the same post always arrives.
- * Feeds and search are NOT filtered yet, and the API says so in every list
+ *   security or system notification about the same post always arrives;
+ * - the on-demand daily digest (GET /v1/me/digest/daily) is filtered in
+ *   SQL too. It is computed from mention and comment rows, not from
+ *   notification rows, so suppressing notifications alone would have let
+ *   a muted conversation straight back in with its excerpts. The digest
+ *   is account-scoped while mutes are per identity, so it honours the
+ *   union of the account's current identities' mutes: a conversation
+ *   muted as one identity never resurfaces in the account's digest by
+ *   switching to another. Per-identity notification lists stay separate.
+ * Feeds and search are NOT filtered yet, and neither are the counts-only
+ * morning/weekly emailed digests, and the API says so in every list
  * response instead of implying a cover that does not exist.
  *
  * Storage needs no migration: mutes live under one reserved key in the
@@ -40,6 +49,8 @@ export const CONVERSATION_MUTE_ENFORCEMENT = {
   notificationList: true,
   pushForSuppressedNotifications: true,
   mentionsInTheConversation: true,
+  dailyDigest: true,
+  morningAndWeeklyDigestCounts: false,
   securityAndSystemNotificationsHidden: false,
   feeds: false,
   search: false,
@@ -82,6 +93,20 @@ export function parseMutedConversations(value: unknown): MutedConversation[] {
 
 export function mutedConversationsFromPreferences(preferences: unknown, actorId: string): MutedConversation[] {
   return parseMutedConversations(objectOrEmpty(objectOrEmpty(preferences)[CONVERSATION_MUTES_PREFERENCE_KEY])[actorId])
+}
+
+/**
+ * The union of muted post ids across the given identities, for
+ * account-scoped surfaces such as the daily digest. Callers pass the
+ * account's current (not deleted) identity ids, so a mute left behind by
+ * a deleted identity, which nobody could undo, hides nothing.
+ */
+export function mutedPostIdsAcrossIdentities(preferences: unknown, actorIds: string[]): string[] {
+  const postIds = new Set<string>()
+  for (const actorId of actorIds) {
+    for (const mute of mutedConversationsFromPreferences(preferences, actorId)) postIds.add(mute.postId)
+  }
+  return [...postIds]
 }
 
 /** The actor's muted post ids, or [] when the actor or row is gone. */

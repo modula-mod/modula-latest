@@ -7,6 +7,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {
   CONVERSATION_MUTES_PREFERENCE_KEY,
   mutedConversationsFromPreferences,
+  mutedPostIdsAcrossIdentities,
   parseMutedConversations,
 } from '../src/domains/notifications/conversation-mute.js'
 
@@ -32,6 +33,18 @@ describe('conversation mute parsing (find 416, unit)', () => {
     }}
     expect(mutedConversationsFromPreferences(preferences, 'actorA').map(m => m.postId)).toEqual(['p1'])
     expect(mutedConversationsFromPreferences(preferences, 'actorC')).toEqual([])
+  })
+
+  it('the account union covers current identities only, once per post', () => {
+    const at = '2026-12-17T10:00:00.000Z'
+    const preferences = {[CONVERSATION_MUTES_PREFERENCE_KEY]: {
+      actorA: [{postId: 'p1', mutedAt: at}, {postId: 'p2', mutedAt: at}],
+      actorB: [{postId: 'p2', mutedAt: at}, {postId: 'p3', mutedAt: at}],
+      deletedActor: [{postId: 'p4', mutedAt: at}],
+    }}
+    expect(mutedPostIdsAcrossIdentities(preferences, ['actorA', 'actorB']).sort()).toEqual(['p1', 'p2', 'p3'])
+    expect(mutedPostIdsAcrossIdentities(preferences, [])).toEqual([])
+    expect(mutedPostIdsAcrossIdentities(null, ['actorA'])).toEqual([])
   })
 })
 
@@ -131,6 +144,7 @@ describeIf('conversation mute (find 416, live Postgres)', () => {
     expect(list.json().data.items).toEqual([{postId, mutedAt: first.json().data.mutedAt}])
     expect(list.json().data.enforcement).toMatchObject({
       newSocialNotifications: true, notificationList: true, mentionsInTheConversation: true,
+      dailyDigest: true, morningAndWeeklyDigestCounts: false,
       securityAndSystemNotificationsHidden: false, feeds: false, search: false, authorMuted: false,
     })
     // Nobody else sees it, and the author was not muted as a person.
@@ -210,5 +224,115 @@ describeIf('conversation mute (find 416, live Postgres)', () => {
       .where('account_id', '=', carol.accountId).execute()
     const refused = await authed(carol, 'POST', `/v1/posts/${postId}/mute-conversation`)
     expect(refused.statusCode).toBe(400)
+  })
+  it('the daily digest drops muted replies and mentions in SQL, union across identities', async () => {
+    // A fixed past day, so the window never depends on when CI runs.
+    // Current mutes apply to whichever day is requested, exactly as they
+    // hide existing notification-list rows.
+    const nowUtc = new Date()
+    const day = new Date(Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth(), nowUtc.getUTCDate()) - 86_400_000)
+    const date = day.toISOString().slice(0, 10)
+    const at = (minutes: number) => new Date(day.getTime() + (12 * 60 + minutes) * 60_000)
+
+    const mutedOwnPost = await makePost(alice, 'my post that took off, digest edition')
+    const cleanOwnPost = await makePost(alice, 'an ordinary digest post')
+    const secondIdentityPost = await makePost(alice, 'muted only as my other identity')
+    const mutedMentionPost = await makePost(bob, 'muted mention post unique text')
+    const cleanMentionPost = await makePost(bob, 'clean mention post')
+
+    async function insertComment(postId: string, authorActorId: string, text: string, createdAt: Date, parentCommentId: string | null = null): Promise<string> {
+      const commentId = randomUUID()
+      await db.insertInto('greenfield_comments').values({
+        comment_id: commentId, post_id: postId, author_actor_id: authorActorId,
+        parent_comment_id: parentCommentId, root_comment_id: parentCommentId, text,
+        depth: parentCommentId ? 1 : 0, reply_count: 0, version: 1,
+        created_at: createdAt, updated_at: createdAt, deleted_at: null, deletion_kind: null,
+      } as any).execute()
+      return commentId
+    }
+    async function insertMention(sourceType: 'post' | 'comment', sourceId: string, createdAt: Date): Promise<string> {
+      const mentionId = randomUUID()
+      await db.insertInto('greenfield_mentions').values({
+        mention_id: mentionId, source_type: sourceType, source_id: sourceId,
+        mentioned_account_id: alice.accountId, mentioned_actor_id: alice.actorId,
+        handle_at_mention: alice.handle, created_at: createdAt,
+      }).execute()
+      return mentionId
+    }
+
+    // Clean items oldest, then more muted items than a whole digest
+    // section (20) newer than them: a filter after LIMIT would return
+    // empty sections instead of the clean items.
+    const cleanReply = await insertComment(cleanOwnPost, bob.actorId, 'clean digest reply', at(0))
+    const cleanMention = await insertMention('post', cleanMentionPost, at(0))
+    const mutedReplies: string[] = []
+    for (let index = 0; index < 20; index += 1) {
+      mutedReplies.push(await insertComment(mutedOwnPost, bob.actorId, `muted digest reply ${index} unique`, at(10 + index)))
+      await insertMention('post', mutedMentionPost, at(10 + index))
+    }
+    const commentMentionSource = await insertComment(mutedOwnPost, bob.actorId, 'muted comment mention unique', at(40))
+    const commentMention = await insertMention('comment', commentMentionSource, at(40))
+    const secondReply = await insertComment(secondIdentityPost, bob.actorId, 'other identity muted reply unique', at(50))
+    // A reply to Alice's own comment inside a conversation she mutes:
+    // the replies-to-my-comments query must drop it too, not just the
+    // replies-to-my-posts one.
+    const aliceComment = await insertComment(mutedMentionPost, alice.actorId, 'alice was here', at(5))
+    const replyToAliceComment = await insertComment(mutedMentionPost, bob.actorId, 'muted reply to my comment unique', at(60), aliceComment)
+
+    const digest = async () => {
+      const response = await authed(alice, 'GET', `/v1/me/digest/daily?date=${date}`)
+      expect(response.statusCode, response.body).toBe(200)
+      return response.json().data
+    }
+    // Prime the 60-second digest cache before muting.
+    const before = await digest()
+    expect(before.replies.map((r: any) => r.commentId)).toContain(replyToAliceComment)
+
+    expect((await authed(alice, 'POST', `/v1/posts/${mutedOwnPost}/mute-conversation`)).statusCode).toBe(200)
+    expect((await authed(alice, 'POST', `/v1/posts/${mutedMentionPost}/mute-conversation`)).statusCode).toBe(200)
+    // A second, current identity on the same account mutes a different
+    // conversation. The digest is account-scoped, so the union applies:
+    // switching identity must not resurface it.
+    const secondActorId = randomUUID()
+    await db.insertInto('actors').values({
+      id: secondActorId, account_id: alice.accountId, kind: 'person',
+      created_at: new Date(), updated_at: new Date(), deleted_at: null, version: 1,
+    } as any).execute()
+    const row = await db.selectFrom('greenfield_account_app_preferences').select('preferences')
+      .where('account_id', '=', alice.accountId).executeTakeFirstOrThrow()
+    const preferences = {...(row.preferences as Record<string, unknown>)}
+    const byIdentity = {...(preferences[CONVERSATION_MUTES_PREFERENCE_KEY] as Record<string, unknown>),
+      [secondActorId]: [{postId: secondIdentityPost, mutedAt: new Date().toISOString()}]}
+    preferences[CONVERSATION_MUTES_PREFERENCE_KEY] = byIdentity
+    await db.updateTable('greenfield_account_app_preferences')
+      .set({preferences: JSON.stringify(preferences) as any, updated_at: new Date()})
+      .where('account_id', '=', alice.accountId).execute()
+
+    // Same day, straight after the mutes: the mute set is part of the
+    // cache key, so this is not the primed digest served again.
+    const after = await digest()
+    const replyIds = after.replies.map((r: any) => r.commentId)
+    expect(replyIds).toContain(cleanReply)
+    for (const muted of [...mutedReplies, commentMentionSource, secondReply, replyToAliceComment]) {
+      expect(replyIds).not.toContain(muted)
+    }
+    const mentionIds = after.mentions.map((m: any) => m.mentionId)
+    expect(mentionIds).toContain(cleanMention)
+    expect(mentionIds).not.toContain(commentMention)
+    expect(after.mentions.map((m: any) => m.sourceId)).not.toContain(mutedMentionPost)
+    expect(after.counts.replies).toBe(after.replies.length)
+    expect(after.counts.mentions).toBe(after.mentions.length)
+    const serialised = JSON.stringify(after)
+    expect(serialised).not.toContain('muted digest reply')
+    expect(serialised).not.toContain('muted comment mention unique')
+    expect(serialised).not.toContain('muted mention post unique text')
+    expect(serialised).not.toContain('other identity muted reply unique')
+    expect(serialised).not.toContain('muted reply to my comment unique')
+
+    // Undo brings that conversation's digest items back; nothing was deleted.
+    expect((await authed(alice, 'DELETE', `/v1/posts/${mutedOwnPost}/mute-conversation`)).statusCode).toBe(200)
+    const restored = await digest()
+    expect(restored.replies.map((r: any) => r.commentId)).toContain(commentMentionSource)
+    expect(restored.replies.map((r: any) => r.commentId)).not.toContain(secondReply)
   })
 })
