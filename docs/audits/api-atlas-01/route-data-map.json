@@ -19757,6 +19757,20 @@
       "services/greenfield-api/src/domains/posts/repository.ts#projectReplies"
     ]
   },
+  "GET /v1/profiles/:handle/topics": {
+    "reads": [
+      "greenfield_communities",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/discovery/explainable.ts#identityTopics"
+    ]
+  },
   "DELETE /v1/profiles/:profileId/block": {
     "reads": [
       "profiles"

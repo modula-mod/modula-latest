@@ -12,6 +12,15 @@ export const APP_PREFERENCE_RULES = {
   'feed.mediaOnly': {kind: 'boolean', default: false},
   'feed.hideModulePosts': {kind: 'boolean', default: false},
   'feed.showReplies': {kind: 'boolean', default: true},
+  // Find 424: calm feed presentation and post swipes, synced across
+  // devices. Counts and action rows hide independently; a swipe can
+  // only name an action that already exists (there is no
+  // not-interested write path, so it is not offered), and none is the
+  // default in both directions so no gesture appears unasked.
+  'feed.calm.hideCounts': {kind: 'boolean', default: false},
+  'feed.calm.hideActions': {kind: 'boolean', default: false},
+  'feed.swipe.left': {kind: 'enum', values: ['none', 'like', 'reply', 'repost', 'share', 'save'], default: 'none'},
+  'feed.swipe.right': {kind: 'enum', values: ['none', 'like', 'reply', 'repost', 'share', 'save'], default: 'none'},
   'digests.weekly': {kind: 'boolean', default: false},
   'digests.morning': {kind: 'boolean', default: false},
   'digests.timeZone': {kind: 'timeZone', default: 'UTC'},
