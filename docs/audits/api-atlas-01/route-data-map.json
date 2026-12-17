@@ -13351,6 +13351,18 @@
       "services/greenfield-api/src/domains/finance/service.ts#receiptsById"
     ]
   },
+  "GET /v1/me/finance/category-segments": {
+    "reads": [
+      "greenfield_finance_entries"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#categorySegments"
+    ]
+  },
   "GET /v1/me/finance/creator": {
     "reads": [
       "attachments",

@@ -3714,7 +3714,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `180_finance.sql`
-- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/export`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/entries`, `DELETE /v1/me/finance/entries/:entryId`, `GET /v1/me/finance/entries/:entryId`, `PATCH /v1/me/finance/entries/:entryId`, `GET /v1/me/finance/export`, `GET /v1/me/finance/overview`
+- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/export`, `GET /v1/me/finance/category-segments`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/entries`, `DELETE /v1/me/finance/entries/:entryId`, `GET /v1/me/finance/entries/:entryId`, `PATCH /v1/me/finance/entries/:entryId`, `GET /v1/me/finance/export`, `GET /v1/me/finance/overview`
 - Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/entries`, `DELETE /v1/me/finance/entries/:entryId`, `PATCH /v1/me/finance/entries/:entryId`
 - API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/finance/activity.ts`, `services/greenfield-api/src/domains/finance/service.ts`
 - API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`

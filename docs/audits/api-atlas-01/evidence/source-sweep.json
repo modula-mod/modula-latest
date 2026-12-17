@@ -717,7 +717,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/finance/money.ts",
-      "line": 138,
+      "line": 167,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "|| Number.isNaN(new Date(parsed.ts).getTime())) throw new Error('shape')"
@@ -5066,7 +5066,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/finance/money.ts",
-      "line": 138,
+      "line": 167,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "|| Number.isNaN(new Date(parsed.ts).getTime())) throw new Error('shape')"

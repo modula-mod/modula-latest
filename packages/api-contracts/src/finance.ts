@@ -244,6 +244,41 @@ export type FinanceOverviewDto = {
   recent: FinanceActivityItem[]
 }
 
+/**
+ * Find 359 — the segmented bar that filters the ledger. Manual entries
+ * only, because they are the only Finance rows that carry a category:
+ * for `expense` that is the whole money-out total of the overview, for
+ * `income` it is manual income only and deliberately NOT invoice
+ * payments or creator earnings, which have no category to segment by.
+ * `source` says so on the wire so a client can never label it as all
+ * income. Categories are the person's own exact text (trimmed at write,
+ * case preserved), `category: null` is the uncategorised segment, and
+ * every segment is returned — no top-N and no invented "Other" — so the
+ * segment totals sum to `totalMinor` and `shareBps` (10000 = 100%,
+ * largest-remainder) sums to exactly 10000 whenever the total is
+ * positive. Tapping a segment filters GET /v1/me/finance/activity with
+ * the same kind/currency/month bounds plus `category=<exact text>`, or
+ * `uncategorised=true` for the null segment; amounts stay hideable and
+ * the text equivalent is category + share, never colour alone.
+ */
+export type FinanceCategorySegmentsDto = {
+  month: string
+  kind: FinanceEntryKind
+  source: 'manual_entries'
+  currencies: {
+    currency: string
+    totalMinor: number
+    entryCount: number
+    segments: {
+      category: string | null
+      totalMinor: number
+      entryCount: number
+      /** Basis points of this currency total; sums to 10000 when positive. */
+      shareBps: number
+    }[]
+  }[]
+}
+
 export type FinancePayoutDto = {
   id: string
   amountMinor: number

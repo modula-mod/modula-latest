@@ -17042,7 +17042,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:446",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:470",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23529,6 +23529,31 @@
         ]
       }
     },
+    "/v1/me/finance/category-segments": {
+      "get": {
+        "operationId": "get_v1_me_finance_category_segments",
+        "summary": "Platform: GET /v1/me/finance/category-segments",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:191",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/me/finance/creator": {
       "get": {
         "operationId": "get_v1_me_finance_creator",
@@ -23542,7 +23567,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:465",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:489",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23567,7 +23592,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:477",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:501",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23592,7 +23617,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:500",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:524",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23617,7 +23642,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:184",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:208",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23649,7 +23674,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:230",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:254",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23679,7 +23704,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:200",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:224",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23709,7 +23734,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:210",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:234",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23734,7 +23759,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:489",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:513",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23759,7 +23784,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:243",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:267",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23782,7 +23807,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:262",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:286",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23814,7 +23839,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:312",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:336",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23844,7 +23869,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:279",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:303",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23874,7 +23899,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:292",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:316",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23906,7 +23931,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:364",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:388",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23944,7 +23969,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:389",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:413",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -23976,7 +24001,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:326",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:350",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24008,7 +24033,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:427",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:451",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24038,7 +24063,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:409",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:433",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24070,7 +24095,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:345",
+        "x-modula-source": "services/greenfield-api/src/app/register-finance-routes.ts:369",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
