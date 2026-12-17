@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T08:26:07.835Z",
+  "capturedAt": "2026-12-17T10:53:53.605Z",
   "source": {
-    "branch": "fix/chat-group-creation-1217",
-    "headAtCapture": "d06b9cc82a162abf71a4b2b816cfbf263990b5a5",
+    "branch": "feat/money-tips-failclosed-1217",
+    "headAtCapture": "ca5b052b5bf7cf64383e6a1361e4e818348b7328",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9175c861487916276ea311cc80485cd63a12dd0b686017e1fb6c896c05373db7"
+    "apiSourceSha256": "b8af2e9ba98b27c2deb1f6d4e531d89ec8a3c59e255ce4fabab7499eab82fa1a"
   },
   "runtimeRoutes": [
     {
