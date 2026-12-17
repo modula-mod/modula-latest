@@ -10199,6 +10199,33 @@
         ]
       }
     },
+    "/v1/channels/{channelId}/feed.atom": {
+      "get": {
+        "operationId": "get_v1_channels_channelId_feed_atom",
+        "summary": "Platform: GET /v1/channels/:channelId/feed.atom",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "304": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:56",
+        "x-modula-auth": "none",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null
+      }
+    },
     "/v1/channels/{channelId}/follow": {
       "delete": {
         "operationId": "delete_v1_channels_channelId_follow",
@@ -22319,6 +22346,31 @@
         ]
       }
     },
+    "/v1/me/background-delta": {
+      "get": {
+        "operationId": "get_v1_me_background_delta",
+        "summary": "Platform: GET /v1/me/background-delta",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:133",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/me/call-settings": {
       "get": {
         "operationId": "get_v1_me_call_settings",
@@ -22381,6 +22433,81 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-calls-routes.ts:181",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/channel-subscriptions.opml": {
+      "get": {
+        "operationId": "get_v1_me_channel_subscriptions_opml",
+        "summary": "Platform: GET /v1/me/channel-subscriptions.opml",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:77",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/channel-subscriptions/import": {
+      "post": {
+        "operationId": "post_v1_me_channel_subscriptions_import",
+        "summary": "Platform: POST /v1/me/channel-subscriptions/import",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:117",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/channel-subscriptions/import/preview": {
+      "post": {
+        "operationId": "post_v1_me_channel_subscriptions_import_preview",
+        "summary": "Platform: POST /v1/me/channel-subscriptions/import/preview",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-channel-portable-feeds-routes.ts:106",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
