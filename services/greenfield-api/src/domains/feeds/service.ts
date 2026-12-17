@@ -22,6 +22,7 @@ import {
   type CustomFeedDefinition,
   type CustomFeedDto,
 } from './custom-feeds.js'
+import {postIsQuieted, QuietWordsService, type QuietWordsFeedContext} from './quiet-words.js'
 
 export type FeedItemKind = 'post' | 'reel' | 'trending-topic' | 'featured-module' | 'suggested-profile' | 'media' | 'news' | 'live'
 
@@ -199,12 +200,14 @@ export class FeedService {
   private readonly discovery: DiscoveryRepository
   private readonly moderation: ModerationRepository
   private readonly live: LiveService | null
+  private readonly quietWords: QuietWordsService
 
   constructor(private readonly db: ModulaDb, private readonly publicApiUrl = '', options: {live?: LiveService} = {}) {
     this.posts = new PostRepository(db, publicApiUrl)
     this.discovery = new DiscoveryRepository(db, publicApiUrl)
     this.moderation = new ModerationRepository(db)
     this.live = options.live ?? null
+    this.quietWords = new QuietWordsService(db)
   }
 
   listBuiltInFeeds(): GreenfieldModuleFeedContribution[] {
@@ -291,6 +294,33 @@ export class FeedService {
     return [...excluded]
   }
 
+  /**
+   * The legacy home feed with find-149 Quiet words applied. With no
+   * active rule this is the old single listHome fetch, unchanged; with
+   * one it runs the same filter-aware collect the feed items use, so a
+   * hidden post never shortens the page or fakes an end-of-feed.
+   */
+  async listHomeForViewer(
+    mode: string,
+    limit: number,
+    cursor: string | null,
+    excluded: string[],
+    viewerActorId: string | null,
+    ref: Date,
+  ): Promise<SocialPostDto[]> {
+    const quiet = await this.quietWords.feedContext(viewerActorId)
+    if (!quiet) return this.posts.listHome(mode, limit, cursor, excluded, viewerActorId, {rankedReferenceTime: ref})
+    return this.collectFilteredPosts(
+      {excludeBlockedMuted: true},
+      (fetchLimit, scanCursor) =>
+        this.posts.listHome(mode, fetchLimit, scanCursor, excluded, viewerActorId, {rankedReferenceTime: ref}),
+      {viewerActorId, limit, cursor},
+      mode === 'forYou',
+      ref,
+      quiet,
+    )
+  }
+
   private async resolvePostFeed(
     definition: GreenfieldModuleFeedContribution,
     mode: 'following' | 'modules' | 'forYou',
@@ -304,6 +334,7 @@ export class FeedService {
       ? []
       : await this.exclusiveHomeActorIds(options.viewerAccountId ?? null, options.viewerActorId)
     const excluded = [...new Set([...blockedMuted, ...exclusive])]
+    const quiet = await this.quietWords.feedContext(options.viewerActorId)
     const ranked = mode === 'forYou'
     // Frozen reference time for the whole pagination session: the ref
     // stored in a v2 cursor on later pages; captured now for page 1 so
@@ -324,7 +355,9 @@ export class FeedService {
     // identical latent bug in the other filters. The scan threads the
     // frozen ref through every upstream page, so no scan step scores
     // against the wall clock.
-    const filtered = hasPostFilters(definition.filters)
+    // An active Quiet word (find 149) is a post filter like any other:
+    // it takes the collect path, never a post-hoc trim of one page.
+    const filtered = hasPostFilters(definition.filters) || quiet
       ? await this.collectFilteredPosts(
           definition.filters,
           (fetchLimit, cursor) =>
@@ -332,11 +365,13 @@ export class FeedService {
           options,
           ranked,
           ref,
+          quiet,
         )
       : this.applyPostFilters(
           await this.posts.listHome(mode, options.limit, options.cursor, excluded, options.viewerActorId, {rankedReferenceTime: ref}),
           definition.filters,
           options.viewerActorId,
+          quiet,
         )
     const items: FeedItem[] = filtered.map(post => ({
       kind: 'post' as const,
@@ -371,6 +406,7 @@ export class FeedService {
     options: {viewerActorId: string | null; limit: number; cursor: string | null},
     ranked: boolean,
     ref: Date,
+    quiet: QuietWordsFeedContext | null = null,
   ): Promise<SocialPostDto[]> {
     const collected: SocialPostDto[] = []
     const seenUpstream = new Set<string>()
@@ -389,7 +425,7 @@ export class FeedService {
       const upstreamHasMore = batch.length > fetchLimit
       const fresh = batch.filter(post => !seenUpstream.has(post.id))
       for (const post of fresh) seenUpstream.add(post.id)
-      collected.push(...this.applyPostFilters(fresh, filters, options.viewerActorId))
+      collected.push(...this.applyPostFilters(fresh, filters, options.viewerActorId, quiet))
       if (!upstreamHasMore) break
       const last = batch[batch.length - 1]
       if (!last) break
@@ -419,6 +455,7 @@ export class FeedService {
     const ranked = definition.ranking === 'ranking-v1'
     const filters = customFeedFilters(definition)
     const excluded = await this.excludedActorIds(viewerActorId)
+    const quiet = await this.quietWords.feedContext(viewerActorId)
     const decoded = ranked ? decodeRankedCursor(options.cursor ?? null) : null
     const ref = decoded?.kind === 'ranked' ? decoded.ref : new Date()
     const pageOptions = {viewerActorId, limit, cursor: options.cursor ?? null}
@@ -427,9 +464,9 @@ export class FeedService {
         ranked,
         rankedReferenceTime: ref,
       })
-    const filtered = hasPostFilters(filters)
-      ? await this.collectFilteredPosts(filters, fetchUpstream, pageOptions, ranked, ref)
-      : this.applyPostFilters(await fetchUpstream(limit, pageOptions.cursor), filters, viewerActorId)
+    const filtered = hasPostFilters(filters) || quiet
+      ? await this.collectFilteredPosts(filters, fetchUpstream, pageOptions, ranked, ref, quiet)
+      : this.applyPostFilters(await fetchUpstream(limit, pageOptions.cursor), filters, viewerActorId, quiet)
     const items: FeedItem[] = filtered.map(post => ({
       kind: 'post' as const,
       id: post.id,
@@ -593,8 +630,9 @@ export class FeedService {
    * and is ignored — a filter that cannot be evaluated must not silently
    * drop items.
    */
-  private applyPostFilters(posts: SocialPostDto[], filters: FeedFilter, viewerActorId: string | null): SocialPostDto[] {
+  private applyPostFilters(posts: SocialPostDto[], filters: FeedFilter, viewerActorId: string | null, quiet: QuietWordsFeedContext | null = null): SocialPostDto[] {
     return posts.filter(post => {
+      if (quiet && postIsQuieted(post, quiet)) return false
       if (filters.minLikeCount !== undefined && post.likeCount < filters.minLikeCount) return false
       if (filters.maxAgeHours !== undefined) {
         const ageHours = (Date.now() - new Date(post.createdAt).getTime()) / 3_600_000
