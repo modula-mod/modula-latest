@@ -8857,6 +8857,52 @@
       "services/greenfield-api/src/domains/effects/service.ts#listFeatured"
     ]
   },
+  "GET /v1/entity-references/:kind/:id/preview": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_event_responses",
+      "greenfield_community_events",
+      "greenfield_community_memberships",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/entity-references/service.ts#communityPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#communityVisible",
+      "services/greenfield-api/src/domains/entity-references/service.ts#eventPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#postPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#preview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#resolve"
+    ]
+  },
+  "POST /v1/entity-references/drop-check": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_event_responses",
+      "greenfield_community_events",
+      "greenfield_community_memberships",
+      "greenfield_saved_collections",
+      "post_saves",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/entity-references/service.ts#communityPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#communityVisible",
+      "services/greenfield-api/src/domains/entity-references/service.ts#dropCheck",
+      "services/greenfield-api/src/domains/entity-references/service.ts#eventPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#postPreview",
+      "services/greenfield-api/src/domains/entity-references/service.ts#resolve"
+    ]
+  },
   "GET /v1/extensions": {
     "reads": [
       "greenfield_extension_versions",

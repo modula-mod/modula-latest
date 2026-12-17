@@ -15570,6 +15570,69 @@
         "x-modula-contract": null
       }
     },
+    "/v1/entity-references/{kind}/{id}/preview": {
+      "get": {
+        "operationId": "get_v1_entity_references_kind_id_preview",
+        "summary": "Platform: GET /v1/entity-references/:kind/:id/preview",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-entity-reference-routes.ts:32",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/entity-references/drop-check": {
+      "post": {
+        "operationId": "post_v1_entity_references_drop_check",
+        "summary": "Platform: POST /v1/entity-references/drop-check",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-entity-reference-routes.ts:49",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/extensions": {
       "get": {
         "operationId": "get_v1_extensions",
