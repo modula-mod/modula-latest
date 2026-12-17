@@ -25,6 +25,10 @@ describe('isGreenfieldCollectionId', () => {
       'modula. post',
       'modula.post\n',
       'modula.post\u0000',
+      'modula.post\u007f',
+      'modula.post\u0080',
+      'modula.post\u0085',
+      'modula.post\u009f',
       'modula://account/modula.post/record',
     ]) {
       expect(isGreenfieldCollectionId(value), JSON.stringify(value)).toBe(false)

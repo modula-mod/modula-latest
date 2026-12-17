@@ -18,7 +18,7 @@ export function isGreenfieldCollectionId(value: string): boolean {
   // A collection id is one segment of a record URI (record-uri.ts), so path
   // separators, whitespace and control characters can never appear in it,
   // and every dotted segment must be present.
-  if (/[\s/\\\u0000-\u001f\u007f]/.test(value)) return false
+  if (/[\s/\\\u0000-\u001f\u007f-\u009f]/.test(value)) return false
   const segments = value.split('.')
   return segments.length >= 2 && segments.every(segment => segment.length > 0)
 }
