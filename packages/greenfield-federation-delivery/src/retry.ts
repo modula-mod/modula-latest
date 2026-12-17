@@ -32,7 +32,7 @@ export function backoffMsForAttempt(attempt: number): number | null {
   return DELIVERY_BACKOFF_MS[attempt - 1] ?? null
 }
 
-/** Receiver rejection reasons that prove the sender's envelope is bad: never retry. */
+/** Receiver rejection reasons retrying cannot fix — a bad envelope, or a standing refusal of the origin: never retry. */
 export const TERMINAL_REJECTION_REASONS = [
   'MALFORMED',
   'UNSUPPORTED_VERSION',
@@ -48,6 +48,15 @@ export const TERMINAL_REJECTION_REASONS = [
   'NOT_ELIGIBLE',
   'PAYLOAD_DIGEST_MISMATCH',
   'PAYLOAD_SIGNATURE_INVALID',
+  // Standing refusals about the origin itself, as named by the signed
+  // directory record (inbox-handler.ts): retrying the same envelope
+  // cannot make an unknown, uncertified, revoked or retired origin
+  // acceptable. Receiver-snapshot problems stay retryable below, under
+  // their own DIRECTORY_* reasons.
+  'UNKNOWN_PEER',
+  'PEER_NOT_TRUSTED',
+  'PEER_REVOKED',
+  'PEER_RETIRED',
 ] as const
 
 export type TerminalRejectionReason = (typeof TERMINAL_REJECTION_REASONS)[number]
