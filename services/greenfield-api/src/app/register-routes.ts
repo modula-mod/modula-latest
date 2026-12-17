@@ -121,6 +121,7 @@ import {registerIdentityTransferRoutes} from './register-identity-transfer-route
 import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
 import {registerIdentityAboutRoutes} from './register-identity-about-routes.js'
 import {registerFinds1002And1004Routes} from './register-finds-1002-1004-routes.js'
+import {registerApiDeprecationRoutes} from './api-deprecations.js'
 import {resolveActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
@@ -4280,6 +4281,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerCompanyPagesRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityAboutRoutes(app, db, {profileConfig})
   await registerFinds1002And1004Routes(app, db, {profileConfig, feedConfig, publicApiUrl: config.publicApiUrl})
+  await registerApiDeprecationRoutes(app, {profileConfig})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })

@@ -229,9 +229,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `updated_at`
 - Migration introduced: `025_phase7e_ai_provider_runtime.sql`
-- Routes reading: none observed
+- Routes reading: `GET /v1/ai/quota`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/ai/runtime-repository.ts`
+- API/worker source reads: `services/greenfield-api/src/ai/quota-service.ts`, `services/greenfield-api/src/ai/runtime-repository.ts`
 - API/worker source writes: `services/greenfield-api/src/ai/runtime-repository.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -280,9 +280,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`
 - Migration introduced: `025_phase7e_ai_provider_runtime.sql`
-- Routes reading: `POST /v1/ai/in-feed/captions`, `POST /v1/ai/in-feed/posts/:postId/ask`, `POST /v1/ai/in-feed/posts/:postId/summarise`
+- Routes reading: `POST /v1/ai/in-feed/captions`, `POST /v1/ai/in-feed/posts/:postId/ask`, `POST /v1/ai/in-feed/posts/:postId/summarise`, `GET /v1/ai/quota`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/ai/in-feed-assistant-service.ts`, `services/greenfield-api/src/ai/runtime-repository.ts`
+- API/worker source reads: `services/greenfield-api/src/ai/in-feed-assistant-service.ts`, `services/greenfield-api/src/ai/quota-service.ts`, `services/greenfield-api/src/ai/runtime-repository.ts`
 - API/worker source writes: `services/greenfield-api/src/ai/runtime-repository.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -1079,9 +1079,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `started_at`, `completed_at`, `created_at`, `updated_at`
 - Migration introduced: `024_phase7e_ai_platform_foundation.sql`
-- Routes reading: `POST /v1/ai/executions/:executionId/corrections`, `POST /v1/ai/executions/:executionId/corrections/:correctionId/withdraw`, `GET /v1/ai/executions/:executionId/provenance`
+- Routes reading: `POST /v1/ai/executions/:executionId/corrections`, `POST /v1/ai/executions/:executionId/corrections/:correctionId/withdraw`, `GET /v1/ai/executions/:executionId/provenance`, `GET /v1/ai/quota`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/ai/answer-provenance.ts`, `services/greenfield-api/src/ai/gateway-service.ts`
+- API/worker source reads: `services/greenfield-api/src/ai/answer-provenance.ts`, `services/greenfield-api/src/ai/gateway-service.ts`, `services/greenfield-api/src/ai/quota-service.ts`
 - API/worker source writes: `services/greenfield-api/src/ai/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
