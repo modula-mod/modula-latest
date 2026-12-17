@@ -13,8 +13,14 @@ import type {FederationEnvelopeRejectionReason, FederationPrivacyClassification}
  * access rules belong to D08.
  */
 
-/** v1 allowlist: the only existing outbox type that maps to a D10 federated object (follows). */
-export const FEDERATION_ELIGIBLE_EVENT_TYPES = ['notification.follow'] as const
+/**
+ * v1 allowlist: the only existing outbox type that maps to a D10 federated
+ * object (follows). Frozen, not merely readonly: a TypeScript readonly
+ * tuple is still a mutable JavaScript array, and this list is the
+ * pre-signing gate, so no caller may widen it for the process at runtime.
+ * Extending it stays a reviewed code change (D05/D10), as above.
+ */
+export const FEDERATION_ELIGIBLE_EVENT_TYPES = Object.freeze(['notification.follow'] as const)
 
 export type FederationEligibility =
   | {eligible: true}
