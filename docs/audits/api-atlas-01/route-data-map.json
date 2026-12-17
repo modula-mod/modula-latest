@@ -6671,6 +6671,48 @@
       "services/greenfield-api/src/domains/communities/service.ts#update"
     ]
   },
+  "GET /v1/communities/:communityId/blueprint": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_community_settings"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/service.ts#blueprint",
+      "services/greenfield-api/src/domains/communities/service.ts#communityAccess"
+    ]
+  },
+  "POST /v1/communities/:communityId/blueprint/create": {
+    "reads": [
+      "a",
+      "actors",
+      "blueprint",
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_community_settings"
+    ],
+    "writes": [
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_community_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/communities/service.ts#activeMemberCount",
+      "services/greenfield-api/src/domains/communities/service.ts#communityAccess",
+      "services/greenfield-api/src/domains/communities/service.ts#createFromBlueprint",
+      "services/greenfield-api/src/domains/communities/service.ts#get",
+      "services/greenfield-api/src/domains/communities/service.ts#publish",
+      "services/greenfield-api/src/domains/communities/service.ts#summary"
+    ]
+  },
   "GET /v1/communities/:communityId/event-conflicts": {
     "reads": [
       "greenfield_communities",
@@ -6776,6 +6818,24 @@
       "services/greenfield-api/src/domains/communities/service.ts#getEvent",
       "services/greenfield-api/src/domains/communities/service.ts#touch",
       "services/greenfield-api/src/domains/communities/service.ts#updateEvent"
+    ]
+  },
+  "GET /v1/communities/:communityId/events/:eventId/door-list": {
+    "reads": [
+      "blocks",
+      "greenfield_communities",
+      "greenfield_community_event_responses",
+      "greenfield_community_events",
+      "greenfield_community_memberships",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/communities/service.ts#communityAccess",
+      "services/greenfield-api/src/domains/communities/service.ts#eventDoorList"
     ]
   },
   "PUT /v1/communities/:communityId/events/:eventId/response": {
