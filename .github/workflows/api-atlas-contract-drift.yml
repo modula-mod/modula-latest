@@ -812,6 +812,7 @@ jobs:
           tests/communities.integration.test.ts
           tests/company-pages.integration.test.ts
           tests/broadcast-channels.test.ts
+          tests/bot-webhook-inspector.test.ts
           tests/collections-drafts.integration.test.ts
           tests/collection-order-finds-135.integration.test.ts
           tests/story-dm-replies.integration.test.ts
@@ -838,6 +839,7 @@ jobs:
           tests/communities.integration.test.ts
           tests/company-pages.integration.test.ts
           tests/broadcast-channels.test.ts
+          tests/bot-webhook-inspector.test.ts
           tests/collections-drafts.integration.test.ts
           tests/collection-order-finds-135.integration.test.ts
           tests/story-dm-replies.integration.test.ts
