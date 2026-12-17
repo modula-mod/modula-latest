@@ -60,6 +60,18 @@ const EMAIL_PATTERN = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i
 const PHONE_E164_PATTERN = /^\+[1-9]\d{7,14}$/
 
 /**
+ * A delegation carries address bindings only (see the invariants above),
+ * and its schema is versioned. An unknown field at any level of the
+ * bindings therefore fails closed instead of being silently dropped here
+ * while the signed payload still carries it for other consumers to read:
+ * that gap is exactly how a mailbox credential or a future schema field
+ * this verifier does not understand would travel inside a valid delegation.
+ */
+function hasOnlyKnownKeys(value: object, known: readonly string[]): boolean {
+  return Object.keys(value).every(key => known.includes(key))
+}
+
+/**
  * Structural bounds the pattern above cannot express. The pattern alone
  * accepted `.a..b.@-x..com`, empty domain labels, hyphen-edged labels, and
  * addresses of any length; such an external address can never pass a
@@ -111,10 +123,16 @@ export function isIsoDateString(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString() === value
 }
 
-/** Validate one email binding; returns it unchanged. */
+/** Validate one email binding; returns it with the address lowercased. */
 export function validateEmailBinding(value: unknown): GreenfieldEmailBinding {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new ContactBindingError('INVALID_EMAIL', 'Email binding must be an object')
+  }
+  if (!hasOnlyKnownKeys(value, ['address', 'verifiedAt'])) {
+    throw new ContactBindingError(
+      'INVALID_EMAIL',
+      'Email binding must carry only address and verifiedAt',
+    )
   }
   const binding = value as Partial<GreenfieldEmailBinding>
   if (typeof binding.address !== 'string' || !EMAIL_PATTERN.test(binding.address)) {
@@ -152,6 +170,12 @@ export function validatePhoneBinding(value: unknown): GreenfieldPhoneBinding {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new ContactBindingError('INVALID_PHONE', 'Phone binding must be an object')
   }
+  if (!hasOnlyKnownKeys(value, ['numberE164', 'verifiedAt'])) {
+    throw new ContactBindingError(
+      'INVALID_PHONE',
+      'Phone binding must carry only numberE164 and verifiedAt',
+    )
+  }
   const binding = value as Partial<GreenfieldPhoneBinding>
   if (typeof binding.numberE164 !== 'string' || !PHONE_E164_PATTERN.test(binding.numberE164)) {
     throw new ContactBindingError(
@@ -176,6 +200,12 @@ export function validatePhoneBinding(value: unknown): GreenfieldPhoneBinding {
 export function validateContactBindings(value: unknown): GreenfieldContactBindings {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new ContactBindingError('INVALID_BINDINGS', 'Contact bindings must be an object')
+  }
+  if (!hasOnlyKnownKeys(value, ['email', 'phone'])) {
+    throw new ContactBindingError(
+      'INVALID_BINDINGS',
+      'Contact bindings must carry only email and phone',
+    )
   }
   const bindings = value as Partial<GreenfieldContactBindings>
   const result: GreenfieldContactBindings = {}

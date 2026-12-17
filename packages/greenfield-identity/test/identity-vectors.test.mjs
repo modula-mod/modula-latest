@@ -824,6 +824,40 @@ test('contact bindings: structural email validation rejects malformed external a
   )
 })
 
+test('contact bindings: unknown fields never travel in a delegation', () => {
+  const verifiedAt = '2026-11-27T10:00:00.000Z'
+  const phone = {numberE164: '+447700900000', verifiedAt}
+  const rejects = (bindings, code) =>
+    assert.throws(
+      () => validateContactBindings(bindings),
+      error => error instanceof ContactBindingError && error.code === code,
+    )
+
+  // The binding invariant is address bindings only: an extra field at any
+  // level (a mailbox note, a credential-shaped field, a future schema field
+  // this verifier does not know) must fail closed, not be silently dropped
+  // from a signed payload other consumers may read in its original form.
+  rejects({email: EMAIL_BINDING, mailbox: 'not-a-binding'}, 'INVALID_BINDINGS')
+  rejects({email: {...EMAIL_BINDING, extra: 'not-a-binding'}}, 'INVALID_EMAIL')
+  rejects({phone: {...phone, extra: 'not-a-binding'}}, 'INVALID_PHONE')
+  rejects(JSON.parse('{"__proto__": {"polluted": true}}'), 'INVALID_BINDINGS')
+
+  const {delegationKey, directory} = makeWorld()
+  const smuggled = signDelegation(
+    basePayload({
+      contact_bindings: {email: EMAIL_BINDING, mailbox: 'not-a-binding'},
+    }),
+    delegationKey,
+  )
+  assertReject(verify(smuggled, directory), 'INVALID_CONTACT_BINDING')
+
+  assert.deepEqual(validateContactBindings({}), {})
+  assert.deepEqual(validateContactBindings({email: EMAIL_BINDING, phone}), {
+    email: EMAIL_BINDING,
+    phone,
+  })
+})
+
 test('epoch gaps are allowed; equal epoch is the current credential re-presented', () => {
   const {delegationKey, directory} = makeWorld()
   const second = signDelegation(basePayload({epoch: 2}), delegationKey)
