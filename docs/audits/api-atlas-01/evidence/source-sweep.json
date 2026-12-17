@@ -2880,28 +2880,28 @@
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 38,
+      "line": 44,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI requires accountId, collection, and recordId')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 41,
+      "line": 47,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI segments must be single ids without URI structure characters')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 48,
+      "line": 54,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI must start with modula://')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 53,
+      "line": 59,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI must be modula://<accountId>/<collection>/<recordId>')"
@@ -6956,28 +6956,28 @@
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 38,
+      "line": 44,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI requires accountId, collection, and recordId')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 41,
+      "line": 47,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI segments must be single ids without URI structure characters')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 48,
+      "line": 54,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI must start with modula://')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
-      "line": 53,
+      "line": 59,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Greenfield record URI must be modula://<accountId>/<collection>/<recordId>')"

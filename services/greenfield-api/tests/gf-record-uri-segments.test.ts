@@ -83,4 +83,71 @@ describe('greenfield record URI segments', () => {
       expect(() => formatGreenfieldRecordUri(bad, 'modula.social.post', 'rec')).toThrow()
     }
   })
+
+  it('refuses the remaining gen-delims in every segment, in both directions', () => {
+    // A URI consumer reads acct@other as userinfo plus a different
+    // authority, and [acct] as an IP-literal host; neither may be absorbed
+    // into a plain id. Colon stays the one deliberate exception.
+    for (const uri of [
+      'modula://acct@other/c.d/rec',
+      'modula://[acct]/c.d/rec',
+      'modula://acct/c.d/rec[1]',
+    ]) {
+      expect(isGreenfieldRecordUri(uri)).toBe(false)
+      expect(() => parseGreenfieldRecordUri(uri)).toThrow()
+    }
+    for (const bad of ['acct@other', '[acct]', 'rec[1]', 'rec]', '@', '[', ']']) {
+      for (const uri of [
+        `modula://${bad}/modula.social.post/rec`,
+        `modula://acct/${bad}/rec`,
+        `modula://acct/modula.social.post/${bad}`,
+      ]) {
+        expect(isGreenfieldRecordUri(uri)).toBe(false)
+        expect(() => parseGreenfieldRecordUri(uri)).toThrow()
+      }
+      expect(() => formatGreenfieldRecordUri(bad, 'modula.social.post', 'rec')).toThrow()
+      expect(() => formatGreenfieldRecordUri('acct', bad, 'rec')).toThrow()
+      expect(() => formatGreenfieldRecordUri('acct', 'modula.social.post', bad)).toThrow()
+    }
+  })
+
+  it('refuses invisible and bidi Unicode format controls in every segment', () => {
+    // Zero-width, joiner, bidi override/isolate, soft hyphen and BOM would
+    // each make a visually identical alternate id.
+    for (const bad of [
+      'rec\u200bx',
+      'rec\u200dx',
+      'rec\u202ex',
+      'rec\u2066x',
+      'rec\u00adx',
+      'rec\ufeffx',
+      '\u200b',
+      '\u202e',
+    ]) {
+      for (const uri of [
+        `modula://${bad}/modula.social.post/rec`,
+        `modula://acct/${bad}/rec`,
+        `modula://acct/modula.social.post/${bad}`,
+      ]) {
+        expect(isGreenfieldRecordUri(uri)).toBe(false)
+        expect(() => parseGreenfieldRecordUri(uri)).toThrow()
+      }
+      expect(() => formatGreenfieldRecordUri(bad, 'modula.social.post', 'rec')).toThrow()
+      expect(() => formatGreenfieldRecordUri('acct', bad, 'rec')).toThrow()
+      expect(() => formatGreenfieldRecordUri('acct', 'modula.social.post', bad)).toThrow()
+    }
+  })
+
+  it('still round-trips plain ids: UUIDv7, dotted, colon, hyphen, underscore, tilde', () => {
+    const uri = formatGreenfieldRecordUri(
+      '0190aabb-ccdd-7eee-8fff-000011112222',
+      'modula.social.post',
+      'gf-node:record-1_2.3~4',
+    )
+    expect(parseGreenfieldRecordUri(uri)).toEqual({
+      accountId: '0190aabb-ccdd-7eee-8fff-000011112222',
+      collection: 'modula.social.post',
+      recordId: 'gf-node:record-1_2.3~4',
+    })
+  })
 })

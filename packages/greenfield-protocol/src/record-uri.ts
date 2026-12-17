@@ -6,21 +6,27 @@
 const URI_PREFIX = 'modula://'
 
 /**
- * One segment is one id and nothing else: URI structure characters
- * (slash, query, fragment, backslash), whitespace/controls (C0, DEL and
- * C1 U+0080-U+009F) and dot segments are refused, so a peer cannot spell
- * one record several ways or smuggle a query or fragment inside a parsed
- * id. Percent is refused outright rather than decoded: these are plain
- * ids with no percent grammar, so any percent spelling is either an
- * alternate spelling of an ordinary id (r%65c), an encoded structure or
- * dot character (%2e%2e, rec%2Fother, rec%3Fx) or malformed (a bare
- * percent), and a URI-normalising consumer would otherwise see a
- * different structure from this parser.
+ * One segment is one plain id and nothing else, stated as an allowlist:
+ * the RFC 3986 unreserved characters (letters, digits, hyphen, dot,
+ * underscore, tilde) plus colon, the one deliberate gen-delim exception
+ * for prefixed ids such as gf-node:0190aabb. Account ids are UUIDv7 and
+ * collections are dotted, so nothing legitimate needs more.
+ *
+ * An allowlist rather than a denylist, because every character left out
+ * is a way to spell one record several ways or to make a URI consumer
+ * see a different structure from this parser: the other gen-delims
+ * (slash, query, fragment, @ userinfo, [ ] IP-literal), backslash,
+ * percent (refused outright rather than decoded — these ids have no
+ * percent grammar, so r%65c, %2e%2e, rec%2Fother and a bare percent are
+ * all alternate or malformed spellings), sub-delims, whitespace,
+ * controls (C0, DEL, C1 U+0080-U+009F) and invisible or bidi Unicode
+ * format controls (U+200B, U+202E and kin), which would otherwise make
+ * visually identical alternate ids. Dot segments are refused too.
  */
-const SEGMENT_FORBIDDEN = /[/\\?#%\s\u0000-\u001f\u007f-\u009f]/
+const SEGMENT_PLAIN_ID = /^[A-Za-z0-9._~:-]+$/
 
 function isRecordUriSegment(value: string): boolean {
-  return value.length > 0 && value !== '.' && value !== '..' && !SEGMENT_FORBIDDEN.test(value)
+  return value !== '.' && value !== '..' && SEGMENT_PLAIN_ID.test(value)
 }
 
 export type ParsedGreenfieldRecordUri = {
