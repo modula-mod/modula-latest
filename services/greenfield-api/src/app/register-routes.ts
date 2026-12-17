@@ -108,7 +108,11 @@ import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js
 import {registerMolibooCelebrationRoutes} from './register-moliboo-celebration-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
+import {registerChannelPortableFeedsRoutes} from './register-channel-portable-feeds-routes.js'
+import {registerIdentityStandingRoutes} from './register-identity-standing-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
+import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
+import {registerFeedRecipeRoutes} from './register-feed-recipe-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
@@ -123,6 +127,8 @@ import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
+import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
+import {registerQuietWordsRoutes} from './register-quiet-words-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
 import {registerAdsRoutes} from '../domains/ads/routes.js'
@@ -158,7 +164,9 @@ import {registerIntelligenceLedgerPrivacyRoutes} from '../intelligence/ledger-pr
 import {registerAttachmentRoutes} from './register-attachment-routes.js'
 import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
+import {registerEventScheduleRoutes} from './register-event-schedule-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
+import {registerExplainableDiscoveryRoutes} from './register-explainable-discovery-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
 import {registerGoalsRoutes} from './register-goals-routes.js'
 import {registerHandlesRoutes} from './register-handles-routes.js'
@@ -414,7 +422,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerAttachmentRoutes(app, db, config, {writeConfig, feedConfig, mediaContentConfig, mutationsAllowed})
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerEventScheduleRoutes(app, db, {profileConfig})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerExplainableDiscoveryRoutes(app, db, {feedConfig})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerLegalPolicyRoutes(app, {feedConfig})
@@ -1822,7 +1832,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const homeMode = homeFeed ? (FEED_ID_TO_HOME_MODE[homeFeed.feedId] ?? mode) : mode
       const blocked = await moderation.blockedSet(viewerActorId)
       const muted = await moderation.mutedSet(viewerActorId)
-      const excluded = Array.from(new Set([...blocked, ...muted]))
+      // Find 89: the Home alias honours exclusive custom feeds exactly
+      // as the built-in feed items do; modules is never excluded.
+      const exclusive = homeMode === 'following' || homeMode === 'forYou'
+        ? await feeds.exclusiveHomeActorIds(request.auth?.accountId ?? null, viewerActorId)
+        : []
+      const excluded = Array.from(new Set([...blocked, ...muted, ...exclusive]))
       // Ranked cursors carry a frozen reference time (v2): page 2+ reuse
       // the ref stored in the cursor; page 1 captures it now so the SQL
       // ranking and the JS cursor score below share the exact same instant
@@ -1830,7 +1845,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       // drift could make a post near the boundary vanish between pages).
       const decodedRanked = homeMode === 'forYou' ? decodeRankedCursor(cursor) : null
       const ref = decodedRanked?.kind === 'ranked' ? decodedRanked.ref : new Date()
-      const items = await posts.listHome(homeMode, limit, cursor, excluded, viewerActorId, {rankedReferenceTime: ref})
+      const items = await feeds.listHomeForViewer(homeMode, limit, cursor, excluded, viewerActorId, ref)
       const rankingVersion = homeMode === 'forYou' ? 'ranking-v1' : homeMode === 'following' ? 'following-graph-v1' : 'modules-chrono-v1'
       const page = toCursorPage(items, limit, item => {
         if (homeMode === 'forYou') {
@@ -1948,6 +1963,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const cursor = decodeCursor(query.cursor)
       const page = await feeds.resolveFeed(feedId, {
         viewerActorId: request.auth?.actorId ?? null,
+        viewerAccountId: request.auth?.accountId ?? null,
         limit,
         cursor,
       })
@@ -4237,7 +4253,11 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooCelebrationRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAccountExportRoutes(app, db, config, {feedConfig})
+  await registerChannelPortableFeedsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerIdentityStandingRoutes(app, db, {feedConfig})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
+  await registerRelatedPostsRoutes(app, db, config, {feedConfig})
+  await registerFeedRecipeRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
@@ -4253,6 +4273,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
+  await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 

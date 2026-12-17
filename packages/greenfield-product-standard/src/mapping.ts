@@ -13,6 +13,7 @@ export type GreenfieldProductProjection = {
   relationships: NormalizedMpsProduct['relationships']
   frontendMode: NormalizedMpsProduct['frontendMode']
   frontendArtifact: NormalizedMpsProduct['frontendArtifact']
+  reactNative: NormalizedMpsProduct['reactNative']
   backendMode: NormalizedMpsProduct['backendMode']
   greenfieldBackendMode: NormalizedMpsProduct['greenfieldBackendMode']
   storageMode: string | null
@@ -47,6 +48,7 @@ export function projectGreenfieldProduct(product: NormalizedMpsProduct): Greenfi
     relationships: product.relationships,
     frontendMode: product.frontendMode,
     frontendArtifact: product.frontendArtifact,
+    reactNative: product.reactNative,
     backendMode: product.backendMode,
     greenfieldBackendMode: product.greenfieldBackendMode,
     storageMode: product.backendMode === 'none' ? null : product.storageMode,
