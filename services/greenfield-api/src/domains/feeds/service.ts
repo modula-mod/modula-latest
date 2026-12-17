@@ -13,6 +13,7 @@ import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../posts/r
 import {BUILT_IN_FEEDS, getBuiltInFeed} from './built-ins.js'
 import {
   customFeedFilters,
+  customFeedProfileIds,
   deriveCustomFeedKind,
   MAX_CUSTOM_FEEDS_PER_ACCOUNT,
   newCustomFeedId,
@@ -143,6 +144,8 @@ export type FeedDetailDto = {
 
 export type ResolveFeedOptions = {
   viewerActorId: string | null
+  /** Signed-in account, when known: scopes exclusive-feed Home exclusion (find 89). */
+  viewerAccountId?: string | null
   limit?: number
   cursor?: string | null
 }
@@ -220,11 +223,11 @@ export class FeedService {
     const viewerActorId = options.viewerActorId
     switch (feedId) {
       case 'following':
-        return this.resolvePostFeed(definition, 'following', {viewerActorId, limit, cursor: options.cursor ?? null})
+        return this.resolvePostFeed(definition, 'following', {viewerActorId, viewerAccountId: options.viewerAccountId ?? null, limit, cursor: options.cursor ?? null})
       case 'modules':
         return this.resolvePostFeed(definition, 'modules', {viewerActorId, limit, cursor: options.cursor ?? null})
       case 'for-you':
-        return this.resolvePostFeed(definition, 'forYou', {viewerActorId, limit, cursor: options.cursor ?? null})
+        return this.resolvePostFeed(definition, 'forYou', {viewerActorId, viewerAccountId: options.viewerAccountId ?? null, limit, cursor: options.cursor ?? null})
       case 'video':
         return this.resolveVideoFeed(definition, {viewerActorId, limit, cursor: options.cursor ?? null})
       case 'discover':
@@ -248,12 +251,59 @@ export class FeedService {
     return [...new Set([...blocked, ...muted])]
   }
 
+  /**
+   * Find 89, exclusive slice: actor ids the signed-in account removed
+   * from its own Home by marking a custom feed `exclusive`. Members are
+   * the `profiles` rules of the account's OWN feeds only -- a followed
+   * feed never changes the follower's Home. Ids heal through the
+   * profiles table exactly as listCustomFeed does (a stored profile id
+   * resolves to its actor id). The viewer is never removed from their
+   * own Home. A malformed stored definition is skipped here so one bad
+   * row cannot break Home; that feed's own endpoints still report it.
+   */
+  async exclusiveHomeActorIds(viewerAccountId: string | null, viewerActorId: string | null): Promise<string[]> {
+    if (!viewerAccountId) return []
+    const rows = await this.db
+      .selectFrom('greenfield_custom_feeds')
+      .select('definition')
+      .where('owner_account_id', '=', viewerAccountId)
+      .execute()
+    const requested = new Set<string>()
+    for (const row of rows) {
+      let definition: CustomFeedDefinition
+      try {
+        definition = validateCustomFeedDefinition(row.definition)
+      } catch {
+        continue
+      }
+      if (definition.exclusive !== true) continue
+      for (const id of customFeedProfileIds(definition)) requested.add(id)
+    }
+    if (requested.size === 0) return []
+    const profileRows = await this.db
+      .selectFrom('profiles')
+      .select('actor_id')
+      .where(eb => eb.or([eb('id', 'in', [...requested]), eb('actor_id', 'in', [...requested])]))
+      .execute()
+    const excluded = new Set(requested)
+    for (const row of profileRows) excluded.add(row.actor_id)
+    if (viewerActorId) excluded.delete(viewerActorId)
+    return [...excluded]
+  }
+
   private async resolvePostFeed(
     definition: GreenfieldModuleFeedContribution,
     mode: 'following' | 'modules' | 'forYou',
-    options: {viewerActorId: string | null; limit: number; cursor: string | null},
+    options: {viewerActorId: string | null; viewerAccountId?: string | null; limit: number; cursor: string | null},
   ): Promise<FeedPage> {
-    const excluded = await this.excludedActorIds(options.viewerActorId)
+    const blockedMuted = await this.excludedActorIds(options.viewerActorId)
+    // Find 89: exclusive custom feeds remove their profile members from
+    // the owner's Home following/for-you only. The modules feed is never
+    // touched, so announcements cannot be hidden this way.
+    const exclusive = mode === 'modules'
+      ? []
+      : await this.exclusiveHomeActorIds(options.viewerAccountId ?? null, options.viewerActorId)
+    const excluded = [...new Set([...blockedMuted, ...exclusive])]
     const ranked = mode === 'forYou'
     // Frozen reference time for the whole pagination session: the ref
     // stored in a v2 cursor on later pages; captured now for page 1 so
@@ -844,7 +894,7 @@ export class FeedService {
       .where('id', '=', id)
       .executeTakeFirstOrThrow()
     const ownerHandle = await this.ownerHandleForAccount(accountId)
-    return this.customFeedRowToDto(row, {likeCount: 0, liked: false, followerCount: 0, followed: false, pinned: false, ownerHandle})
+    return this.customFeedRowToDto(row, {likeCount: 0, liked: false, followerCount: 0, followed: false, pinned: false, ownerHandle, viewerAccountId: accountId})
   }
 
   /**
@@ -1069,9 +1119,15 @@ export class FeedService {
 
   private customFeedRowToDto(
     row: Selectable<Database['greenfield_custom_feeds']>,
-    ctx: {likeCount: number; liked: boolean; followerCount: number; followed: boolean; pinned: boolean; ownerHandle: string | null},
+    ctx: {likeCount: number; liked: boolean; followerCount: number; followed: boolean; pinned: boolean; ownerHandle: string | null; viewerAccountId: string | null},
   ): CustomFeedDto {
-    const definition = validateCustomFeedDefinition(row.definition)
+    const stored = validateCustomFeedDefinition(row.definition)
+    // Find 89: whether the owner removed these identities from their
+    // Home is the owner's business. The shared definition keeps its
+    // rules, but the exclusive flag is served only to the owner.
+    const definition = ctx.viewerAccountId === row.owner_account_id || stored.exclusive === undefined
+      ? stored
+      : (({exclusive: _exclusive, ...rest}) => rest)(stored)
     return {
       id: row.id,
       title: row.title,
@@ -1110,6 +1166,7 @@ export class FeedService {
       followed,
       pinned,
       ownerHandle,
+      viewerAccountId: accountId,
     })
   }
 }

@@ -1830,7 +1830,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const homeMode = homeFeed ? (FEED_ID_TO_HOME_MODE[homeFeed.feedId] ?? mode) : mode
       const blocked = await moderation.blockedSet(viewerActorId)
       const muted = await moderation.mutedSet(viewerActorId)
-      const excluded = Array.from(new Set([...blocked, ...muted]))
+      // Find 89: the Home alias honours exclusive custom feeds exactly
+      // as the built-in feed items do; modules is never excluded.
+      const exclusive = homeMode === 'following' || homeMode === 'forYou'
+        ? await feeds.exclusiveHomeActorIds(request.auth?.accountId ?? null, viewerActorId)
+        : []
+      const excluded = Array.from(new Set([...blocked, ...muted, ...exclusive]))
       // Ranked cursors carry a frozen reference time (v2): page 2+ reuse
       // the ref stored in the cursor; page 1 captures it now so the SQL
       // ranking and the JS cursor score below share the exact same instant
@@ -1956,6 +1961,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const cursor = decodeCursor(query.cursor)
       const page = await feeds.resolveFeed(feedId, {
         viewerActorId: request.auth?.actorId ?? null,
+        viewerAccountId: request.auth?.accountId ?? null,
         limit,
         cursor,
       })
