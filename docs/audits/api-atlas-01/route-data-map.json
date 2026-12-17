@@ -19209,6 +19209,19 @@
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost"
     ]
   },
+  "GET /v1/posts/:postId/related": {
+    "reads": [
+      "posts",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/discovery/related-posts.ts#listRelated"
+    ]
+  },
   "PATCH /v1/posts/:postId/reply-permission": {
     "reads": [
       "posts"
