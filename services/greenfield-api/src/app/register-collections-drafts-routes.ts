@@ -188,6 +188,56 @@ export async function registerCollectionsDraftsRoutes(
     } catch (error) { return mapError(reply, error, request.id, 'Unable to remove collection item') }
   })
 
+  // Find 135: the full ordered set plus the version the caller saw, so a
+  // stale drag conflicts instead of silently dropping an item.
+  app.put('/v1/me/collections/:collectionId/items/order', {
+    ...writeConfig, preValidation: rejectUnknownBody(['expectedVersion', 'itemIds']),
+    schema: {params: collectionParams, body: {type: 'object', additionalProperties: false,
+      required: ['expectedVersion', 'itemIds'], properties: {
+        expectedVersion: {type: 'integer', minimum: 1},
+        itemIds: {type: 'array', maxItems: 1000, uniqueItems: true, items: {type: 'string', format: 'uuid'}},
+      }}},
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireCapability(request, reply, 'saved:manage')
+    if (!auth) return
+    try {
+      const {collectionId} = request.params as {collectionId: string}
+      const outcome = await collections.reorderItems(auth.actorId, collectionId,
+        request.body as {expectedVersion: number; itemIds: string[]}, contextFor(request))
+      return reply.send(successEnvelope(outcome, request.id))
+    } catch (error) { return mapError(reply, error, request.id, 'Unable to reorder collection items') }
+  })
+
+  // Find 135: atomic multi-item move/copy. Every rule is checked before
+  // anything is written, so an invalid drop changes nothing.
+  app.post('/v1/me/collections/:collectionId/items/transfer', {
+    ...writeConfig,
+    preValidation: rejectUnknownBody(['targetCollectionId', 'itemIds', 'mode', 'expectedSourceVersion', 'expectedTargetVersion', 'targetIndex']),
+    schema: {params: collectionParams, body: {type: 'object', additionalProperties: false,
+      required: ['targetCollectionId', 'itemIds', 'mode', 'expectedSourceVersion', 'expectedTargetVersion'],
+      properties: {
+        targetCollectionId: {type: 'string', format: 'uuid'},
+        itemIds: {type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: {type: 'string', format: 'uuid'}},
+        mode: {type: 'string', enum: ['move', 'copy']},
+        expectedSourceVersion: {type: 'integer', minimum: 1},
+        expectedTargetVersion: {type: 'integer', minimum: 1},
+        targetIndex: {type: 'integer', minimum: 0, maximum: 1000},
+      }}},
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireCapability(request, reply, 'saved:manage')
+    if (!auth) return
+    try {
+      const {collectionId} = request.params as {collectionId: string}
+      const outcome = await collections.transferItems(auth.actorId, collectionId,
+        request.body as {targetCollectionId: string; itemIds: string[]; mode: 'move' | 'copy';
+          expectedSourceVersion: number; expectedTargetVersion: number; targetIndex?: number},
+        contextFor(request))
+      return reply.send(successEnvelope(outcome, request.id))
+    } catch (error) { return mapError(reply, error, request.id, 'Unable to transfer collection items') }
+  })
+
   app.get('/v1/me/drafts', {...profileConfig, schema: {querystring: pageQuery}}, async (request, reply) => {
     const auth = requireCapability(request, reply, 'post:create')
     if (!auth) return

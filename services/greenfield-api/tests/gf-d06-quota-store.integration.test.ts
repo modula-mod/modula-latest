@@ -209,4 +209,45 @@ describeIfDb.sequential('GF-D06-01 durable quota store (AC8)', () => {
       await pool.end()
     }
   })
+
+  it('AC8 — a backwards clock earns no refill twice but may spend tokens present', async () => {
+    const t0 = new Date('2026-12-04T09:50:00.000Z')
+    const pool = new pg.Pool({connectionString: dbUrl, max: 5})
+    try {
+      const store = storeFor(pool)
+      const peer = 'gf-node:00000000-0000-7000-8000-000000000008'
+      for (let i = 0; i < 20; i += 1) {
+        expect((await store.tryConsume('receiver', peer, t0)).allowed).toBe(true)
+      }
+      // 500ms later 5 tokens refilled; the claim spends one, leaving 4,
+      // and the refill mark stands at t0+500ms.
+      const refilled = await store.tryConsume('receiver', peer, new Date(t0.getTime() + 500))
+      expect(refilled.tokensRemaining).toBeCloseTo(4, 6)
+      // The wall clock steps back to t0. Tokens already present may
+      // still spend (4 -> 3), exactly as in the in-process TokenBucket,
+      // but the marks must not move backwards with it.
+      const backwards = await store.tryConsume('receiver', peer, t0)
+      expect(backwards.allowed).toBe(true)
+      expect(backwards.tokensRemaining).toBeCloseTo(3, 6)
+      const stepped = await store.getState('receiver', peer)
+      expect(stepped!.lastRefillAt.getTime()).toBe(t0.getTime() + 500)
+      expect(stepped!.lastSeenAt.getTime()).toBe(t0.getTime() + 500)
+      // Diagnostics must not rewind either: updated_at stays at the
+      // latest mark rather than following the stepped-back clock.
+      expect(stepped!.updatedAt.getTime()).toBe(t0.getTime() + 500)
+      // The clock returns to t0+500ms: that interval was already paid
+      // for, so no second refill — 3 -> 2, never 3 + 5 - 1.
+      const returned = await store.tryConsume('receiver', peer, new Date(t0.getTime() + 500))
+      expect(returned.allowed).toBe(true)
+      expect(returned.tokensRemaining).toBeCloseTo(2, 6)
+      // And genuinely new time still refills: 500ms more is 5 tokens.
+      const later = await store.tryConsume('receiver', peer, new Date(t0.getTime() + 1000))
+      expect(later.tokensRemaining).toBeCloseTo(6, 6)
+      expect((await store.getState('receiver', peer))!.updatedAt.getTime()).toBe(
+        t0.getTime() + 1000,
+      )
+    } finally {
+      await pool.end()
+    }
+  })
 })

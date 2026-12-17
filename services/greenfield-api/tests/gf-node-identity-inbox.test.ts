@@ -790,4 +790,18 @@ describe('unmounted inbox handler adapter', () => {
       classification: 'retryable',
     })
   })
+
+  it('refuses delivery when this node clock is invalid, before the store', async () => {
+    // Every expiry comparison against an invalid Date is false, so without
+    // an explicit gate an invalid clock would wave a frame past this node
+    // manifest and directory-record expiry checks and into peer resolution.
+    const {handler, peer, calls} = setup({now: () => new Date(Number.NaN)})
+    expect(rejectionOf(await handler(frameFor(peer.node_id)))).toMatchObject({
+      status: 503,
+      reason: 'DIRECTORY_UNAVAILABLE',
+      terminalReason: false,
+      classification: 'retryable',
+    })
+    expect(calls).toEqual([])
+  })
 })

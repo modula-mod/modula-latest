@@ -202,7 +202,7 @@ describeIfDb('Product trust summary integration', () => {
     await db.insertInto('greenfield_module_reviews').values([
       {review_id: randomUUID(), account_id: alice.accountId, module_id: moduleId, version: '2.0.0', rating: 2, review_text: null, hidden_at: null, hidden_by_account_id: null, hidden_reason: null, created_at: daysAgo(1, now), updated_at: daysAgo(1, now)},
       {review_id: randomUUID(), account_id: bob.accountId, module_id: moduleId, version: '1.0.0', rating: 4, review_text: null, hidden_at: null, hidden_by_account_id: null, hidden_reason: null, created_at: daysAgo(40, now), updated_at: daysAgo(40, now)},
-      {review_id: randomUUID(), account_id: carol.accountId, module_id: moduleId, version: '2.0.0', rating: 1, review_text: null, hidden_at: now, hidden_by_account_id: null, hidden_reason: 'hidden', created_at: daysAgo(1, now), updated_at: daysAgo(1, now)},
+      {review_id: randomUUID(), account_id: carol.accountId, module_id: moduleId, version: '2.0.0', rating: 1, review_text: 'private-moderation-example', hidden_at: now, hidden_by_account_id: null, hidden_reason: 'hidden', created_at: daysAgo(1, now), updated_at: daysAgo(1, now)},
     ]).execute()
 
     const url = `/v1/registry/modules/${moduleId}/trust-summary`
@@ -215,12 +215,19 @@ describeIfDb('Product trust summary integration', () => {
     expect(data.reviews.recent30Days).toMatchObject({count: 2, average: 3.5})
     expect(data.reviews.version).toMatchObject({version: '2.0.0', count: 1, average: 2})
     expect(data.reviews.provenance.hiddenReviewsExcluded).toBe(1)
+    // Only the aggregate count can leave the authenticated summary.
+    expect(response.body).not.toContain('private-moderation-example')
+    expect(response.body).not.toContain(carol.accountId)
+    expect(response.body).not.toContain(alice.accountId)
+    expect(response.body).not.toContain(bob.accountId)
     expect(data.reviews.provenance.usageBands.status).toBe('unavailable')
     expect(data.updateActivity).toMatchObject({staleNotice: true, lastPublicReleaseVersion: '2.0.0', daysSinceLastPublicRelease: 400})
     expect(data.earlyAccessDisclosure.status).toBe('unavailable')
 
     const old = await app.inject({method: 'GET', url: `${url}?version=1.0.0`, headers})
     expect(old.statusCode).toBe(200)
+    expect(old.body).not.toContain('private-moderation-example')
+    expect(old.body).not.toContain(carol.accountId)
     expect(old.json().data.reviews.version).toMatchObject({version: '1.0.0', count: 1, average: 4})
     expect((await app.inject({method: 'GET', url: `${url}?version=3.0.0`, headers})).statusCode).toBe(404)
     expect((await app.inject({method: 'GET', url: `${url}?version=nope`, headers})).statusCode).toBe(400)

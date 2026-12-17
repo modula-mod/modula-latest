@@ -8,11 +8,14 @@ import {
   parseShare,
   parseSubscriptionTiers,
   parseThresholdMinor,
+  parseTipPlatformFee,
+  stripeConfigured,
   platformShareOf,
 } from '../src/domains/monetisation/config.js'
 import {FakePaymentProvider} from '../src/domains/monetisation/providers/fake.js'
 import {StripeProvider} from '../src/domains/monetisation/providers/stripe.js'
 import {signStripeWebhookPayload, verifyStripeWebhookSignature} from '../src/domains/monetisation/providers/types.js'
+import {MonetisationService} from '../src/domains/monetisation/service.js'
 
 // P2 unit tests: no database. Config defaults/validation, the
 // creator/platform split maths, the Stripe request shapes (stubbed
@@ -63,6 +66,22 @@ describe('Monetisation config defaults', () => {
     expect(parseThresholdMinor('0')).toBe(0)
     expect(() => parseThresholdMinor('-1')).toThrow('non-negative integer')
   })
+
+  it('enforces the 0% tip platform fee and both-secrets Stripe configuration', () => {
+    expect(parseTipPlatformFee(undefined)).toBe(0)
+    expect(parseTipPlatformFee('')).toBe(0)
+    expect(parseTipPlatformFee('0')).toBe(0)
+    expect(parseTipPlatformFee('0.0')).toBe(0)
+    expect(() => parseTipPlatformFee('0.01')).toThrow('must be 0: modula takes a 0% platform fee on tips')
+    expect(() => parseTipPlatformFee('1')).toThrow('must be 0')
+    expect(() => parseTipPlatformFee('-0.01')).toThrow('0-1')
+    expect(stripeConfigured('sk_test', 'whsec_test')).toBe(true)
+    expect(stripeConfigured('sk_test', null)).toBe(false)
+    expect(stripeConfigured(null, 'whsec_test')).toBe(false)
+    expect(stripeConfigured('  ', 'whsec_test')).toBe(false)
+    expect(stripeConfigured('sk_test', '  ')).toBe(false)
+    expect(stripeConfigured(undefined, undefined)).toBe(false)
+  })
 })
 
 describe('Stripe webhook signatures', () => {
@@ -99,8 +118,11 @@ describe('StripeProvider request shapes (stubbed fetch)', () => {
     return {calls, fetchImpl}
   }
 
-  it('reports unconfigured without a secret key and refuses money calls', async () => {
-    const provider = new StripeProvider(null, null)
+  it('reports unconfigured without both secrets and refuses money calls', async () => {
+    expect(new StripeProvider('sk_test_123', null).configured).toBe(false)
+    expect(new StripeProvider(null, 'whsec_123').configured).toBe(false)
+    expect(new StripeProvider('sk_test_123', '  ').configured).toBe(false)
+    const provider = new StripeProvider('sk_test_123', null, (async () => { throw new Error('provider must not be called') }) as never)
     expect(provider.configured).toBe(false)
     await expect(provider.createPaymentIntent({
       amountMinor: 100, currency: 'USD', description: 'x', metadata: {}, idempotencyKey: 'k1',
@@ -141,7 +163,7 @@ describe('StripeProvider request shapes (stubbed fetch)', () => {
         latest_invoice: {payment_intent: {client_secret: 'pi_sub_secret'}},
       },
     })
-    const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
+    const provider = new StripeProvider('sk_test_123', 'whsec_123', fetchImpl as never)
     const input = {
       customerEmail: 'fan@example.com', tierId: 'fan', tierName: 'Fan',
       amountMinor: 499, currency: 'USD', description: 'Modula creator subscription — Fan',
@@ -171,7 +193,7 @@ describe('StripeProvider request shapes (stubbed fetch)', () => {
         latest_invoice: {payment_intent: {client_secret: 'pi_sub_secret'}},
       },
     })
-    const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
+    const provider = new StripeProvider('sk_test_123', 'whsec_123', fetchImpl as never)
     const input = {
       customerEmail: 'fan@example.com', tierId: 'fan', tierName: 'Fan',
       amountMinor: 499, currency: 'USD', description: 'Modula creator subscription — Fan',
@@ -188,7 +210,7 @@ describe('StripeProvider request shapes (stubbed fetch)', () => {
 
   it('cancels at period end by default and immediately when asked', async () => {
     const {calls, fetchImpl} = stubFetch({'/subscriptions/sub_1': {id: 'sub_1'}})
-    const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
+    const provider = new StripeProvider('sk_test_123', 'whsec_123', fetchImpl as never)
     await provider.cancelSubscription({providerReference: 'sub_1', immediate: false})
     expect(new URLSearchParams(calls[0]!.init.body).get('cancel_at_period_end')).toBe('true')
     expect(calls[0]!.init.method).toBe('POST')
@@ -198,14 +220,14 @@ describe('StripeProvider request shapes (stubbed fetch)', () => {
 
   it('creates a payout on the connected account and surfaces Stripe errors', async () => {
     const {calls, fetchImpl} = stubFetch({'/payouts': {id: 'po_1', status: 'paid'}})
-    const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
+    const provider = new StripeProvider('sk_test_123', 'whsec_123', fetchImpl as never)
     const result = await provider.createPayout({
       amountMinor: 5000, currency: 'USD', destinationAccountId: 'acct_1',
       description: 'Modula creator payout', idempotencyKey: 'payout-1',
     })
     expect(result).toEqual({providerReference: 'po_1', state: 'paid'})
     expect(calls[0]!.init.headers['Stripe-Account']).toBe('acct_1')
-    const failing = new StripeProvider('sk_test_123', null, (async () => ({
+    const failing = new StripeProvider('sk_test_123', 'whsec_123', (async () => ({
       ok: false, status: 402,
       json: async () => ({error: {message: 'Your card was declined.', code: 'card_declined'}}),
     })) as never)
@@ -225,5 +247,62 @@ describe('FakePaymentProvider', () => {
     const body = Buffer.from(JSON.stringify({type: 'payment_intent.succeeded'}), 'utf8')
     expect(fake.verifyWebhookSignature(body, fake.signWebhook(body))).toBe(true)
     expect(fake.verifyWebhookSignature(body, 't=1,v1=deadbeef')).toBe(false)
+  })
+})
+
+describe('tips 18+ fail-closed gate (stubbed database)', () => {
+  const adult = new Date(Date.UTC(1990, 0, 1))
+  const now = new Date()
+  const minor = new Date(Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()))
+  const config = {
+    enabled: true, provider: 'stripe', currency: 'USD', creatorShare: 0.7, tipPlatformFee: 0,
+    payoutThresholdMinor: 5000, subscriptionTiers: [],
+    stripe: {secretKey: null, publishableKey: null, webhookSecret: null, configured: false},
+  } as never
+
+  function serviceWith(dates: Record<string, Date | null>) {
+    const fake = new FakePaymentProvider('test-webhook-secret')
+    const db = {
+      selectFrom(table: string) {
+        let accountId = ''
+        const chain: Record<string, unknown> = {}
+        for (const method of ['select', 'innerJoin', 'orderBy']) chain[method] = () => chain
+        chain.where = (column: string, _op: string, value: string) => {
+          if (column === 'account_id') accountId = value
+          return chain
+        }
+        chain.executeTakeFirst = async () => {
+          if (table === 'actors') return {id: 'actor-sender'}
+          if (table === 'profiles') return {account_id: 'creator'}
+          if (table === 'greenfield_creator_profiles') return {enabled: true}
+          if (table === 'greenfield_accounts') return {date_of_birth: dates[accountId] ?? null}
+          return undefined
+        }
+        return chain
+      },
+    }
+    return {fake, service: new MonetisationService(db as never, config, fake)}
+  }
+
+  it('refuses unknown and minor senders and creators before any provider intent', async () => {
+    for (const dates of [
+      {sender: null, creator: adult},
+      {sender: minor, creator: adult},
+      {sender: adult, creator: null},
+      {sender: adult, creator: minor},
+    ]) {
+      const {fake, service} = serviceWith(dates)
+      await expect(service.sendTip('sender', {creatorHandle: 'creator', amountMinor: 1000}))
+        .rejects.toMatchObject({code: 'FORBIDDEN', message: 'Tips are only available to adults aged 18 or over'})
+      expect(fake.paymentIntents).toEqual([])
+    }
+  })
+
+  it('refuses unknown and minor creator enablement', async () => {
+    for (const dateOfBirth of [null, minor]) {
+      const {fake, service} = serviceWith({creator: dateOfBirth})
+      await expect(service.enableCreator('creator')).rejects.toMatchObject({code: 'FORBIDDEN'})
+      expect(fake.paymentIntents).toEqual([])
+    }
   })
 })

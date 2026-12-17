@@ -54,6 +54,7 @@ import {PackageResolutionError} from '../package-closure-resolver.js'
 import {validateHostCapabilityDescriptor, type HostCapabilityDescriptor} from '@modula/greenfield-module-ui-contracts'
 import {GreenfieldGubicService} from '../gubic-service.js'
 import {GreenfieldRegistryAuthorityService} from '../registry-authority-service.js'
+import {GreenfieldReleaseRevocationService} from '../revocation-epoch-service.js'
 
 type RouteConfig = Record<string, unknown>
 
@@ -476,6 +477,26 @@ export async function registerModuleRoutes(
       return reply.send(successEnvelope(await distribution.releaseDescriptorById(releaseId, distributionContext(request.query)), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Release descriptor lookup failed')
+    }
+  })
+
+  // Revocation poll for a release a host already holds: one opaque
+  // epoch over the registry safety facts, so a downloaded RN session
+  // rechecks the kill switch on renewal without refetching a
+  // descriptor. Authenticated, published releases only, no reason or
+  // actor, and an unchanged epoch is a 304.
+  app.get('/v1/registry/releases/:releaseId/revocation', routeConfig.profileConfig, async (request, reply) => {
+    if (!requireRegistry(reply, request.id)) return
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const status = await new GreenfieldReleaseRevocationService(db).poll(String((request.params as {releaseId?: string}).releaseId ?? ''))
+      const etag = `"revocation-${status.epoch}"`
+      reply.header('ETag', etag).header('Cache-Control', 'private, no-cache, must-revalidate')
+      if (ifNoneMatch(request.headers['if-none-match'], etag)) return reply.code(304).send()
+      return reply.send(successEnvelope(status, request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Release revocation lookup failed')
     }
   })
 

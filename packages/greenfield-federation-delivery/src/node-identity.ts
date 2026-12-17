@@ -1,5 +1,5 @@
 import {createPrivateKey, createPublicKey} from 'node:crypto'
-import {existsSync, readFileSync, statSync} from 'node:fs'
+import {closeSync, constants, existsSync, fstatSync, openSync, readFileSync, readSync, statSync} from 'node:fs'
 import {isAbsolute, join} from 'node:path'
 import {FEDERATION_PROTOCOL_VERSION} from '@modula/greenfield-federation'
 import {
@@ -157,9 +157,18 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 
 /** Read a bounded JSON file. Contents never appear in an error message. */
 export function readBoundedJsonFile(path: string, what: string, maxBytes: number): unknown {
+  // A NaN cap compares false against every size and an infinite one bounds
+  // nothing, so refuse anything but a positive safe integer before opening.
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+    throw new RangeError('readBoundedJsonFile maxBytes must be a positive safe integer')
+  }
   let raw: Buffer
+  let fd: number | undefined
   try {
-    const stat = statSync(path)
+    // O_NONBLOCK so a FIFO at this path is refused by the fstat below
+    // instead of blocking the open until a writer appears.
+    fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK)
+    const stat = fstatSync(fd)
     if (!stat.isFile()) {
       throw new FederationNodeConfigError('IDENTITY_UNREADABLE', `${what} at ${path} is not a regular file`)
     }
@@ -169,10 +178,30 @@ export function readBoundedJsonFile(path: string, what: string, maxBytes: number
         `${what} at ${path} is ${stat.size} bytes; the maximum is ${maxBytes}`,
       )
     }
-    raw = readFileSync(path)
+    // Read at most one byte past the cap from the opened descriptor: a file
+    // that grows (or is swapped) after the stat cannot turn this into an
+    // unbounded read, and the extra byte proves it is over the cap.
+    const chunks: Buffer[] = []
+    let total = 0
+    while (total <= maxBytes) {
+      const chunk = Buffer.alloc(Math.min(64 * 1024, maxBytes + 1 - total))
+      const bytes = readSync(fd, chunk, 0, chunk.length, null)
+      if (bytes === 0) break
+      chunks.push(chunk.subarray(0, bytes))
+      total += bytes
+    }
+    if (total > maxBytes) {
+      throw new FederationNodeConfigError(
+        'IDENTITY_UNREADABLE',
+        `${what} at ${path} is over ${maxBytes} bytes; the maximum is ${maxBytes}`,
+      )
+    }
+    raw = Buffer.concat(chunks)
   } catch (error) {
     if (error instanceof FederationNodeConfigError) throw error
     throw new FederationNodeConfigError('IDENTITY_UNREADABLE', `${what} at ${path} cannot be read`)
+  } finally {
+    if (fd !== undefined) closeSync(fd)
   }
   try {
     return JSON.parse(raw.toString('utf8')) as unknown
