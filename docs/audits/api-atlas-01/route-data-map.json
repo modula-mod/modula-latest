@@ -9736,6 +9736,24 @@
       "services/greenfield-api/src/domains/feeds/service.ts#pinFeed"
     ]
   },
+  "GET /v1/feeds/:feedId/recipe": {
+    "reads": [
+      "actors",
+      "follows",
+      "greenfield_custom_feeds",
+      "its",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/recipe.ts#explainedSamples",
+      "services/greenfield-api/src/domains/feeds/recipe.ts#getRecipe"
+    ]
+  },
   "GET /v1/finance/invoices/share/:token": {
     "reads": [
       "greenfield_finance_invoice_lines",
