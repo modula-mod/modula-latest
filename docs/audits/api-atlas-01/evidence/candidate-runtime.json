@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T19:07:27.653Z",
+  "capturedAt": "2026-12-17T19:48:57.014Z",
   "source": {
-    "branch": "merge-train-m-1217",
-    "headAtCapture": "48d2345d262983b8f88e29b3029ca3f911e5a8b3",
+    "branch": "merge-train-n-1217",
+    "headAtCapture": "f6032cc5474093918743cca0000d56b1ab75c0ac",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "86225a16cd6f2bcae7401cfa0b384b7c32df80febca069744524e9f183645aa4"
+    "apiSourceSha256": "a8ab53f75c6e301beb66ecea0ab73bd5d1b61fd1808a62dafe2fab8f979f9e86"
   },
   "runtimeRoutes": [
     {
@@ -26049,6 +26049,72 @@
           ],
           "properties": {
             "ruleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/muted-conversations",
+      "path": "/v1/me/muted-conversations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/muted-conversations",
+      "path": "/v1/me/muted-conversations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/posts/:postId/mute-conversation",
+      "path": "/v1/posts/:postId/mute-conversation",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/posts/:postId/mute-conversation",
+      "path": "/v1/posts/:postId/mute-conversation",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 128

@@ -13245,7 +13245,9 @@
   },
   "GET /v1/me/digest/daily": {
     "reads": [
+      "a",
       "actors",
+      "greenfield_account_app_preferences",
       "greenfield_comments",
       "greenfield_extension_installations",
       "greenfield_mentions",
@@ -13267,7 +13269,8 @@
       "services/greenfield-api/src/domains/daily-digest/service.ts#listMentions",
       "services/greenfield-api/src/domains/daily-digest/service.ts#listModuleUpdates",
       "services/greenfield-api/src/domains/daily-digest/service.ts#listMolibooEvents",
-      "services/greenfield-api/src/domains/daily-digest/service.ts#listReplies"
+      "services/greenfield-api/src/domains/daily-digest/service.ts#listReplies",
+      "services/greenfield-api/src/domains/daily-digest/service.ts#mutedConversationPostIds"
     ]
   },
   "GET /v1/me/drafts": {
@@ -15032,6 +15035,20 @@
     "evidence": [
       "services/greenfield-api/src/domains/morning-highlights/service.ts#get",
       "services/greenfield-api/src/domains/morning-highlights/service.ts#ownCollectionsBySave"
+    ]
+  },
+  "GET /v1/me/muted-conversations": {
+    "reads": [
+      "actors",
+      "greenfield_account_app_preferences"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/conversation-mute.ts#assertOwnIdentity",
+      "services/greenfield-api/src/domains/notifications/conversation-mute.ts#list"
     ]
   },
   "GET /v1/me/nodus/backup": {
@@ -19032,6 +19049,7 @@
   "GET /v1/notifications": {
     "reads": [
       "blocks",
+      "greenfield_comments",
       "greenfield_reactions",
       "mutes",
       "notifications",
@@ -19624,6 +19642,42 @@
     "evidence": [
       "services/greenfield-api/src/domains/reading/service.ts#linkContext",
       "services/greenfield-api/src/domains/reading/service.ts#withoutHiddenQuote"
+    ]
+  },
+  "DELETE /v1/posts/:postId/mute-conversation": {
+    "reads": [
+      "actors",
+      "greenfield_account_app_preferences"
+    ],
+    "writes": [
+      "greenfield_account_app_preferences"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/conversation-mute.ts#assertOwnIdentity",
+      "services/greenfield-api/src/domains/notifications/conversation-mute.ts#mutate",
+      "services/greenfield-api/src/domains/notifications/conversation-mute.ts#unmute"
+    ]
+  },
+  "POST /v1/posts/:postId/mute-conversation": {
+    "reads": [
+      "actors",
+      "greenfield_account_app_preferences",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_account_app_preferences"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/conversation-mute.ts#assertOwnIdentity",
+      "services/greenfield-api/src/domains/notifications/conversation-mute.ts#assertReadablePost",
+      "services/greenfield-api/src/domains/notifications/conversation-mute.ts#mutate",
+      "services/greenfield-api/src/domains/notifications/conversation-mute.ts#mute"
     ]
   },
   "GET /v1/posts/:postId/poll": {
