@@ -519,7 +519,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:323",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:367",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -542,7 +542,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:328",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:372",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -911,7 +911,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:349",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:393",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -931,7 +931,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:341",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:385",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10632,7 +10632,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:201",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:203",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10662,7 +10662,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:182",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:184",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10694,7 +10694,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:228",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:230",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10724,7 +10724,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:228",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:230",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10756,7 +10756,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:214",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:216",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10788,7 +10788,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:254",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:256",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10818,7 +10818,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:240",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:242",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10850,7 +10850,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:157",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:159",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -10875,7 +10875,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:166",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:168",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -15700,7 +15700,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:380",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:424",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -15732,7 +15732,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:370",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:414",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -15764,7 +15764,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:360",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:404",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -17347,7 +17347,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:397",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:441",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -17379,7 +17379,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:407",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:451",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -17468,7 +17468,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:419",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:463",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24137,6 +24137,31 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-handles-routes.ts:95",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/history": {
+      "get": {
+        "operationId": "get_v1_me_history",
+        "summary": "Platform: GET /v1/me/history",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:348",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -32737,7 +32762,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:132",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:134",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -32762,7 +32787,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:141",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:143",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -33014,6 +33039,38 @@
         ]
       }
     },
+    "/v1/posts/{postId}/link-context": {
+      "get": {
+        "operationId": "get_v1_posts_postId_link_context",
+        "summary": "Posts: GET /v1/posts/:postId/link-context",
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:330",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/posts/{postId}/poll": {
       "get": {
         "operationId": "get_v1_posts_postId_poll",
@@ -33153,7 +33210,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:269",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:271",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -33185,7 +33242,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:288",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:290",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -33217,7 +33274,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:107",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:109",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -33247,7 +33304,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:93",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:95",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -33279,7 +33336,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:120",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:122",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -37192,7 +37249,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:305",
+        "x-modula-source": "services/greenfield-api/src/app/register-phase6s-routes.ts:307",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",

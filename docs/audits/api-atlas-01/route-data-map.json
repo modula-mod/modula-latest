@@ -13924,6 +13924,26 @@
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#watch"
     ]
   },
+  "GET /v1/me/history": {
+    "reads": [
+      "blocks",
+      "greenfield_reactions",
+      "mutes",
+      "post_saves",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reading/service.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/reading/service.ts#history",
+      "services/greenfield-api/src/domains/reading/service.ts#likedCandidates",
+      "services/greenfield-api/src/domains/reading/service.ts#savedCandidates",
+      "services/greenfield-api/src/domains/reading/service.ts#withoutHiddenQuote"
+    ]
+  },
   "GET /v1/me/identities": {
     "reads": [
       "actors",
@@ -19218,6 +19238,19 @@
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
       "services/greenfield-api/src/domains/reactions/service.ts#setReaction"
+    ]
+  },
+  "GET /v1/posts/:postId/link-context": {
+    "reads": [
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reading/service.ts#linkContext",
+      "services/greenfield-api/src/domains/reading/service.ts#withoutHiddenQuote"
     ]
   },
   "GET /v1/posts/:postId/poll": {
