@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-17T08:26:02.913Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "branch": "feat/money-tips-failclosed-1217",
+    "headAtCapture": "ab1b674bfe322bce333a6f55ab94df5effb2410d",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "00a4e19ba513e6610069130cd4f63d6ba358d05321b2c2cba145080d7c132ab1"
   },
   "runtimeRoutes": [
     {

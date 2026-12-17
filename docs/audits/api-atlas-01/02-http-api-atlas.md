@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-15T20:39:45.063Z for branch `feature/signing-recovery-status-20261215`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-17T08:26:02.913Z for branch `feat/money-tips-failclosed-1217`; this does not claim deployment.
 
 - Runtime method routes: 1841
 - Application routes: 1310
@@ -23519,7 +23519,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: none observed
+- Database reads: `greenfield_accounts`
 - Database writes: `greenfield_creator_profiles`
 - Storage: none observed
 - Events produced: none observed
@@ -23960,7 +23960,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `actors`, `greenfield_creator_profiles`, `greenfield_creator_tips`, `profiles`
+- Database reads: `actors`, `greenfield_accounts`, `greenfield_creator_profiles`, `greenfield_creator_tips`, `profiles`
 - Database writes: `greenfield_creator_tips`
 - Storage: none observed
 - Events produced: none observed

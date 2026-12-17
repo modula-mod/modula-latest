@@ -7716,7 +7716,9 @@
     ]
   },
   "POST /v1/creator/monetisation/enable": {
-    "reads": [],
+    "reads": [
+      "greenfield_accounts"
+    ],
     "writes": [
       "greenfield_creator_profiles"
     ],
@@ -7725,6 +7727,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/monetisation/service.ts#enableCreator",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireAdult",
       "services/greenfield-api/src/domains/monetisation/service.ts#requireMonetisationEnabled"
     ]
   },
@@ -7880,6 +7883,7 @@
   "POST /v1/creator/tips": {
     "reads": [
       "actors",
+      "greenfield_accounts",
       "greenfield_creator_profiles",
       "greenfield_creator_tips",
       "profiles"
@@ -7894,6 +7898,7 @@
       "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
       "services/greenfield-api/src/domains/monetisation/service.ts#loadTip",
       "services/greenfield-api/src/domains/monetisation/service.ts#requireActorId",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireAdult",
       "services/greenfield-api/src/domains/monetisation/service.ts#requireCreatorEnabled",
       "services/greenfield-api/src/domains/monetisation/service.ts#requireMonetisationEnabled",
       "services/greenfield-api/src/domains/monetisation/service.ts#requireProviderConfigured",
