@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/signing-recovery-status-20261215",
-      "sourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc",
-      "capturedAt": "2026-12-15T20:39:45.063Z",
+      "branch": "fix/nodes-directory-reason-1217-0606",
+      "sourceSha256": "5ae1512feaa04885b23a44f528c2104f4ed4a05ebf6066b599e9190c9df1e0dc",
+      "capturedAt": "2026-12-17T06:17:46.356Z",
       "routeCount": 1841
     },
     "status": "PASS"
@@ -58376,7 +58376,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 232
+        "line": 246
       },
       "handler": "inline",
       "controllerServices": [],
@@ -58444,9 +58444,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/gf-directory-error-reason.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -58466,7 +58468,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 320
+        "line": 334
       },
       "handler": "inline",
       "controllerServices": [],
@@ -58537,9 +58539,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/gf-directory-error-reason.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -58559,7 +58563,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 244
+        "line": 258
       },
       "handler": "inline",
       "controllerServices": [],
@@ -58656,7 +58660,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 294
+        "line": 308
       },
       "handler": "inline",
       "controllerServices": [],
@@ -58753,7 +58757,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 304
+        "line": 318
       },
       "handler": "inline",
       "controllerServices": [],
@@ -58850,7 +58854,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 264
+        "line": 278
       },
       "handler": "inline",
       "controllerServices": [],
@@ -58947,7 +58951,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 284
+        "line": 298
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59044,7 +59048,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 274
+        "line": 288
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59141,7 +59145,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 254
+        "line": 268
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59238,7 +59242,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 314
+        "line": 328
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59333,7 +59337,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 222
+        "line": 236
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59404,7 +59408,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/gf-d06-directory.integration.test.ts"
+          "services/greenfield-api/tests/gf-d06-directory.integration.test.ts",
+          "services/greenfield-api/tests/gf-directory-error-reason.test.ts"
         ]
       },
       "automatedTest": true,
@@ -59427,7 +59432,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 218
+        "line": 232
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59498,7 +59503,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/gf-d06-directory.integration.test.ts"
+          "services/greenfield-api/tests/gf-d06-directory.integration.test.ts",
+          "services/greenfield-api/tests/gf-directory-error-reason.test.ts"
         ]
       },
       "automatedTest": true,
@@ -59521,7 +59527,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 210
+        "line": 224
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59615,7 +59621,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 214
+        "line": 228
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59709,7 +59715,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 240
+        "line": 254
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59779,9 +59785,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/gf-directory-error-reason.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -59801,7 +59809,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 236
+        "line": 250
       },
       "handler": "inline",
       "controllerServices": [],
@@ -59869,9 +59877,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/gf-directory-error-reason.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -59891,7 +59901,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/directory/routes.ts",
-        "line": 324
+        "line": 338
       },
       "handler": "inline",
       "controllerServices": [],

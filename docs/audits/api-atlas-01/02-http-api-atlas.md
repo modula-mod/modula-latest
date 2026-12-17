@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-15T20:39:45.063Z for branch `feature/signing-recovery-status-20261215`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-17T06:17:46.356Z for branch `fix/nodes-directory-reason-1217-0606`; this does not claim deployment.
 
 - Runtime method routes: 1841
 - Application routes: 1310
@@ -527,23 +527,23 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Developer | POST | `/v1/developer/publishers` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:50` | candidate-registered-not-production-probed |
 | Developer | POST | `/v1/developer/publishers/:publisherId/namespaces` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:51` | candidate-registered-not-production-probed |
 | Developer | GET | `/v1/developer/signing-grants` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:45` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/directory/document` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:232` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/document` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:320` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/nodes/:nodeId/certify` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:244` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/nodes/:nodeId/quarantine` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:294` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/nodes/:nodeId/quarantine/lift` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:304` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/nodes/:nodeId/reinstate` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:264` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/nodes/:nodeId/retire` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:284` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/nodes/:nodeId/revoke` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:274` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/nodes/:nodeId/suspend` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:254` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/directory/nodes/:nodeId/transitions` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:314` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/directory/records` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:222` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/directory/records/:nodeId` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:218` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/registrations` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:210` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/registrations/proof` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:214` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/rotations` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:240` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/directory/trust-roots` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:236` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/directory/trust-roots/rollover` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:324` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/directory/document` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:246` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/document` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:334` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/nodes/:nodeId/certify` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:258` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/nodes/:nodeId/quarantine` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:308` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/nodes/:nodeId/quarantine/lift` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:318` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/nodes/:nodeId/reinstate` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:278` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/nodes/:nodeId/retire` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:298` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/nodes/:nodeId/revoke` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:288` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/nodes/:nodeId/suspend` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:268` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/directory/nodes/:nodeId/transitions` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:328` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/directory/records` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:236` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/directory/records/:nodeId` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:232` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/registrations` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:224` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/registrations/proof` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:228` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/rotations` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:254` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/directory/trust-roots` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:250` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/directory/trust-roots/rollover` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:338` | candidate-registered-not-production-probed |
 | Discover | GET | `/v1/discover` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3512` | candidate-registered-not-production-probed |
 | Discover | GET | `/v1/discover/explore` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3598` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/e2ee/devices/:userId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:131` | candidate-registered-not-production-probed |
@@ -25512,7 +25512,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/document`
 - Public URL: `https://api.modula.digital/v1/directory/document`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:232`
+- Source file: `services/greenfield-api/src/directory/routes.ts:246`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: none
@@ -25535,7 +25535,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/gf-directory-error-reason.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -25561,7 +25561,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/document`
 - Public URL: `https://api.modula.digital/v1/directory/document`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:320`
+- Source file: `services/greenfield-api/src/directory/routes.ts:334`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session
@@ -25584,7 +25584,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/gf-directory-error-reason.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -25610,7 +25610,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/nodes/:nodeId/certify`
 - Public URL: `https://api.modula.digital/v1/directory/nodes/:nodeId/certify`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:244`
+- Source file: `services/greenfield-api/src/directory/routes.ts:258`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session
@@ -25659,7 +25659,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/nodes/:nodeId/quarantine`
 - Public URL: `https://api.modula.digital/v1/directory/nodes/:nodeId/quarantine`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:294`
+- Source file: `services/greenfield-api/src/directory/routes.ts:308`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session
@@ -25708,7 +25708,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/nodes/:nodeId/quarantine/lift`
 - Public URL: `https://api.modula.digital/v1/directory/nodes/:nodeId/quarantine/lift`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:304`
+- Source file: `services/greenfield-api/src/directory/routes.ts:318`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session
@@ -25757,7 +25757,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/nodes/:nodeId/reinstate`
 - Public URL: `https://api.modula.digital/v1/directory/nodes/:nodeId/reinstate`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:264`
+- Source file: `services/greenfield-api/src/directory/routes.ts:278`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session
@@ -25806,7 +25806,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/nodes/:nodeId/retire`
 - Public URL: `https://api.modula.digital/v1/directory/nodes/:nodeId/retire`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:284`
+- Source file: `services/greenfield-api/src/directory/routes.ts:298`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session
@@ -25855,7 +25855,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/nodes/:nodeId/revoke`
 - Public URL: `https://api.modula.digital/v1/directory/nodes/:nodeId/revoke`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:274`
+- Source file: `services/greenfield-api/src/directory/routes.ts:288`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session
@@ -25904,7 +25904,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/nodes/:nodeId/suspend`
 - Public URL: `https://api.modula.digital/v1/directory/nodes/:nodeId/suspend`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:254`
+- Source file: `services/greenfield-api/src/directory/routes.ts:268`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session
@@ -25953,7 +25953,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/nodes/:nodeId/transitions`
 - Public URL: `https://api.modula.digital/v1/directory/nodes/:nodeId/transitions`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:314`
+- Source file: `services/greenfield-api/src/directory/routes.ts:328`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session
@@ -26002,7 +26002,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/records`
 - Public URL: `https://api.modula.digital/v1/directory/records`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:222`
+- Source file: `services/greenfield-api/src/directory/routes.ts:236`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: none
@@ -26025,7 +26025,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gf-d06-directory.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gf-d06-directory.integration.test.ts`, `services/greenfield-api/tests/gf-directory-error-reason.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -26051,7 +26051,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/records/:nodeId`
 - Public URL: `https://api.modula.digital/v1/directory/records/:nodeId`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:218`
+- Source file: `services/greenfield-api/src/directory/routes.ts:232`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: none
@@ -26074,7 +26074,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gf-d06-directory.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gf-d06-directory.integration.test.ts`, `services/greenfield-api/tests/gf-directory-error-reason.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -26100,7 +26100,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/registrations`
 - Public URL: `https://api.modula.digital/v1/directory/registrations`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:210`
+- Source file: `services/greenfield-api/src/directory/routes.ts:224`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: none
@@ -26149,7 +26149,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/registrations/proof`
 - Public URL: `https://api.modula.digital/v1/directory/registrations/proof`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:214`
+- Source file: `services/greenfield-api/src/directory/routes.ts:228`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: none
@@ -26198,7 +26198,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/rotations`
 - Public URL: `https://api.modula.digital/v1/directory/rotations`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:240`
+- Source file: `services/greenfield-api/src/directory/routes.ts:254`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: none
@@ -26221,7 +26221,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/gf-directory-error-reason.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -26247,7 +26247,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/trust-roots`
 - Public URL: `https://api.modula.digital/v1/directory/trust-roots`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:236`
+- Source file: `services/greenfield-api/src/directory/routes.ts:250`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: none
@@ -26270,7 +26270,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/gf-directory-error-reason.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -26296,7 +26296,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/directory/trust-roots/rollover`
 - Public URL: `https://api.modula.digital/v1/directory/trust-roots/rollover`
 - API version: v1
-- Source file: `services/greenfield-api/src/directory/routes.ts:324`
+- Source file: `services/greenfield-api/src/directory/routes.ts:338`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: greenfield bearer access session

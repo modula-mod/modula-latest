@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-15T20:39:45.063Z",
+  "capturedAt": "2026-12-17T06:17:46.356Z",
   "source": {
-    "branch": "feature/signing-recovery-status-20261215",
-    "headAtCapture": "0ef1e143bc3b16ebe0b4c362255af982c4c0e3db",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "67d884acfb2a347b81f82f19061aea1b0512058a44798868b2f9948258142efc"
+    "branch": "fix/nodes-directory-reason-1217-0606",
+    "headAtCapture": "9e74357ec196583dabbf00a6a7361df8768d291b",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "5ae1512feaa04885b23a44f528c2104f4ed4a05ebf6066b599e9190c9df1e0dc"
   },
   "runtimeRoutes": [
     {
