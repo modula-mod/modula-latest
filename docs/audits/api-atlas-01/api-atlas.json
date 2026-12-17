@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "merge-train-i-1217",
+      "branch": "merge-train-j-1217",
       "sourceSha256": "23c44d0e7311c59b2ad43885b3713701380f83fd78ff322d46d873524753bc8c",
-      "capturedAt": "2026-12-17T16:20:41.453Z",
+      "capturedAt": "2026-12-17T17:29:59.685Z",
       "routeCount": 1900
     },
     "status": "PASS"
