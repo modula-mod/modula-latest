@@ -306,3 +306,90 @@ describe('tips 18+ fail-closed gate (stubbed database)', () => {
     }
   })
 })
+
+describe('viewerIsDeveloper signal (stubbed database)', () => {
+  const adult = new Date(Date.UTC(1990, 0, 1))
+  const now = new Date()
+  const minor = new Date(Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()))
+  const config = {
+    enabled: true, provider: 'stripe', currency: 'USD', creatorShare: 0.7, tipPlatformFee: 0,
+    payoutThresholdMinor: 5000, subscriptionTiers: [],
+    stripe: {secretKey: null, publishableKey: null, webhookSecret: null, configured: false},
+  } as never
+
+  type ProgrammeRow = {account_id: string; state: string; ended_at: Date | null}
+  function serviceWith(input: {
+    account?: {primary_handle: string; status: string; date_of_birth: Date | null} | null
+    programme?: ProgrammeRow | null
+    adminHandles?: string[]
+  } = {}) {
+    const account = input.account === undefined
+      ? {primary_handle: 'ordinary', status: 'active', date_of_birth: adult}
+      : input.account
+    const programme = input.programme ?? null
+    const db = {
+      selectFrom(table: string) {
+        const clauses: Array<{column: string; value: unknown}> = []
+        const chain: Record<string, unknown> = {}
+        for (const method of ['select', 'selectAll']) chain[method] = () => chain
+        chain.where = (column: string, _op: string, value: unknown) => {
+          clauses.push({column, value})
+          return chain
+        }
+        const matches = (row: Record<string, unknown>) => clauses.every(({column, value}) => row[column] === value)
+        chain.execute = async () => []
+        chain.executeTakeFirst = async () => {
+          if (table === 'greenfield_accounts') return account && matches({account_id: 'viewer', ...account}) ? account : undefined
+          if (table === 'greenfield_developer_programme_memberships') return programme && matches({...programme}) ? {state: programme.state} : undefined
+          return undefined
+        }
+        return chain
+      },
+    }
+    return new MonetisationService(db as never, config, new FakePaymentProvider('test-webhook-secret'), input.adminHandles ?? [])
+  }
+  const signal = async (service: MonetisationService) => (await service.status('viewer')).viewerIsDeveloper
+  const activeProgramme = {account_id: 'viewer', state: 'ACTIVE', ended_at: null}
+
+  it('is false for an ordinary adult account', async () => {
+    expect(await signal(serviceWith())).toBe(false)
+    expect(await signal(serviceWith({adminHandles: ['someone-else']}))).toBe(false)
+  })
+
+  it('is true for an allowlisted operator handle, case-insensitively', async () => {
+    expect(await signal(serviceWith({
+      account: {primary_handle: 'Operator-Example', status: 'active', date_of_birth: adult},
+      adminHandles: ['operator-example'],
+    }))).toBe(true)
+  })
+
+  it('is true only for an ACTIVE, unended programme membership of the viewer', async () => {
+    expect(await signal(serviceWith({programme: activeProgramme}))).toBe(true)
+    for (const state of ['NOT_ENROLLED', 'PENDING', 'PAST_DUE', 'SUSPENDED', 'TERMINATED']) {
+      expect(await signal(serviceWith({programme: {...activeProgramme, state}})), state).toBe(false)
+    }
+    expect(await signal(serviceWith({programme: {...activeProgramme, ended_at: new Date()}}))).toBe(false)
+    expect(await signal(serviceWith({programme: {...activeProgramme, account_id: 'someone-else'}}))).toBe(false)
+  })
+
+  it('fails closed for minors and unknown age, operator and member alike', async () => {
+    for (const dateOfBirth of [minor, null]) {
+      expect(await signal(serviceWith({
+        account: {primary_handle: 'operator-example', status: 'active', date_of_birth: dateOfBirth},
+        adminHandles: ['operator-example'],
+      }))).toBe(false)
+      expect(await signal(serviceWith({
+        account: {primary_handle: 'ordinary', status: 'active', date_of_birth: dateOfBirth},
+        programme: activeProgramme,
+      }))).toBe(false)
+    }
+  })
+
+  it('is false for a missing or non-active account', async () => {
+    expect(await signal(serviceWith({account: null, programme: activeProgramme}))).toBe(false)
+    expect(await signal(serviceWith({
+      account: {primary_handle: 'operator-example', status: 'suspended', date_of_birth: adult},
+      adminHandles: ['operator-example'],
+    }))).toBe(false)
+  })
+})
