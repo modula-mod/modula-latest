@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-17T15:07:06.101Z for branch `merge-train-g-1217`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-17T15:40:36.584Z for branch `merge-train-h-1217`; this does not claim deployment.
 
 - Runtime method routes: 1900
 - Application routes: 1346
@@ -2436,7 +2436,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `actors`, `blocks`, `profiles`
+- Database reads: `actors`, `blocks`, `mutes`, `profiles`, `the`, `this`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -2730,7 +2730,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `actors`, `mutes`, `profiles`
+- Database reads: `actors`, `blocks`, `mutes`, `profiles`, `the`, `this`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed

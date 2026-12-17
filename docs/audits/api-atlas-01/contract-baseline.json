@@ -1224,7 +1224,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "sourceContractSha256": "72fa0eb4d8f51803166f97ac6688429358b0281b32836cd4a43aa858af6641e1"
     },
     {
       "id": "POST /v1/accounts/me/date-of-birth",
@@ -1560,7 +1560,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "sourceContractSha256": "855601872f793d2874bcc6b5d3c5d9009d59383b5e06306fc592671c6855b282"
     },
     {
       "id": "GET /v1/accounts/me/notification-preferences",
