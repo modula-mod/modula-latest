@@ -2893,6 +2893,13 @@
       "excerpt": "const fail = (reason) => { throw new Error(reason) }"
     },
     {
+      "file": "packages/greenfield-protocol/src/event-envelope.ts",
+      "line": 43,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('eventHash does not match the Greenfield record event fields')"
+    },
+    {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
       "line": 20,
       "marker": "throw new Error",
@@ -6981,6 +6988,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "const fail = (reason) => { throw new Error(reason) }"
+    },
+    {
+      "file": "packages/greenfield-protocol/src/event-envelope.ts",
+      "line": 43,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('eventHash does not match the Greenfield record event fields')"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
