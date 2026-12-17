@@ -26496,6 +26496,31 @@
         ]
       }
     },
+    "/v1/me/standing": {
+      "get": {
+        "operationId": "get_v1_me_standing",
+        "summary": "Platform: GET /v1/me/standing",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-identity-standing-routes.ts:25",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/me/story-drafts": {
       "get": {
         "operationId": "get_v1_me_story_drafts",
