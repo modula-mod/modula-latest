@@ -14,7 +14,7 @@ import type {
   RegistrationChallenge,
   StoredDirectoryRecord,
 } from './types.js'
-import {toPublicRecord} from './types.js'
+import {capRecordExpiresAt, toPublicRecord} from './types.js'
 
 export const PENDING_HOLD_MS = 7 * 24 * 60 * 60 * 1000
 export const CHALLENGE_TTL_MS = 10 * 60 * 1000
@@ -39,6 +39,20 @@ function operatorIdentityOf(manifest: NodeManifest): string {
   return manifest.operator.contact.trim().toLowerCase()
 }
 
+/**
+ * The stored record life for a manifest accepted at `now`: 24h, capped
+ * at the manifest expiry. verifyManifest accepts any still-future
+ * expiry, so a flat now+24h would store a record that outlives a
+ * manifest expiring inside the day — and discovery served that stored
+ * value as-is.
+ */
+function recordExpiresAt(manifest: NodeManifest, now: Date): string {
+  return capRecordExpiresAt(
+    new Date(now.getTime() + RECORD_TTL_MS).toISOString(),
+    manifest.expires_at,
+  )
+}
+
 function buildPendingRecord(manifest: NodeManifest, now: Date): StoredDirectoryRecord {
   const at = now.toISOString()
   return {
@@ -58,7 +72,7 @@ function buildPendingRecord(manifest: NodeManifest, now: Date): StoredDirectoryR
     revoked_at: null,
     revocation_reason: null,
     retired_at: null,
-    record_expires_at: new Date(now.getTime() + RECORD_TTL_MS).toISOString(),
+    record_expires_at: recordExpiresAt(manifest, now),
     quarantined_at: null,
     quarantine_reason: null,
     quarantined_by: null,
@@ -278,6 +292,10 @@ export async function answerChallenge(
       short_name: manifest.short_name,
       manifest_digest: `sha256:${manifestDigest(manifest)}`,
       manifest_expires_at: manifest.expires_at,
+      // Restamped with the manifest, capped at it: leaving the old
+      // value let a short re-issued manifest keep the record life a
+      // longer one had earned (and a renewed one keep a stale expiry).
+      record_expires_at: recordExpiresAt(manifest, now),
       operator: manifest.operator,
       api_base_url: manifest.api_base_url,
       capabilities: manifest.capabilities,
