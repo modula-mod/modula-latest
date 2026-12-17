@@ -7,6 +7,7 @@ import type {GreenfieldSessionService} from '../sessions/service.js'
 import {minor} from '../domains/finance/money.js'
 import {resolveAppPreferences, validateAppPreferencePatch, type AppPreferences} from './preferences.js'
 import {QUIET_WORDS_PREFERENCE_KEY} from '../domains/feeds/quiet-words.js'
+import {CONVERSATION_MUTES_PREFERENCE_KEY} from '../domains/notifications/conversation-mute.js'
 
 export const INSIGHT_WINDOWS = [7, 28, 90] as const
 export type InsightWindow = (typeof INSIGHT_WINDOWS)[number]
@@ -65,6 +66,12 @@ export class SettingsV2Service {
       const stored = current?.preferences
       if (stored && typeof stored === 'object' && !Array.isArray(stored) && QUIET_WORDS_PREFERENCE_KEY in stored) {
         merged[QUIET_WORDS_PREFERENCE_KEY] = (stored as Record<string, unknown>)[QUIET_WORDS_PREFERENCE_KEY]
+      }
+      // Find 416 mutes share this JSONB under a reserved key the app
+      // preference rules do not know; a preference patch must never wipe
+      // a member's muted conversations.
+      if (stored && typeof stored === 'object' && !Array.isArray(stored) && CONVERSATION_MUTES_PREFERENCE_KEY in stored) {
+        merged[CONVERSATION_MUTES_PREFERENCE_KEY] = (stored as Record<string, unknown>)[CONVERSATION_MUTES_PREFERENCE_KEY]
       }
       if (current) {
         await trx.updateTable('greenfield_account_app_preferences')
