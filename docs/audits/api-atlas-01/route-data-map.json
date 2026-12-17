@@ -11012,6 +11012,18 @@
       "services/greenfield-api/src/domains/profiles/about.ts#verificationBasis"
     ]
   },
+  "GET /v1/identities/me/public-preview": {
+    "reads": [
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/public-preview.ts#preview"
+    ]
+  },
   "GET /v1/in-mail": {
     "reads": [
       "greenfield_inmail_folders"
@@ -14462,6 +14474,24 @@
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#ownedDraft",
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#send",
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto"
+    ]
+  },
+  "GET /v1/me/interacted-posts": {
+    "reads": [
+      "greenfield_comments",
+      "greenfield_reactions",
+      "post_saves",
+      "posts",
+      "profiles",
+      "this"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/search/interacted.ts#candidates",
+      "services/greenfield-api/src/domains/search/interacted.ts#search"
     ]
   },
   "GET /v1/me/mascot-progress": {
