@@ -305,7 +305,7 @@ export class StoryService {
     // One derivative lookup for the whole rail, not one per card. A URL is
     // only advertised once its key exists, so a client is never sent to a
     // thumbnail or poster that would 404.
-    const derivatives = await derivativeUrlsForAttachments(
+    const derivatives = await mediaFactsForAttachments(
       this.db, this.config.publicApiUrl, previewAttachments.map(entry => entry.attachmentId),
     )
     for (const {preview, attachmentId} of previewAttachments) {
