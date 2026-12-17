@@ -80,4 +80,56 @@ describe('static identity export guard', () => {
     expect(result.status).not.toBe(0)
     expect(existsSync(join(node, 'index.html'))).toBe(false)
   })
+
+  it('refuses keys and every other subdirectory inside the node', () => {
+    const node = nodeWith(manifest)
+    mkdirSync(join(node, 'data'))
+    writeFileSync(join(node, 'data', 'placeholder.txt'), 'not public\n')
+    for (const out of [
+      join(node, 'keys'),
+      join(node, 'data'),
+      join(node, 'keys', 'new'),
+      join(node, 'static', 'nested'),
+      join(node, 'new-dir'),
+    ]) {
+      const result = run(node, out)
+      expect(result.status, out).not.toBe(0)
+      expect(existsSync(join(out, 'index.html')), out).toBe(false)
+      expect(existsSync(join(out, 'node-manifest.json')), out).toBe(false)
+    }
+    expect(readFileSync(join(node, 'keys', 'placeholder.txt'), 'utf8')).toBe('not a key\n')
+  })
+
+  it('refuses symlinks into keys, including a static link and a new child', () => {
+    const node = nodeWith(manifest)
+    const link = join(node, '..', 'keys-link')
+    symlinkSync(join(node, 'keys'), link)
+    for (const out of [link, join(link, 'new')]) {
+      expect(run(node, out).status, out).not.toBe(0)
+    }
+    expect(existsSync(join(node, 'keys', 'index.html'))).toBe(false)
+    expect(existsSync(join(node, 'keys', 'new'))).toBe(false)
+
+    const other = nodeWith(manifest)
+    symlinkSync(join(other, 'keys'), join(other, 'static'))
+    expect(run(other, join(other, 'static')).status).not.toBe(0)
+    expect(existsSync(join(other, 'keys', 'index.html'))).toBe(false)
+  })
+
+  it('treats the filesystem root as an ancestor, by logic only', async () => {
+    // Never run an export at root: drive the exported predicate directly.
+    const {isExportDestinationRefused} = await import(
+      new URL('../../../ops/node/static-identity.mjs', import.meta.url).href
+    )
+    expect(isExportDestinationRefused('/tmp/x/node', '/')).toBe(true)
+    expect(isExportDestinationRefused('/node', '/')).toBe(true)
+    expect(isExportDestinationRefused('/tmp/x/node', '/tmp/x')).toBe(true)
+    expect(isExportDestinationRefused('/tmp/x/node', '/tmp/x/node')).toBe(true)
+    expect(isExportDestinationRefused('/tmp/x/node', '/tmp/x/node/keys')).toBe(true)
+    expect(isExportDestinationRefused('/tmp/x/node', '/tmp/x/node/static/nested')).toBe(true)
+    expect(isExportDestinationRefused('/tmp/x/node', '/tmp/x/node/static')).toBe(false)
+    expect(isExportDestinationRefused('/tmp/x/node', '/tmp/x/out')).toBe(false)
+    // A sibling sharing a name prefix is outside the node, not inside it.
+    expect(isExportDestinationRefused('/tmp/x/node', '/tmp/x/node-other')).toBe(false)
+  })
 })
