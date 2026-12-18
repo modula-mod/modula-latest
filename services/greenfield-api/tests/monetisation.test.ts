@@ -155,6 +155,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
       monetisationEnabled: true,
       provider: 'stripe',
       providerConfigured: true,
+      providerSandbox: false,
       payoutsEnabled: true,
       payoutsReason: null,
       creatorEnabled: false,

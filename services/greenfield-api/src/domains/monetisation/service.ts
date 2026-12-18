@@ -94,6 +94,7 @@ export class MonetisationService {
       monetisationEnabled: this.config.enabled,
       provider: this.config.provider,
       providerConfigured: this.provider.configured,
+      providerSandbox: this.config.sandbox,
       payoutsEnabled: this.payoutsEnabled(),
       payoutsReason: this.payoutsReason(),
       creatorEnabled: profile?.enabled ?? false,
