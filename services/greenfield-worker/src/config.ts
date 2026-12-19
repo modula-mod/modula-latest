@@ -2,6 +2,7 @@ import {resolve} from 'node:path'
 import {z} from 'zod'
 import {DEFAULT_ATTACHMENT_ORPHAN_RETENTION_MS} from './media/cleanup.js'
 import {DEFAULT_SESSION_EXPIRY_BATCH_SIZE, SESSION_EXPIRY_SWEEP_INTERVAL_MS} from './sessions/expiry.js'
+import {TEMPO_SWEEP_INTERVAL_MS} from './messaging/tempo-sweep.js'
 import {parseNewsSources} from './news/sources.js'
 import {TRENDING_REFRESH_INTERVAL_MS} from './trending/compute.js'
 
@@ -59,6 +60,7 @@ const envSchema = z.object({
   MODULA_WORKER_MEDIA_CLEANUP_BATCH_SIZE: z.coerce.number().int().min(1).max(1_000).default(200),
   MODULA_WORKER_SESSION_EXPIRY_INTERVAL_MS: z.coerce.number().int().min(60_000).default(SESSION_EXPIRY_SWEEP_INTERVAL_MS),
   MODULA_WORKER_SESSION_EXPIRY_BATCH_SIZE: z.coerce.number().int().min(1).max(1_000).default(DEFAULT_SESSION_EXPIRY_BATCH_SIZE),
+  MODULA_WORKER_TEMPO_SWEEP_INTERVAL_MS: z.coerce.number().int().min(10_000).default(TEMPO_SWEEP_INTERVAL_MS),
   MODULA_MAIL_TRANSPORT: z.enum(['disabled', 'log', 'smtp']).optional(),
   MODULA_MAIL_PROVISIONER_MODE: z.enum(['disabled', 'dry-run', 'hestia', 'hestia-api']).optional(),
   MODULA_MAIL_DOMAIN: z.string().min(1).default('modula.digital'),
@@ -184,6 +186,7 @@ export type WorkerConfig = {
   mediaCleanupBatchSize: number
   sessionExpiryIntervalMs: number
   sessionExpiryBatchSize: number
+  tempoSweepIntervalMs: number
   mailTransport: 'disabled' | 'log' | 'smtp'
   mailProvisionerMode: 'disabled' | 'dry-run' | 'hestia' | 'hestia-api'
   mailDomain: string
@@ -384,6 +387,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     mediaCleanupBatchSize: raw.MODULA_WORKER_MEDIA_CLEANUP_BATCH_SIZE,
     sessionExpiryIntervalMs: raw.MODULA_WORKER_SESSION_EXPIRY_INTERVAL_MS,
     sessionExpiryBatchSize: raw.MODULA_WORKER_SESSION_EXPIRY_BATCH_SIZE,
+    tempoSweepIntervalMs: raw.MODULA_WORKER_TEMPO_SWEEP_INTERVAL_MS,
     mailTransport,
     mailProvisionerMode,
     mailDomain: raw.MODULA_MAIL_DOMAIN,

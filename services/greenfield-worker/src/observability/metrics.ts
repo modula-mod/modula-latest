@@ -36,6 +36,10 @@ export interface MetricsSnapshot {
   e2eeSweepDeleted: number
   e2eeSweepErrors: number
   draftSweepRuns: number
+  tempoSweepRuns: number
+  tempoSweepErrors: number
+  tempoWarnings: number
+  tempoExpired: number
   goalSweepRuns: number
   goalSweepErrors: number
   draftSweepErrors: number
@@ -75,6 +79,10 @@ class WorkerMetrics {
     e2eeSweepDeleted: 0,
     e2eeSweepErrors: 0,
     draftSweepRuns: 0,
+    tempoSweepRuns: 0,
+    tempoSweepErrors: 0,
+    tempoWarnings: 0,
+    tempoExpired: 0,
     goalSweepRuns: 0,
     goalSweepErrors: 0,
     draftSweepErrors: 0,

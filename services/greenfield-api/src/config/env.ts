@@ -304,6 +304,11 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** Tempo Chat (migration 188). Off by default; enabled only when set to exactly 'true'. */
+  MODULA_MESSAGING_TEMPO_CHAT_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
   /** Scheduled-message dispatch and disappearing-message sweep interval (ms). 0 disables the in-process timer. */
   MODULA_MESSAGING_SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(0).max(600_000).optional(),
   /** Newsroom due-sends sweep interval (ms): starts due scheduled editions and resumes stuck sends. 0 disables the in-process timer. */
@@ -986,6 +991,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       quickReplies: raw.MODULA_MESSAGING_QUICK_REPLIES_ENABLED === true,
       forwarding: raw.MODULA_MESSAGING_FORWARDING_ENABLED === true,
       chatThemes: raw.MODULA_MESSAGING_CHAT_THEMES_ENABLED === true,
+      tempoChat: raw.MODULA_MESSAGING_TEMPO_CHAT_ENABLED === true,
       schedulerIntervalMs: raw.MODULA_MESSAGING_SCHEDULER_INTERVAL_MS ?? 15_000,
     },
     /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. Default 60s so scheduled editions fire within a minute. */
@@ -1009,16 +1015,17 @@ export type MessagingFeaturesConfig = {
   quickReplies: boolean
   forwarding: boolean
   chatThemes: boolean
+  tempoChat: boolean
   schedulerIntervalMs: number
 }
 
 export const MESSAGING_FEATURES_ALL_ON: MessagingFeaturesConfig = {
-  pinnedMessages: true, savedMessages: true, editHistory: true, scheduledMessages: true, disappearingMessages: true, chatFolders: true, inMailFolders: true, chatPins: true, notificationLevels: true, quickReplies: true, forwarding: true, chatThemes: true, schedulerIntervalMs: 15_000,
+  pinnedMessages: true, savedMessages: true, editHistory: true, scheduledMessages: true, disappearingMessages: true, chatFolders: true, inMailFolders: true, chatPins: true, notificationLevels: true, quickReplies: true, forwarding: true, chatThemes: true, tempoChat: true, schedulerIntervalMs: 15_000,
 }
 
 /** Default for every messaging features 4 switch: off. Each is enabled only by its MODULA_*_ENABLED flag set to exactly 'true'. */
 export const MESSAGING_FEATURES_ALL_OFF: MessagingFeaturesConfig = {
-  pinnedMessages: false, savedMessages: false, editHistory: false, scheduledMessages: false, disappearingMessages: false, chatFolders: false, inMailFolders: false, chatPins: false, notificationLevels: false, quickReplies: false, forwarding: false, chatThemes: false, schedulerIntervalMs: 15_000,
+  pinnedMessages: false, savedMessages: false, editHistory: false, scheduledMessages: false, disappearingMessages: false, chatFolders: false, inMailFolders: false, chatPins: false, notificationLevels: false, quickReplies: false, forwarding: false, chatThemes: false, tempoChat: false, schedulerIntervalMs: 15_000,
 }
 
 /** Effective messaging feature switches; hand-built configs without `messagingFeatures` get the defaults (all off). */

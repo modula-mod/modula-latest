@@ -391,7 +391,7 @@ export interface Database {
   }
   greenfield_conversations: {
     conversation_id: string
-    kind: 'direct' | 'inmail' | 'group'
+    kind: 'direct' | 'inmail' | 'group' | 'tempo'
     subject: string | null
     title: string | null
     description: string | null
@@ -402,6 +402,10 @@ export interface Database {
     last_message_at: Date
     disappearing_ttl_seconds: Generated<number | null>
     theme: Generated<string | null>
+    tempo_expires_at: Generated<Date | null>
+    tempo_warning_sent_at: Generated<Date | null>
+    tempo_keep_requested_by_actor_id: Generated<string | null>
+    tempo_keep_requested_at: Generated<Date | null>
   }
   greenfield_conversation_members: {
     conversation_id: string

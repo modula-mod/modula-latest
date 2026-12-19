@@ -16,9 +16,10 @@ import {
   SCHEDULE_MAX_LEAD_MS,
   SCHEDULE_MIN_LEAD_MS,
   SCHEDULED_PENDING_MAX,
+  TEMPO_WARNING_LEAD_MS,
 } from '../domains/messaging/features4.js'
 import type {MessagingRealtimeEvent, MessagingRealtimeHub} from '../domains/messaging/realtime-hub.js'
-import type {MessageDto} from '../domains/messaging/service.js'
+import {TEMPO_LIFETIME_OPTIONS_SECONDS, type MessageDto} from '../domains/messaging/service.js'
 import {
   INMAIL_CATEGORIES,
   INMAIL_FOLDER_DEPTH_MAX,
@@ -52,6 +53,7 @@ export function messagingFeaturesCapabilities(features: MessagingFeaturesConfig)
     quickReplies: features.quickReplies ? {enabled: true, max: QUICK_REPLIES_MAX} : off,
     forwarding: features.forwarding ? {enabled: true, maxTargets: FORWARD_TARGETS_MAX, kinds: ['text']} : off,
     chatThemes: features.chatThemes ? {enabled: true, themes: [...CHAT_THEMES]} : off,
+    tempoChat: features.tempoChat ? {enabled: true, lifetimeOptionsSeconds: [...TEMPO_LIFETIME_OPTIONS_SECONDS], warningLeadSeconds: TEMPO_WARNING_LEAD_MS / 1000} : off,
   }
 }
 
@@ -76,6 +78,8 @@ export type MessagingFeaturesHooks = {
   sweepExpiredOnce: () => Promise<number>
   /** Sweep In-Mail threads trashed more than 30 days ago once. */
   sweepTrashedInMailOnce: () => Promise<number>
+  /** Run one Tempo Chat lifecycle pass (T-5 warning stamps + hard expiry). */
+  sweepTempoOnce: () => Promise<{warned: number; expired: number}>
 }
 
 export function registerMessagingFeaturesRoutes(
@@ -227,6 +231,16 @@ export function registerMessagingFeaturesRoutes(
     }
     return result.purgedMemberships
   }
+  const sweepTempoOnce = async () => {
+    const swept = await messaging.sweepTempo()
+    for (const item of swept.warned) {
+      hub.publish(item.memberActorIds, {type: 'conversation.tempo.expiring', conversationId: item.conversationId, expiresAt: item.expiresAt})
+    }
+    for (const item of swept.expired) {
+      hub.publish(item.memberActorIds, {type: 'conversation.tempo.expired', conversationId: item.conversationId})
+    }
+    return {warned: swept.warned.length, expired: swept.expired.length}
+  }
 
   const scheduledRoute = async (request: any, reply: any, fn: (actorId: string) => Promise<any>, fallback: string, status = 200) => {
     const auth = requireCapability(request, reply, 'post:engage')
@@ -309,6 +323,74 @@ export function registerMessagingFeaturesRoutes(
       return mapError(reply, error, request.id, 'Unable to update theme')
     }
   })
+
+  // ---- tempo chat (migration 188) --------------------------------------------
+  //
+  // Creation is its own route (POST /v1/conversations stays the canonical
+  // direct/group entry point): the body names the recipient, the lifetime
+  // (exactly 3600 / 10800 / 86400 seconds) and an optional first message.
+
+  const startTempoBody = {
+    attachValidation: true,
+    schema: {
+      body: {
+        type: 'object',
+        additionalProperties: true,
+        required: ['handle', 'lifetimeSeconds'],
+        properties: {
+          handle: {type: 'string', minLength: 1, maxLength: 80},
+          lifetimeSeconds: {type: 'number'},
+          text: {type: 'string', maxLength: 5_000},
+        },
+      },
+    },
+  }
+  app.post('/v1/conversations/tempo', write(startTempoBody), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth || disabled(reply, request, 'tempoChat')) return
+    if (request.validationError) {
+      return reply.code(statusForError('VALIDATION_FAILED')).send(failureEnvelope('VALIDATION_FAILED', 'Invalid tempo chat request', request.id))
+    }
+    const b = body(request)
+    if (Object.keys(b).some(key => key !== 'handle' && key !== 'lifetimeSeconds' && key !== 'text')) {
+      return reply.code(statusForError('VALIDATION_FAILED')).send(failureEnvelope('VALIDATION_FAILED', 'Invalid tempo chat request', request.id))
+    }
+    try {
+      const result = await messaging.startTempoConversation(auth.actorId, b)
+      return reply.code(201).send(successEnvelope(result, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to start tempo chat')
+    }
+  })
+
+  // The keep handshake: request, then the OTHER party confirms (converts to
+  // a normal direct chat, timer cleared) or declines (timer runs on). The
+  // service makes a one-sided conversion impossible; here we only publish
+  // the outcome to both parties.
+  const tempoKeepRoute = (action: 'request' | 'confirm' | 'decline') => async (request: any, reply: any) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth || disabled(reply, request, 'tempoChat')) return
+    const {id} = request.params as {id: string}
+    try {
+      const result = action === 'request'
+        ? await messaging.requestTempoKeep(auth.actorId, id)
+        : action === 'confirm'
+          ? await messaging.confirmTempoKeep(auth.actorId, id)
+          : await messaging.declineTempoKeep(auth.actorId, id)
+      if (result.changed) {
+        hub.publish(await messaging.realtimeRecipients(id, auth.actorId, {includeActor: true}), {
+          type: 'conversation.tempo.keep', conversationId: id,
+          keepRequestedByActorId: result.keepRequestedByActorId, converted: result.kind === 'direct',
+        })
+      }
+      return reply.send(successEnvelope(result, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to update the keep request')
+    }
+  }
+  app.post('/v1/conversations/:id/tempo/keep', write(params('id')), tempoKeepRoute('request'))
+  app.post('/v1/conversations/:id/tempo/keep/confirm', write(params('id')), tempoKeepRoute('confirm'))
+  app.post('/v1/conversations/:id/tempo/keep/decline', write(params('id')), tempoKeepRoute('decline'))
 
   // ---- per-member settings (chat pins, notification level) -------------------
 
@@ -409,15 +491,16 @@ export function registerMessagingFeaturesRoutes(
 
   // The timer only runs when a feature that needs it is switched on (all are off by default).
   const interval = features.schedulerIntervalMs
-  if (interval > 0 && (features.scheduledMessages || features.disappearingMessages || features.inMailFolders)) {
+  if (interval > 0 && (features.scheduledMessages || features.disappearingMessages || features.inMailFolders || features.tempoChat)) {
     const timer = setInterval(() => {
       if (features.scheduledMessages) runScheduledOnce().catch(error => app.log.warn({error: error?.message}, 'scheduled message dispatch failed'))
       sweepExpiredOnce().catch(error => app.log.warn({error: error?.message}, 'disappearing message sweep failed'))
+      if (features.tempoChat) sweepTempoOnce().catch(error => app.log.warn({error: error?.message}, 'tempo chat sweep failed'))
       if (features.inMailFolders) sweepTrashedInMailOnce().catch(error => app.log.warn({error: error?.message}, 'in-mail trash purge failed'))
     }, interval)
     timer.unref()
     app.addHook('onClose', async () => clearInterval(timer))
   }
   void db
-  return {runScheduledOnce, sweepExpiredOnce, sweepTrashedInMailOnce}
+  return {runScheduledOnce, sweepExpiredOnce, sweepTrashedInMailOnce, sweepTempoOnce}
 }
