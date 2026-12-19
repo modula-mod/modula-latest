@@ -1605,7 +1605,7 @@ export interface Database {
   greenfield_account_deletion_tombstones: {account_id: string; data_request_id: string; retained_domains: unknown; deletion_manifest_sha256: string; completed_at: Date}
   greenfield_conversations: {
     conversation_id: string
-    kind: 'direct' | 'inmail' | 'group'
+    kind: 'direct' | 'inmail' | 'group' | 'tempo'
     subject: string | null
     title: string | null
     description: string | null
@@ -1617,6 +1617,10 @@ export interface Database {
     disappearing_ttl_seconds: Generated<number | null>
     theme: Generated<string | null>
     encryption: Generated<'plaintext' | 'e2ee'>
+    tempo_expires_at: Generated<Date | null>
+    tempo_warning_sent_at: Generated<Date | null>
+    tempo_keep_requested_by_actor_id: Generated<string | null>
+    tempo_keep_requested_at: Generated<Date | null>
   }
   greenfield_conversation_members: {
     conversation_id: string
