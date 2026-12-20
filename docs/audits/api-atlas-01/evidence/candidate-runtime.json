@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-20T09:44:16.344Z",
+  "capturedAt": "2026-12-20T22:21:29.497Z",
   "source": {
-    "branch": "feat/product-trust-summary-1216",
-    "headAtCapture": "4538042c5c161c1a2adc20992edad01fbc41c22e",
+    "branch": "integration/principals-only-20261220-2011",
+    "headAtCapture": "a00fced2ae03e5fbcf9c243c8be5b6d783c4d389",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9a1e38c1ce861263bbed8b9eeb554271ab3e0dac9ca78bd95d6aef259b1f5536"
+    "apiSourceSha256": "f4516b85bb5cd62e356aa011957718f96c260b270e096d441718c91247bcc6e6"
   },
   "runtimeRoutes": [
     {
