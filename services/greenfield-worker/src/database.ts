@@ -1116,6 +1116,8 @@ export interface Database {
   }
   greenfield_accounts: {
     account_id: string
+    principal_id: Generated<string | null>
+    principal_tombstoned_at: Generated<Date | null>
     primary_handle: string
     status: 'pendingVerification' | 'active' | 'suspended' | 'deactivated' | 'deleted'
     is_test_account: Generated<boolean>

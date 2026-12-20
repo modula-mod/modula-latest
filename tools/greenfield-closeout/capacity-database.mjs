@@ -1,5 +1,21 @@
 #!/usr/bin/env node
+import {randomBytes} from 'node:crypto'
 import {createRequire} from 'node:module'
+
+// Frozen M1 format gf-principal:<uuidv7> (packages/greenfield-identity);
+// duplicated because this disposable-database tool is plain .mjs.
+function mintPrincipalId(now = Date.now()) {
+  const bytes = randomBytes(16)
+  let timestamp = BigInt(now)
+  for (let index = 5; index >= 0; index -= 1) {
+    bytes[index] = Number(timestamp & 0xffn)
+    timestamp >>= 8n
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x70
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = bytes.toString('hex')
+  return `gf-principal:${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
 
 const require = createRequire(new URL('../../services/greenfield-api/package.json', import.meta.url))
 const pg = require('pg')
@@ -55,10 +71,10 @@ async function seed() {
   try {
     await timed(timings, 'parents', async () => {
       await client.query(`
-        INSERT INTO greenfield_accounts (account_id,primary_handle,status) VALUES
-          ($1,'closeout.capacity.owner','active'),
-          ($2,'closeout.capacity.recipient','active')
-      `, [accountId, recipientId])
+        INSERT INTO greenfield_accounts (account_id,principal_id,primary_handle,status) VALUES
+          ($1,$3,'closeout.capacity.owner','active'),
+          ($2,$4,'closeout.capacity.recipient','active')
+      `, [accountId, recipientId, mintPrincipalId(), mintPrincipalId()])
       await client.query(`INSERT INTO greenfield_extensions (extension_id,slug,status) VALUES ($1,$2,'published')`, [extensionId, moduleId])
       await client.query(`
         INSERT INTO greenfield_extension_versions (extension_version_id,extension_id,version,manifest,status)
