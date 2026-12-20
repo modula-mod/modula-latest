@@ -1,5 +1,4 @@
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
-import pg from 'pg'
 import {sql, type Kysely} from 'kysely'
 import {manifestChecksum, type GreenfieldModuleManifestV1} from '@modula/greenfield-module-manifest'
 import type {GreenfieldModuleCollectionDefinition} from '@modula/greenfield-module-ui-contracts'
@@ -10,13 +9,7 @@ import type {Database} from '../src/database/types.js'
 import {parseRnRecordCollections} from '../src/product-standard/rn-records-own.js'
 import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publisher.js'
-import {
-  authorizedReleaseServiceFromEnv,
-  configureAuthorizedRegistryAuthorityEnv,
-  dropAuthorizedPublicationRoles,
-  provisionAuthorizedPublicationRoles,
-  type AuthorizedPublicationRoleFixture,
-} from './helpers/authorized-publication-fixture.js'
+import {authorizedReleaseServiceFromEnv} from './helpers/authorized-publication-fixture.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIf = databaseUrl ? describe : describe.skip
@@ -33,8 +26,6 @@ const jsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`
 describeIf('records.own@1 RN records enforcement', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']
-  let adminPool: pg.Pool
-  let roleFixture: AuthorizedPublicationRoleFixture
   let token = ''
   let accountId = ''
   let moduleId = ''
@@ -79,18 +70,7 @@ describeIf('records.own@1 RN records enforcement', () => {
     app = created.app
     db = created.db
     await app.ready()
-    // Self-provision the disposable authority roles the release
-    // publication fixtures require (the shared CI job normally provides
-    // them through the environment).
-    adminPool = new pg.Pool({connectionString: databaseUrl!})
-    roleFixture = await provisionAuthorizedPublicationRoles({
-      adminPool,
-      targetDatabaseUrl: databaseUrl!,
-      targetDb: db,
-      suffix: 'rnown1217',
-    })
-    configureAuthorizedRegistryAuthorityEnv(roleFixture)
-    process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL = roleFixture.urls.publisherTrustAuthority
+    // Use the restricted principals installed by migration-validation. The test role cannot create logins.
     await authorizeFirstPartyPublisherFixture(db, 'audit', 'Audit Fixtures', 'audit.module')
 
     const suffix = Date.now().toString(36)
@@ -158,8 +138,6 @@ describeIf('records.own@1 RN records enforcement', () => {
   afterAll(async () => {
     await app?.close()
     await db?.destroy()
-    if (adminPool && roleFixture) await dropAuthorizedPublicationRoles(adminPool, roleFixture).catch(() => undefined)
-    await adminPool?.end()
   })
 
   async function registerAccount(email: string, handle: string) {

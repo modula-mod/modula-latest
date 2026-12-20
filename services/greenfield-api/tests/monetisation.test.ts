@@ -74,12 +74,15 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     return new Date(Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()))
   })()
 
+  let testClient = 0
   async function createVerifiedUser(handle: string, displayName: string, dateOfBirth: Date | null = adultDateOfBirth): Promise<User> {
     const password = 'secure-pass-word-1'
     const email = `${handle}@example.com`
     const register = await app.inject({
       method: 'POST',
       url: '/v1/accounts/register',
+      // Each test user has a distinct client. The age matrix registers six users.
+      remoteAddress: `192.0.2.${++testClient}`,
       payload: {email, password, handle, displayName, acceptedTerms: true, inviteCode: 'test-invite'},
     })
     expect(register.statusCode, register.body).toBe(201)
@@ -318,13 +321,16 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     expect(after.json().data.items[0]).toMatchObject({catalogueGiftId: 'gift-rose', quantity: 2, amountMinor: 200})
   })
 
-  it('stream gifts answer CAPABILITY_DISABLED until P1 lands', async () => {
+  it('refuses a gift for a missing live stream without creating a payment intent', async () => {
     const creator = await createVerifiedUser(`p2-stream-creator-${suffix}`, 'P2 Stream Creator')
     const fan = await createVerifiedUser(`p2-stream-fan-${suffix}`, 'P2 Stream Fan')
     await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})
-    const res = await authed(fan, 'POST', '/v1/live/streams/stream-1/gifts', {giftId: 'gift-rose'})
-    expect(res.statusCode).toBe(403)
-    expect(res.json().error.code).toBe('CAPABILITY_DISABLED')
+    // Migration 150 added live_streams. A missing stream must now fail the lookup.
+    const intents = fake.paymentIntents.length
+    const res = await authed(fan, 'POST', `/v1/live/streams/missing-${suffix}/gifts`, {giftId: 'gift-rose'})
+    expect(res.statusCode).toBe(404)
+    expect(res.json().error.code).toBe('NOT_FOUND')
+    expect(fake.paymentIntents).toHaveLength(intents)
   })
 
   it('subscriptions bill monthly, renew on the invoice webhook, and cancel at period end', async () => {
