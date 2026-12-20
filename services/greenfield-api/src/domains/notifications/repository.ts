@@ -1,5 +1,7 @@
+import {sql} from 'kysely'
 import type {NotificationChannel, NotificationDto, NotificationGroupActorDto, NotificationGroupDto} from '@modula/api-contracts'
 import type {ModulaDb} from '../../database/client.js'
+import {mutedPostIdsForActor} from './conversation-mute.js'
 
 /**
  * Find 450 — viral attention grouped into one summary.
@@ -43,7 +45,10 @@ export class NotificationRepository {
   constructor(private readonly db: ModulaDb) {}
 
   async listForActor(actorId: string, limit: number, cursor: string | null): Promise<NotificationDto[]> {
-    const excludedActorIds = await this.excludedActorIds(actorId)
+    const [excludedActorIds, mutedPostIds] = await Promise.all([
+      this.excludedActorIds(actorId),
+      mutedPostIdsForActor(this.db, actorId),
+    ])
     let query = this.db
       .selectFrom('notifications')
       .leftJoin('profiles', join =>
@@ -72,6 +77,24 @@ export class NotificationRepository {
         eb('notifications.actor_id', 'not in', excludedActorIds),
         eb('notifications.dedupe_key', 'like', `${REACTION_GROUP_PREFIX}%`),
       ]))
+    }
+    if (mutedPostIds.length > 0) {
+      // Find 416: a muted conversation leaves the list in SQL, so a page
+      // never shortens and a cursor never fakes an end. Social only — a
+      // security or system notification about the same post always shows.
+      // Comment resources (a mention inside a comment) resolve to their
+      // post; a deleted comment resolves to nothing and stays.
+      const muted = sql.join(mutedPostIds)
+      query = query.where(sql<boolean>`NOT (
+        notifications.category = 'social' AND (
+          (notifications.resource_type = 'post' AND notifications.resource_id IN (${muted}))
+          OR (notifications.resource_type = 'comment' AND EXISTS (
+            SELECT 1 FROM greenfield_comments muted_comment
+            WHERE muted_comment.comment_id = notifications.resource_id
+              AND muted_comment.post_id IN (${muted})
+          ))
+        )
+      )`)
     }
     if (cursor) {
       const [createdAt, id] = cursor.split('|')

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T15:07:06.101Z",
+  "capturedAt": "2026-12-17T19:48:57.014Z",
   "source": {
-    "branch": "merge-train-g-1217",
-    "headAtCapture": "c893480d76917ec5e60343d09ff2e5aba537d5cb",
+    "branch": "merge-train-n-1217",
+    "headAtCapture": "f6032cc5474093918743cca0000d56b1ab75c0ac",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f6fd3fa591d54433196c3b3c9c4584231a7a1d3313810f1377dc4c5b2f175a91"
+    "apiSourceSha256": "a8ab53f75c6e301beb66ecea0ab73bd5d1b61fd1808a62dafe2fab8f979f9e86"
   },
   "runtimeRoutes": [
     {
@@ -9655,6 +9655,24 @@
       "method": "HEAD",
       "url": "/v1/ai/preferences",
       "path": "/v1/ai/preferences",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/ai/quota",
+      "path": "/v1/ai/quota",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ai/quota",
+      "path": "/v1/ai/quota",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -21782,6 +21800,54 @@
     },
     {
       "method": "GET",
+      "url": "/v1/me/morning-highlights",
+      "path": "/v1/me/morning-highlights",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^([1-9]|10)$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/morning-highlights",
+      "path": "/v1/me/morning-highlights",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^([1-9]|10)$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/me/recap",
       "path": "/v1/me/recap",
       "prefix": "",
@@ -22630,6 +22696,42 @@
       "method": "HEAD",
       "url": "/v1/me/interacted-posts",
       "path": "/v1/me/interacted-posts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/api/deprecations",
+      "path": "/v1/api/deprecations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/api/deprecations",
+      "path": "/v1/api/deprecations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/api/deprecations/:deprecationId",
+      "path": "/v1/api/deprecations/:deprecationId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/api/deprecations/:deprecationId",
+      "path": "/v1/api/deprecations/:deprecationId",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -25947,6 +26049,72 @@
           ],
           "properties": {
             "ruleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/muted-conversations",
+      "path": "/v1/me/muted-conversations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/muted-conversations",
+      "path": "/v1/me/muted-conversations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/posts/:postId/mute-conversation",
+      "path": "/v1/posts/:postId/mute-conversation",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/posts/:postId/mute-conversation",
+      "path": "/v1/posts/:postId/mute-conversation",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 128

@@ -114,12 +114,14 @@ import {registerIdentityStandingRoutes} from './register-identity-standing-route
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
 import {registerFeedRecipeRoutes} from './register-feed-recipe-routes.js'
+import {registerMorningHighlightsRoutes} from './register-morning-highlights-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
 import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
 import {registerIdentityAboutRoutes} from './register-identity-about-routes.js'
 import {registerFinds1002And1004Routes} from './register-finds-1002-1004-routes.js'
+import {registerApiDeprecationRoutes} from './api-deprecations.js'
 import {resolveActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
@@ -131,6 +133,7 @@ import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
 import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
 import {registerQuietWordsRoutes} from './register-quiet-words-routes.js'
+import {registerConversationMuteRoutes} from './register-conversation-mute-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
 import {registerAdsRoutes} from '../domains/ads/routes.js'
@@ -4272,12 +4275,14 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
   await registerRelatedPostsRoutes(app, db, config, {feedConfig})
   await registerFeedRecipeRoutes(app, db, config, {feedConfig})
+  await registerMorningHighlightsRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerCompanyPagesRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityAboutRoutes(app, db, {profileConfig})
   await registerFinds1002And1004Routes(app, db, {profileConfig, feedConfig, publicApiUrl: config.publicApiUrl})
+  await registerApiDeprecationRoutes(app, {profileConfig})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })
@@ -4290,6 +4295,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
   await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerConversationMuteRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 

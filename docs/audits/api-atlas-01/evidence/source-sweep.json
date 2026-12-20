@@ -479,56 +479,56 @@
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 12,
+      "line": 13,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "import {storedPlaceholder} from './placeholder.js'"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 319,
+      "line": 336,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// duration, so a placeholder can only be the server's own reading"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 321,
+      "line": 338,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "...(result.placeholder ? {"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 322,
+      "line": 339,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 322,
+      "line": 339,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 364,
+      "line": 381,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// already authorised to read: the placeholder is never more public"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 365,
+      "line": 382,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// than the picture, and there is no placeholder endpoint."
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 366,
+      "line": 383,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: row.status === 'ready' && (row.kind === 'image' || row.kind === 'video')"
@@ -612,7 +612,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/calls/service.ts",
-      "line": 340,
+      "line": 344,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!canTransition(call.state, input.to)) throw new Error(`illegal call transition ${call.state} -> ${input.to}`)"
@@ -2019,7 +2019,7 @@
     },
     {
       "file": "services/greenfield-api/src/settings-v2/service.ts",
-      "line": 425,
+      "line": 466,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.sessions) throw new Error('sessions unavailable')"
@@ -4870,56 +4870,56 @@
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 12,
+      "line": 13,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "import {storedPlaceholder} from './placeholder.js'"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 319,
+      "line": 336,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// duration, so a placeholder can only be the server's own reading"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 321,
+      "line": 338,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "...(result.placeholder ? {"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 322,
+      "line": 339,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 322,
+      "line": 339,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 364,
+      "line": 381,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// already authorised to read: the placeholder is never more public"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 365,
+      "line": 382,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// than the picture, and there is no placeholder endpoint."
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 366,
+      "line": 383,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: row.status === 'ready' && (row.kind === 'image' || row.kind === 'video')"
@@ -5003,7 +5003,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/calls/service.ts",
-      "line": 340,
+      "line": 344,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!canTransition(call.state, input.to)) throw new Error(`illegal call transition ${call.state} -> ${input.to}`)"
@@ -6410,7 +6410,7 @@
     },
     {
       "file": "services/greenfield-api/src/settings-v2/service.ts",
-      "line": 425,
+      "line": 466,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.sessions) throw new Error('sessions unavailable')"
