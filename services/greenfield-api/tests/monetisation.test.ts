@@ -45,6 +45,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
     process.env.MODULA_MEDIA_ROOT = root
     process.env.MODULA_MONETISATION_ENABLED = 'true'
+    process.env.MODULA_ADMIN_HANDLES = `p2-operator-${suffix}`
     await migrateUp(databaseUrl!)
     const config = loadConfig()
     const created = await createServer(config, {monetisationProvider: fake})
@@ -159,6 +160,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
       payoutsEnabled: true,
       payoutsReason: null,
       creatorEnabled: false,
+      viewerIsDeveloper: false,
       payoutAccountConnected: false,
       currency: 'USD',
       creatorShare: 0.7,
@@ -167,6 +169,33 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
       balances: [],
     })
     expect(status.json().data.tiers.map((tier: {id: string}) => tier.id)).toEqual(['supporter', 'fan', 'superfan'])
+  })
+
+  it('reports viewerIsDeveloper only for an adult operator, never for self-service developer state', async () => {
+    const operator = await createVerifiedUser(`p2-operator-${suffix}`, 'P2 Operator')
+    const operatorStatus = await authed(operator, 'GET', '/v1/creator/monetisation')
+    expect(operatorStatus.statusCode, operatorStatus.body).toBe(200)
+    expect(operatorStatus.json().data.viewerIsDeveloper).toBe(true)
+    // Age fails closed even for the operator.
+    await db.updateTable('greenfield_accounts').set({date_of_birth: minorDateOfBirth}).where('account_id', '=', operator.accountId).execute()
+    expect((await authed(operator, 'GET', '/v1/creator/monetisation')).json().data.viewerIsDeveloper).toBe(false)
+    await db.updateTable('greenfield_accounts').set({date_of_birth: adultDateOfBirth}).where('account_id', '=', operator.accountId).execute()
+
+    // A self-created ACTIVE developer profile plus a PENDING programme
+    // enrolment is exactly what any account can give itself: not a developer.
+    const pending = await createVerifiedUser(`p2-pending-${suffix}`, 'P2 Pending')
+    const now = new Date()
+    await db.insertInto('greenfield_developer_profiles').values({
+      account_id: pending.accountId, display_name: 'P2 Pending', biography: '', website: null,
+      status: 'ACTIVE', created_at: now, updated_at: now,
+    }).execute()
+    await db.insertInto('greenfield_developer_programme_memberships').values({
+      programme_membership_id: randomUUID(), account_id: pending.accountId, organisation_id: null,
+      state: 'PENDING', state_reason: null, started_at: null, ended_at: null, created_at: now, updated_at: now,
+    }).execute()
+    const pendingStatus = await authed(pending, 'GET', '/v1/creator/monetisation')
+    expect(pendingStatus.statusCode, pendingStatus.body).toBe(200)
+    expect(pendingStatus.json().data.viewerIsDeveloper).toBe(false)
   })
 
   it('serves the gift catalogue', async () => {
