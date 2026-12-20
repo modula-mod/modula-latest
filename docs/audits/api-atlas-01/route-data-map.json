@@ -21822,6 +21822,20 @@
       "services/greenfield-api/src/domains/module-reviews/service.ts#updateReview"
     ]
   },
+  "GET /v1/registry/modules/:moduleId/trust-summary": {
+    "reads": [
+      "greenfield_module_ratings",
+      "greenfield_module_releases",
+      "greenfield_module_reviews"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-reviews/trust-summary.ts#summary"
+    ]
+  },
   "GET /v1/registry/modules/:moduleId/versions": {
     "reads": [
       "greenfield_module_releases",
