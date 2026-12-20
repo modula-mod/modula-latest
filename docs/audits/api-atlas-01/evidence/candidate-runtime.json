@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-20T09:44:16.344Z",
+  "capturedAt": "2026-12-20T20:22:16.308Z",
   "source": {
-    "branch": "feat/product-trust-summary-1216",
-    "headAtCapture": "4538042c5c161c1a2adc20992edad01fbc41c22e",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9a1e38c1ce861263bbed8b9eeb554271ab3e0dac9ca78bd95d6aef259b1f5536"
+    "branch": "integration/reviewed-greenfield-20261220-2011",
+    "headAtCapture": "7135f2d4c9cd10656fe3b0fe64defe7766f0b2a1",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "166ad84cbea33282a35c290b66208aa49be99d18eb1bbcd28bdb6ba6dd1277c0"
   },
   "runtimeRoutes": [
     {

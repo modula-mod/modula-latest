@@ -10,15 +10,19 @@ import {GreenfieldEventBus} from '../events/index.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from './module-errors.js'
 import {GreenfieldModuleRecordService} from './record-service.js'
+import {GreenfieldModuleViewService} from './view-service.js'
 import {collectionPermission, GreenfieldModuleRuntimeAccessService, sharingPermission, type GreenfieldModuleRuntimeContext} from './runtime-access.js'
+import {isRecordsOwnDefinition, refuseRecordsOwnSurface} from '../product-standard/rn-records-own.js'
 
 export class GreenfieldModuleRecordSharingService {
   private readonly access: GreenfieldModuleRuntimeAccessService
   private readonly records: GreenfieldModuleRecordService
+  private readonly views: GreenfieldModuleViewService
 
   constructor(private readonly db: ModulaDb, private readonly config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'> & Partial<Pick<AppConfig, 'checkpointSigningKey' | 'sessionPepper'>>) {
     this.access = new GreenfieldModuleRuntimeAccessService(db, config)
     this.records = new GreenfieldModuleRecordService(db, config)
+    this.views = new GreenfieldModuleViewService(db, config)
   }
 
   async create(accountId: string, moduleId: string, recordType: string, recordId: string, input: {
@@ -86,8 +90,12 @@ export class GreenfieldModuleRecordSharingService {
     if (recordId) query = query.where('record_id', '=', recordId)
     const rows = await query.orderBy('created_at', 'desc').execute()
     if (recordType) return {shares: rows.map(toShare)}
+    const marked = await this.recordsOwnCollectionNames(runtime)
     const readable = []
     for (const row of rows) {
+      // A share over a marked collection can never be legitimate in
+      // v1; never surface one, even if a row somehow exists.
+      if (marked.has(row.record_type)) continue
       try {
         this.access.enforceCapability(runtime, collectionPermission(runtime.moduleId, row.record_type, 'read'))
         this.access.enforceCapability(runtime, sharingPermission(runtime.moduleId, row.record_type, 'read'))
@@ -106,8 +114,10 @@ export class GreenfieldModuleRecordSharingService {
       .where('revoked_at', 'is', null)
       .where(eb => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
       .orderBy('created_at', 'desc').execute()
+    const marked = await this.recordsOwnCollectionNames(runtime)
     const readable = []
     for (const row of rows) {
+      if (marked.has(row.record_type)) continue
       try {
         this.access.enforceCapability(runtime, collectionPermission(runtime.moduleId, row.record_type, 'read'))
         this.access.enforceCapability(runtime, sharingPermission(runtime.moduleId, row.record_type, 'read'))
@@ -157,6 +167,7 @@ export class GreenfieldModuleRecordSharingService {
       const current = await trx.selectFrom('greenfield_module_record_shares').selectAll().where('share_id', '=', shareId)
         .where('owner_account_id', '=', accountId).where('module_id', '=', runtime.moduleId).forUpdate().executeTakeFirst()
       if (!current || current.revoked_at) throw moduleError('NOT_FOUND', 'Record share not found')
+      await this.refuseIfRecordsOwn(runtime, current.record_type)
       this.access.enforceCapability(runtime, collectionPermission(runtime.moduleId, current.record_type, 'write'))
       this.access.enforceCapability(runtime, sharingPermission(runtime.moduleId, current.record_type, 'write'))
       const now = new Date()
@@ -177,6 +188,7 @@ export class GreenfieldModuleRecordSharingService {
       const current = await trx.selectFrom('greenfield_module_record_shares').selectAll().where('share_id', '=', shareId)
         .where('owner_account_id', '=', accountId).where('module_id', '=', runtime.moduleId).forUpdate().executeTakeFirst()
       if (!current) throw moduleError('NOT_FOUND', 'Record share not found')
+      await this.refuseIfRecordsOwn(runtime, current.record_type)
       this.access.enforceCapability(runtime, collectionPermission(runtime.moduleId, current.record_type, 'write'))
       this.access.enforceCapability(runtime, sharingPermission(runtime.moduleId, current.record_type, 'write'))
       if (current.revoked_at) return {revoked: true, shareId, revokedAt: current.revoked_at.toISOString()}
@@ -194,6 +206,10 @@ export class GreenfieldModuleRecordSharingService {
   private async requireRuntime(accountId: string, moduleId: string, recordType: string | undefined, operation: 'read' | 'write') {
     const runtime = await this.access.resolve(accountId, resolveCanonicalModuleId(moduleId), {requireEnabled: true})
     if (recordType) {
+      // records.own@1 private-only enforcement lives here, not in the
+      // permission grants: a marked collection refuses sharing even
+      // when the release holds sharing: permissions.
+      await this.refuseIfRecordsOwn(runtime, recordType)
       this.access.enforceCapability(runtime, collectionPermission(runtime.moduleId, recordType, operation))
       this.access.enforceCapability(runtime, sharingPermission(runtime.moduleId, recordType, operation))
     } else if (runtime.permissionReviewRequired) {
@@ -202,12 +218,24 @@ export class GreenfieldModuleRecordSharingService {
     return runtime
   }
 
+  private async refuseIfRecordsOwn(runtime: GreenfieldModuleRuntimeContext, recordType: string) {
+    const definitions = await this.views.collectionsForRelease(runtime)
+    const definition = definitions.find(item => item.collection === recordType)
+    if (definition) refuseRecordsOwnSurface(definition, 'sharing')
+  }
+
+  private async recordsOwnCollectionNames(runtime: GreenfieldModuleRuntimeContext): Promise<Set<string>> {
+    const definitions = await this.views.collectionsForRelease(runtime)
+    return new Set(definitions.filter(isRecordsOwnDefinition).map(item => item.collection))
+  }
+
   private async requireActiveShare(accountId: string, moduleId: string, shareId: string, edit: boolean) {
     const runtime = await this.access.resolve(accountId, resolveCanonicalModuleId(moduleId), {requireEnabled: true})
     const share = await this.db.selectFrom('greenfield_module_record_shares').selectAll()
       .where('share_id', '=', shareId).where('recipient_account_id', '=', accountId).where('module_id', '=', runtime.moduleId)
       .where('revoked_at', 'is', null).where(eb => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())])).executeTakeFirst()
     if (!share || (edit && share.permission !== 'edit')) throw moduleError('NOT_FOUND', 'Record share not found')
+    await this.refuseIfRecordsOwn(runtime, share.record_type)
     this.access.enforceCapability(runtime, collectionPermission(runtime.moduleId, share.record_type, edit ? 'write' : 'read'))
     this.access.enforceCapability(runtime, sharingPermission(runtime.moduleId, share.record_type, edit ? 'write' : 'read'))
     return {runtime, share}
