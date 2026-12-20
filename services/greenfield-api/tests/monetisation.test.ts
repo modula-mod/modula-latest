@@ -45,6 +45,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
     process.env.MODULA_MEDIA_ROOT = root
     process.env.MODULA_MONETISATION_ENABLED = 'true'
+    process.env.MODULA_ADMIN_HANDLES = `p2-operator-${suffix}`
     await migrateUp(databaseUrl!)
     const config = loadConfig()
     const created = await createServer(config, {monetisationProvider: fake})
@@ -73,12 +74,15 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     return new Date(Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()))
   })()
 
+  let testClient = 0
   async function createVerifiedUser(handle: string, displayName: string, dateOfBirth: Date | null = adultDateOfBirth): Promise<User> {
     const password = 'secure-pass-word-1'
     const email = `${handle}@example.com`
     const register = await app.inject({
       method: 'POST',
       url: '/v1/accounts/register',
+      // Each test user has a distinct client. The age matrix registers six users.
+      remoteAddress: `192.0.2.${++testClient}`,
       payload: {email, password, handle, displayName, acceptedTerms: true, inviteCode: 'test-invite'},
     })
     expect(register.statusCode, register.body).toBe(201)
@@ -155,9 +159,11 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
       monetisationEnabled: true,
       provider: 'stripe',
       providerConfigured: true,
+      providerSandbox: false,
       payoutsEnabled: true,
       payoutsReason: null,
       creatorEnabled: false,
+      viewerIsDeveloper: false,
       payoutAccountConnected: false,
       currency: 'USD',
       creatorShare: 0.7,
@@ -166,6 +172,33 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
       balances: [],
     })
     expect(status.json().data.tiers.map((tier: {id: string}) => tier.id)).toEqual(['supporter', 'fan', 'superfan'])
+  })
+
+  it('reports viewerIsDeveloper only for an adult operator, never for self-service developer state', async () => {
+    const operator = await createVerifiedUser(`p2-operator-${suffix}`, 'P2 Operator')
+    const operatorStatus = await authed(operator, 'GET', '/v1/creator/monetisation')
+    expect(operatorStatus.statusCode, operatorStatus.body).toBe(200)
+    expect(operatorStatus.json().data.viewerIsDeveloper).toBe(true)
+    // Age fails closed even for the operator.
+    await db.updateTable('greenfield_accounts').set({date_of_birth: minorDateOfBirth}).where('account_id', '=', operator.accountId).execute()
+    expect((await authed(operator, 'GET', '/v1/creator/monetisation')).json().data.viewerIsDeveloper).toBe(false)
+    await db.updateTable('greenfield_accounts').set({date_of_birth: adultDateOfBirth}).where('account_id', '=', operator.accountId).execute()
+
+    // A self-created ACTIVE developer profile plus a PENDING programme
+    // enrolment is exactly what any account can give itself: not a developer.
+    const pending = await createVerifiedUser(`p2-pending-${suffix}`, 'P2 Pending')
+    const now = new Date()
+    await db.insertInto('greenfield_developer_profiles').values({
+      account_id: pending.accountId, display_name: 'P2 Pending', biography: '', website: null,
+      status: 'ACTIVE', created_at: now, updated_at: now,
+    }).execute()
+    await db.insertInto('greenfield_developer_programme_memberships').values({
+      programme_membership_id: randomUUID(), account_id: pending.accountId, organisation_id: null,
+      state: 'PENDING', state_reason: null, started_at: null, ended_at: null, created_at: now, updated_at: now,
+    }).execute()
+    const pendingStatus = await authed(pending, 'GET', '/v1/creator/monetisation')
+    expect(pendingStatus.statusCode, pendingStatus.body).toBe(200)
+    expect(pendingStatus.json().data.viewerIsDeveloper).toBe(false)
   })
 
   it('serves the gift catalogue', async () => {
@@ -288,13 +321,16 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     expect(after.json().data.items[0]).toMatchObject({catalogueGiftId: 'gift-rose', quantity: 2, amountMinor: 200})
   })
 
-  it('stream gifts answer CAPABILITY_DISABLED until P1 lands', async () => {
+  it('refuses a gift for a missing live stream without creating a payment intent', async () => {
     const creator = await createVerifiedUser(`p2-stream-creator-${suffix}`, 'P2 Stream Creator')
     const fan = await createVerifiedUser(`p2-stream-fan-${suffix}`, 'P2 Stream Fan')
     await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})
-    const res = await authed(fan, 'POST', '/v1/live/streams/stream-1/gifts', {giftId: 'gift-rose'})
-    expect(res.statusCode).toBe(403)
-    expect(res.json().error.code).toBe('CAPABILITY_DISABLED')
+    // Migration 150 added live_streams. A missing stream must now fail the lookup.
+    const intents = fake.paymentIntents.length
+    const res = await authed(fan, 'POST', `/v1/live/streams/missing-${suffix}/gifts`, {giftId: 'gift-rose'})
+    expect(res.statusCode).toBe(404)
+    expect(res.json().error.code).toBe('NOT_FOUND')
+    expect(fake.paymentIntents).toHaveLength(intents)
   })
 
   it('subscriptions bill monthly, renew on the invoice webhook, and cancel at period end', async () => {

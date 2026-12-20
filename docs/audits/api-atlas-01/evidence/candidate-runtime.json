@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-20T22:21:29.497Z",
+  "capturedAt": "2026-12-20T20:22:16.308Z",
   "source": {
-    "branch": "integration/principals-only-20261220-2011",
-    "headAtCapture": "a00fced2ae03e5fbcf9c243c8be5b6d783c4d389",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f4516b85bb5cd62e356aa011957718f96c260b270e096d441718c91247bcc6e6"
+    "branch": "integration/reviewed-greenfield-20261220-2011",
+    "headAtCapture": "7135f2d4c9cd10656fe3b0fe64defe7766f0b2a1",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "166ad84cbea33282a35c290b66208aa49be99d18eb1bbcd28bdb6ba6dd1277c0"
   },
   "runtimeRoutes": [
     {
