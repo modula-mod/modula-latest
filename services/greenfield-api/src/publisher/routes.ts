@@ -44,7 +44,7 @@ function releaseJobBody(request: FastifyRequest, allowedKeys: readonly string[])
 /**
  * BUILDER-01 publisher Module Release Console. Every route authenticates the
  * session and then checks publisher access for the specific module/job. No
- * admin-handle authority, no in-request downloads, no publication in-request.
+ * admin-handle authority or direct registry publication. Studio reads back its private prerelease.
  */
 export async function registerPublisherConsoleRoutes(
   app: FastifyInstance,
@@ -91,7 +91,10 @@ export async function registerPublisherConsoleRoutes(
   }
 
   const studio = new StudioReleaseService(db, config, service, source, options?.studioTransport)
-  const studioWrite = {...routeConfig.writeConfig, bodyLimit: 16_384}
+  const studioWrite = {
+    ...routeConfig.writeConfig, bodyLimit: 16_384,
+    ...(config.rateLimitEnabled ? {config: {rateLimit: {max: 10, timeWindow: '1 minute'}}} : {}),
+  }
   app.post('/v1/publisher/studio/prepare', studioWrite, handle(async (accountId, request) => ({
     data: await studio.run(accountId, releaseJobBody(request, ['recipe', 'beta']), false),
   })))

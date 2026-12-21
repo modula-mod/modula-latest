@@ -106,14 +106,15 @@ export class StudioReleaseService {
       moduleId: input.productId, sourceRepository: input.repository})
     const row = await this.db.selectFrom('greenfield_developer_source_connections as s')
       .innerJoin('greenfield_developer_products as p', 'p.product_id', 's.product_id')
-      .select(['s.repository', 's.default_branch', 's.source_connection_id'])
+      .select(['s.repository', 's.default_branch', 's.source_connection_id', 'p.visibility'])
+      .where('p.visibility', 'in', ['PRIVATE', 'BETA'])
       .where('p.kind', '=', input.kind).where('p.product_id', '=', input.productId).where('p.publisher_id', '=', input.publisherId)
       .where('s.repository_id', '=', target.repositoryId).where('s.signing_verified_at', 'is not', null)
       .where('s.state', '=', 'ACTIVE').where('s.provider', '=', 'github').executeTakeFirst()
     if (!row || row.repository.replace(/^https:\/\/github\.com\//, '').replace(/(?:\.git)?\/?$/, '') !== input.repository) {
-      return consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'Verify the registered GitHub repository and product type before staging')
+      return consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'Verify the registered GitHub repository, product type and Private or Beta audience before staging')
     }
-    return {branch: row.default_branch, id: row.source_connection_id, epoch: grant.productEpoch, grant: grant.grantId, firstParty: grant.firstParty}
+    return {branch: row.default_branch, audience: row.visibility, id: row.source_connection_id, epoch: grant.productEpoch, grant: grant.grantId, firstParty: grant.firstParty}
   }
 
   async run(accountId: string, body: Record<string, unknown>, submit: boolean) {

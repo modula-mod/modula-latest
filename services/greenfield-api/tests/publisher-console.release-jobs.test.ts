@@ -1018,6 +1018,12 @@ describeIfDb('BUILDER-01 publisher release console', () => {
         studio.privacy(false)
         expect((await api(owner.token, 'POST', prepare, request)).statusCode).toBeGreaterThanOrEqual(400)
         studio.privacy(true)
+        const pin = process.env.MODULA_STUDIO_TEMPLATE_SHA256
+        process.env.MODULA_STUDIO_TEMPLATE_SHA256 = 'f'.repeat(64)
+        try {
+          const staleTemplate = await api(owner.token, 'POST', prepare, request)
+          expect(staleTemplate.json().error.details.publisherConsoleCode).toBe('SIGNING_NOT_CONFIGURED')
+        } finally { process.env.MODULA_STUDIO_TEMPLATE_SHA256 = pin }
         const result = await api(owner.token, 'POST', prepare, request)
         expect(result.statusCode, result.body.slice(0, 280)).toBe(200)
         const {reviewSha256, packageSha256} = result.json().data
