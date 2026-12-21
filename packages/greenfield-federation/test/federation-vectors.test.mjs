@@ -257,6 +257,34 @@ describe('D03 build / verify round-trip', () => {
     assert.equal(verifyEnvelope('not an envelope', directory).reason, 'MALFORMED')
   })
 
+  it('D03-VEC-12b sequences beyond the safe-integer range are MALFORMED at build and on the wire', () => {
+    const nodeId = mintNodeId()
+    const pair = makeNodeKeyPair()
+    const directory = makeDirectory(nodeId, [nodeKeyDescriptor(pair)])
+    const aggregateId = uuidv7()
+    const unsafeSequence = Number.MAX_SAFE_INTEGER + 1
+    const unsafeInput = makeEnvelopeInput(nodeId, mintPrincipalId(), aggregateId, unsafeSequence)
+    assert.throws(
+      () => buildEnvelope(unsafeInput, pair.privateKey, nodeKeyDescriptor(pair)),
+      error => error.reason === 'MALFORMED',
+    )
+    const envelope = buildEnvelope(
+      makeEnvelopeInput(nodeId, mintPrincipalId(), aggregateId, 1),
+      pair.privateKey,
+      nodeKeyDescriptor(pair),
+    )
+    assert.equal(
+      verifyEnvelope({...envelope, sequence_or_clock: unsafeSequence}, directory).reason,
+      'MALFORMED',
+    )
+    const maxSafeEnvelope = buildEnvelope(
+      makeEnvelopeInput(nodeId, mintPrincipalId(), aggregateId, Number.MAX_SAFE_INTEGER),
+      pair.privateKey,
+      nodeKeyDescriptor(pair),
+    )
+    assert.equal(verifyEnvelope(maxSafeEnvelope, directory).valid, true)
+  })
+
   it('D03-VEC-13 an envelope past expiry is EXPIRED even with a valid signature', () => {
     const nodeId = mintNodeId()
     const pair = makeNodeKeyPair()
