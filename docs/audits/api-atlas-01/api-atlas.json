@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feature/studio-package-release-20261221",
-      "sourceSha256": "f05ee1f1e8f4ad9dcc62d35b9cb5fbc5c24a3802ce01f8822333d336fe15e791",
-      "capturedAt": "2026-12-21T23:28:39.390Z",
+      "sourceSha256": "c21363a39148e255b234d4cd4855872d4b1c838efdb95b1c657fbb6f43893f02",
+      "capturedAt": "2026-12-21T23:43:36.129Z",
       "routeCount": 1916
     },
     "status": "PASS"
