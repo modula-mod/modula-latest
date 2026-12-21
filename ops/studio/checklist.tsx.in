@@ -1,0 +1,55 @@
+import {reset} from "./messages"
+import {useEffect, useRef, useState} from 'react'
+import {Pressable, ScrollView, StyleSheet, Text, View, useColorScheme} from 'react-native'
+import {connectModulaHost, tryCreateModulaHost, type ModulaContext} from '@modula/module-sdk'
+
+// A percent-encoded JSON value, injected as data after the offline build.
+const {title, items} = JSON.parse(decodeURIComponent("MODULA_STUDIO_CHECKLIST_1")) as {title: string, items: string[]}
+
+export default function Checklist(props: Partial<ModulaContext>) {
+  const [help, setHelp] = useState(false)
+  const [done, setDone] = useState<boolean[]>([])
+  const ink = {color: useColorScheme() === 'dark' ? 'white' : 'black'}
+  const count = done.filter(Boolean).length
+  const initial = useRef(props)
+  useEffect(() => {
+    const host = tryCreateModulaHost(initial.current as ModulaContext)
+    void Promise.resolve(host ?? connectModulaHost()).then(value => value.diagnostics.ready()).catch(() => {})
+  }, [])
+  if (help) return <ScrollView contentContainerStyle={styles.content}>
+    <Text style={[styles.title, ink]} accessibilityRole="header">Using your checklist</Text>
+    <Text style={ink}>Tap a row to check it off. Tap again to undo.</Text>
+    <Text style={ink}>The count updates as you go. Choose Start again to reset the list.</Text>
+    <Text style={ink}>Your ticks stay on this screen and reset when it closes. Nothing is sent to a server.</Text>
+    <Pressable style={styles.row} accessibilityRole="button" onPress={() => setHelp(false)}>
+      <Text style={[styles.reset, ink]}>Back to list</Text>
+    </Pressable>
+  </ScrollView>
+  return <ScrollView contentContainerStyle={styles.content}>
+    <Text style={[styles.title, ink]} accessibilityRole="header">{title}</Text>
+    <Text style={ink} accessibilityLiveRegion="polite">{count} of {items.length} complete · This session only</Text>
+    {items.map((label, index) => <Pressable key={index} accessibilityLabel={label}
+      accessibilityRole="checkbox" accessibilityState={{checked: !!done[index]}}
+      onPress={() => setDone(current => items.map((_, i) => i === index ? !current[i] : !!current[i]))}
+      style={styles.row}>
+      <Text style={[styles.mark, ink]}>{done[index] ? '☑' : '☐'}</Text>
+      <Text style={[styles.label, ink, done[index] && styles.complete]}>{label}</Text>
+    </Pressable>)}
+    {count > 0 && <View><Pressable accessibilityRole="button" onPress={() => setDone([])} style={styles.row}>
+      <Text style={[styles.reset, ink]}>{reset}</Text>
+    </Pressable></View>}
+    <Pressable accessibilityRole="button" onPress={() => setHelp(true)} style={styles.row}>
+      <Text style={[styles.reset, ink]}>How to use</Text>
+    </Pressable>
+  </ScrollView>
+}
+
+const styles = StyleSheet.create({
+  content: {padding: 20, gap: 8},
+  title: {fontSize: 24, fontWeight: '600'},
+  row: {minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12},
+  mark: {fontSize: 24},
+  label: {fontSize: 17, flex: 1},
+  complete: {textDecorationLine: 'line-through'},
+  reset: {fontSize: 16, fontWeight: '600'},
+})

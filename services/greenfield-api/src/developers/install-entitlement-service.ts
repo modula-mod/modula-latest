@@ -10,7 +10,7 @@ type DeveloperProductLink = {
 }
 
 type DeveloperReleaseLink = {
-  developer_release_id: string
+  developer_release_id: string | null
   product_id: string
 }
 
@@ -18,8 +18,9 @@ type DeveloperReleaseLink = {
  * Builder Programme step 6: the install-time entitlement check (PLAN.md
  * §2.3). The module→product link is greenfield_developer_releases
  * .module_release_id → greenfield_module_releases.release_id; a module
- * with no linked developer product stays unrestricted, and product_id is
- * never matched against the module id.
+ * with no linked developer product stays unrestricted for legacy formats.
+ * RN archives instead bind the exact signed release job, package digest,
+ * product and publisher. A missing job or inactive product fails closed.
  *
  * Visibility semantics enforced here:
  * - PUBLIC / UNLISTED: anyone (subject to trust, as before).
@@ -38,11 +39,26 @@ export class DeveloperInstallEntitlementService {
   constructor(private readonly db: ModulaDb) {}
 
   async assertInstallEntitled(accountId: string, moduleReleaseId: string): Promise<void> {
-    const release: DeveloperReleaseLink | undefined = await this.db.selectFrom('greenfield_developer_releases')
-      .select(['developer_release_id', 'product_id'])
-      .where('module_release_id', '=', moduleReleaseId)
-      .executeTakeFirst()
-    if (!release) return
+    const rn = await this.db.selectFrom('greenfield_mps_ingestions as i')
+      .innerJoin('greenfield_module_releases as r', 'r.release_id', 'i.release_id')
+      .select(['r.module_id', 'r.publisher_id', 'r.version', 'r.release_sha256'])
+      .where('i.release_id', '=', moduleReleaseId).where('i.frontend_mode', '=', 'react-native').executeTakeFirst()
+    let release: DeveloperReleaseLink | undefined
+    if (rn) {
+      const job = rn.release_sha256 && await this.db.selectFrom('greenfield_publisher_release_jobs as j')
+        .innerJoin('greenfield_developer_products as p', 'p.product_id', 'j.module_id')
+        .select('p.product_id').where('j.release_id', '=', moduleReleaseId)
+        .where('j.module_id', '=', rn.module_id).where('j.version', '=', rn.version)
+        .where('j.publisher_id', '=', rn.publisher_id).where('p.publisher_id', '=', rn.publisher_id)
+        .where('j.state', '=', 'published').where('j.signing_grant_id', 'is not', null)
+        .where('j.artifact_sha256', '=', rn.release_sha256).where('p.state', '=', 'ACTIVE').executeTakeFirst()
+      if (!job) throw moduleError('INSTALL_NOT_ENTITLED', 'An active product and governed published package are required')
+      release = {product_id: job.product_id, developer_release_id: null}
+    } else {
+      release = await this.db.selectFrom('greenfield_developer_releases')
+        .select(['developer_release_id', 'product_id']).where('module_release_id', '=', moduleReleaseId).executeTakeFirst()
+      if (!release) return
+    }
     const product: DeveloperProductLink | undefined = await this.db.selectFrom('greenfield_developer_products')
       .select(['product_id', 'publisher_id', 'owner_account_id', 'owner_organisation_id', 'visibility'])
       .where('product_id', '=', release.product_id)
@@ -87,7 +103,8 @@ export class DeveloperInstallEntitlementService {
       .select('g.grant_id')
       .where('g.account_id', '=', accountId)
       .where('c.product_id', '=', release.product_id)
-      .where(({eb, or}) => or([eb('c.developer_release_id', 'is', null), eb('c.developer_release_id', '=', release.developer_release_id)]))
+      .where(({eb, or}) => release.developer_release_id === null ? eb('c.developer_release_id', 'is', null)
+        : or([eb('c.developer_release_id', 'is', null), eb('c.developer_release_id', '=', release.developer_release_id)]))
       .executeTakeFirst()
     return Boolean(grant)
   }

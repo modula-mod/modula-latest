@@ -1,3 +1,8 @@
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {studioFixture, studioGitHub} from './helpers/studio-fixture.js'
+import {studioDigest} from '../src/publisher/studio-package.js'
 import {randomUUID} from 'node:crypto'
 import pg from 'pg'
 import {sql} from 'kysely'
@@ -53,6 +58,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
   let owner: {accountId: string; token: string}
   let otherPublisher: {accountId: string; token: string}
   let founderAdmin: {accountId: string; token: string}
+  let studio: ReturnType<typeof studioGitHub>
   let source: FixtureGithubSource
   let runner: PublisherReleaseJobRunner
   let publisher: ReturnType<typeof recordingPublisher>
@@ -170,6 +176,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
     scopedApiUrl.pathname = `/${isolatedDbName}`
     apiRoleDb = createDb(scopedApiUrl.toString(), undefined, {max: 1, applicationName: 'builder-governance-requester'})
     source = new FixtureGithubSource()
+    studio = studioGitHub(source)
     const bootstrapDb = createDb(databaseUrl!, undefined, {applicationName: 'builder-authority-bootstrap'})
     if (!adminDatabaseUrl) throw new Error('MODULA_TEST_DATABASE_ADMIN_URL is required for authority role fixtures')
     authorityAdminPool = new pg.Pool({connectionString: adminDatabaseUrl, max: 2, application_name: 'builder-authority-admin'})
@@ -199,6 +206,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
     })
     const created = await createServer(authorityConfig, {publisherConsole: {
       githubReleaseSource: source,
+      studioTransport: studio.transport,
       // The app creates its pool; bind the recorder immediately after construction.
       publisher: (moduleId, version) => publisher(moduleId, version),
       signingProvider: onlineSigningProvider,
@@ -811,20 +819,28 @@ describeIfDb('BUILDER-01 publisher release console', () => {
       try {
         await sql`SELECT public.greenfield_programme_authority_set(${trustActor}, ${owner.accountId}, 'ACTIVE',
           'Disposable builder membership approval')`.execute(trust)
-        const source = await db.selectFrom('greenfield_developer_source_connections')
-          .select(['source_connection_id', 'product_id', 'repository', 'default_branch', 'signing_challenge'])
-          .where('product_id', '=', BUILDER_TEST_MODULE_ID).executeTakeFirstOrThrow()
-        await sql`SELECT public.greenfield_source_authority_verify(${trustActor}, ${source.source_connection_id},
-          ${JSON.stringify({sourceConnectionId: source.source_connection_id, productId: source.product_id,
-            sourceBranch: source.default_branch, repository: source.repository,
-            repositoryId: 'builder-disposable-repository', commit: BUILDER_TEST_COMMIT,
-            challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
-          'Disposable builder repository control review')`.execute(trust)
-        const activation = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
-          ${BUILDER_TEST_MODULE_ID}, ${owner.accountId}, 'ACTIVATE', NULL,
-          'Disposable builder owner activation request') AS request_id`.execute(apiRoleDb)
-        await sql`SELECT public.greenfield_product_governance_decide(${trustActor}, ${activation.rows[0]!.request_id}, TRUE,
-          'Disposable builder independent activation')`.execute(trust)
+        const panel = await new DeveloperService(db, loadConfig()).createProduct(owner.accountId, {
+          productId: BUILDER_TEST_MODULE_ID + '-panel', publisherId: BUILDER_TEST_PUBLISHER_ID, kind: 'panel', displayName: 'Packing panel', visibility: 'BETA',
+        })
+        await new DeveloperService(db, loadConfig()).connectSource(owner.accountId, panel.productId, {
+          provider: 'github', repository: 'https://github.com/' + BUILDER_TEST_REPOSITORY,
+        })
+        for (const productId of [BUILDER_TEST_MODULE_ID, panel.productId]) {
+          const source = await db.selectFrom('greenfield_developer_source_connections')
+            .select(['source_connection_id', 'product_id', 'repository', 'default_branch', 'signing_challenge'])
+            .where('product_id', '=', productId).executeTakeFirstOrThrow()
+          await sql`SELECT public.greenfield_source_authority_verify(${trustActor}, ${source.source_connection_id},
+            ${JSON.stringify({sourceConnectionId: source.source_connection_id, productId: source.product_id,
+              sourceBranch: source.default_branch, repository: source.repository,
+              repositoryId: '7654321', commit: BUILDER_TEST_COMMIT,
+              challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
+            'Disposable builder repository control review')`.execute(trust)
+          const activation = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
+            ${productId}, ${owner.accountId}, 'ACTIVATE', NULL,
+            'Disposable builder owner activation request') AS request_id`.execute(apiRoleDb)
+          await sql`SELECT public.greenfield_product_governance_decide(${trustActor}, ${activation.rows[0]!.request_id}, TRUE,
+            'Disposable builder independent activation')`.execute(trust)
+        }
       } finally { await trust.destroy() }
       onlineIdentityLifecycle = new PublisherOnlineSigningIdentityService(db, {
         ...loadConfig(), signingIdentityAuthorityDatabaseUrl: authorityRoles.urls.signingIdentityAuthority,
@@ -891,6 +907,36 @@ describeIfDb('BUILDER-01 publisher release console', () => {
       expect((await getJob(jobId)).state).toBe('ready_for_signing')
     })
 
+    async function allowTestPublication() {
+      // Disposable verified payment evidence; the real annual entitlement gate still runs at publication.
+      const paidAt = new Date()
+      const annualOfferId = 'modula.builder.publish.annual'
+      const receiptId = `disposable-builder-payment-${randomUUID()}`
+      await setupDb.insertInto('greenfield_offers').values({offer_id: annualOfferId,
+        product_id: 'modula.builder-programme', kind: 'SUBSCRIPTION', display_name: 'Builder annual publication',
+        capabilities: sql`${JSON.stringify(['builder.publish'])}::jsonb`,
+        commercial_terms: sql`${JSON.stringify({currency: 'EUR', priceMinor: 1000})}::jsonb`,
+        trial_duration_seconds: null, state: 'ACTIVE', created_by_account_id: owner.accountId,
+        created_at: paidAt, updated_at: paidAt,
+      }).onConflict(oc => oc.column('offer_id').doNothing()).execute()
+      await setupDb.updateTable('greenfield_billing_adapter_registrations')
+        .set({state: 'ACTIVE', service_id: 'disposable-billing-verifier', updated_at: paidAt})
+        .where('adapter', '=', 'WEB').execute()
+      await setupDb.insertInto('greenfield_external_billing_receipts').values({
+        receipt_id: receiptId, adapter: 'WEB', external_transaction_id: receiptId,
+        owner_account_id: owner.accountId, owner_organisation_id: null,
+        product_id: 'modula.builder-programme', offer_id: annualOfferId,
+        state: 'VERIFIED', evidence_hash: 'b'.repeat(64),
+        verified_by_service_id: 'disposable-billing-verifier', observed_at: paidAt, created_at: paidAt,
+      }).execute()
+      await new GreenfieldEntitlementService(setupDb).grant(owner.accountId, {
+        offerId: annualOfferId, accountId: owner.accountId, source: 'WEB',
+        externalReceiptId: receiptId, provenanceReference: receiptId,
+        expiresAt: new Date(paidAt.getTime() + 365 * 86400_000).toISOString(),
+      })
+
+    }
+
     it('signs, independently verifies and publishes the exact approved release idempotently', async () => {
       const {jobId, release, job} = await validatedJob({signer: null})
       expect(job.state).toBe('ready_for_signing')
@@ -927,32 +973,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
       await expect(db.updateTable('greenfield_publisher_signing_audit_events').set({details: {tampered: true}} as never)
         .where('event_id', '=', auditEvent.event_id).execute()).rejects.toThrow(/append-only|permission denied/)
 
-      // Disposable verified payment evidence; the real annual entitlement gate still runs at publication.
-      const paidAt = new Date()
-      const annualOfferId = 'modula.builder.publish.annual'
-      const receiptId = `disposable-builder-payment-${randomUUID()}`
-      await setupDb.insertInto('greenfield_offers').values({offer_id: annualOfferId,
-        product_id: 'modula.builder-programme', kind: 'SUBSCRIPTION', display_name: 'Builder annual publication',
-        capabilities: sql`${JSON.stringify(['builder.publish'])}::jsonb`,
-        commercial_terms: sql`${JSON.stringify({currency: 'EUR', priceMinor: 1000})}::jsonb`,
-        trial_duration_seconds: null, state: 'ACTIVE', created_by_account_id: owner.accountId,
-        created_at: paidAt, updated_at: paidAt,
-      }).onConflict(oc => oc.column('offer_id').doNothing()).execute()
-      await setupDb.updateTable('greenfield_billing_adapter_registrations')
-        .set({state: 'ACTIVE', service_id: 'disposable-billing-verifier', updated_at: paidAt})
-        .where('adapter', '=', 'WEB').execute()
-      await setupDb.insertInto('greenfield_external_billing_receipts').values({
-        receipt_id: receiptId, adapter: 'WEB', external_transaction_id: receiptId,
-        owner_account_id: owner.accountId, owner_organisation_id: null,
-        product_id: 'modula.builder-programme', offer_id: annualOfferId,
-        state: 'VERIFIED', evidence_hash: 'b'.repeat(64),
-        verified_by_service_id: 'disposable-billing-verifier', observed_at: paidAt, created_at: paidAt,
-      }).execute()
-      await new GreenfieldEntitlementService(setupDb).grant(owner.accountId, {
-        offerId: annualOfferId, accountId: owner.accountId, source: 'WEB',
-        externalReceiptId: receiptId, provenanceReference: receiptId,
-        expiresAt: new Date(paidAt.getTime() + 365 * 86400_000).toISOString(),
-      })
+      await allowTestPublication()
 
       const publish = await api(owner.token, 'POST', `/v1/publisher/release-jobs/${jobId}/publish`, {})
       expect(publish.statusCode, publish.body).toBe(202)
@@ -965,6 +986,104 @@ describeIfDb('BUILDER-01 publisher release console', () => {
       expect((await api(owner.token, 'GET', `/v1/publisher/release-jobs/${jobId}/signing`)).json().data.auditHistory.map((event: any) => event.eventType))
         .toContain('publication_authorized')
     })
+
+    it.each(['module', 'panel'])('prepares, stages and independently verifies an RN %s through the authenticated Studio routes', async kind => {
+      const productId = kind === 'module' ? BUILDER_TEST_MODULE_ID : BUILDER_TEST_MODULE_ID + '-panel'
+      const before = studio.writes()
+      const dir = mkdtempSync(join(tmpdir(), 'studio-release-'))
+      const template = studioFixture()
+      const templateSha256 = studioDigest(template)
+      const target = {repositoryId: '7654321', repository: BUILDER_TEST_REPOSITORY, productId,
+        publisherId: BUILDER_TEST_PUBLISHER_ID, templateSha256, tokenFile: join(dir, 'token'), licenceEvidence: 'studio-disposable-licence'}
+      writeFileSync(target.tokenFile, 'studio-disposable-token')
+      writeFileSync(join(dir, 'targets'), JSON.stringify([target]))
+      writeFileSync(join(dir, 'template'), template)
+      const env: Record<string, string> = {MODULA_STUDIO_TEMPLATE_FILE: join(dir, 'template'), MODULA_STUDIO_TEMPLATE_SHA256: templateSha256,
+        MODULA_STUDIO_TARGETS_FILE: join(dir, 'targets'), MODULA_ONLINE_SIGNING_ENABLED: 'true'}
+      const old = Object.entries(env).map(([name]) => [name, process.env[name]] as const)
+      Object.assign(process.env, env)
+      try {
+        const recipe = {productId, publisherId: BUILDER_TEST_PUBLISHER_ID,
+          title: 'Weekend packing', kind, repository: BUILDER_TEST_REPOSITORY, items: ['Lunch', 'Tickets'],
+          version: '2.0.0-beta.1', notes: 'Check the essentials for a weekend outdoors.', contact: 'https://modula.digital'}
+        const prepare = '/v1/publisher/studio/prepare'
+        const submit = '/v1/publisher/studio/submit'
+        const request = {recipe, beta: true}
+        expect((await api(null, 'POST', prepare, request)).statusCode).toBe(401)
+        expect((await api(otherPublisher.token, 'POST', prepare, request)).statusCode).toBe(403)
+        const panel = await api(owner.token, 'POST', prepare, {recipe: {...recipe, kind: 'panel'}, beta: false})
+        expect(panel.statusCode, panel.body.slice(0, 280)).toBe(200)
+        expect(panel.json().data.reviewSha256).toBeUndefined()
+        expect((await api(owner.token, 'POST', prepare, {recipe: {...recipe, kind: kind === 'panel' ? 'module' : 'panel'}, beta: true})).statusCode).toBe(403)
+        studio.privacy(false)
+        expect((await api(owner.token, 'POST', prepare, request)).statusCode).toBeGreaterThanOrEqual(400)
+        studio.privacy(true)
+        const result = await api(owner.token, 'POST', prepare, request)
+        expect(result.statusCode, result.body.slice(0, 280)).toBe(200)
+        const {reviewSha256, packageSha256} = result.json().data
+        const send = {...request, reviewSha256}
+        await setupDb.updateTable('greenfield_sessions').set({recent_authentication_at: new Date(0)})
+          .where('account_id', '=', owner.accountId).execute()
+        const weak = await api(owner.token, 'POST', submit, send)
+        expect(weak.json()).toMatchObject({ok: false, error: {code: 'STEP_UP_REQUIRED'}})
+        await setupDb.updateTable('greenfield_sessions').set({authentication_strength: 'strong', recent_authentication_at: new Date()})
+          .where('account_id', '=', owner.accountId).execute()
+        expect((await api(owner.token, 'POST', submit, {...send, recipe: {...recipe, items: ['Changed']}})).statusCode).toBe(409)
+        expect(studio.writes()).toBe(before)
+        const submitted = await api(owner.token, 'POST', submit, send)
+        expect(submitted.statusCode, submitted.body.slice(0, 340)).toBe(202)
+        const jobId = submitted.json().data.jobId
+        await drain()
+        const approved = await getJob(jobId)
+        expect(approved.state, JSON.stringify(approved.validation)).toBe('ready_for_signing')
+        expect(approved.preview.digests.package).toBe(packageSha256)
+        const replay = await api(owner.token, 'POST', submit, send)
+        expect(replay.json().data).toMatchObject({jobId, state: 'ready_for_signing'})
+        expect(studio.writes()).toBe(before + 1)
+        const sign = await api(owner.token, 'POST', '/v1/publisher/release-jobs/' + jobId + '/sign', {})
+        expect(sign.statusCode, sign.body.slice(0, 320)).toBe(202)
+        await drain()
+        const signed = await getJob(jobId)
+        expect(signed.state, JSON.stringify(signed.logSummary)).toBe('ready_for_review')
+        expect(signed.signature.state).toBe('verified')
+        const mps = await db.selectFrom('greenfield_mps_ingestions').select('frontend_mode')
+          .where('release_id', '=', signed.releaseId).executeTakeFirstOrThrow()
+        expect(mps.frontend_mode).toBe('react-native')
+        await allowTestPublication()
+        const publish = await api(owner.token, 'POST', '/v1/publisher/release-jobs/' + jobId + '/publish', {})
+        expect(publish.statusCode, publish.body.slice(0, 320)).toBe(202)
+        await drain()
+        const published = await getJob(jobId)
+        expect(published.state, JSON.stringify(published.logSummary)).toBe('published')
+        const install = (token: string) => api(token, 'POST', '/v1/modules/' + productId + '/install',
+          {version: recipe.version, hostVersion: '1.3.0'}, {'idempotency-key': randomUUID()})
+        const stranger = await install(otherPublisher.token)
+        expect(stranger.body.slice(0, 480)).toContain('INSTALL_NOT_ENTITLED')
+        if (kind === 'panel') {
+          const codes = new DeveloperService(db, loadConfig())
+          const code = await codes.issueInstallCode(owner.accountId, productId, {maxUses: 1})
+          await codes.redeemInstallCode(otherPublisher.accountId, productId, {code: code.code})
+        }
+        const installer = kind === 'panel' ? otherPublisher.token : owner.token
+        const installed = await install(installer)
+        expect(installed.statusCode, installed.body.slice(0, 460)).toBe(202)
+        expect(installed.json().data.descriptor).toMatchObject({
+          artifact: {sha256: packageSha256}, trust: {verified: true}, contribution: {placement: kind},
+        })
+        const download = await api(installer, 'GET', '/v1/registry/artifacts/' + packageSha256)
+        expect(download.statusCode, download.statusCode === 200 ? '' : download.body.slice(0, 220)).toBe(200)
+        expect(studioDigest(download.rawPayload)).toBe(packageSha256)
+        expect(requestLogs.join('')).not.toContain('studio-disposable-token')
+      } finally {
+        studio.privacy(true)
+        for (const [name, value] of old) {
+          if (value === undefined) delete process.env[name]
+          else process.env[name] = value
+        }
+        rmSync(dir, {recursive: true, force: true})
+      }
+    })
+
 
     it('does not let another publisher inspect identities or sign the release', async () => {
       const {jobId} = await validatedJob({signer: null})

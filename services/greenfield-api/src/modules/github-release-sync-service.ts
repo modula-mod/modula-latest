@@ -1,8 +1,9 @@
 import {createHash, randomUUID} from 'node:crypto'
-import {ingestProductManifest, validateThemeArtifact, verifyReactNativeBundleBytes, type NormalizedMpsProduct} from '@modula/greenfield-product-standard'
+import {ingestProductManifest, validateThemeArtifact, type NormalizedMpsProduct} from '@modula/greenfield-product-standard'
 import {isSupportedModulePermission, manifestChecksum, type GreenfieldModuleManifest, type GreenfieldModulePermission} from '@modula/greenfield-module-manifest'
 import {gubicEngineAllowsGraphics, isGubicEngine} from '@modula/greenfield-module-registry-contracts'
 import type {ModulaDb} from '../database/client.js'
+import {verifyStudioInventory} from '../product-standard/rn-inventory.js'
 import {readTarGz, TarGzError, type TarEntries} from '../lib/tar-gz.js'
 import {GreenfieldMpsIngestService, verifyPresentationAssetBytes} from '../product-standard/ingest-service.js'
 import type {GreenfieldModuleReleaseRecord} from './module-domain.js'
@@ -319,19 +320,11 @@ export class GreenfieldGithubReleaseSyncService {
       throw moduleError('VALIDATION_FAILED', parsedProduct.diagnostics.map(item => `${item.code}: ${item.message}`).join('; ') || 'Invalid modula.product.json')
     }
     const product = parsedProduct.product
-    if (product.frontendMode === 'react-native' && product.reactNative) {
-      // Consume the inventory against the real package bytes before
-      // anything is imported: every platform bundle present, exact
-      // size and digest, plain JavaScript, host root registered.
-      // Storage then refuses by name in MPS ingest (migration above
-      // the fenced tip), so a valid RN package fails honestly here
-      // rather than importing a release with no frontend rows.
-      const bundleErrors = verifyReactNativeBundleBytes(product.reactNative, file)
-      if (bundleErrors.length) throw moduleError('VALIDATION_FAILED', bundleErrors.join('; '))
-      throw moduleError('CAPABILITY_UNAVAILABLE', 'React Native release package verified, but registry storage needs a migration above the fenced tip (frontend_mode, per-platform bundle rows and the application/vnd.modula.react-native+javascript (ios/android) and application/vnd.modula.react-native-web+javascript (web) media types)', {
-        placement: product.reactNative.placement,
-        platforms: product.reactNative.bundles.map(bundle => bundle.platform),
-      })
+    if (product.frontendMode === 'react-native') {
+      if (!product.reactNative) throw moduleError('VALIDATION_FAILED', 'Missing React Native inventory')
+      const errors = verifyStudioInventory(product, file)
+      if (errors.length) throw moduleError('VALIDATION_FAILED', errors.join('; '))
+      checks.push('reactNative.bundles')
     }
     const mps = JSON.parse(mpsBytes.toString('utf8')) as Record<string, any>
     // Channel honesty: a missing or unknown MPS channel fails here, before
@@ -354,6 +347,15 @@ export class GreenfieldGithubReleaseSyncService {
     const legacyBytes = file('modula.module.json')
     if (legacyBytes && provenance.standardManifestChecksum && sha256(legacyBytes) !== provenance.standardManifestChecksum) throw moduleError('VALIDATION_FAILED', 'modula.module.json checksum does not match provenance')
     assertAdapterConsistency({mps, product, manifest, legacy: legacyBytes ? parseJson(legacyBytes, 'modula.module.json') as Record<string, any> : null, provenance, repository, releaseTag})
+    const adapterKind = manifest.manifestVersion === 2 ? String(manifest.extensionProduct?.kind) : null
+    if (adapterKind === 'panel' && (!product.reactNative || product.kind !== 'panel')) {
+      throw moduleError('VALIDATION_FAILED', 'Standalone panel adapter requires a React Native panel')
+    }
+    if (product.reactNative && (adapterKind !== product.kind ||
+        manifest.source.commit !== provenance.releaseCommit || mps.source?.repository !== repository ||
+        provenance.frontendArtifact || provenance.frontendChecksum)) {
+      throw moduleError('VALIDATION_FAILED', 'React Native adapter or provenance does not match the release')
+    }
     checks.push('identity.consistent')
 
     const frontendPath = product.frontendArtifact?.path ?? null

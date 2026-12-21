@@ -1,3 +1,4 @@
+import {verifyStoredInventory} from './rn-inventory.js'
 import {createHash} from 'node:crypto'
 import {sql} from 'kysely'
 import {
@@ -39,17 +40,10 @@ export class GreenfieldMpsIngestService {
     }
     const product = result.product
     if (product.frontendMode === 'react-native') {
-      // Recognised and validated, not storable yet: the frontend_mode
-      // and media-type CHECK constraints (migrations 054/055 and the
-      // artifact media checks) predate React Native, and widening
-      // them needs a migration above the fenced tip 187. Refuse by
-      // name instead of hitting a constraint, storing a declarative
-      // row for JS bundles, or dropping the inventory silently.
-      throw moduleError('CAPABILITY_UNAVAILABLE', 'React Native frontends are validated but not storable yet: registry storage needs a migration above the fenced tip (frontend_mode, per-platform bundle rows and the application/vnd.modula.react-native+javascript (ios/android) and application/vnd.modula.react-native-web+javascript (web) media types)', {
-        frontendMode: product.frontendMode,
-        placement: product.reactNative?.placement ?? null,
-        platforms: product.reactNative?.bundles.map(bundle => bundle.platform) ?? [],
-      })
+      if (!input.distributionVerified || !input.releaseId || !product.reactNative || input.frontend) {
+        throw moduleError('VALIDATION_FAILED', 'React Native requires a release-bound package')
+      }
+      await verifyStoredInventory(this.db, input.releaseId, product, Buffer.from(input.bytes))
     }
     const packageMeta = (product.raw as Record<string, any>).distribution as Record<string, any> | undefined
     if (packageMeta) {
@@ -211,7 +205,7 @@ export class GreenfieldMpsIngestService {
           manifest_format: product.format,
           registry_kind: product.kind as any,
           // React Native was refused above; only stored modes reach here.
-          frontend_mode: product.frontendMode as 'none' | 'declarative' | 'host-contribution',
+          frontend_mode: product.frontendMode,
           backend_mode: product.backendMode,
           storage_mode: projection.storageMode,
           greenfield_backend_mode: product.greenfieldBackendMode,
