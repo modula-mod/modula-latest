@@ -184,8 +184,11 @@ export function buildEnvelope(
   if (!UUID_V7_PATTERN.test(input.aggregateId)) {
     throw new FederationEnvelopeError('MALFORMED', `aggregate_id ${input.aggregateId} is not a UUIDv7`)
   }
-  if (!Number.isInteger(input.sequence) || input.sequence < 1) {
-    throw new FederationEnvelopeError('MALFORMED', `sequence_or_clock ${input.sequence} must be an integer >= 1`)
+  if (!Number.isSafeInteger(input.sequence) || input.sequence < 1) {
+    throw new FederationEnvelopeError(
+      'MALFORMED',
+      `sequence_or_clock ${input.sequence} must be a safe integer >= 1`,
+    )
   }
   if (input.originNodeId.length === 0 || input.principalId.length === 0) {
     throw new FederationEnvelopeError('MALFORMED', 'origin_node_id and principal_id must be non-empty')
@@ -231,7 +234,7 @@ function parseEnvelopeShape(value: unknown): FederationEnvelope | null {
   if (typeof value.origin_node_id !== 'string' || value.origin_node_id.length === 0) return null
   if (typeof value.principal_id !== 'string' || value.principal_id.length === 0) return null
   if (typeof value.aggregate_id !== 'string' || !UUID_V7_PATTERN.test(value.aggregate_id)) return null
-  if (typeof value.sequence_or_clock !== 'number' || !Number.isInteger(value.sequence_or_clock) || value.sequence_or_clock < 1) {
+  if (typeof value.sequence_or_clock !== 'number' || !Number.isSafeInteger(value.sequence_or_clock) || value.sequence_or_clock < 1) {
     return null
   }
   if (typeof value.digest !== 'string' || !DIGEST_PATTERN.test(value.digest)) return null
