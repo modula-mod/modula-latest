@@ -157,6 +157,17 @@ export async function loadLogs(db: Executor, jobId: string, options: {after?: nu
   }))
 }
 
+function signingReceiptDto(stored: ReleaseJobRow['signing_receipt']): PublisherReleaseJob['signing']['receipt'] {
+  if (!stored) return null
+  const receipt = stored as NonNullable<PublisherReleaseJob['signing']['receipt']>
+  // The verifier stores the version via PostgreSQL ->> (text). Normalize
+  // only the API projection, preserving the original verification evidence.
+  const value: unknown = receipt.providerKeyVersion
+  const version = typeof value === 'string' && /^[1-9]\d*$/.test(value) ? Number(value) : value
+  if (version != null && (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)) return null
+  return {...receipt, providerKeyVersion: version ?? null}
+}
+
 export function toJobDto(row: ReleaseJobRow, logSummary: PublisherReleaseJobLogEntry[]): PublisherReleaseJob {
   const state = row.state as PublisherReleaseJobState
   const preview = (row.preview && Object.keys(row.preview as object).length ? row.preview : {
@@ -195,7 +206,7 @@ export function toJobDto(row: ReleaseJobRow, logSummary: PublisherReleaseJobLogE
       identityId: row.signing_identity_id,
       startedAt: row.signing_started_at ? new Date(row.signing_started_at).toISOString() : null,
       signedAt: row.signed_at ? new Date(row.signed_at).toISOString() : null,
-      receipt: (row.signing_receipt ?? null) as PublisherReleaseJob['signing']['receipt'],
+      receipt: signingReceiptDto(row.signing_receipt),
     },
     error: (row.error ?? null) as PublisherReleaseJob['error'],
     cancelledFromState: state === 'cancelled' ? cancelledFrom : null,

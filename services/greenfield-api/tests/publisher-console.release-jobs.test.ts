@@ -1052,6 +1052,10 @@ describeIfDb('BUILDER-01 publisher release console', () => {
         const signed = await getJob(jobId)
         expect(signed.state, JSON.stringify(signed.logSummary)).toBe('ready_for_review')
         expect(signed.signature.state).toBe('verified')
+        expect(signed.signing.receipt).toMatchObject({
+          providerKeyVersion: 1, grantId: onlineGrantId, approvalSha256: approved.signing.approval.sha256,
+        })
+        expect(signed.signing.receipt.productEpoch).toBeGreaterThanOrEqual(0)
         const mps = await db.selectFrom('greenfield_mps_ingestions').select('frontend_mode')
           .where('release_id', '=', signed.releaseId).executeTakeFirstOrThrow()
         expect(mps.frontend_mode).toBe('react-native')
