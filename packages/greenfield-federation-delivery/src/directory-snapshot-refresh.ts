@@ -68,6 +68,7 @@ function parseTimeMs(value: unknown): number | null {
 type SnapshotShape = {
   expiresAtMs: number
   documentExpiresAtMs: number
+  effectiveExpiresAtMs: number
   documentIssuedAtMs: number
   documentDigest: string
   ownRecord: DirectoryRecord | null
@@ -114,6 +115,10 @@ function readSnapshotShape(snapshot: unknown, ownNodeId: string): SnapshotShape 
   return {
     expiresAtMs,
     documentExpiresAtMs,
+    // The earlier of the two copies is binding: freshness and regression
+    // comparisons must use this, never either copy on its own, or a
+    // candidate could move one copy backwards while advancing the other.
+    effectiveExpiresAtMs: Math.min(expiresAtMs, documentExpiresAtMs),
     documentIssuedAtMs,
     documentDigest: document.digest,
     ownRecord,
@@ -145,13 +150,18 @@ export function decideDirectorySnapshotRefresh(
 
   // The candidate must be usable at decision time. At its expiry instant
   // it is already over: a document is usable strictly before expires_at.
+  // Both expiry copies are checked, so the candidate is refused when
+  // EITHER copy has passed -- equivalently, when its effective (earlier)
+  // expiry has passed -- with the distinct codes naming which copy lapsed.
   if (candidateShape.documentIssuedAtMs > nowMs) return refuse('CANDIDATE_NOT_YET_VALID')
   if (candidateShape.documentExpiresAtMs <= nowMs) return refuse('CANDIDATE_EXPIRED')
   if (candidateShape.expiresAtMs <= nowMs) return refuse('CANDIDATE_STALE')
 
   if (currentShape === null) return {accepted: true, reason: 'ACCEPTED'}
 
-  if (candidateShape.expiresAtMs < currentShape.expiresAtMs) return refuse('EXPIRY_REGRESSED')
+  if (candidateShape.effectiveExpiresAtMs < currentShape.effectiveExpiresAtMs) {
+    return refuse('EXPIRY_REGRESSED')
+  }
 
   // Own-node pinning: under an unchanged document, neither the own
   // record's manifest digest nor the own manifest the snapshot carries
@@ -169,8 +179,10 @@ export function decideDirectorySnapshotRefresh(
     }
   }
 
-  // Strictly fresher only: equal expiry buys nothing and refuses.
-  if (candidateShape.expiresAtMs <= currentShape.expiresAtMs) return refuse('NOT_FRESHER')
+  // Strictly fresher only: equal effective expiry buys nothing and refuses.
+  if (candidateShape.effectiveExpiresAtMs <= currentShape.effectiveExpiresAtMs) {
+    return refuse('NOT_FRESHER')
+  }
 
   return {accepted: true, reason: 'ACCEPTED'}
 }

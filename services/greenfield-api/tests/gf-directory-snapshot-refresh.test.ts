@@ -158,6 +158,11 @@ describe('directory snapshot refresh decision', () => {
     expect(decide({candidate})).toEqual({accepted: false, reason: 'CANDIDATE_STALE'})
   })
 
+  it('refuses a candidate at exactly its snapshot-expiry instant as stale', () => {
+    const candidate = fresherCandidate({snapshotExpiresAtMs: NOW.getTime()})
+    expect(decide({candidate})).toEqual({accepted: false, reason: 'CANDIDATE_STALE'})
+  })
+
   it('refuses a candidate issued in the future', () => {
     const candidate = fresherCandidate({
       issuedAtMs: NOW.getTime() + HOUR,
@@ -174,6 +179,41 @@ describe('directory snapshot refresh decision', () => {
   it('refuses a candidate with expiry equal to current (not strictly fresher)', () => {
     const candidate = fresherCandidate({expiresAtMs: NOW.getTime() + 4 * HOUR})
     expect(decide({candidate})).toEqual({accepted: false, reason: 'NOT_FRESHER'})
+  })
+
+  it('refuses expiry regression when the document expiry moves backwards while the snapshot expiry advances', () => {
+    // Divergent copies: document expires_at now+2h (backwards from the
+    // current now+4h) while snapshot-level expiresAt is now+8h. The
+    // earlier copy is binding, so this is a regression, not a refresh.
+    const candidate = fresherCandidate({
+      expiresAtMs: NOW.getTime() + 2 * HOUR,
+      snapshotExpiresAtMs: NOW.getTime() + 8 * HOUR,
+    })
+    expect(decide({candidate})).toEqual({accepted: false, reason: 'EXPIRY_REGRESSED'})
+  })
+
+  it('refuses a divergent-copies candidate whose effective expiry only equals current', () => {
+    // Document expires_at now+4h (equal to current) while snapshot-level
+    // expiresAt advances to now+8h: effective expiry buys nothing.
+    const candidate = fresherCandidate({
+      expiresAtMs: NOW.getTime() + 4 * HOUR,
+      snapshotExpiresAtMs: NOW.getTime() + 8 * HOUR,
+    })
+    expect(decide({candidate})).toEqual({accepted: false, reason: 'NOT_FRESHER'})
+  })
+
+  it('compares against the effective expiry of a divergent current snapshot too', () => {
+    // Current's binding expiry is its document copy (now+4h), not its
+    // snapshot copy (now+8h); a candidate effectively expiring at
+    // now+6h is therefore strictly fresher and accepts.
+    const current = snapshot({
+      issuedAtMs: NOW.getTime() - 2 * HOUR,
+      expiresAtMs: NOW.getTime() + 4 * HOUR,
+      snapshotExpiresAtMs: NOW.getTime() + 8 * HOUR,
+      documentDigest: 'document-digest-current',
+    })
+    const candidate = fresherCandidate({expiresAtMs: NOW.getTime() + 6 * HOUR})
+    expect(decide({current, candidate})).toEqual({accepted: true, reason: 'ACCEPTED'})
   })
 
   it('refuses an own-node record digest change under an unchanged document', () => {
