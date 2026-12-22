@@ -263,6 +263,12 @@ export function loadNodeIdentity(input: {
     )
   }
   const manifest = verification.manifest
+  if (manifest.previous_manifest_hash === null && previousManifest !== null) {
+    throw new FederationNodeConfigError(
+      'MANIFEST_INVALID',
+      'node manifest is a first manifest (previous_manifest_hash is null) but a previous node manifest file is present; refusing an incoherent node directory',
+    )
+  }
   if (verification.localProof && !input.allowLocalProof) {
     throw new FederationNodeConfigError(
       'LOCAL_PROOF_REFUSED',
