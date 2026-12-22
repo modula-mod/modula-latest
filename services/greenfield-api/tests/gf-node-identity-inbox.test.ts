@@ -145,6 +145,7 @@ function buildDocument(records: DirectoryRecord[], master: TestKey, issuedAt = n
     records,
     issued_at: issuedAt.toISOString(),
     expires_at: new Date(issuedAt.getTime() + 24 * HOUR).toISOString(),
+    signer_key_id: master.descriptor.keyId,
   }
   return {
     ...payload,

@@ -126,6 +126,7 @@ function makeDirectoryDocument(records, master, overrides = {}) {
     records,
     issued_at: '2026-12-04T00:00:00.000Z',
     expires_at: DAY,
+    signer_key_id: master.descriptor.keyId,
     ...overrides,
   }
   const digest = sha256Hex(canonicalJsonStringify(payload))
@@ -136,6 +137,7 @@ function makeDirectoryDocument(records, master, overrides = {}) {
 function makeDiscoveryRecord(principalId, homeNodeId, manifest, master, overrides = {}) {
   const payload = {
     protocol_version: 'greenfield-discovery-record/1.0',
+    signer_key_id: master.descriptor.keyId,
     principal_id: principalId,
     home_node_id: homeNodeId,
     authority_epoch: 1,
