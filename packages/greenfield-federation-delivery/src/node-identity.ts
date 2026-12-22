@@ -1,13 +1,19 @@
 import {createPrivateKey, createPublicKey} from 'node:crypto'
 import {closeSync, constants, existsSync, fstatSync, openSync, readFileSync, readSync, statSync} from 'node:fs'
 import {isAbsolute, join} from 'node:path'
-import {FEDERATION_PROTOCOL_VERSION} from '@modula/greenfield-federation'
+import {
+  FEDERATION_PROTOCOL_VERSION,
+  buildEnvelope,
+  type FederationEnvelope,
+  type FederationPrivacyClassification,
+} from '@modula/greenfield-federation'
 import {
   keyMaySignFederationEnvelope,
   publicKeyDerBase64,
   type GreenfieldKeyDescriptor,
 } from '@modula/greenfield-identity'
 import {buildAck, type FederationAck} from './ack.js'
+import {payloadDigest, signPayloadBinding} from './frame.js'
 import {verifyManifest, type NodeManifest} from './peer.js'
 
 /**
@@ -36,8 +42,9 @@ import {verifyManifest, type NodeManifest} from './peer.js'
  *   named blocker in docs/node/07-runtime-seam.md, not something to paper
  *   over by ignoring expiry.
  * - The private key file must not be group/world readable, and key material
- *   never leaves this module: callers get an `ackSigner` closure, never the
- *   KeyObject, and no error message contains file contents.
+ *   never leaves this module: callers get `ackSigner`, `envelopeSigner`
+ *   and `payloadBindingSigner` closures, never the KeyObject, and no
+ *   error message contains file contents.
  *
  * Nothing here mounts a route, opens a socket, or touches a database.
  */
@@ -220,6 +227,37 @@ export type LoadedNodeIdentity = {
   keyDescriptor: GreenfieldKeyDescriptor
   /** Signs delivery acks (D05-5). The private key itself never leaves this module. */
   ackSigner: (input: {eventId: string; transportNonce: string; receivedAt: Date}) => FederationAck
+  /**
+   * Signs federation envelopes (D03) with this node's own identity key.
+   * The origin is bound to this node's verified manifest, so the closure
+   * can only ever sign as this node; key policy is re-checked by
+   * `buildEnvelope` on every call, so a descriptor that stops being an
+   * ACTIVE NODE_IDENTITY key after load refuses instead of signing.
+   * The private key itself never leaves this module.
+   */
+  envelopeSigner: (input: {
+    eventId: string
+    principalId: string
+    aggregateId: string
+    sequence: number
+    privacyClassification: FederationPrivacyClassification
+    /** ISO 8601 expiry. Defaults to now + the envelope TTL inside `buildEnvelope`. */
+    expiry?: string
+    /** Clock for the default expiry, passed through to `buildEnvelope`. */
+    now?: Date
+  }) => FederationEnvelope
+  /**
+   * Signs the payload binding (D05 frame) for an envelope this node
+   * sends: the digest of the payload and the Ed25519 signature over
+   * {event_id, payload_digest}, exactly as `bindPayload` records them.
+   * Without this closure a sender would still need the raw key to bind
+   * a payload to its envelope, which is the gap the two-Child proof
+   * named. The private key itself never leaves this module.
+   */
+  payloadBindingSigner: (input: {
+    eventId: string
+    payload: unknown
+  }) => {payloadDigest: string; payloadSignature: string}
 }
 
 /**
@@ -352,5 +390,27 @@ export function loadNodeIdentity(input: {
         privateKey,
         keyDescriptor,
       ),
+    envelopeSigner: ({eventId, principalId, aggregateId, sequence, privacyClassification, expiry, now}) =>
+      buildEnvelope(
+        {
+          eventId,
+          originNodeId: manifest.node_id,
+          principalId,
+          aggregateId,
+          sequence,
+          privacyClassification,
+          expiry,
+          now,
+        },
+        privateKey,
+        keyDescriptor,
+      ),
+    payloadBindingSigner: ({eventId, payload}) => {
+      const digest = payloadDigest(payload)
+      return {
+        payloadDigest: digest,
+        payloadSignature: signPayloadBinding(eventId, digest, privateKey, keyDescriptor),
+      }
+    },
   }
 }
