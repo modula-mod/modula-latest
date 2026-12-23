@@ -168,6 +168,29 @@ export function computeGoalStreak(localDays: string[], todayLocal: string): numb
   return streak
 }
 
+/**
+ * Pure history math over the same distinct local progress days as
+ * computeGoalStreak (find 58): how many days carried positive progress
+ * at all, and the longest consecutive run ever. Derived on every read,
+ * never stored, so a timezone change re-derives them from the instants
+ * exactly like the current streak. Deliberately no grace or freeze day:
+ * goals have no declared cadence, so forgiving a specific miss would
+ * invent a schedule the person never set and make streakCurrentDays
+ * untrue. Forgiveness here is that history survives a miss.
+ */
+export function computeGoalProgressHistory(
+  localDays: string[],
+): {progressDays: number; streakLongestDays: number} {
+  const unique = [...new Set(localDays)].sort()
+  let longest = 0
+  let run = 0
+  for (let index = 0; index < unique.length; index += 1) {
+    run = index > 0 && dayNumber(unique[index]!) - dayNumber(unique[index - 1]!) === 1 ? run + 1 : 1
+    if (run > longest) longest = run
+  }
+  return {progressDays: unique.length, streakLongestDays: longest}
+}
+
 function entryToDto(row: EntryRow): GoalProgressEntryDto {
   return {
     id: row.entry_id,
@@ -487,6 +510,7 @@ export class GoalService {
       status: row.status,
       completedAt: row.completed_at?.toISOString() ?? null,
       streakCurrentDays: streak,
+      ...computeGoalProgressHistory(localDays),
       version: row.version,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),

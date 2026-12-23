@@ -53,6 +53,13 @@ export async function registerDeveloperRoutes(
   app.post('/v1/developer/programme/enrol', routeConfig.writeConfig, action((accountId) => developers.enrol(accountId), true))
   app.patch('/v1/admin/developer/programme/:accountId', routeConfig.writeConfig, action((operatorAccountId, request) => governance.setProgrammeState(operatorAccountId, String(request.params.accountId), String(request.body?.state), request.body?.reason), false, true))
   app.get('/v1/admin/developer/programme', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listProgrammeEnrolments(operatorAccountId, request.query ?? {})))
+  app.get('/v1/admin/developer/signing-recovery', {
+    ...routeConfig.profileConfig,
+    onSend: async (_request, reply, payload) => {
+      reply.header('Cache-Control', 'private, no-store')
+      return payload
+    },
+  }, action((operatorId, request) => accountOverview.signingRecovery(operatorId, request.id), false, true))
   app.post('/v1/admin/developer/accounts/lookup', routeConfig.writeConfig,
     action((operatorAccountId, request) => accountOverview.byHandle(operatorAccountId, request.body?.handle), false, true))
   app.post('/v1/admin/developer/accounts/:accountId/profile', routeConfig.writeConfig,

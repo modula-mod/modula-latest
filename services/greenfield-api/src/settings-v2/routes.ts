@@ -61,8 +61,8 @@ export async function registerSettingsV2Routes(
 
   app.get('/v1/accounts/me/app-preferences', routeConfig.profileConfig, action(auth => service.preferences(auth.accountId)))
   app.patch('/v1/accounts/me/app-preferences', routeConfig.writeConfig, action((auth, request) => service.updatePreferences(auth.accountId, request.body), {mutation: true}))
-  app.get('/v1/accounts/me/mutes', routeConfig.profileConfig, action(auth => service.mutes(auth.accountId)))
-  app.get('/v1/accounts/me/blocks', routeConfig.profileConfig, action(auth => service.blocks(auth.accountId)))
+  app.get('/v1/accounts/me/mutes', routeConfig.profileConfig, action((auth, request) => service.mutes(auth.accountId, request.query)))
+  app.get('/v1/accounts/me/blocks', routeConfig.profileConfig, action((auth, request) => service.blocks(auth.accountId, request.query)))
   app.get('/v1/creator/insights', routeConfig.profileConfig, action((auth, request) => service.insights(auth.accountId, request.query?.days)))
   app.post('/v1/creator/impressions', routeConfig.writeConfig, action((auth, request) => service.recordImpressions(auth.accountId, request.body), {mutation: true}))
   app.get('/v1/creator/payouts', routeConfig.profileConfig, action(auth => service.payouts(auth.accountId)))

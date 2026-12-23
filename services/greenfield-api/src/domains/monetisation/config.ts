@@ -7,7 +7,9 @@
  * them with an environment variable, no code change.
  *
  * - creatorShare 0.70 — YouTube Super Thanks parity (creator 70%).
- * - tipPlatformFee 0 — X takes 0% on tips; matched as the default.
+ * - tipPlatformFee 0 — modula takes 0% on tips (accepted
+ *   2026-12-17). This one is NOT a tunable default: a non-zero
+ *   environment value fails boot.
  * - payoutThresholdMinor 5000 ($50.00) — a payout must be worth
  *   moving; the threshold is the anti-dust rule.
  * - subscriptionTiers — X $2.99-$9.99 + TikTok Super Fan $9.99.
@@ -126,6 +128,20 @@ export function parseShare(raw: string | undefined, name: string, fallback: numb
   const value = Number(raw)
   if (!Number.isFinite(value) || value < 0 || value > 1) throw configError(`${name} must be a number 0-1`)
   return value
+}
+
+/** The accepted 0% tip platform fee, enforced rather than defaulted: any non-zero override fails boot. */
+export function parseTipPlatformFee(raw: string | undefined): number {
+  const value = parseShare(raw, 'MODULA_MONETISATION_TIP_PLATFORM_FEE', DEFAULT_TIP_PLATFORM_FEE)
+  if (value !== 0) {
+    throw configError('MODULA_MONETISATION_TIP_PLATFORM_FEE must be 0: modula takes a 0% platform fee on tips')
+  }
+  return value
+}
+
+/** Stripe can move money only when intents can also settle: secret key AND webhook secret, never one alone. */
+export function stripeConfigured(secretKey: string | null | undefined, webhookSecret: string | null | undefined): boolean {
+  return Boolean(secretKey?.trim() && webhookSecret?.trim())
 }
 
 export function parseThresholdMinor(raw: string | undefined): number {

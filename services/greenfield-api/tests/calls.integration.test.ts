@@ -139,7 +139,7 @@ describeIfDb('Calls v1: lifecycle, policy, TURN, VoIP registration and ticket-au
 
     // Privacy: video off, then nobody.
     const settings = (await authed(b.accessToken, 'GET', '/v1/me/call-settings')).json().data.settings
-    expect(settings).toMatchObject({incomingCalls: 'accepted_directs', allowVideo: true, relayOnly: false, version: 0})
+    expect(settings).toMatchObject({incomingCalls: 'accepted_directs', allowVideo: true, relayOnly: true, version: 0})
     expect((await authed(b.accessToken, 'PATCH', '/v1/me/call-settings', {allowVideo: false})).statusCode).toBe(400)
     expect((await authed(b.accessToken, 'PATCH', '/v1/me/call-settings', {allowVideo: false, expectedVersion: 0, sneaky: true})).statusCode).toBe(400)
     expect((await authed(b.accessToken, 'PATCH', '/v1/me/call-settings', {allowVideo: false, expectedVersion: 0})).json().data.settings.version).toBe(1)
@@ -187,7 +187,8 @@ describeIfDb('Calls v1: lifecycle, policy, TURN, VoIP registration and ticket-au
     expect(res.statusCode, res.body).toBe(200)
     expect(res.headers['cache-control']).toBe('no-store')
     const creds = res.json().data
-    expect(creds).toMatchObject({iceTransportPolicy: 'all', credentialVersion: 1, ttlSeconds: 600})
+    // Relay by default: a never chose, so the call must not expose a's IP.
+    expect(creds).toMatchObject({iceTransportPolicy: 'relay', credentialVersion: 1, ttlSeconds: 600})
     const turn = creds.iceServers.find((s: any) => s.username)
     expect(creds.iceServers[0]).toEqual({urls: ['stun:turn.example.test:3478']})
     expect(turn.urls).toEqual(['turn:turn.example.test:3478?transport=udp', 'turns:turn.example.test:5349?transport=tcp'])
@@ -199,8 +200,12 @@ describeIfDb('Calls v1: lifecycle, policy, TURN, VoIP registration and ticket-au
     expect(JSON.stringify(creds)).not.toContain(TURN_SECRET)
     for (let i = 0; i < 5; i++) await authed(a.accessToken, 'POST', `/v1/calls/${call.id}/media-credentials`, {})
     expect((await authed(a.accessToken, 'POST', `/v1/calls/${call.id}/media-credentials`, {})).statusCode).toBe(429)
+    // An explicit opt-out is preserved: b chose direct, so b gets 'all'.
+    expect((await authed(b.accessToken, 'PATCH', '/v1/me/call-settings', {relayOnly: false, expectedVersion: 0})).statusCode).toBe(200)
     await authed(b.accessToken, 'POST', `/v1/calls/${call.id}/accept`, {}, idem())
-    expect((await authed(b.accessToken, 'POST', `/v1/calls/${call.id}/media-credentials`, {})).statusCode).toBe(200)
+    const bCreds = await authed(b.accessToken, 'POST', `/v1/calls/${call.id}/media-credentials`, {})
+    expect(bCreds.statusCode, bCreds.body).toBe(200)
+    expect(bCreds.json().data.iceTransportPolicy).toBe('all')
     await authed(a.accessToken, 'POST', `/v1/calls/${call.id}/end`, {}, idem())
     expect((await authed(b.accessToken, 'POST', `/v1/calls/${call.id}/media-credentials`, {})).statusCode).toBe(409)
   })

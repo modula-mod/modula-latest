@@ -1225,6 +1225,123 @@ describeIf('Greenfield native accounts integration', () => {
     )
   })
 
+  it('reports TOTP status for the own account and never silently replaces an active authenticator (audit 10)', async () => {
+    const account = await createVerifiedAccountWithSession(app, db, {prefix: 'totpstatus'})
+    const headers = {authorization: `Bearer ${account.session.accessToken}`}
+    const status = () => app.inject({method: 'GET', url: '/v1/auth/totp/status', headers})
+
+    const unauthenticated = await app.inject({method: 'GET', url: '/v1/auth/totp/status'})
+    expect(unauthenticated.statusCode).toBe(401)
+
+    const off = await status()
+    expect(off.statusCode).toBe(200)
+    expect(off.headers['cache-control']).toContain('no-store')
+    expect(off.json().data).toEqual({
+      enabled: false,
+      confirmedAt: null,
+      lastUsedAt: null,
+      pendingEnrollment: false,
+      pendingEnrollmentExpiresAt: null,
+      recoveryCodesRemaining: 0,
+      recoveryCodesGeneratedAt: null,
+    })
+
+    const firstEnroll = await app.inject({method: 'POST', url: '/v1/auth/totp/enroll', headers, payload: {label: 'iPhone'}})
+    expect(firstEnroll.statusCode).toBe(200)
+    const first = firstEnroll.json().data
+    const pending = await status()
+    expect(pending.json().data).toMatchObject({enabled: false, pendingEnrollment: true, recoveryCodesRemaining: 0})
+    expect(pending.json().data.pendingEnrollmentExpiresAt).toBe(first.expiresAt)
+
+    // An expired challenge is not a resumable setup.
+    await db
+      .updateTable('greenfield_auth_challenges')
+      .set({expires_at: new Date(Date.now() - 1000)})
+      .where('challenge_id', '=', first.challengeId)
+      .execute()
+    expect((await status()).json().data).toMatchObject({enabled: false, pendingEnrollment: false, pendingEnrollmentExpiresAt: null})
+
+    const secondEnroll = await app.inject({method: 'POST', url: '/v1/auth/totp/enroll', headers, payload: {label: 'iPhone'}})
+    expect(secondEnroll.statusCode).toBe(200)
+    const second = secondEnroll.json().data
+    const enable = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/totp/verify',
+      headers,
+      payload: {challengeId: second.challengeId, code: await generateTotpFromProvisioningUri(second.provisioningUri)},
+    })
+    expect(enable.statusCode).toBe(200)
+    const recoveryCodes = enable.json().data.recoveryCodes.codes
+
+    const on = await status()
+    expect(on.json().data).toMatchObject({enabled: true, pendingEnrollment: false, recoveryCodesRemaining: 10})
+    expect(on.json().data.confirmedAt).toBeTruthy()
+    expect(on.json().data.recoveryCodesGeneratedAt).toBeTruthy()
+    // No secret, identifier or recovery code in the status read.
+    const onText = JSON.stringify(on.json().data)
+    expect(onText).not.toContain(new URL(second.provisioningUri).searchParams.get('secret'))
+    expect(onText).not.toContain(second.totpId)
+    expect(onText).not.toContain(second.methodId)
+    for (const code of recoveryCodes) expect(onText).not.toContain(code)
+
+    // Another account sees only its own (off) status.
+    const other = await createVerifiedAccountWithSession(app, db, {prefix: 'totpother'})
+    const otherStatus = await app.inject({
+      method: 'GET',
+      url: '/v1/auth/totp/status',
+      headers: {authorization: `Bearer ${other.session.accessToken}`},
+    })
+    expect(otherStatus.json().data).toMatchObject({enabled: false, recoveryCodesRemaining: 0})
+
+    // Setup while on is refused, and the active authenticator plus its
+    // recovery codes survive untouched.
+    const replace = await app.inject({method: 'POST', url: '/v1/auth/totp/enroll', headers, payload: {label: 'Other'}})
+    expect(replace.statusCode).toBe(409)
+    expect(replace.json().error.code).toBe('CONFLICT')
+    expect((await status()).json().data).toMatchObject({enabled: true, pendingEnrollment: false, recoveryCodesRemaining: 10})
+
+    // A pending enrollment that predates the guard (resurrected here the way
+    // a pre-guard row would look) cannot be verified over the active one.
+    await db
+      .updateTable('greenfield_totp_credentials')
+      .set({state: 'pending', revoked_at: null})
+      .where('totp_id', '=', first.totpId)
+      .execute()
+    await db
+      .updateTable('greenfield_auth_challenges')
+      .set({state: 'pending', expires_at: new Date(Date.now() + 10 * 60 * 1000)})
+      .where('challenge_id', '=', first.challengeId)
+      .execute()
+    const staleVerify = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/totp/verify',
+      headers,
+      payload: {challengeId: first.challengeId, code: await generateTotpFromProvisioningUri(first.provisioningUri)},
+    })
+    expect(staleVerify.statusCode).toBe(409)
+    expect(staleVerify.json().error.code).toBe('CONFLICT')
+    // The original authenticator still steps up; recovery codes unchanged.
+    const stepUp = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/step-up/totp',
+      headers,
+      payload: {code: await generateTotpFromProvisioningUri(second.provisioningUri)},
+    })
+    expect(stepUp.statusCode).toBe(200)
+    const afterStepUp = (await status()).json().data
+    expect(afterStepUp).toMatchObject({enabled: true, recoveryCodesRemaining: 10})
+    expect(afterStepUp.lastUsedAt).toBeTruthy()
+
+    const disabled = await app.inject({method: 'POST', url: '/v1/auth/totp/disable', headers})
+    expect(disabled.statusCode).toBe(200)
+    expect((await status()).json().data).toMatchObject({
+      enabled: false,
+      confirmedAt: null,
+      recoveryCodesRemaining: 0,
+      recoveryCodesGeneratedAt: null,
+    })
+  })
+
   it('rate-limits TOTP step-up attempts per account', async () => {
     const enrollTotp = async (account: {session: {accessToken: string}}) => {
       const headers = {authorization: `Bearer ${account.session.accessToken}`}

@@ -82,7 +82,8 @@ RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg libheif-examples libde265-0 \
  && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
  && groupadd --system modula \
- && useradd --system --gid modula --create-home modula
+ && useradd --system --gid modula --create-home modula \
+ && install -d -o modula -g modula -m 0750 /run/modula-signing-health
 COPY --from=build --chown=modula:modula /prod/api ./
 USER modula
 EXPOSE 4020

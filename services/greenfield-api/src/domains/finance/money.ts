@@ -81,6 +81,35 @@ export function derivedInvoiceStatus(input: {
   return {status: 'sent', isOverdue}
 }
 
+/**
+ * Each amount's share of the total in basis points (10000 = 100%), by
+ * largest remainder in BigInt: floors first, then the leftover points go
+ * to the largest remainders (ties: larger amount, then earlier index, so
+ * the result is deterministic for a given order). The shares sum to
+ * exactly 10000 whenever the total is positive — a segmented bar whose
+ * labels add to 99.99% or 100.01% is a lie about money. A zero total is
+ * all zeros, never a division by zero. Amounts must be non-negative.
+ */
+export function shareBasisPoints(amounts: number[]): number[] {
+  const total = amounts.reduce((sum, amount) => sum + BigInt(amount), 0n)
+  if (total <= 0n) return amounts.map(() => 0)
+  const parts = amounts.map((amount, index) => {
+    const scaled = BigInt(amount) * 10_000n
+    return {index, amount, floor: scaled / total, remainder: scaled % total}
+  })
+  const shares = parts.map(part => Number(part.floor))
+  let leftover = 10_000 - shares.reduce((sum, share) => sum + share, 0)
+  const order = [...parts].sort((a, b) =>
+    a.remainder !== b.remainder ? (a.remainder > b.remainder ? -1 : 1)
+      : b.amount - a.amount || a.index - b.index)
+  for (const part of order) {
+    if (leftover <= 0) break
+    shares[part.index] = shares[part.index]! + 1
+    leftover -= 1
+  }
+  return shares
+}
+
 /** Escape a user search string for ILIKE ... ESCAPE '\'. */
 export function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, character => `\\${character}`)

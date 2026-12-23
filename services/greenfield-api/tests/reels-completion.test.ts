@@ -63,10 +63,16 @@ describeIfDb('P7 Reels completion', () => {
     if (root) await rm(root, {recursive: true, force: true})
   })
 
-  async function videoPost(who: ReturnType<typeof identity>, text: string, audience: 'public' | 'private' = 'public') {
+  async function videoPost(who: ReturnType<typeof identity>, text: string, audience: 'public' | 'private' = 'public', durationSeconds: number | null = 60) {
     const video = Buffer.from('00000018667479706d703432000000006d70343269736f6d', 'hex')
     const upload = await attachments.createUpload(who.accountId, {filename: 'reel.mp4', mimeType: 'video/mp4', size: video.length})
     await attachments.upload(who.accountId, upload.uploadId, video)
+    // The fixture bytes are not a probeable movie; stand in for the upload
+    // probe result explicitly (null keeps the unprobed state, find 427).
+    if (durationSeconds !== null) {
+      await db.updateTable('attachments').set({duration_seconds: durationSeconds})
+        .where('attachment_id', '=', upload.attachmentId).execute()
+    }
     return posts.create(who.actorId, {text, audience, content: [{type: 'video', attachmentId: upload.attachmentId}]})
   }
 
@@ -146,6 +152,40 @@ describeIfDb('P7 Reels completion', () => {
     expect((await call('DELETE', `/v1/reels/${source.id}/remixes/${duetId}`, tokens.viewer)).statusCode).toBe(403)
     expect((await call('DELETE', `/v1/reels/${source.id}/remixes/${duetId}`, tokens.owner)).statusCode).toBe(200)
     expect((await call('GET', `/v1/reels/${source.id}/remixes`, tokens.viewer)).json().data.items).toHaveLength(1)
+  })
+
+  it('find 427: stitch fits the probed source, provenance carries the window, withdrawal cascades', async () => {
+    const source = await videoPost(owner, 'Ten second source', 'public', 10)
+    const take = await videoPost(viewer, 'Viewer stitch')
+    // Past the end of the footage the server probed: refused, not clamped.
+    expect((await call('POST', `/v1/reels/${source.id}/remixes`, tokens.viewer,
+      {reelId: take.id, kind: 'stitch', clipStartMs: 8000, clipEndMs: 11000})).statusCode).toBe(400)
+    const ok = await call('POST', `/v1/reels/${source.id}/remixes`, tokens.viewer,
+      {reelId: take.id, kind: 'stitch', clipStartMs: 2000, clipEndMs: 10000})
+    expect(ok.statusCode, ok.body).toBe(201)
+    // Provenance names the original and the exact window, for a timestamp link.
+    const byId = await call('GET', `/v1/reels/${take.id}`, tokens.stranger)
+    expect(byId.json().data.remixOf).toEqual(
+      {sourceReelId: source.id, kind: 'stitch', clipStartMs: 2000, clipEndMs: 10000})
+
+    // An unprobed source fails closed instead of inventing a duration.
+    const unprobed = await videoPost(owner, 'Unprobed source', 'public', null)
+    const otherTake = await videoPost(viewer, 'Another take')
+    expect((await call('POST', `/v1/reels/${unprobed.id}/remixes`, tokens.viewer,
+      {reelId: otherTake.id, kind: 'stitch', clipStartMs: 0, clipEndMs: 5000})).statusCode).toBe(409)
+
+    // A remix withdrawn from public view is not listed, id and window included.
+    await db.updateTable('posts').set({audience: 'private'}).where('id', '=', take.id).execute()
+    expect((await call('GET', `/v1/reels/${source.id}/remixes`, tokens.stranger)).json().data.items).toHaveLength(0)
+    await db.updateTable('posts').set({audience: 'public'}).where('id', '=', take.id).execute()
+
+    // Source no longer public: the remix stops naming it.
+    await db.updateTable('posts').set({audience: 'private'}).where('id', '=', source.id).execute()
+    expect((await call('GET', `/v1/reels/${take.id}`, tokens.stranger)).json().data.remixOf).toBeUndefined()
+    // Source deleted: same cascade, and its remix list is gone.
+    await db.updateTable('posts').set({audience: 'public', deleted_at: new Date()}).where('id', '=', source.id).execute()
+    expect((await call('GET', `/v1/reels/${take.id}`, tokens.stranger)).json().data.remixOf).toBeUndefined()
+    expect((await call('GET', `/v1/reels/${source.id}/remixes`, tokens.stranger)).statusCode).toBe(404)
   })
 
   it('groups a creator’s own reels into an ordered Series', async () => {
