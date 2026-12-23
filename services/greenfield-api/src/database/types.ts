@@ -2036,6 +2036,31 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_creator_subscription_surveys: {
+    survey_id: string
+    subscription_id: string
+    fan_account_id: string
+    creator_account_id: string
+    tier_id: string
+    kind: 'join' | 'leave'
+    reason_code: string
+    created_at: Date
+  }
+  greenfield_community_event_change_policies: {
+    event_id: string
+    self_service_enabled: boolean
+    closes_hours_before: number
+    updated_by_actor_id: string
+    updated_at: Date
+  }
+  greenfield_community_event_transfers: {
+    transfer_id: string
+    community_id: string
+    from_event_id: string
+    to_event_id: string
+    actor_id: string
+    created_at: Date
+  }
   greenfield_community_polls: {
     poll_id: string
     community_id: string
