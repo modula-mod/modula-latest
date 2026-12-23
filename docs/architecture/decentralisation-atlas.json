@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "6ad955b40e668e6cb6b9d1e3152b1f687cf406fb",
-    "migrationTip": "187_founder_signing_approval",
-    "migrationCount": 187,
+    "migrationsTreeSha": "10e17f6c22f301a1d6e3d32b6523d936235e245e",
+    "migrationTip": "188_call_links_chat_checklists",
+    "migrationCount": 188,
     "counts": {
-      "tables": 592,
+      "tables": 598,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
-        "secret": 30,
+        "account-private": 289,
+        "secret": 31,
         "internal": 171
       },
       "byReplication": {
         "replicable": 162,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 342
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 463,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -33,7 +33,7 @@
         "atproto": 8,
         "auth": 17,
         "billing": 28,
-        "calls": 8,
+        "calls": 10,
         "connections": 8,
         "data-platform": 8,
         "developer": 19,
@@ -43,7 +43,7 @@
         "live": 11,
         "mail": 11,
         "media": 2,
-        "messaging": 22,
+        "messaging": 26,
         "modules": 98,
         "moliboo": 33,
         "newsroom": 3,
@@ -1536,6 +1536,31 @@
       "classificationRule": "R-call-ids",
       "classificationSource": "rule",
       "notes": "Addressable call codes are re-issued at the destination."
+    },
+    {
+      "table": "greenfield_call_link_access",
+      "introducedIn": "188_call_links_chat_checklists.sql",
+      "source": "migration",
+      "owner": "calls",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-calls",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_call_links",
+      "introducedIn": "188_call_links_chat_checklists.sql",
+      "source": "migration",
+      "owner": "calls",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "secret",
+      "replication": "non-replicable",
+      "classificationRule": "R-call-links",
+      "classificationSource": "rule",
+      "notes": "Reusable call-link token hashes (migration 188); the raw token is shown once and never stored."
     },
     {
       "table": "greenfield_call_participants",
@@ -3574,6 +3599,54 @@
       "source": "migration",
       "owner": "messaging",
       "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-message",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_message_checklist_events",
+      "introducedIn": "188_call_links_chat_checklists.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-message",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_message_checklist_item_replies",
+      "introducedIn": "188_call_links_chat_checklists.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-message",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_message_checklist_items",
+      "introducedIn": "188_call_links_chat_checklists.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-message",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_message_checklists",
+      "introducedIn": "188_call_links_chat_checklists.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
       "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "non-replicable",

@@ -109,7 +109,6 @@ export function registerCallLinksChecklistsRoutes(
   })
 
   // ---- 477: checklist chat messages ----------------------------------------
-  const base = '/v1/conversations/:id/messages/:messageId/checklist'
   app.post('/v1/conversations/:id/checklists', write(params('id')), async (request, reply) => {
     const auth = requireCapability(request, reply, 'post:engage')
     if (!auth) return
@@ -120,14 +119,14 @@ export function registerCallLinksChecklistsRoutes(
       return reply.code(201).send(successEnvelope(result, request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to create checklist') }
   })
-  app.get(base, read(params('id', 'messageId')), async (request, reply) => {
+  app.get('/v1/conversations/:id/messages/:messageId/checklist', read(params('id', 'messageId')), async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     const {id, messageId} = request.params as any
     try { return reply.send(successEnvelope(await checklists.get(auth.actorId, id, messageId), request.id)) }
     catch (error) { return mapError(reply, error, request.id, 'Unable to load checklist') }
   })
-  app.get(`${base}/history`, read(params('id', 'messageId')), async (request, reply) => {
+  app.get('/v1/conversations/:id/messages/:messageId/checklist/history', read(params('id', 'messageId')), async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     const {id, messageId} = request.params as any
@@ -145,16 +144,16 @@ export function registerCallLinksChecklistsRoutes(
         return reply.send(successEnvelope(result, request.id))
       } catch (error) { return mapError(reply, error, request.id, fallback) }
     }
-  app.patch(base, write(params('id', 'messageId')),
+  app.patch('/v1/conversations/:id/messages/:messageId/checklist', write(params('id', 'messageId')),
     mutate('Unable to update checklist', (a, p, b) => checklists.update(a, p.id, p.messageId, b)))
-  app.post(`${base}/items`, write(params('id', 'messageId')),
+  app.post('/v1/conversations/:id/messages/:messageId/checklist/items', write(params('id', 'messageId')),
     mutate('Unable to add checklist item', (a, p, b) => checklists.addItem(a, p.id, p.messageId, b)))
-  app.post(`${base}/items/:itemId/tick`, write(params('id', 'messageId', 'itemId')),
+  app.post('/v1/conversations/:id/messages/:messageId/checklist/items/:itemId/tick', write(params('id', 'messageId', 'itemId')),
     mutate('Unable to tick checklist item', (a, p, b) => checklists.tick(a, p.id, p.messageId, p.itemId, b)))
-  app.patch(`${base}/items/:itemId`, write(params('id', 'messageId', 'itemId')),
+  app.patch('/v1/conversations/:id/messages/:messageId/checklist/items/:itemId', write(params('id', 'messageId', 'itemId')),
     mutate('Unable to edit checklist item', (a, p, b) => checklists.editItem(a, p.id, p.messageId, p.itemId, b)))
-  app.delete(`${base}/items/:itemId`, write(params('id', 'messageId', 'itemId')),
+  app.delete('/v1/conversations/:id/messages/:messageId/checklist/items/:itemId', write(params('id', 'messageId', 'itemId')),
     mutate('Unable to delete checklist item', (a, p) => checklists.deleteItem(a, p.id, p.messageId, p.itemId)))
-  app.post(`${base}/items/:itemId/replies`, write(params('id', 'messageId', 'itemId')),
+  app.post('/v1/conversations/:id/messages/:messageId/checklist/items/:itemId/replies', write(params('id', 'messageId', 'itemId')),
     mutate('Unable to reply to checklist item', (a, p, b) => checklists.replyToItem(a, p.id, p.messageId, p.itemId, b)))
 }

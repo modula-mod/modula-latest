@@ -5848,6 +5848,8 @@
       "greenfield_call_events",
       "greenfield_call_participants",
       "greenfield_calls",
+      "greenfield_conversation_members",
+      "greenfield_conversations",
       "profiles",
       "push_device_tokens"
     ],
@@ -5955,6 +5957,7 @@
       "blocks",
       "greenfield_accounts",
       "greenfield_call_ids",
+      "greenfield_call_links",
       "greenfield_call_participants",
       "greenfield_call_push_tokens",
       "greenfield_call_settings",
@@ -5967,6 +5970,7 @@
     "writes": [
       "greenfield_call_device_invitations",
       "greenfield_call_events",
+      "greenfield_call_links",
       "greenfield_call_participants",
       "greenfield_call_signalling_tickets",
       "greenfield_calls"
@@ -6033,6 +6037,169 @@
     "evidence": [
       "services/greenfield-api/src/domains/calls/service.ts#claimCallId",
       "services/greenfield-api/src/domains/calls/service.ts#requireEnabled"
+    ]
+  },
+  "GET /v1/calls/links": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#list"
+    ]
+  },
+  "POST /v1/calls/links": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "greenfield_call_links",
+      "greenfield_conversation_members",
+      "greenfield_conversations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#create",
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto"
+    ]
+  },
+  "DELETE /v1/calls/links/:linkId": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "greenfield_call_links",
+      "greenfield_conversation_members"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned",
+      "services/greenfield-api/src/domains/calls/call-links.ts#revoke"
+    ]
+  },
+  "PATCH /v1/calls/links/:linkId": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "call",
+      "greenfield_call_links",
+      "greenfield_conversations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned",
+      "services/greenfield-api/src/domains/calls/call-links.ts#update"
+    ]
+  },
+  "POST /v1/calls/links/:linkId/access/:actorId": {
+    "reads": [
+      "greenfield_call_link_access",
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_call_link_access",
+      "greenfield_conversation_members",
+      "lobby"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#access",
+      "services/greenfield-api/src/domains/calls/call-links.ts#admit",
+      "services/greenfield-api/src/domains/calls/call-links.ts#decide",
+      "services/greenfield-api/src/domains/calls/call-links.ts#expel",
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned"
+    ]
+  },
+  "GET /v1/calls/links/:linkId/lobby": {
+    "reads": [
+      "greenfield_call_link_access",
+      "greenfield_call_links",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#lobby",
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned",
+      "services/greenfield-api/src/domains/calls/call-links.ts#profile"
+    ]
+  },
+  "POST /v1/calls/links/:linkId/rotate": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "greenfield_call_links"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned",
+      "services/greenfield-api/src/domains/calls/call-links.ts#rotate"
+    ]
+  },
+  "POST /v1/calls/links/join": {
+    "reads": [
+      "blocks",
+      "call",
+      "greenfield_call_link_access",
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_call_link_access",
+      "greenfield_call_links",
+      "greenfield_conversation_members"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#access",
+      "services/greenfield-api/src/domains/calls/call-links.ts#admit",
+      "services/greenfield-api/src/domains/calls/call-links.ts#blockedBetween",
+      "services/greenfield-api/src/domains/calls/call-links.ts#byToken",
+      "services/greenfield-api/src/domains/calls/call-links.ts#join"
+    ]
+  },
+  "POST /v1/calls/links/resolve": {
+    "reads": [
+      "blocks",
+      "greenfield_call_link_access",
+      "greenfield_call_links",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#access",
+      "services/greenfield-api/src/domains/calls/call-links.ts#blockedBetween",
+      "services/greenfield-api/src/domains/calls/call-links.ts#byToken",
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#profile",
+      "services/greenfield-api/src/domains/calls/call-links.ts#resolve"
     ]
   },
   "GET /v1/channels": {
@@ -7498,6 +7665,7 @@
       "actors",
       "blocks",
       "greenfield_accounts",
+      "greenfield_call_links",
       "greenfield_call_participants",
       "greenfield_call_push_tokens",
       "greenfield_call_settings",
@@ -7510,6 +7678,7 @@
     "writes": [
       "greenfield_call_device_invitations",
       "greenfield_call_events",
+      "greenfield_call_links",
       "greenfield_call_participants",
       "greenfield_call_signalling_tickets",
       "greenfield_calls"
@@ -7532,6 +7701,39 @@
       "services/greenfield-api/src/domains/calls/service.ts#start",
       "services/greenfield-api/src/domains/calls/service.ts#toDto",
       "services/greenfield-api/src/domains/calls/service.ts#transition"
+    ]
+  },
+  "POST /v1/conversations/:id/checklists": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#create",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
     ]
   },
   "POST /v1/conversations/:id/disappearing": {
@@ -7669,6 +7871,260 @@
     "jobs": [],
     "confidence": "unresolved",
     "evidence": []
+  },
+  "GET /v1/conversations/:id/messages/:messageId/checklist": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#get",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "PATCH /v1/conversations/:id/messages/:messageId/checklist": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "checklist",
+      "greenfield_conversation_messages",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#checkRevision",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#update"
+    ]
+  },
+  "GET /v1/conversations/:id/messages/:messageId/checklist/history": {
+    "reads": [
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#history",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "POST /v1/conversations/:id/messages/:messageId/checklist/items": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#addItem",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#checkRevision",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "DELETE /v1/conversations/:id/messages/:messageId/checklist/items/:itemId": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#deleteItem",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#item",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "PATCH /v1/conversations/:id/messages/:messageId/checklist/items/:itemId": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#editItem",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#item",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "POST /v1/conversations/:id/messages/:messageId/checklist/items/:itemId/replies": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#item",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#replyToItem"
+    ]
+  },
+  "POST /v1/conversations/:id/messages/:messageId/checklist/items/:itemId/tick": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#item",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#tick"
+    ]
   },
   "GET /v1/conversations/:id/messages/:messageId/edits": {
     "reads": [],
