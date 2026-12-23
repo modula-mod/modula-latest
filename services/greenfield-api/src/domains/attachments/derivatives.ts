@@ -3,6 +3,8 @@ import {randomUUID} from 'node:crypto'
 import {access, readdir, rename, rm} from 'node:fs/promises'
 import {join} from 'node:path'
 import sharp from 'sharp'
+import type {AttachmentPlaceholderDto} from '@modula/api-contracts'
+import {generatePlaceholder} from './placeholder.js'
 
 /**
  * Filesystem derivatives for attachments: a small thumbnail and a larger
@@ -45,7 +47,7 @@ export function derivativeUrl(publicApiUrl: string, attachmentId: string, kind: 
   return `${publicApiUrl.replace(/\/+$/, '')}/v1/attachments/${attachmentId}/${kind}`
 }
 
-export type DerivativeResult = {thumbnailKey: string; previewKey: string}
+export type DerivativeResult = {thumbnailKey: string; previewKey: string; placeholder: AttachmentPlaceholderDto | null}
 
 export type DerivativeInput = {
   /** Directory holding the originals, i.e. `<mediaRoot>/attachments`. */
@@ -77,7 +79,7 @@ export async function generateImageDerivatives(input: DerivativeInput): Promise<
     const previewKey = derivativeKey(attachmentId, 'preview')
     await writeResizedJpeg(stillPath, join(attachmentsDir, thumbnailKey), THUMBNAIL_LONG_EDGE_PX)
     await writeResizedJpeg(stillPath, join(attachmentsDir, previewKey), PREVIEW_LONG_EDGE_PX)
-    return {thumbnailKey, previewKey}
+    return {thumbnailKey, previewKey, placeholder: await generatePlaceholder(stillPath)}
   } catch {
     await rm(join(attachmentsDir, derivativeKey(attachmentId, 'thumbnail')), {force: true})
     await rm(join(attachmentsDir, derivativeKey(attachmentId, 'preview')), {force: true})
@@ -101,7 +103,7 @@ export async function generateVideoPoster(input: DerivativeInput): Promise<Deriv
     const previewKey = derivativeKey(attachmentId, 'preview')
     await writeResizedJpeg(framePath, join(attachmentsDir, thumbnailKey), THUMBNAIL_LONG_EDGE_PX)
     await writeResizedJpeg(framePath, join(attachmentsDir, previewKey), PREVIEW_LONG_EDGE_PX)
-    return {thumbnailKey, previewKey}
+    return {thumbnailKey, previewKey, placeholder: await generatePlaceholder(framePath)}
   } catch {
     await rm(join(attachmentsDir, derivativeKey(attachmentId, 'thumbnail')), {force: true})
     await rm(join(attachmentsDir, derivativeKey(attachmentId, 'preview')), {force: true})

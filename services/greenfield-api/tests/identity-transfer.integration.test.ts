@@ -188,6 +188,29 @@ describeIfDb('Identity transfer + badges (migration 168)', () => {
     expect(overCap.statusCode).toBe(409)
   })
 
+  it('summary: owner reads what an owned identity holds; a foreign account gets 404', async () => {
+    const owner = await createVerifiedUser(`it-summary-${suffix}`, 'Summary Owner')
+    const other = await createVerifiedUser(`it-summary-other-${suffix}`, 'Other')
+    const identity = await createIdentity(owner, `summary-${suffix}`)
+
+    const res = await authed(owner, 'GET', `/v1/me/identities/${identity.actorId}/summary`)
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data.actorId).toBe(identity.actorId)
+    const summary = res.json().data.summary
+    expect(summary.handle).toBe(`summary-${suffix}`)
+    expect(summary).toMatchObject({followers: 0, following: 0, posts: 0, communities: 0, broadcastChannels: 0, publishers: 0})
+    expect(summary.notMoved).toContain('personal_moliboo')
+
+    // The primary identity summarises too (the native detail asks for it).
+    const primary = await authed(owner, 'GET', `/v1/me/identities/${owner.actorId}/summary`)
+    expect(primary.statusCode).toBe(200)
+
+    const foreign = await authed(other, 'GET', `/v1/me/identities/${identity.actorId}/summary`)
+    expect(foreign.statusCode).toBe(404)
+    const missing = await authed(owner, 'GET', '/v1/me/identities/actor-nope/summary')
+    expect(missing.statusCode).toBe(404)
+  })
+
   it('happy path: accept flips ownership, channels follow, the deed summary matches, nothing personal moves', async () => {
     const seller = await createVerifiedUser(`it-seller-${suffix}`, 'Seller')
     const buyer = await createVerifiedUser(`it-buyer-${suffix}`, 'Buyer')

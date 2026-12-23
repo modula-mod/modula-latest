@@ -580,7 +580,14 @@ export class IntelligenceCircuitService {
       to_state: toState,
       reason_codes: sql`${JSON.stringify(reasonCodes)}::jsonb`,
       definition_hash: sha256(canonicalJson(revision?.definition ?? {circuitId: row.circuit_id})),
-      created_at: sql<Date>`pg_catalog.clock_timestamp()`,
+      // Strictly increasing per Circuit, allocated by Postgres: a JS Date
+      // has millisecond precision and UUIDv7 tie-breaks are random within a
+      // millisecond, so validated and activated written in one transaction
+      // could read back reversed (migration-validation on #447 and #456).
+      // This transaction's own inserts are visible to MAX, so multi-event
+      // acts always order as written, and clock_timestamp keeps real time
+      // whenever it is ahead. No migration and no sequence column needed.
+      created_at: sql<Date>`(select greatest(pg_catalog.clock_timestamp(), coalesce(max(created_at) + interval '1 microsecond', pg_catalog.clock_timestamp())) from intelligence_circuit_events where circuit_id = ${row.circuit_id})`,
     }).execute()
   }
 }
