@@ -293,6 +293,9 @@ export class AttachmentService {
       const scheduledReservation = await trx.selectFrom('greenfield_scheduled_post_content').select('scheduled_post_id')
         .where('attachment_id', '=', attachmentId).executeTakeFirst()
       if (scheduledReservation) throw domainError('Scheduled post attachments must be removed from the scheduled post first', 'CONFLICT')
+      const reviewReservation = await trx.selectFrom('greenfield_review_room_versions').select('room_id')
+        .where('attachment_id', '=', attachmentId).executeTakeFirst()
+      if (reviewReservation) throw domainError('Review room videos cannot be removed here', 'CONFLICT')
       await trx.deleteFrom('attachments').where('attachment_id', '=', attachmentId).execute()
       return {storageKey: row.storage_key, thumbnailKey: row.thumbnail_key, previewKey: row.preview_key}
     })
