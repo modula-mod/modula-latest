@@ -80,6 +80,8 @@ describeIfDb('Messaging: conversations, requests and In-Mail', () => {
     expect(started.statusCode).toBe(201)
     const conversationId = started.json().data.conversation.id
     expect(started.json().data.conversation.participants[0].handle).toBe(beta.handle)
+    // C17: the sender is told this is a pending request, not yet a chat.
+    expect(started.json().data.conversation.requestState).toBe('pending')
 
     expect((await authed(beta.accessToken, 'GET', '/v1/conversations')).json().data.items).toEqual([])
     const requests = (await authed(beta.accessToken, 'GET', '/v1/message-requests')).json().data.items
@@ -94,10 +96,11 @@ describeIfDb('Messaging: conversations, requests and In-Mail', () => {
     const accepted = await authed(beta.accessToken, 'POST', `/v1/message-requests/${conversationId}/accept`, {})
     expect(accepted.statusCode).toBe(200)
     expect(accepted.json().data.conversation.id).toBe(conversationId)
+    expect(accepted.json().data.conversation.requestState).toBe('active')
 
     const inbox = (await authed(beta.accessToken, 'GET', '/v1/conversations')).json().data
     expect(inbox.items).toHaveLength(1)
-    expect(inbox.items[0]).toMatchObject({id: conversationId, kind: 'direct', unreadCount: 1})
+    expect(inbox.items[0]).toMatchObject({id: conversationId, kind: 'direct', requestState: 'active', unreadCount: 1})
     expect(inbox.items[0].lastMessage.body).toBe('Hi Beta!')
     expect((await authed(beta.accessToken, 'GET', '/v1/conversations/unread')).json().data.unreadCount).toBe(1)
 
@@ -248,9 +251,128 @@ describeIfDb('Messaging: conversations, requests and In-Mail', () => {
     const id = started.json().data.conversation.id
     expect((await authed(beta.accessToken, 'POST', `/v1/message-requests/${id}/decline`, {})).statusCode).toBe(200)
     expect((await authed(beta.accessToken, 'GET', '/v1/message-requests')).json().data.items).toEqual([])
-    expect((await authed(beta.accessToken, 'POST', `/v1/message-requests/${id}/accept`, {})).statusCode).toBe(404)
+    // C17: the viewer's own already-answered request is a 409; only a
+    // stranger or former member still gets a 404.
+    expect((await authed(beta.accessToken, 'POST', `/v1/message-requests/${id}/accept`, {})).statusCode).toBe(409)
     expect((await authed(alpha.accessToken, 'POST', '/v1/conversations', {handle: alpha.handle})).statusCode).toBe(400)
     expect((await authed(alpha.accessToken, 'POST', '/v1/conversations', {handle: 'no-such-handle-xyz'})).statusCode).toBe(404)
+  })
+
+  it('reports requestState on start and list: pending stranger, active follower, active group (C17)', async () => {
+    const suffix = `${runSuffix}${Math.random().toString(36).slice(2, 7)}`
+    const sender = await createVerifiedUser(`rsena${suffix}`.slice(0, 20), 'State Sender')
+    const stranger = await createVerifiedUser(`rsenb${suffix}`.slice(0, 20), 'State Stranger')
+    const friend = await createVerifiedUser(`rsenc${suffix}`.slice(0, 20), 'State Friend')
+    const now = new Date()
+    // The friend follows the sender, so their side starts active.
+    await db.insertInto('follows').values({id: `f-${suffix}`, follower_actor_id: friend.actorId, followed_actor_id: sender.actorId, created_at: now, updated_at: now, deleted_at: null, version: 1} as any).execute()
+
+    const pending = await authed(sender.accessToken, 'POST', '/v1/conversations', {handle: stranger.handle, text: 'Hello stranger'})
+    expect(pending.statusCode).toBe(201)
+    expect(pending.json().data.conversation).toMatchObject({kind: 'direct', requestState: 'pending'})
+    const pendingId = pending.json().data.conversation.id
+
+    const open = await authed(sender.accessToken, 'POST', '/v1/conversations', {handle: friend.handle, text: 'Hello friend'})
+    expect(open.statusCode).toBe(201)
+    expect(open.json().data.conversation).toMatchObject({kind: 'direct', requestState: 'active'})
+
+    // A group reflects only the viewer: the stranger invitee is still
+    // pending, the creator's group is active.
+    const group = await authed(sender.accessToken, 'POST', '/v1/groups', {title: 'State group', handles: [stranger.handle]})
+    expect(group.statusCode, group.body).toBe(201)
+    expect(group.json().data.conversation).toMatchObject({kind: 'group', requestState: 'active'})
+
+    const list = (await authed(sender.accessToken, 'GET', '/v1/conversations?limit=30')).json().data.items
+    expect(list.find((c: any) => c.id === pendingId).requestState).toBe('pending')
+    expect(list.find((c: any) => c.id === open.json().data.conversation.id).requestState).toBe('active')
+    expect(list.find((c: any) => c.id === group.json().data.conversation.id).requestState).toBe('active')
+
+    // A stranger to the conversation still gets a 404, never a 409.
+    expect((await authed(friend.accessToken, 'POST', `/v1/message-requests/${pendingId}/accept`, {})).statusCode).toBe(404)
+
+    const accepted = await authed(stranger.accessToken, 'POST', `/v1/message-requests/${pendingId}/accept`, {})
+    expect(accepted.statusCode).toBe(200)
+    expect(accepted.json().data.conversation.requestState).toBe('active')
+    const after = (await authed(sender.accessToken, 'GET', '/v1/conversations?limit=30')).json().data.items
+    expect(after.find((c: any) => c.id === pendingId).requestState).toBe('active')
+
+    // Already answered: neither answer can be replayed or flipped.
+    for (const action of ['accept', 'decline']) {
+      const again = await authed(stranger.accessToken, 'POST', `/v1/message-requests/${pendingId}/${action}`, {})
+      expect(again.statusCode).toBe(409)
+      expect(again.json().error.code).toBe('CONFLICT')
+    }
+    const member = await db.selectFrom('greenfield_conversation_members').select('state')
+      .where('conversation_id', '=', pendingId).where('actor_id', '=', stranger.actorId).executeTakeFirstOrThrow()
+    expect(member.state).toBe('active')
+  })
+
+  it('a declined request still reads pending to the sender, and a block does not change the field (C17)', async () => {
+    const suffix = `${runSuffix}${Math.random().toString(36).slice(2, 7)}`
+    const sender = await createVerifiedUser(`rdeca${suffix}`.slice(0, 20), 'Decline Sender')
+    const recipient = await createVerifiedUser(`rdecb${suffix}`.slice(0, 20), 'Decline Recipient')
+
+    const started = await authed(sender.accessToken, 'POST', '/v1/conversations', {handle: recipient.handle, text: 'Please? '})
+    expect(started.statusCode).toBe(201)
+    const id = started.json().data.conversation.id
+    expect(started.json().data.conversation.requestState).toBe('pending')
+
+    expect((await authed(recipient.accessToken, 'POST', `/v1/message-requests/${id}/decline`, {})).statusCode).toBe(200)
+
+    // The sender sees exactly what they saw before the decline: pending
+    // in the list, and pending again when re-opening the conversation.
+    const list = (await authed(sender.accessToken, 'GET', '/v1/conversations?limit=30')).json().data.items
+    expect(list.find((c: any) => c.id === id)).toMatchObject({kind: 'direct', requestState: 'pending'})
+    const reopened = await authed(sender.accessToken, 'POST', '/v1/conversations', {handle: recipient.handle})
+    expect(reopened.statusCode).toBe(200)
+    expect(reopened.json().data).toMatchObject({created: false, conversation: {id, requestState: 'pending'}})
+
+    // The recipient cannot flip their own answer afterwards.
+    for (const action of ['accept', 'decline']) {
+      const again = await authed(recipient.accessToken, 'POST', `/v1/message-requests/${id}/${action}`, {})
+      expect(again.statusCode).toBe(409)
+      expect(again.json().error.code).toBe('CONFLICT')
+    }
+
+    // Blocks are never consulted for requestState, so blocking the
+    // sender after declining leaves the field saying pending.
+    const now = new Date()
+    await db.insertInto('blocks').values({
+      id: `block-${suffix}`, blocker_actor_id: recipient.actorId, blocked_actor_id: sender.actorId,
+      created_at: now, updated_at: now, deleted_at: null, version: 1,
+    }).execute()
+    const blockedList = (await authed(sender.accessToken, 'GET', '/v1/conversations?limit=30')).json().data.items
+    expect(blockedList.find((c: any) => c.id === id)).toMatchObject({kind: 'direct', requestState: 'pending'})
+  })
+
+  it('concurrent accept and decline answer a request exactly once (C17)', async () => {
+    const suffix = `${runSuffix}${Math.random().toString(36).slice(2, 7)}`
+    const sender = await createVerifiedUser(`rraca${suffix}`.slice(0, 20), 'Race State Sender')
+    // Several independent requests, each raced once: the old
+    // check-then-unconditional-update shape let both answers succeed
+    // whenever both reads landed before either write.
+    for (let round = 0; round < 4; round += 1) {
+      const recipient = await createVerifiedUser(`rrac${round}${suffix}`.slice(0, 20), `Race Recipient ${round}`)
+      const started = await authed(sender.accessToken, 'POST', '/v1/conversations', {handle: recipient.handle, text: `Round ${round}`})
+      expect(started.statusCode).toBe(201)
+      const id = started.json().data.conversation.id
+
+      const [accept, decline] = await Promise.all([
+        authed(recipient.accessToken, 'POST', `/v1/message-requests/${id}/accept`, {}),
+        authed(recipient.accessToken, 'POST', `/v1/message-requests/${id}/decline`, {}),
+      ])
+      expect([accept.statusCode, decline.statusCode].sort()).toEqual([200, 409])
+      const loser = accept.statusCode === 409 ? accept : decline
+      expect(loser.json().error.code).toBe('CONFLICT')
+
+      // The stored state is the winner's, and the sender reads active
+      // only when the accept won — a winning decline still reads pending.
+      const member = await db.selectFrom('greenfield_conversation_members').select('state')
+        .where('conversation_id', '=', id).where('actor_id', '=', recipient.actorId).executeTakeFirstOrThrow()
+      expect(member.state).toBe(accept.statusCode === 200 ? 'active' : 'declined')
+      const list = (await authed(sender.accessToken, 'GET', '/v1/conversations?limit=30')).json().data.items
+      expect(list.find((c: any) => c.id === id).requestState).toBe(member.state === 'active' ? 'active' : 'pending')
+    }
   })
 
   it('sends, lists, reads and replies to In-Mail', async () => {
@@ -282,6 +404,10 @@ describeIfDb('Messaging: conversations, requests and In-Mail', () => {
   })
 
   async function createVerifiedUser(handle: string, displayName: string) {
+    // Registration is auth-rate-limited per address; this suite now
+    // creates more accounts than one window allows (same clear other
+    // suites do in their user helper).
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
     const password = 'secure-pass-word-1'
     const email = `${handle}@example.com`
     const register = await app.inject({

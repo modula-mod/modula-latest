@@ -6,8 +6,20 @@ import type {Database, GreenfieldSearchEntityType} from '../../database/types.js
 import type {ParsedSearchRequest, SearchActorContext, SearchCursor, SearchDocumentRow, SearchLimits, SearchReindexInput} from './contracts.js'
 import {decodeSearchCursor, encodeSearchCursor, filtersForPersistence} from './query-parser.js'
 import {entityRankingWeight} from './ranking.js'
+import {advancedSearchPredicates, liveSocialPredicates} from './advanced-filters.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
+
+/** Find 406: enough for a person's real searches, small enough that the list stays a list. */
+export const SAVED_SEARCH_LIMIT = 50
+
+function savedSearchNameTaken(error: unknown): boolean {
+  return Boolean(error && typeof error === 'object' && 'code' in error && (error as {code?: string}).code === '23505')
+}
+
+function nameTakenError(): Error {
+  return Object.assign(new Error('You already have a saved search with that name'), {code: 'CONFLICT'})
+}
 
 type SearchRows = {
   document_id: string
@@ -29,6 +41,15 @@ type SearchRows = {
   updated_at: Date
   indexed_at: Date
   score: string | number | null
+  score_text_match: string | number | null
+  score_exact_handle: string | number | null
+  score_handle_prefix: string | number | null
+  score_exact_title: string | number | null
+  score_title_prefix: string | number | null
+  score_requested_tags: string | number | null
+  score_result_type: string | number | null
+  score_recency: string | number | null
+  score_publisher_trust: string | number | null
 }
 
 export class SearchRepository {
@@ -330,20 +351,38 @@ export class SearchRepository {
 
   async createSaved(accountId: string, input: {name: string; query: string; filters: Record<string, unknown>}) {
     const now = new Date()
-    const row = await this.db
-      .insertInto('saved_searches')
-      .values({
-        saved_search_id: `saved-search-${randomUUID()}`,
-        account_id: accountId,
-        name: input.name,
-        query: input.query,
-        filters: jsonb(input.filters),
-        created_at: now,
-        updated_at: now,
+    try {
+      return await this.db.transaction().execute(async trx => {
+        // One writer per account for the count, so two quick saves cannot
+        // both read 49 and land on 51.
+        await sql`SELECT pg_advisory_xact_lock(hashtext(${'saved-searches:' + accountId}))`.execute(trx)
+        const existing = await trx
+          .selectFrom('saved_searches')
+          .select(sql<number>`count(*)::int`.as('count'))
+          .where('account_id', '=', accountId)
+          .executeTakeFirst()
+        if ((existing?.count ?? 0) >= SAVED_SEARCH_LIMIT) {
+          throw Object.assign(new Error(`You can keep up to ${SAVED_SEARCH_LIMIT} saved searches. Remove one first.`), {code: 'CONFLICT'})
+        }
+        const row = await trx
+          .insertInto('saved_searches')
+          .values({
+            saved_search_id: `saved-search-${randomUUID()}`,
+            account_id: accountId,
+            name: input.name,
+            query: input.query,
+            filters: jsonb(input.filters),
+            created_at: now,
+            updated_at: now,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow()
+        return savedSearch(row)
       })
-      .returningAll()
-      .executeTakeFirstOrThrow()
-    return savedSearch(row)
+    } catch (error) {
+      if (savedSearchNameTaken(error)) throw nameTakenError()
+      throw error
+    }
   }
 
   async listSaved(accountId: string) {
@@ -352,7 +391,16 @@ export class SearchRepository {
   }
 
   async patchSaved(accountId: string, savedSearchId: string, input: {name?: string; query?: string; filters?: Record<string, unknown>}) {
-    const row = await this.db
+    const row = await this.patchSavedRow(accountId, savedSearchId, input).catch(error => {
+      if (savedSearchNameTaken(error)) throw nameTakenError()
+      throw error
+    })
+    if (!row) throw Object.assign(new Error('Saved search not found'), {code: 'NOT_FOUND'})
+    return savedSearch(row)
+  }
+
+  private async patchSavedRow(accountId: string, savedSearchId: string, input: {name?: string; query?: string; filters?: Record<string, unknown>}) {
+    return this.db
       .updateTable('saved_searches')
       .set({
         ...(input.name ? {name: input.name} : {}),
@@ -364,8 +412,6 @@ export class SearchRepository {
       .where('saved_search_id', '=', savedSearchId)
       .returningAll()
       .executeTakeFirst()
-    if (!row) throw Object.assign(new Error('Saved search not found'), {code: 'NOT_FOUND'})
-    return savedSearch(row)
   }
 
   async deleteSaved(accountId: string, savedSearchId: string): Promise<boolean> {
@@ -534,8 +580,14 @@ export class SearchRepository {
     const orderBy = orderBySql(input.sort)
     const handleQuery = input.normalizedQuery.replace(/^@/, '')
 
+    // Find 987: the score is built from named components in one place
+    // and summed in the next, so the explanation a result carries is
+    // the ranking that ran, never a second description of it. Two
+    // guards ride along: an empty handle query (searching "@") no
+    // longer awards exact/prefix handle points to every document with
+    // no handle, and the no-tag sentinel can no longer earn tag points.
     const result = await sql<SearchRows>`
-      WITH ranked AS (
+      WITH components AS (
         SELECT
           document_id,
           entity_type,
@@ -555,14 +607,13 @@ export class SearchRepository {
           created_at,
           updated_at,
           indexed_at,
-          (
-            ts_rank_cd(search_vector, websearch_to_tsquery('english', ${input.query})) * 100
-            + (CASE WHEN lower(coalesce(metadata->>'handle', '')) = ${handleQuery} THEN 90 ELSE 0 END)::float
-            + (CASE WHEN lower(coalesce(metadata->>'handle', '')) LIKE ${`${escapeLike(handleQuery)}%`} THEN 45 ELSE 0 END)::float
-            + (CASE WHEN lower(coalesce(title, '')) = ${input.normalizedQuery} THEN 70 ELSE 0 END)::float
-            + (CASE WHEN lower(coalesce(title, '')) LIKE ${`${escapeLike(input.normalizedQuery)}%`} THEN 35 ELSE 0 END)::float
-            + (CASE WHEN tags && ${tagFilter}::text[] THEN 20 ELSE 0 END)::float
-            + CASE entity_type
+          (ts_rank_cd(search_vector, websearch_to_tsquery('english', ${input.query})) * 100)::float AS score_text_match,
+          (CASE WHEN ${handleQuery} <> '' AND lower(coalesce(metadata->>'handle', '')) = ${handleQuery} THEN 90 ELSE 0 END)::float AS score_exact_handle,
+          (CASE WHEN ${handleQuery} <> '' AND lower(coalesce(metadata->>'handle', '')) LIKE ${`${escapeLike(handleQuery)}%`} THEN 45 ELSE 0 END)::float AS score_handle_prefix,
+          (CASE WHEN lower(coalesce(title, '')) = ${input.normalizedQuery} THEN 70 ELSE 0 END)::float AS score_exact_title,
+          (CASE WHEN lower(coalesce(title, '')) LIKE ${`${escapeLike(input.normalizedQuery)}%`} THEN 35 ELSE 0 END)::float AS score_title_prefix,
+          (CASE WHEN ${input.tags.length > 0} AND tags && ${tagFilter}::text[] THEN 20 ELSE 0 END)::float AS score_requested_tags,
+          (CASE entity_type
               WHEN 'profile' THEN ${rankWeights.profile}::float
               WHEN 'module' THEN ${rankWeights.module}::float
               WHEN 'module-release' THEN ${rankWeights.release}::float
@@ -570,17 +621,22 @@ export class SearchRepository {
               WHEN 'vault-folder' THEN ${rankWeights.folder}::float
               WHEN 'module-record' THEN ${rankWeights.record}::float
               ELSE ${rankWeights.post}::float
-            END
-            + LEAST(10, GREATEST(0, 10 - EXTRACT(EPOCH FROM (NOW() - updated_at)) / 86400 / 14))::float
-            + (CASE
+            END)::float AS score_result_type,
+          LEAST(10, GREATEST(0, 10 - EXTRACT(EPOCH FROM (NOW() - updated_at)) / 86400 / 14))::float AS score_recency,
+          (CASE
               WHEN entity_type IN ('module','module-release') AND metadata->>'trustState' = 'firstParty' THEN 8
               WHEN entity_type IN ('module','module-release') AND metadata->>'trustState' = 'verifiedPublisher' THEN 4
               ELSE 0
-            END)::float
-          )::float AS score
+            END)::float AS score_publisher_trust
         FROM search_documents
         WHERE ${searchPredicates(input, actor)}
           AND entity_type = ANY(${input.entityTypes}::text[])
+      ), ranked AS (
+        SELECT *,
+          (score_text_match + score_exact_handle + score_handle_prefix + score_exact_title
+            + score_title_prefix + score_requested_tags + score_result_type + score_recency
+            + score_publisher_trust)::float AS score
+        FROM components
       )
       SELECT *
       FROM ranked
@@ -638,6 +694,8 @@ function searchPredicates(input: ParsedSearchRequest, actor: SearchActorContext)
           AND (${updatedAfter}::timestamptz IS NULL OR updated_at >= ${updatedAfter})
           AND (${updatedBefore}::timestamptz IS NULL OR updated_at <= ${updatedBefore})
           AND (${input.tags.length === 0} OR tags && ${tagFilter}::text[])
+          AND ${liveSocialPredicates(actor)}
+          AND ${advancedSearchPredicates(input)}
           AND (
             search_vector @@ websearch_to_tsquery('english', ${input.query})
             OR lower(coalesce(title, '')) LIKE ${likePattern}
@@ -722,6 +780,17 @@ function toSearchDocumentRow(row: SearchRows): SearchDocumentRow {
     updatedAt: row.updated_at.toISOString(),
     indexedAt: row.indexed_at.toISOString(),
     score: Number(row.score ?? 0),
+    scoreComponents: {
+      textMatch: Number(row.score_text_match ?? 0),
+      exactHandle: Number(row.score_exact_handle ?? 0),
+      handlePrefix: Number(row.score_handle_prefix ?? 0),
+      exactTitle: Number(row.score_exact_title ?? 0),
+      titlePrefix: Number(row.score_title_prefix ?? 0),
+      requestedTags: Number(row.score_requested_tags ?? 0),
+      resultType: Number(row.score_result_type ?? 0),
+      recency: Number(row.score_recency ?? 0),
+      publisherTrust: Number(row.score_publisher_trust ?? 0),
+    },
   }
 }
 

@@ -20,6 +20,27 @@ export type PostMediaDto = {
 export type AttachmentKind = 'image' | 'video' | 'audio' | 'pdf' | 'document' | 'unknown'
 export type AttachmentStatus = 'created' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'failed' | 'expired' | 'rejected'
 
+/** Find 856: the point a crop must not lose, chosen by the image's author. Normalised in the image as displayed (orientation applied), (0, 0) top-left, (1, 1) bottom-right. Never detected by the server, and not redaction: the original is unchanged. */
+export type AttachmentFocalPointDto = {x: number; y: number}
+/**
+ * Find 992: a tiny server-generated placeholder carried inline with the
+ * attachment, so a card can show a recognisable soft version in the right
+ * shape while the real bytes load. Version 1 is width x height pixels
+ * (at most 8 on the long edge), row-major from the top-left, each pixel
+ * one big-endian RGBA4444 word in base64 `pixels` (red in the top four
+ * bits, then green, blue, alpha; a nibble n expands to n * 17). Alpha is
+ * kept. `averageColor` is the alpha-weighted mean as #RRGGBB, or null for
+ * a fully transparent still. Absence means no placeholder was generated,
+ * never a guessed colour; opaque (E2EE) blobs never carry one.
+ */
+export type AttachmentPlaceholderDto = {
+  version: 1
+  width: number
+  height: number
+  averageColor: string | null
+  pixels: string
+}
+
 export type AttachmentDto = {
   id: string
   kind: AttachmentKind
@@ -35,6 +56,9 @@ export type AttachmentDto = {
   originalURL?: string
   previewURL?: string
   thumbnailURL?: string
+  /** Present only on an image whose author set one (find 856). Absence means no chosen point, never a guessed centre. */
+  focalPoint?: AttachmentFocalPointDto
+  placeholder?: AttachmentPlaceholderDto
 }
 
 export type PostContentDto = {
@@ -287,6 +311,16 @@ export type PostArticleSummaryDto = {
 export type PostArticleDto = PostArticleSummaryDto & {
   postId: string
   body: ArticleBlock[]
+  /**
+   * Find 226: resolved URLs for attachment-backed images (header and
+   * in-body), keyed by attachmentId. A side map, never a `url` injected
+   * into a block: the input contract is attachmentId XOR url, so blocks
+   * must round-trip through a patch unchanged. Omitted when the article
+   * has no attachment images. No new disclosure — these are the same
+   * URLs `renderedHtml` and `headerImageUrl` already carry, behind the
+   * same audience check.
+   */
+  imageUrls?: Record<string, string>
   /** Server-rendered from the blocks (escaped, http(s) links only). */
   renderedHtml: string
   version: number

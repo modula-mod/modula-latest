@@ -69,6 +69,16 @@ export function applyEnvelope(
     }
   }
   const expectedSequence = state.nextSequenceByAggregate.get(envelope.aggregate_id) ?? 1
+  // Loaded state is an input, not a given: a sequence starts at 1 and
+  // advances by 1, so anything else (NaN included, whose comparisons are
+  // both false and would let any sequence apply) fails closed untouched.
+  if (!Number.isSafeInteger(expectedSequence) || expectedSequence < 1) {
+    return {
+      outcome: 'rejected',
+      reason: 'MALFORMED',
+      detail: `loaded expected sequence ${expectedSequence} for aggregate ${envelope.aggregate_id} is not a safe integer >= 1`,
+    }
+  }
   if (envelope.sequence_or_clock < expectedSequence) {
     return {
       outcome: 'duplicate',

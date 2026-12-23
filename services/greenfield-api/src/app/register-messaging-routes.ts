@@ -31,7 +31,11 @@ const MESSAGING_FRAME_MAX_BYTES = 8192
 function mapDomainError(reply: any, error: any, requestId: string, fallback: string) {
   const code = error?.code
   if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'MAILBOX_CREDENTIAL_UNAVAILABLE' || code === 'CONVERSATION_ENCRYPTED') {
-    return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId))
+    // Structured details a domain error deliberately carries (for example
+    // the unavailable handles of a refused group) ride the envelope's
+    // details field; anything else stays message-only.
+    const details = error.details && typeof error.details === 'object' && !Array.isArray(error.details) ? error.details : undefined
+    return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId, {details}))
   }
   const route = reply.request?.routeOptions?.url ?? reply.request?.raw?.url
   reply.log?.error?.(
@@ -415,6 +419,10 @@ export async function registerMessagingRoutes(
       maxAttachmentsPerMessage: MESSAGE_ATTACHMENTS_MAX,
       e2ee: {
         enabled: e2eeEnabled,
+        // Per-chat encrypted/standard choice: enable is key-guarded,
+        // disable and the switch history answer even when enabled is
+        // false, so a client can always offer the way back to standard.
+        modeSwitch: true,
         media: e2eeEnabled,
         maxBlobBytes: E2EE_MEDIA_MAX_BLOB_BYTES,
         maxAttachmentsPerMessage: E2EE_MEDIA_MAX_ATTACHMENTS,

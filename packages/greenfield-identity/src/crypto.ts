@@ -25,7 +25,12 @@ export function ed25519Sign(privateKey: KeyObject, data: Uint8Array): string {
 /**
  * Ed25519 verify. Returns false (never throws) for a malformed public key,
  * malformed signature, or a signature that does not match — verification is
- * fail-closed and the caller reports the reason, not the exception.
+ * fail-closed and the caller reports the reason, not the exception. The
+ * key material itself must be Ed25519: node:crypto verify(null, ...)
+ * also verifies RSA, EC and Ed448 signatures, so without the type check
+ * a peer key directory could mislabel such a key algorithm Ed25519 and
+ * have its signatures accepted under an algorithm this protocol never
+ * agreed to.
  */
 export function ed25519Verify(
   publicKeyDerBase64: string,
@@ -38,6 +43,7 @@ export function ed25519Verify(
       format: 'der',
       type: 'spki',
     })
+    if (publicKey.asymmetricKeyType !== 'ed25519') return false
     return verify(null, data, publicKey, Buffer.from(signatureBase64, 'base64'))
   } catch {
     return false

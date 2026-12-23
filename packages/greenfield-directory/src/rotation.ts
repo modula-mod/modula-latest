@@ -223,6 +223,17 @@ export function verifyNodeRotationRecord(
   if (typeof record !== 'object' || record === null) {
     return {valid: false, reason: 'MALFORMED', detail: 'Rotation record must be an object'}
   }
+  // 1. The record names the node whose stored key directory verifies it.
+  // Key ids are only unique per node, so without this binding valid
+  // signatures over a record naming another node (or no node) would
+  // verify against this node's directory.
+  if (
+    typeof record.nodeId !== 'string' ||
+    record.nodeId.length === 0 ||
+    record.nodeId !== storedManifestKeyDirectory.nodeId
+  ) {
+    return {valid: false, reason: 'ROTATION_INVALID', detail: 'Rotation record nodeId does not match the stored key directory node'}
+  }
   const rotatedAtMs = new Date(record.rotatedAt).getTime()
   if (Number.isNaN(rotatedAtMs)) {
     return {valid: false, reason: 'MALFORMED', detail: 'rotatedAt must be an ISO 8601 timestamp'}

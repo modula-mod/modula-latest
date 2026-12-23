@@ -6,6 +6,7 @@ import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
+import {publishDueScheduledPosts} from '../../greenfield-worker/src/scheduled-posts/publish.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -286,6 +287,177 @@ describeIfDb('Posts P13 scheduling and edit', () => {
     expect(await db.selectFrom('attachments').selectAll().where('attachment_id', '=', failedId).execute()).toHaveLength(1)
   })
 
+  // Find 179: failed recovery. Retry only from failed, attachments
+  // re-validated, a fresh due job, the pending cap, and cancel-failed.
+  async function failRow(id: string, reason = 'attempts-exhausted', attempts = 5) {
+    await db.updateTable('greenfield_scheduled_posts')
+      .set({state: 'failed', failure_reason: reason, attempts})
+      .where('scheduled_post_id', '=', id).execute()
+  }
+  const retryCall = (user: User, id: string, payload: Record<string, unknown>) =>
+    authed(user.accessToken, 'POST', `/v1/me/scheduled-posts/${id}/retry`, payload)
+
+  it('find 179: retry refuses every state but failed, and a stale version by its own code', async () => {
+    const user = await createVerifiedUser(`p13-retrystates-${suffix}`)
+    for (const state of ['pending', 'publishing', 'sent', 'cancelled'] as const) {
+      const created = await schedule(user, {text: `State ${state}`})
+      expect(created.statusCode, created.body).toBe(201)
+      const id = created.json().data.scheduledPost.id as string
+      await db.updateTable('greenfield_scheduled_posts').set({state})
+        .where('scheduled_post_id', '=', id).execute()
+      const res = await retryCall(user, id, {expectedVersion: 1})
+      expect(res.statusCode, `${state}: ${res.body}`).toBe(409)
+      expect(res.json().error.code).toBe('CONFLICT')
+      expect(res.json().error.message).toMatch(/Only a failed/)
+      const row = await db.selectFrom('greenfield_scheduled_posts').selectAll()
+        .where('scheduled_post_id', '=', id).executeTakeFirstOrThrow()
+      expect(row.state).toBe(state)
+      expect(row.version).toBe(1)
+    }
+    const created = await schedule(user, {text: 'Stale retry'})
+    const id = created.json().data.scheduledPost.id as string
+    await failRow(id)
+    const stale = await retryCall(user, id, {expectedVersion: 99})
+    expect(stale.statusCode, stale.body).toBe(409)
+    // The native client keeps only the code: this must not read as a dead
+    // attachment or the pending cap.
+    expect(stale.json().error.code).toBe('REVISION_CONFLICT')
+    expect((await retryCall(user, id, {expectedVersion: 1, surprise: true})).statusCode).toBe(400)
+    expect((await retryCall(user, id, {expectedVersion: 1, publishAt: future(-5)})).statusCode).toBe(400)
+    expect((await retryCall(user, id, {expectedVersion: 1, publishAt: future(30 * 24 * 60 + 1)})).statusCode).toBe(400)
+    const other = await createVerifiedUser(`p13-retryother-${suffix}`)
+    expect((await retryCall(other, id, {expectedVersion: 1})).statusCode).toBe(404)
+  })
+
+  it('find 179: retry enqueues a fresh due job, resets the failure, and publishes exactly once', async () => {
+    const user = await createVerifiedUser(`p13-retryok-${suffix}`)
+    const created = await schedule(user, {text: 'Second chance'})
+    expect(created.statusCode, created.body).toBe(201)
+    const id = created.json().data.scheduledPost.id as string
+    const oldJobId = (await db.selectFrom('greenfield_scheduled_posts').select('background_job_id')
+      .where('scheduled_post_id', '=', id).executeTakeFirstOrThrow()).background_job_id
+    // The old job is finished, as it is for a real failure: updating only
+    // QUEUED rows would leave this retry to the safety-net pass.
+    await db.updateTable('background_jobs').set({status: 'SUCCEEDED'}).where('id', '=', oldJobId).execute()
+    await failRow(id)
+    const before = Date.now()
+    const res = await retryCall(user, id, {expectedVersion: 1})
+    expect(res.statusCode, res.body).toBe(200)
+    const retried = res.json().data.scheduledPost
+    expect(retried.state).toBe('pending')
+    expect(retried.failureReason).toBeNull()
+    expect(retried.attempts).toBe(0)
+    expect(retried.version).toBe(2)
+    expect(new Date(retried.publishAt).getTime()).toBeGreaterThanOrEqual(before - 1000)
+    expect(new Date(retried.publishAt).getTime()).toBeLessThanOrEqual(Date.now() + 1000)
+    const row = await db.selectFrom('greenfield_scheduled_posts').selectAll()
+      .where('scheduled_post_id', '=', id).executeTakeFirstOrThrow()
+    expect(row.background_job_id).not.toBe(oldJobId)
+    const job = await db.selectFrom('background_jobs').selectAll()
+      .where('id', '=', row.background_job_id).executeTakeFirstOrThrow()
+    expect(job.job_type).toBe('scheduled-post.publish')
+    expect(job.status).toBe('QUEUED')
+    expect(new Date(job.available_at).getTime()).toBeLessThanOrEqual(Date.now() + 1000)
+    expect((job.payload as {scheduledPostId: string}).scheduledPostId).toBe(id)
+    const audit = await db.selectFrom('audit_events').selectAll()
+      .where('event_type', '=', 'post-scheduled.retried').where('resource_id', '=', id).execute()
+    expect(audit).toHaveLength(1)
+    // The real worker pass, twice: one post, never two.
+    await publishDueScheduledPosts(db as any, {onlyId: id})
+    await publishDueScheduledPosts(db as any, {onlyId: id})
+    const sent = await db.selectFrom('greenfield_scheduled_posts').selectAll()
+      .where('scheduled_post_id', '=', id).executeTakeFirstOrThrow()
+    expect(sent.state).toBe('sent')
+    expect(sent.published_post_id).not.toBeNull()
+    const posts = await db.selectFrom('posts').selectAll()
+      .where('idempotency_key', '=', `scheduled-post:${id}`).execute()
+    expect(posts).toHaveLength(1)
+    expect(posts[0]!.text).toBe('Second chance')
+  })
+
+  it('find 179: retry to a chosen time moves the new job with it', async () => {
+    const user = await createVerifiedUser(`p13-retryat-${suffix}`)
+    const created = await schedule(user, {text: 'Tomorrow instead'})
+    const id = created.json().data.scheduledPost.id as string
+    await failRow(id, 'author-unavailable', 1)
+    const publishAt = future(180)
+    const res = await retryCall(user, id, {expectedVersion: 1, publishAt})
+    expect(res.statusCode, res.body).toBe(200)
+    expect(res.json().data.scheduledPost.publishAt).toBe(publishAt)
+    const jobId = (await db.selectFrom('greenfield_scheduled_posts').select('background_job_id')
+      .where('scheduled_post_id', '=', id).executeTakeFirstOrThrow()).background_job_id
+    const job = await db.selectFrom('background_jobs').selectAll()
+      .where('id', '=', jobId).executeTakeFirstOrThrow()
+    expect(new Date(job.available_at).toISOString()).toBe(publishAt)
+    await publishDueScheduledPosts(db as any, {onlyId: id})
+    expect((await db.selectFrom('greenfield_scheduled_posts').select('state')
+      .where('scheduled_post_id', '=', id).executeTakeFirstOrThrow()).state).toBe('pending')
+  })
+
+  it('find 179: a dead attachment is refused by name, never re-queued to fail identically', async () => {
+    const user = await createVerifiedUser(`p13-retrydead-${suffix}`)
+    const attachmentId = await createReadyImage(user.accessToken, `dead-${suffix}.png`)
+    const created = await schedule(user, {text: 'Broken media', content: [{type: 'image', attachmentId}]})
+    expect(created.statusCode, created.body).toBe(201)
+    const id = created.json().data.scheduledPost.id as string
+    await failRow(id, 'attachment-unavailable', 1)
+    await db.updateTable('attachments').set({status: 'failed'} as any)
+      .where('attachment_id', '=', attachmentId).execute()
+    const jobsBefore = await db.selectFrom('background_jobs').select('id')
+      .where('job_type', '=', 'scheduled-post.publish').execute()
+    const res = await retryCall(user, id, {expectedVersion: 1})
+    expect(res.statusCode, res.body).toBe(409)
+    expect(res.json().error.code).toBe('CONFLICT')
+    expect(res.json().error.message).toMatch(/attachment is not ready/)
+    const row = await db.selectFrom('greenfield_scheduled_posts').selectAll()
+      .where('scheduled_post_id', '=', id).executeTakeFirstOrThrow()
+    expect(row.state).toBe('failed')
+    expect(row.failure_reason).toBe('attachment-unavailable')
+    expect(row.version).toBe(1)
+    // The refused retry rolled back whole: content rows and job set intact.
+    expect(await db.selectFrom('greenfield_scheduled_post_content').selectAll()
+      .where('scheduled_post_id', '=', id).execute()).toHaveLength(1)
+    expect(await db.selectFrom('background_jobs').select('id')
+      .where('job_type', '=', 'scheduled-post.publish').execute()).toHaveLength(jobsBefore.length)
+    // And the honest rescue still works: discard it.
+    const discarded = await authed(user.accessToken, 'DELETE', `/v1/me/scheduled-posts/${id}?expectedVersion=1`)
+    expect(discarded.statusCode, discarded.body).toBe(200)
+    expect(discarded.json().data.scheduledPost.state).toBe('cancelled')
+  })
+
+  it('find 179: the pending cap holds on retry, and cancel still refuses publishing and sent', async () => {
+    const user = await createVerifiedUser(`p13-retrycap-${suffix}`)
+    const created = await schedule(user, {text: 'One too many'})
+    const id = created.json().data.scheduledPost.id as string
+    await failRow(id)
+    const now = new Date()
+    await db.insertInto('greenfield_scheduled_posts').values(
+      Array.from({length: 50}, (_, n) => ({
+        scheduled_post_id: randomUUID(), owner_actor_id: user.actorId, idempotency_key: null,
+        text: `Pending ${n}`, feed: 'following' as const, audience: 'public' as const,
+        reply_permission: 'everyone' as const, publish_to_atproto: false, state: 'pending' as const,
+        publish_at: new Date(now.getTime() + 3_600_000), published_post_id: null, failure_reason: null,
+        attempts: 0, background_job_id: null, created_at: now, updated_at: now, version: 1,
+      })),
+    ).execute()
+    const res = await retryCall(user, id, {expectedVersion: 1})
+    expect(res.statusCode, res.body).toBe(409)
+    expect(res.json().error.message).toMatch(/Too many scheduled posts/)
+    expect((await db.selectFrom('greenfield_scheduled_posts').select('state')
+      .where('scheduled_post_id', '=', id).executeTakeFirstOrThrow()).state).toBe('failed')
+    for (const state of ['publishing', 'sent'] as const) {
+      const rowId = randomUUID()
+      await db.insertInto('greenfield_scheduled_posts').values({
+        scheduled_post_id: rowId, owner_actor_id: user.actorId, idempotency_key: null,
+        text: `Cancel ${state}`, feed: 'following', audience: 'public', reply_permission: 'everyone',
+        publish_to_atproto: false, state, publish_at: now, published_post_id: null, failure_reason: null,
+        attempts: 0, background_job_id: null, created_at: now, updated_at: now, version: 1,
+      }).execute()
+      expect((await authed(user.accessToken, 'DELETE',
+        `/v1/me/scheduled-posts/${rowId}?expectedVersion=1`)).statusCode).toBe(409)
+    }
+  })
+
   it('edits a post within the window with history and an Edited label', async () => {
     const user = await createVerifiedUser(`p13-edit-${suffix}`)
     const created = await authed(user.accessToken, 'POST', '/v1/posts', {text: 'First version'})
@@ -386,5 +558,130 @@ describeIfDb('Posts P13 scheduling and edit', () => {
     const history = await authed(other.accessToken, 'GET', `/v1/posts/${postId}/edits`)
     expect(history.statusCode).toBe(200)
     expect(history.json().data.edits).toHaveLength(0)
+  })
+
+  it('finds 105/288: word changes, editor role and the correction limits as enforced', async () => {
+    const author = await createVerifiedUser(`p13-hist-${suffix}`)
+    const reader = await createVerifiedUser(`p13-hist-r-${suffix}`)
+    const created = await authed(author.accessToken, 'POST', '/v1/posts', {text: 'the quick brown fox'})
+    expect(created.statusCode, created.body).toBe(201)
+    const postId = created.json().data.id as string
+    const edited = await authed(author.accessToken, 'PATCH', `/v1/posts/${postId}`, {
+      text: 'the quick red fox jumps', expectedVersion: 1,
+    })
+    expect(edited.statusCode, edited.body).toBe(200)
+
+    const own = (await authed(author.accessToken, 'GET', `/v1/posts/${postId}/edits`)).json().data
+    expect(own.edits).toHaveLength(1)
+    expect(own.edits[0].editorRole).toBe('author')
+    expect(own.edits[0].editorActorId).toBe(author.actorId)
+    expect(own.edits[0].changes.available).toBe(true)
+    const segments = own.edits[0].changes.segments as Array<{type: string; text: string}>
+    expect(segments.filter(s => s.type !== 'added').map(s => s.text).join('')).toBe('the quick brown fox')
+    expect(segments.filter(s => s.type !== 'removed').map(s => s.text).join('')).toBe('the quick red fox jumps')
+    expect(segments.filter(s => s.type === 'removed').map(s => s.text)).toEqual(['brown'])
+    // The limits the write path enforces: 1 hour from creation, 5 edits.
+    const row = await db.selectFrom('posts').select('created_at').where('id', '=', postId).executeTakeFirstOrThrow()
+    expect(own.correction).toEqual({
+      viewerIsAuthor: true,
+      windowEndsAt: new Date(row.created_at.getTime() + 60 * 60 * 1000).toISOString(),
+      windowOpen: true,
+      maxEdits: 5,
+      editsUsed: 1,
+      editsRemaining: 4,
+    })
+    expect(own.included).toEqual({text: true, audience: false, media: false, replyPermission: false})
+
+    const other = (await authed(reader.accessToken, 'GET', `/v1/posts/${postId}/edits`)).json().data
+    expect(other.correction.viewerIsAuthor).toBe(false)
+    expect(other.edits).toHaveLength(1)
+
+    // Past the window the same block says closed, matching the refusal.
+    await db.updateTable('posts').set({created_at: new Date(Date.now() - 61 * 60 * 1000)})
+      .where('id', '=', postId).execute()
+    const closed = (await authed(author.accessToken, 'GET', `/v1/posts/${postId}/edits`)).json().data
+    expect(closed.correction.windowOpen).toBe(false)
+    expect((await authed(author.accessToken, 'PATCH', `/v1/posts/${postId}`, {
+      text: 'too late', expectedVersion: 2,
+    })).statusCode).toBe(409)
+  })
+
+  it('find 105: a moderator-hidden community post does not hand earlier texts to non-authors', async () => {
+    const author = await createVerifiedUser(`p13-supp-${suffix}`)
+    const reader = await createVerifiedUser(`p13-supp-r-${suffix}`)
+    const community = await authed(author.accessToken, 'POST', '/v1/communities', {
+      slug: `p13-supp-${suffix}`, name: 'Suppression check', description: 'Edit history suppression.',
+      category: 'Technology', visibility: 'public', membershipPolicy: 'open', postingPolicy: 'members',
+    })
+    expect(community.statusCode, community.body).toBe(201)
+    const communityId = community.json().data.community.id as string
+    const created = await authed(author.accessToken, 'POST', `/v1/communities/${communityId}/posts`, {
+      text: 'before suppression', idempotencyKey: `p13-supp-${suffix}`,
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const postId = created.json().data.item.post.id as string
+    expect((await authed(author.accessToken, 'PATCH', `/v1/posts/${postId}`, {
+      text: 'after edit', expectedVersion: 1,
+    })).statusCode).toBe(200)
+    expect((await authed(reader.accessToken, 'GET', `/v1/posts/${postId}/edits`)).statusCode).toBe(200)
+    // The moderation state a community hide writes; the post row stays
+    // reachable, so only the history route can close this.
+    await db.updateTable('posts').set({community_moderation_state: 'hidden'}).where('id', '=', postId).execute()
+    expect((await authed(reader.accessToken, 'GET', `/v1/posts/${postId}/edits`)).statusCode).toBe(404)
+    const own = await authed(author.accessToken, 'GET', `/v1/posts/${postId}/edits`)
+    expect(own.statusCode).toBe(200)
+    expect(own.json().data.edits).toHaveLength(1)
+    await db.updateTable('posts').set({community_moderation_state: 'removed'}).where('id', '=', postId).execute()
+    expect((await authed(reader.accessToken, 'GET', `/v1/posts/${postId}/edits`)).statusCode).toBe(404)
+  })
+
+  it('finds 105/288: an article edited past the hour and past five edits gets no invented limits or complete history', async () => {
+    const author = await createVerifiedUser(`p13-art-${suffix}`)
+    const reader = await createVerifiedUser(`p13-art-r-${suffix}`)
+    const created = await authed(author.accessToken, 'POST', '/v1/posts', {
+      text: '',
+      article: {
+        title: 'The long read',
+        body: [{type: 'paragraph', spans: [{text: 'Original article body.'}]}],
+      },
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const postId = created.json().data.id as string
+    expect(created.json().data.kind).toBe('article')
+    // Well past the ordinary 1-hour post window, then six real article
+    // edits -- one more than the ordinary 5-edit cap. The article write
+    // path accepts every one: it has no window, no cap and records no
+    // revision row, so the history route must not claim otherwise.
+    await db.updateTable('posts').set({created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)})
+      .where('id', '=', postId).execute()
+    for (let version = 1; version <= 6; version += 1) {
+      const updated = await authed(author.accessToken, 'PATCH', `/v1/posts/${postId}/article`, {
+        expectedVersion: version,
+        body: [{type: 'paragraph', spans: [{text: `Article body, revision ${version + 1}.`}]}],
+      })
+      expect(updated.statusCode, updated.body).toBe(200)
+    }
+
+    const history = await authed(author.accessToken, 'GET', `/v1/posts/${postId}/edits`)
+    expect(history.statusCode, history.body).toBe(200)
+    // Not zero edits, not a complete empty history, not a closed window:
+    // unavailable, with no window and no cap.
+    expect(history.json().data).toEqual({
+      edits: [],
+      correction: {
+        viewerIsAuthor: true,
+        windowEndsAt: null,
+        windowOpen: null,
+        maxEdits: null,
+        editsUsed: null,
+        editsRemaining: null,
+      },
+      included: {text: false, audience: false, media: false, replyPermission: false},
+      unavailableReason: 'article-revisions-not-recorded',
+    })
+    const other = (await authed(reader.accessToken, 'GET', `/v1/posts/${postId}/edits`)).json().data
+    expect(other.correction.viewerIsAuthor).toBe(false)
+    expect(other.included.text).toBe(false)
+    expect(other.unavailableReason).toBe('article-revisions-not-recorded')
   })
 })

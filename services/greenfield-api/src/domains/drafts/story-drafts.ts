@@ -194,13 +194,17 @@ export class StoryDraftService {
     if (draft.version !== expectedVersion) {
       throw domainError('Draft version conflict', 'CONFLICT', {draft})
     }
+    // Resolved before any write: a draft with no usable audience is
+    // rejected here, never published under a default.
+    const {visibility, caption} = resolveStoryDraftPublishFields(draft)
     let publishedStoryId: string | null = null
     let publishedGroupId: string | null = null
     let finalized = false
     const group = await this.stories.create(actorId, {
       attachmentId: draft.media.attachmentId,
       mediaKind: draft.media.mediaKind,
-      visibility: draft.visibility ?? undefined,
+      visibility,
+      caption,
       idempotencyKey: `story-draft-publish:${draftId}`,
       draftFinalize: async (trx, info) => {
         const now = new Date()
@@ -312,6 +316,44 @@ function normalizeOverlay(input: StoryDraftOverlayDto | undefined): StoryDraftOv
     throw domainError(`Story overlay document exceeds the ${STORY_OVERLAY_MAX_BYTES / 1024} KiB cap`, 'VALIDATION_FAILED')
   }
   return {schemaVersion, document}
+}
+
+/**
+ * Publish fields for a Story draft, fail closed. The audience is the
+ * top-level visibility when set, otherwise the well-known
+ * document.visibility the native editor saved before it sent the
+ * top-level field (public / followers / close). A draft carrying
+ * neither — or an unrecognised document value — is rejected: publish
+ * must never fall through to the story service default, which silently
+ * widened a Close Friends draft to followers. The caption has no draft
+ * column, so the well-known document.caption is carried into the story
+ * item instead of being dropped; a present-but-non-text caption is
+ * rejected rather than silently discarded. The rest of the overlay
+ * document stays opaque.
+ */
+function resolveStoryDraftPublishFields(draft: StoryDraftDto): {visibility: StoryDraftVisibility; caption: string | null} {
+  const document = draft.overlay.document
+  const fields = document && typeof document === 'object' && !Array.isArray(document)
+    ? document as Record<string, unknown>
+    : {}
+  let visibility = draft.visibility
+  if (!visibility) {
+    const saved = fields.visibility
+    if (saved !== undefined && saved !== null) {
+      if (saved !== 'public' && saved !== 'followers' && saved !== 'close') {
+        throw domainError('Story draft document visibility is invalid', 'VALIDATION_FAILED')
+      }
+      visibility = saved
+    }
+  }
+  if (!visibility) {
+    throw domainError('Story draft visibility is required before publishing', 'VALIDATION_FAILED')
+  }
+  const caption = fields.caption
+  if (caption !== undefined && caption !== null && typeof caption !== 'string') {
+    throw domainError('Story draft document caption must be text', 'VALIDATION_FAILED')
+  }
+  return {visibility, caption: typeof caption === 'string' ? caption : null}
 }
 
 function normalizeVisibility(input: StoryDraftVisibility | null | undefined): StoryDraftVisibility | null {

@@ -42,13 +42,15 @@ import {getBuiltInFeed} from '../domains/feeds/built-ins.js'
 import {FeedService} from '../domains/feeds/service.js'
 import {StarterPackService} from '../domains/starter-packs/service.js'
 import {ModerationRepository} from '../domains/moderation/repository.js'
+import {REPORT_FORM_UNAVAILABLE, REPORT_FORM_VERSION, reportForms} from '../domains/moderation/report-forms.js'
 import {PostMediaStorage} from '../domains/media/post-media-storage.js'
 import {NotificationPreferencesService} from '../domains/notifications/preferences.js'
 import {NotificationRepository} from '../domains/notifications/repository.js'
+import {applyNotificationFallback, parseSupportedNotificationTypes, resolveNotificationLocale} from '../domains/notifications/fallback.js'
 import {NotificationPriorityRules} from '../domains/notifications/priority-rules.js'
 import {retryReactionNotificationDeadLetter} from '../domains/notifications/reaction-dead-letter-retry.js'
 import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
-import {PostRepository} from '../domains/posts/repository.js'
+import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../domains/posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
@@ -65,6 +67,7 @@ import {checkReadiness} from '../domains/system/health.js'
 import {
   GreenfieldConnectorProviderRegistry,
   TrustedConnectorAdapterRegistry,
+  assertNoClientSuppliedConnectorScopes,
   loadGreenfieldConnectorProviderDefinitions,
 } from '../connectors/index.js'
 import {ConnectorCredentialService} from '../domains/connectors/credentials/index.js'
@@ -106,11 +109,19 @@ import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js
 import {registerMolibooCelebrationRoutes} from './register-moliboo-celebration-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
+import {registerChannelPortableFeedsRoutes} from './register-channel-portable-feeds-routes.js'
+import {registerIdentityStandingRoutes} from './register-identity-standing-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
+import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
+import {registerFeedRecipeRoutes} from './register-feed-recipe-routes.js'
+import {registerMorningHighlightsRoutes} from './register-morning-highlights-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
 import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
+import {registerIdentityAboutRoutes} from './register-identity-about-routes.js'
+import {registerFinds1002And1004Routes} from './register-finds-1002-1004-routes.js'
+import {registerApiDeprecationRoutes} from './api-deprecations.js'
 import {resolveActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
@@ -120,6 +131,9 @@ import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
+import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
+import {registerQuietWordsRoutes} from './register-quiet-words-routes.js'
+import {registerConversationMuteRoutes} from './register-conversation-mute-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
 import {registerAdsRoutes} from '../domains/ads/routes.js'
@@ -156,7 +170,9 @@ import {registerAttachmentRoutes} from './register-attachment-routes.js'
 import {registerTaughtRoutineRoutes} from '../intelligence/taught-routines/routes.js'
 import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
+import {registerEventScheduleRoutes} from './register-event-schedule-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
+import {registerExplainableDiscoveryRoutes} from './register-explainable-discovery-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
 import {registerGoalsRoutes} from './register-goals-routes.js'
 import {registerHandlesRoutes} from './register-handles-routes.js'
@@ -413,7 +429,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerTaughtRoutineRoutes(app, db, config, {writeConfig, profileConfig, mutationsAllowed})
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerEventScheduleRoutes(app, db, {profileConfig})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerExplainableDiscoveryRoutes(app, db, {feedConfig})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerLegalPolicyRoutes(app, {feedConfig})
@@ -848,6 +866,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope({revoked: true}, request.id))
   })
 
+  // Own-account only (the account comes from the session, never a
+  // parameter). Under /v1/auth/ so the credential-route no-store hook
+  // covers it. No step-up: this is the read the Security Center needs to
+  // decide which action to offer, and it carries no secret.
+  app.get('/v1/auth/totp/status', profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await totp.status(auth.accountId), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'TOTP status failed')
+    }
+  })
   app.post('/v1/auth/totp/enroll', writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
@@ -1625,6 +1656,11 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const providerId = (request.params as any).providerId
       const adapter = connectorAdapters.require(providerId)
       const body = (request.body as any) ?? {}
+      // Adapter first, then the scope boundary, then state: an unconfigured
+      // provider stays CAPABILITY_DISABLED, and a client that tries to
+      // choose OAuth scopes is rejected before any OAuth state exists.
+      // Scopes come only from the adapter's reviewed server declaration.
+      assertNoClientSuppliedConnectorScopes(body)
       const initiated = await connectorOAuthStates.initiate({
         accountId: auth.accountId,
         providerId,
@@ -1636,7 +1672,6 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
         providerId,
         state: initiated.state,
         redirectUri: initiated.redirectUri,
-        scopes: arrayOfStrings(body.scopes),
         pkceChallenge: initiated.pkceChallenge,
         pkceChallengeMethod: initiated.pkceChallengeMethod,
       })
@@ -1804,7 +1839,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const homeMode = homeFeed ? (FEED_ID_TO_HOME_MODE[homeFeed.feedId] ?? mode) : mode
       const blocked = await moderation.blockedSet(viewerActorId)
       const muted = await moderation.mutedSet(viewerActorId)
-      const excluded = Array.from(new Set([...blocked, ...muted]))
+      // Find 89: the Home alias honours exclusive custom feeds exactly
+      // as the built-in feed items do; modules is never excluded.
+      const exclusive = homeMode === 'following' || homeMode === 'forYou'
+        ? await feeds.exclusiveHomeActorIds(request.auth?.accountId ?? null, viewerActorId)
+        : []
+      const excluded = Array.from(new Set([...blocked, ...muted, ...exclusive]))
       // Ranked cursors carry a frozen reference time (v2): page 2+ reuse
       // the ref stored in the cursor; page 1 captures it now so the SQL
       // ranking and the JS cursor score below share the exact same instant
@@ -1812,7 +1852,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       // drift could make a post near the boundary vanish between pages).
       const decodedRanked = homeMode === 'forYou' ? decodeRankedCursor(cursor) : null
       const ref = decodedRanked?.kind === 'ranked' ? decodedRanked.ref : new Date()
-      const items = await posts.listHome(homeMode, limit, cursor, excluded, viewerActorId, {rankedReferenceTime: ref})
+      const items = await feeds.listHomeForViewer(homeMode, limit, cursor, excluded, viewerActorId, ref)
       const rankingVersion = homeMode === 'forYou' ? 'ranking-v1' : homeMode === 'following' ? 'following-graph-v1' : 'modules-chrono-v1'
       const page = toCursorPage(items, limit, item => {
         if (homeMode === 'forYou') {
@@ -1930,6 +1970,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const cursor = decodeCursor(query.cursor)
       const page = await feeds.resolveFeed(feedId, {
         viewerActorId: request.auth?.actorId ?? null,
+        viewerAccountId: request.auth?.accountId ?? null,
         limit,
         cursor,
       })
@@ -2839,10 +2880,16 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const items = await posts.listForHandle(handle, limit, cursor, request.auth?.actorId ?? null)
+      const view = parseIdentityPostView(query.view)
+      const sort = parseIdentityPostSort(query.sort)
+      const items = await posts.listForHandle(handle, limit, cursor, request.auth?.actorId ?? null, {view, sort})
       if (!items) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const page = toCursorPage(items, limit, item => `${item.createdAt}|${item.id}`)
-      return reply.send(successEnvelope(page, request.id))
+      const page = toCursorPage(items, limit, item =>
+        sort === 'most-liked' ? `${item.likeCount}|${item.createdAt}|${item.id}` : `${item.createdAt}|${item.id}`)
+      // The echo is the client capability gate: a server without
+      // these parameters sends no applied field, so most-liked can
+      // never be a re-sorted recent subset under the label.
+      return reply.send(successEnvelope({...page, applied: {view, sort}}, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load posts')
     }
@@ -2888,10 +2935,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const result = await profiles.listFollowers(handle, limit, cursor, request.auth?.actorId ?? null)
+      if (query.order !== undefined && query.order !== 'known-first') {
+        return sendError(reply, 'VALIDATION_FAILED', 'Invalid followers order', request.id)
+      }
+      const knownFirst = query.order === 'known-first'
+      const result = await profiles.listFollowers(handle, limit, cursor, request.auth?.actorId ?? null, knownFirst)
       if (!result) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-      const page = toCursorPage(result.items, limit, item => item.id)
-      return reply.send(successEnvelope(page, request.id))
+      // isFollowing is the same viewer edge the ordering used.
+      const page = toCursorPage(result.items, limit, item =>
+        knownFirst ? `${item.isFollowing ? 1 : 0}|${item.id}` : item.id)
+      // Same gate for the headings: known-first is claimed only
+      // when this server actually ordered by it.
+      return reply.send(successEnvelope(
+        {...page, applied: {order: knownFirst ? 'known-first' : 'standing'}}, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load followers')
     }
@@ -3160,6 +3216,17 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Find 837: the typed report forms, owned and versioned by the server.
+  app.get('/v1/reports/forms', profileConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'report:create')
+    if (!auth) return
+    return reply.send(successEnvelope({
+      version: REPORT_FORM_VERSION,
+      forms: reportForms(),
+      unavailable: [...REPORT_FORM_UNAVAILABLE],
+    }, request.id))
+  })
+
   app.get('/v1/reports/me', profileConfig, async (request, reply) => {
     const auth = requireCapability(request, reply, 'report:create')
     if (!auth) return
@@ -3181,6 +3248,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const items = await moderation.listReports({
         status: typeof query.status === 'string' ? query.status : undefined,
         targetType: typeof query.targetType === 'string' ? query.targetType : undefined,
+        category: typeof query.category === 'string' ? query.category : undefined,
         limit,
         cursor,
       })
@@ -3244,7 +3312,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const query = request.query as Record<string, unknown>
       const limit = parseLimit(query.limit)
       const cursor = decodeCursor(query.cursor)
-      const items = await notifications.listForActor(auth.actorId, limit, cursor)
+      // Find 449: optional supported-types negotiation. Absent keeps the
+      // legacy shape; present replaces unknown/unsupported types with a
+      // redacted server fallback card (see domains/notifications/fallback).
+      const supportedTypes = parseSupportedNotificationTypes(query.supportedTypes)
+      const locale = resolveNotificationLocale(query.locale, request.headers['accept-language'])
+      const rows = await notifications.listForActor(auth.actorId, limit, cursor)
+      const items = rows.map(item => applyNotificationFallback(item, supportedTypes, locale))
       const page = toCursorPage(items, limit, item => `${item.createdAt}|${item.id}`)
       return reply.send(successEnvelope(page, request.id))
     } catch (error: any) {
@@ -3268,6 +3342,28 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope({updated: count}, request.id))
   })
 
+
+  // Find 450: the expandable actor list behind a grouped reaction
+  // summary. Canonical counts, cursor pagination, blocks/mutes excluded;
+  // a reply or mention is never a group, and another identity's group
+  // is a plain 404.
+  app.get('/v1/notifications/:notificationId/actors', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const {notificationId} = request.params as {notificationId: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const result = await notifications.groupActors(auth.actorId, notificationId, limit, cursor)
+      if (!result) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+      if (!result.grouped) return sendError(reply, 'VALIDATION_FAILED', 'This notification is not a group', request.id)
+      const page = toCursorPage(result.actors, limit, item => `${item.reactedAt}|${item.reactionId}`)
+      return reply.send(successEnvelope({group: result.group, ...page}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load notification actors')
+    }
+  })
 
   // Find 30: explicit per-identity corrections. The scope comes from the
   // recorded row, never the client; rules are listable and deletable.
@@ -4140,7 +4236,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     e2eePqCapabilities: config.e2eePq ?? {enabled: false, kem: 'ML-KEM-1024'},
     e2eeEnabled: config.e2ee?.enabled === true,
   })
-  const e2eeRegistration = await registerE2eeRoutes(app, db, {feedConfig, writeConfig, enabled: config.e2ee?.enabled === true})
+  const e2eeRegistration = await registerE2eeRoutes(app, db, {
+    feedConfig, writeConfig, enabled: config.e2ee?.enabled === true,
+    hub: messagingHub, messaging: messagingRegistration.messaging,
+  })
   app.decorate('e2eeHooks', e2eeRegistration)
   // Run-once hooks for the scheduled-message dispatcher and the disappearing sweeper (tests, ops).
   app.decorate('messagingFeatureHooks', messagingRegistration.featureHooks)
@@ -4173,11 +4272,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooCelebrationRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAccountExportRoutes(app, db, config, {feedConfig})
+  await registerChannelPortableFeedsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerIdentityStandingRoutes(app, db, {feedConfig})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
+  await registerRelatedPostsRoutes(app, db, config, {feedConfig})
+  await registerFeedRecipeRoutes(app, db, config, {feedConfig})
+  await registerMorningHighlightsRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerCompanyPagesRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerIdentityAboutRoutes(app, db, {profileConfig})
+  await registerFinds1002And1004Routes(app, db, {profileConfig, feedConfig, publicApiUrl: config.publicApiUrl})
+  await registerApiDeprecationRoutes(app, {profileConfig})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })
@@ -4188,6 +4295,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
+  await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerConversationMuteRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 
@@ -4223,9 +4333,4 @@ function idempotencyKey(request: any, body: unknown): string | undefined {
     return value || undefined
   }
   return undefined
-}
-
-function arrayOfStrings(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map(item => item.trim())
 }
