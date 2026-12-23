@@ -11,6 +11,16 @@
  *
  * EVENT_REPLAY is not a failure at all: the receiver already has the
  * envelope, so the sender marks it acked (idempotent delivery).
+ *
+ * The wire reason, not the HTTP status alone, carries that distinction:
+ * a known terminal reason dead-letters even on a 5xx, and a known
+ * retryable reason retries even on a 4xx. Receiver-side directory
+ * failures therefore need their own retryable reasons
+ * (DIRECTORY_STALE / DIRECTORY_UNAVAILABLE / DIRECTORY_INCONSISTENT) and
+ * must never reuse envelope-terminal reasons such as EXPIRED or
+ * BAD_SIGNATURE for a snapshot this node has not refreshed.
+ * The delivery engine applies these predicates first, then treats an
+ * unknown 4xx as terminal and anything else as retryable.
  */
 
 export const DELIVERY_MAX_ATTEMPTS = 5
@@ -52,6 +62,14 @@ export const RETRYABLE_REJECTION_REASONS = [
   'QUOTA_EXCEEDED',
   'TRANSPORT_NONCE_REPLAY',
   'SEQUENCE_GAP',
+  // Receiver-side directory/identity state, not a verdict on the envelope.
+  'DIRECTORY_STALE',
+  'DIRECTORY_UNAVAILABLE',
+  'DIRECTORY_INCONSISTENT',
+  'PEER_SUSPENDED',
+  'NODE_IDENTITY_EXPIRED',
+  // The edge deadline (inbox-http.ts): the body was slow, not bad.
+  'BODY_TIMEOUT',
 ] as const
 
 export function isRetryableRejectionReason(reason: string): boolean {

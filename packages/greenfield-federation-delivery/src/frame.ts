@@ -10,6 +10,7 @@ import {
   type GreenfieldKeyDirectory,
 } from '@modula/greenfield-identity'
 import {FEDERATION_PROTOCOL_VERSION, type FederationEnvelope} from '@modula/greenfield-federation'
+import {TRANSPORT_NONCE_PATTERN} from './nonce.js'
 
 /**
  * Delivery frame (GF-D05-01, decision D05-2).
@@ -38,6 +39,15 @@ export const FEDERATION_DEFAULT_MAX_ENVELOPE_BYTES = 1_048_576
 
 /** How long a transport nonce stays recorded (envelope TTL 24h + margin). */
 export const TRANSPORT_NONCE_RETENTION_MS = 48 * 60 * 60 * 1000
+
+/**
+ * Deepest payload nesting a receiver will canonicalise. Generous against
+ * the schema limits elsewhere in the tree (8-16), but finite: JSON.parse
+ * accepts arrays nested tens of thousands of levels inside one in-cap
+ * frame, and the recursive canonicaliser would overflow the stack on
+ * them instead of returning a verdict.
+ */
+export const FEDERATION_PAYLOAD_MAX_DEPTH = 128
 
 export type DeliveryFrame = {
   protocol_version: typeof FEDERATION_PROTOCOL_VERSION
@@ -122,7 +132,6 @@ const FRAME_FIELDS = [
 
 const DIGEST_PATTERN = /^[0-9a-f]{64}$/
 const SIGNATURE_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/
-const NONCE_PATTERN = /^[A-Za-z0-9_-]{22}$/
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -142,8 +151,76 @@ function parseFrameShape(value: unknown): DeliveryFrame | null {
   if (typeof value.payload_signature !== 'string' || !SIGNATURE_PATTERN.test(value.payload_signature)) {
     return null
   }
-  if (typeof value.transport_nonce !== 'string' || !NONCE_PATTERN.test(value.transport_nonce)) return null
+  if (typeof value.transport_nonce !== 'string' || !TRANSPORT_NONCE_PATTERN.test(value.transport_nonce)) return null
   return value as unknown as DeliveryFrame
+}
+
+/**
+ * One resumable cursor per container on the current path: arrays by index,
+ * objects by a lazy own-value iterator. Never a container's children.
+ */
+type PayloadCursor =
+  | {kind: 'array'; value: unknown[]; index: number; depth: number}
+  | {kind: 'object'; children: Iterator<unknown>; depth: number}
+
+/**
+ * Own enumerable values one at a time. for...in behind a generator is the
+ * laziest enumeration the language offers: the engine may still cache the
+ * key list internally (references to keys the parsed object already holds),
+ * but no child value is read, copied or stacked before its turn.
+ */
+function* ownEnumerableValues(value: Record<string, unknown>): Generator<unknown> {
+  for (const key in value) {
+    if (Object.prototype.hasOwnProperty.call(value, key)) yield value[key]
+  }
+}
+
+function payloadCursor(value: object, depth: number): PayloadCursor {
+  // Array indices only, matching wire JSON and the canonicaliser's map.
+  return Array.isArray(value)
+    ? {kind: 'array', value, index: 0, depth}
+    : {kind: 'object', children: ownEnumerableValues(value as Record<string, unknown>), depth}
+}
+
+/**
+ * Iterative depth check, run before the recursive canonicaliser. A cycle
+ * needs no special case: walking it only ever gets deeper, so it crosses
+ * the bound and refuses. Shared (non-cyclic) references stay acceptable.
+ *
+ * The explicit stack holds one cursor per nesting level, so it is bounded
+ * by FEDERATION_PAYLOAD_MAX_DEPTH however wide the payload is: children
+ * are read and discarded one at a time, never materialised (no
+ * Object.values copy, no stack entry per child). A flat in-cap frame of
+ * millions of scalars or empty objects therefore costs this check no
+ * width-proportional memory of its own, beyond the engine's possible
+ * internal key cache for wide objects noted above.
+ */
+function payloadWithinDepth(payload: unknown): boolean {
+  if (typeof payload !== 'object' || payload === null) return true
+  const stack: PayloadCursor[] = [payloadCursor(payload, 1)]
+  while (stack.length > 0) {
+    const cursor = stack[stack.length - 1]!
+    let child: unknown
+    if (cursor.kind === 'array') {
+      if (cursor.index >= cursor.value.length) {
+        stack.pop()
+        continue
+      }
+      child = cursor.value[cursor.index]
+      cursor.index += 1
+    } else {
+      const next = cursor.children.next()
+      if (next.done) {
+        stack.pop()
+        continue
+      }
+      child = next.value
+    }
+    if (typeof child !== 'object' || child === null) continue
+    if (cursor.depth + 1 > FEDERATION_PAYLOAD_MAX_DEPTH) return false
+    stack.push(payloadCursor(child, cursor.depth + 1))
+  }
+  return true
 }
 
 /**
@@ -176,7 +253,26 @@ export function verifyDeliveryFrame(
       detail: `protocol_version ${frame.protocol_version} is not supported; this implementation speaks ${FEDERATION_PROTOCOL_VERSION}`,
     }
   }
-  if (payloadDigest(frame.payload) !== frame.payload_digest) {
+  if (!payloadWithinDepth(frame.payload)) {
+    return {
+      valid: false,
+      reason: 'MALFORMED',
+      detail: `Payload nests deeper than ${FEDERATION_PAYLOAD_MAX_DEPTH} levels; refused before canonicalisation`,
+    }
+  }
+  let recomputedDigest: string
+  try {
+    recomputedDigest = payloadDigest(frame.payload)
+  } catch {
+    // Non-JSON values a direct caller can still hand in (BigInt,
+    // undefined): a reason-coded refusal, never an exception.
+    return {
+      valid: false,
+      reason: 'MALFORMED',
+      detail: 'Payload is not a canonicalisable JSON value',
+    }
+  }
+  if (recomputedDigest !== frame.payload_digest) {
     return {
       valid: false,
       reason: 'PAYLOAD_DIGEST_MISMATCH',

@@ -16,7 +16,7 @@ export type MessagingRealtimeEvent =
   | {type: 'reaction.changed'; conversationId: string; messageId: string}
   | {type: 'typing'; conversationId: string; actorId: string; expiresAt: string}
   | {type: 'read'; conversationId: string; actorId: string; readAt: string}
-  | {type: 'conversation.updated'; conversationId: string; reason: 'group-info' | 'members' | 'membership' | 'mute' | 'archive' | 'pin' | 'notifications' | 'theme' | 'disappearing'}
+  | {type: 'conversation.updated'; conversationId: string; reason: 'group-info' | 'members' | 'membership' | 'mute' | 'archive' | 'pin' | 'notifications' | 'theme' | 'disappearing' | 'encryption'}
   | {type: 'message.pinned'; conversationId: string; messageId: string; pinned: boolean; actorId: string; at: string}
   | {type: 'message.saved'; conversationId: string; messageId: string; saved: boolean; at: string}
   | {type: 'message.expired'; conversationId: string; messageIds: string[]}

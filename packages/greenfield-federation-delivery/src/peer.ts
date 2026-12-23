@@ -31,6 +31,11 @@ import {
  * → signed directory record naming the manifest digest → manifest whose
  * signature verifies under the key directory it carries.
  *
+ * Signer binding: a directory document or discovery record carries
+ * `signer_key_id`, inside its signed digest, naming exactly one pinned
+ * Master root; verification runs only under that root. A document signed
+ * by root A but claiming root B, or naming an unpinned key id, refuses.
+ *
  * The directory document envelope itself is D05's definition (D04 defines
  * the record format and that the set is Master-signed, but no document
  * envelope fields): protocol_version `greenfield-directory-document/1.0`,
@@ -102,12 +107,14 @@ export type DirectoryDocument = {
   records: DirectoryRecord[]
   issued_at: string
   expires_at: string
+  signer_key_id: string
   digest: string
   signature: string
 }
 
 export type DiscoveryRecord = {
   protocol_version: typeof DISCOVERY_RECORD_PROTOCOL_VERSION
+  signer_key_id: string
   principal_id: string
   home_node_id: string
   authority_epoch: number
@@ -144,6 +151,7 @@ export type PeerResolutionReason =
   | 'TTL_EXCEEDED'
   | 'UNKNOWN_MASTER_KEY'
   | 'UNKNOWN_PEER'
+  | 'PEER_MANIFEST_MISSING'
   | 'DIRECTORY_RECORD_EXPIRED'
   | 'PEER_NOT_TRUSTED'
   | 'PEER_SUSPENDED'
@@ -367,6 +375,40 @@ function documentPayload(doc: DirectoryDocument): Record<string, unknown> {
   return payload
 }
 
+/**
+ * Resolve the ONE pinned Master root a signed payload binds itself to via
+ * its signer_key_id. The key id is part of the signed payload (it is inside
+ * the digest), so a signer cannot rebind a document to another root after
+ * signing. An id that names no pinned root — or, defensively, more than
+ * one — refuses as UNKNOWN_MASTER_KEY; verification then runs ONLY under
+ * the named root, never under "any pinned root".
+ */
+function boundMasterRoot(
+  signerKeyId: unknown,
+  trustRoots: MasterTrustRoot[],
+): {root: MasterTrustRoot} | {reason: PeerResolutionReason; detail: string} {
+  if (trustRoots.length === 0) {
+    return {reason: 'UNKNOWN_MASTER_KEY', detail: 'No Master trust roots were supplied'}
+  }
+  if (typeof signerKeyId !== 'string' || signerKeyId.length === 0) {
+    return {
+      reason: 'UNKNOWN_MASTER_KEY',
+      detail: 'signer_key_id is missing or empty; the signer must name exactly one pinned Master root',
+    }
+  }
+  const matching = trustRoots.filter(root => root.keyId === signerKeyId)
+  if (matching.length !== 1) {
+    return {
+      reason: 'UNKNOWN_MASTER_KEY',
+      detail:
+        matching.length === 0
+          ? 'signer_key_id ' + signerKeyId + ' does not name a pinned Master trust root'
+          : 'signer_key_id ' + signerKeyId + ' names more than one pinned Master trust root',
+    }
+  }
+  return {root: matching[0]!}
+}
+
 export type DirectoryDocumentVerification =
   | {valid: true; document: DirectoryDocument}
   | {valid: false; reason: PeerResolutionReason; detail: string}
@@ -403,14 +445,23 @@ export function verifyDirectoryDocument(
   if (sha256Hex(canonical) !== doc.digest) {
     return {valid: false, reason: 'DIGEST_MISMATCH', detail: 'Recomputed directory digest does not match the recorded digest'}
   }
-  if (trustRoots.length === 0) {
-    return {valid: false, reason: 'UNKNOWN_MASTER_KEY', detail: 'No Master trust roots were supplied'}
+  const bound = boundMasterRoot(doc.signer_key_id, trustRoots)
+  if ('reason' in bound) return {valid: false, reason: bound.reason, detail: bound.detail}
+  let verified = false
+  try {
+    verified = ed25519Verify(bound.root.publicKeyDerBase64, Buffer.from(canonical, 'utf8'), doc.signature)
+  } catch {
+    verified = false
   }
-  const verified = trustRoots.some(root =>
-    ed25519Verify(root.publicKeyDerBase64, Buffer.from(canonical, 'utf8'), doc.signature),
-  )
   if (!verified) {
-    return {valid: false, reason: 'BAD_MASTER_SIGNATURE', detail: 'Directory signature does not verify under any Master trust root'}
+    return {
+      valid: false,
+      reason: 'BAD_MASTER_SIGNATURE',
+      detail: 'Directory signature does not verify under the pinned Master root named by signer_key_id (' + bound.root.keyId + ')',
+    }
+  }
+  if (issuedAt > now.getTime()) {
+    return {valid: false, reason: 'NOT_YET_VALID', detail: 'Directory document issued_at is in the future'}
   }
   if (expiresAt <= now.getTime()) {
     return {valid: false, reason: 'EXPIRED', detail: `Directory document expired at ${doc.expires_at}`}
@@ -470,14 +521,23 @@ export function verifyDiscoveryRecord(
   if (sha256Hex(canonical) !== record.digest) {
     return {valid: false, reason: 'DIGEST_MISMATCH', detail: 'Recomputed discovery digest does not match the recorded digest'}
   }
-  if (trustRoots.length === 0) {
-    return {valid: false, reason: 'UNKNOWN_MASTER_KEY', detail: 'No Master trust roots were supplied'}
+  const bound = boundMasterRoot(record.signer_key_id, trustRoots)
+  if ('reason' in bound) return {valid: false, reason: bound.reason, detail: bound.detail}
+  let verified = false
+  try {
+    verified = ed25519Verify(bound.root.publicKeyDerBase64, Buffer.from(canonical, 'utf8'), record.signature)
+  } catch {
+    verified = false
   }
-  const verified = trustRoots.some(root =>
-    ed25519Verify(root.publicKeyDerBase64, Buffer.from(canonical, 'utf8'), record.signature),
-  )
   if (!verified) {
-    return {valid: false, reason: 'BAD_MASTER_SIGNATURE', detail: 'Discovery signature does not verify under any Master trust root'}
+    return {
+      valid: false,
+      reason: 'BAD_MASTER_SIGNATURE',
+      detail: 'Discovery signature does not verify under the pinned Master root named by signer_key_id (' + bound.root.keyId + ')',
+    }
+  }
+  if (issuedAt > now.getTime()) {
+    return {valid: false, reason: 'NOT_YET_VALID', detail: 'Discovery record issued_at is in the future'}
   }
   if (expiresAt <= now.getTime()) {
     return {valid: false, reason: 'EXPIRED', detail: `Discovery record expired at ${record.expires_at}`}
@@ -549,7 +609,10 @@ export function resolvePeer(
   const manifest =
     manifestsByNodeId instanceof Map ? manifestsByNodeId.get(peerNodeId) : manifestsByNodeId[peerNodeId]
   if (!manifest) {
-    throw new PeerResolutionError('UNKNOWN_PEER', `No manifest supplied for node ${peerNodeId}`)
+    // Distinct from UNKNOWN_PEER on purpose: the signed record names a
+    // certified peer, so a missing manifest is the supplied snapshot's
+    // incompleteness, not a standing refusal about the peer.
+    throw new PeerResolutionError('PEER_MANIFEST_MISSING', `No manifest supplied for node ${peerNodeId}`)
   }
   if (record.manifest_digest !== `sha256:${manifestDigest(manifest)}`) {
     throw new PeerResolutionError(

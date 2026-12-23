@@ -1,6 +1,8 @@
 import {randomUUID} from 'node:crypto'
 import type {
+  CommunityBlueprintDto,
   CommunityDto,
+  CommunityEventDoorListDto,
   CommunityEventDto,
   CommunityEventResponse,
   CommunityMemberDto,
@@ -9,6 +11,8 @@ import type {
   CommunityRole,
   CommunitySettingsDto,
   CommunitySummaryDto,
+  CommunityPostPreflightDto,
+  CommunityPostPreflightIssue,
   CreateCommunityPostInput,
 } from '@modula/api-contracts'
 import {sql, type Transaction} from 'kysely'
@@ -18,7 +22,8 @@ import type {Database} from '../../database/types.js'
 import {GreenfieldEventBus} from '../../events/index.js'
 import {AuditRepository} from '../audit/repository.js'
 import {PostRepository} from '../posts/repository.js'
-import {PostWriteService, type PostWriteContext} from '../posts/writes.js'
+import {POST_TEXT_MAX} from '../posts/article-content.js'
+import {containsBlockedCommunityWord, PostWriteService, type PostWriteContext} from '../posts/writes.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {communityListVisibility} from './visibility.js'
 
@@ -37,6 +42,15 @@ export type CommunityCreateInput = {
   postingPolicy?: 'members' | 'moderators'
   iconAttachmentId?: string | null
   coverAttachmentId?: string | null
+}
+
+export type CommunityBlueprintCreateInput = {
+  name: string
+  slug?: string
+  description?: string
+  expectedSourceVersion: number
+  expectedSettingsVersion: number
+  includeBlockedWords?: boolean
 }
 
 export type CommunityPatchInput = Partial<Omit<CommunityCreateInput, 'slug'>> & {
@@ -520,6 +534,61 @@ export class CommunityService {
     }
   }
 
+  /**
+   * Find 839: composer guidance before anything is removed. The server
+   * re-evaluates the exact community rules post creation enforces
+   * (membership, posting policy, attachments, the shared blocked-word
+   * rule, and the post text bound) and answers with precise, correctable
+   * issues. The draft is never stored, audited or counted, so there are
+   * no abandoned-draft metrics to claim. Eligibility is answered alone:
+   * a non-member or restricted poster gets no content-rule oracle, the
+   * blocked-word list and the matched word are never returned, and a
+   * private community stays a 404 to non-members. This is non-E2EE
+   * community posting only. A clean answer is not a promise, because
+   * creation re-evaluates everything under the settings then current;
+   * settingsVersion names the rules checked. Appeals and moderator
+   * review queues do not exist and are not claimed.
+   */
+  async preflightPost(
+    actorId: string,
+    communityId: string,
+    input: {text?: unknown; attachmentCount?: unknown},
+  ): Promise<CommunityPostPreflightDto> {
+    const access = await this.communityAccess(communityId, actorId)
+    const settings = await this.db.selectFrom('greenfield_community_settings').selectAll()
+      .where('community_id', '=', communityId).executeTakeFirstOrThrow()
+    const answer = (issues: CommunityPostPreflightIssue[]): CommunityPostPreflightDto => ({
+      communityId, canPost: issues.length === 0, issues, settingsVersion: settings.version, draftStored: false,
+    })
+    const membership = access.membership
+    if (!membership || membership.status !== 'active' || membership.role === 'restricted') {
+      return answer([{code: 'membership-required', field: 'membership', message: 'Active community membership is required to post here.'}])
+    }
+    if (access.community.posting_policy === 'moderators' && !['owner', 'admin', 'moderator'].includes(membership.role)) {
+      return answer([{code: 'posting-restricted', field: 'membership', message: 'Posting in this community is restricted to moderators.'}])
+    }
+    if (input.text !== undefined && typeof input.text !== 'string') throw domainError('VALIDATION_FAILED', 'text must be a string')
+    const text = typeof input.text === 'string' ? input.text.trim() : ''
+    const attachmentCount = input.attachmentCount === undefined ? 0 : input.attachmentCount
+    if (!Number.isInteger(attachmentCount) || (attachmentCount as number) < 0 || (attachmentCount as number) > 100) {
+      throw domainError('VALIDATION_FAILED', 'attachmentCount must be an integer between 0 and 100')
+    }
+    const count = attachmentCount as number
+    const issues: CommunityPostPreflightIssue[] = []
+    if (!text && count === 0) issues.push({code: 'empty-post', field: 'text', message: 'Write something or add an attachment.'})
+    if (text.length > POST_TEXT_MAX) {
+      issues.push({code: 'text-too-long', field: 'text', message: `Posts can be at most ${POST_TEXT_MAX} characters.`})
+    }
+    if (count > 10) issues.push({code: 'too-many-attachments', field: 'attachments', message: 'A post supports at most 10 attachments.'})
+    if (!settings.allow_attachments && count > 0) {
+      issues.push({code: 'attachments-disabled', field: 'attachments', message: 'Attachments are disabled for this community.'})
+    }
+    if (text && containsBlockedCommunityWord(text, settings.blocked_words)) {
+      issues.push({code: 'blocked-word', field: 'text', message: 'This text contains a word this community does not allow. Please reword it.'})
+    }
+    return answer(issues)
+  }
+
   async listEvents(communityId: string, viewerActorId: string | null, limit: number, cursor: string | null): Promise<CommunityEventDto[]> {
     const access = await this.communityAccess(communityId, viewerActorId)
     let query = this.db.selectFrom('greenfield_community_events').selectAll()
@@ -811,6 +880,210 @@ export class CommunityService {
     return this.getPoll(communityId, pollId, actorId)
   }
 
+  /**
+   * Find 512: preview the structure-only blueprint of a community the
+   * caller owns or administers. A live version-pinned read, never a saved
+   * or shareable template (see CommunityBlueprintDto). Blocked words are
+   * counted here, not listed, even though a manager can read them through
+   * settings: the preview is the redaction review, so it carries the
+   * least it can.
+   */
+  async blueprint(communityId: string, actorId: string): Promise<CommunityBlueprintDto> {
+    const access = await this.communityAccess(communityId, actorId)
+    assertRole(access.membership, ['owner', 'admin'], 'Only community owners and administrators can preview a blueprint')
+    const settings = await this.db.selectFrom('greenfield_community_settings').selectAll()
+      .where('community_id', '=', communityId).executeTakeFirstOrThrow()
+    return blueprintDto(access.community, settings)
+  }
+
+  /**
+   * Find 512: create a new community from a previewed blueprint, in one
+   * transaction. The source, its settings and the caller's role are
+   * re-read under lock and both versions must still match the preview, so
+   * what lands is what was reviewed. The new community gets its own name
+   * (never the source name), slug and description, no artwork, no featured
+   * flag and exactly one member: the caller as owner. Members, bans,
+   * posts, events, polls and files are not copied; blocked words are
+   * copied only on an explicit opt-in.
+   */
+  async createFromBlueprint(
+    actorId: string,
+    communityId: string,
+    input: CommunityBlueprintCreateInput,
+    context: CommunityRequestContext = {},
+  ): Promise<CommunityDto> {
+    // Access first, so a private community stays a 404 to outsiders.
+    await this.communityAccess(communityId, actorId)
+    const name = requiredText(input.name, 'name', 120)
+    const description = optionalText(input.description, 'description', 5000)
+    const slug = normalizeSlug(input.slug ?? name)
+    if (!Number.isInteger(input.expectedSourceVersion) || input.expectedSourceVersion < 1
+      || !Number.isInteger(input.expectedSettingsVersion) || input.expectedSettingsVersion < 1) {
+      throw domainError('VALIDATION_FAILED', 'expectedSourceVersion and expectedSettingsVersion are required')
+    }
+    if (input.includeBlockedWords !== undefined && typeof input.includeBlockedWords !== 'boolean') {
+      throw domainError('VALIDATION_FAILED', 'includeBlockedWords must be true or false')
+    }
+    const includeBlockedWords = input.includeBlockedWords === true
+    const newCommunityId = randomUUID()
+    const now = new Date()
+    const accountId = context.accountId ?? await this.accountIdForActor(actorId)
+    await this.db.transaction().execute(async trx => {
+      const source = await trx.selectFrom('greenfield_communities').selectAll()
+        .where('community_id', '=', communityId).where('deleted_at', 'is', null).forUpdate().executeTakeFirst()
+      if (!source) throw domainError('NOT_FOUND', 'Community not found')
+      const membership = await trx.selectFrom('greenfield_community_memberships').selectAll()
+        .where('community_id', '=', communityId).where('actor_id', '=', actorId).forUpdate().executeTakeFirst()
+      assertRole(membership ?? null, ['owner', 'admin'], 'Only community owners and administrators can use a blueprint')
+      const settings = await trx.selectFrom('greenfield_community_settings').selectAll()
+        .where('community_id', '=', communityId).forUpdate().executeTakeFirstOrThrow()
+      if (source.version !== input.expectedSourceVersion || settings.version !== input.expectedSettingsVersion) {
+        throw domainError('CONFLICT', 'The community changed since the blueprint was previewed; preview it again')
+      }
+      if (name.toLocaleLowerCase() === source.name.toLocaleLowerCase()) {
+        throw domainError('VALIDATION_FAILED', 'A community created from a blueprint needs its own name')
+      }
+      await trx.insertInto('greenfield_communities').values({
+        community_id: newCommunityId,
+        slug,
+        owner_actor_id: actorId,
+        name,
+        description,
+        category: source.category,
+        visibility: source.visibility,
+        discoverable: source.visibility === 'public' ? source.discoverable : false,
+        featured: false,
+        membership_policy: source.membership_policy,
+        posting_policy: source.posting_policy,
+        icon_attachment_id: null,
+        cover_attachment_id: null,
+        created_at: now,
+        updated_at: now,
+        deleted_at: null,
+        version: 1,
+      }).execute()
+      await trx.insertInto('greenfield_community_settings').values({
+        community_id: newCommunityId,
+        allow_attachments: settings.allow_attachments,
+        reactions_enabled: settings.reactions_enabled,
+        featured_posts_enabled: settings.featured_posts_enabled,
+        invite_links_enabled: settings.invite_links_enabled,
+        blocked_words: includeBlockedWords ? settings.blocked_words : [],
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      }).execute()
+      await trx.insertInto('greenfield_community_memberships').values({
+        community_id: newCommunityId,
+        actor_id: actorId,
+        role: 'owner',
+        status: 'active',
+        notify_mentions: true,
+        weekly_digest: false,
+        event_reminders: true,
+        joined_at: now,
+        created_at: now,
+        updated_at: now,
+        version: 1,
+      }).execute()
+      await new AuditRepository(trx).append('community.created', {
+        slug, visibility: source.visibility, sourceCommunityId: communityId, includedBlockedWords: includeBlockedWords,
+      }, {type: 'community', id: newCommunityId, actorId}, auditContext(context, accountId))
+      await this.publish(trx, {
+        eventType: 'community.created', aggregateType: 'community', aggregateId: newCommunityId,
+        actorId, accountId, version: 1, visibility: source.visibility,
+        payload: {communityId: newCommunityId, slug, visibility: source.visibility}, context,
+      })
+    }).catch(mapUniqueCommunityError)
+    return this.get(newCommunityId, actorId)
+  }
+
+  /**
+   * Find 677: the door list for one scheduled event that has not ended,
+   * for the people who run the community (owner, admin, moderator).
+   * "Going" is re-checked against live membership, so someone who left,
+   * was banned or was restricted after responding is not on the list, and
+   * the count is the same eligible set, not the raw response count. The
+   * handle and display name are read directly rather than through profile
+   * visibility: an organiser must be able to recognise the members who
+   * said they are coming, and nothing else about them is included. Blocks
+   * are a different boundary and are honoured in both directions inside
+   * the shared eligible query, so a blocked pair is absent from the page
+   * and from goingCount alike; an unblocked organiser still sees the full
+   * list. No check-in state exists, so none is implied.
+   */
+  async eventDoorList(
+    communityId: string,
+    eventId: string,
+    actorId: string,
+    limit: number,
+    cursor: string | null,
+  ): Promise<CommunityEventDoorListDto> {
+    const access = await this.communityAccess(communityId, actorId)
+    assertRole(access.membership, ['owner', 'admin', 'moderator'], 'A moderator role is required for the door list')
+    if (cursor !== null && (cursor.length === 0 || cursor.length > 128)) {
+      throw domainError('VALIDATION_FAILED', 'Invalid cursor')
+    }
+    const event = await this.db.selectFrom('greenfield_community_events').selectAll()
+      .where('community_id', '=', communityId).where('event_id', '=', eventId).where('deleted_at', 'is', null)
+      .executeTakeFirst()
+    if (!event) throw domainError('NOT_FOUND', 'Community event not found')
+    const now = new Date()
+    if (event.status !== 'scheduled' || event.ends_at <= now) {
+      throw domainError('CONFLICT', 'The door list is only available for a scheduled event that has not ended')
+    }
+    const eligible = () => this.db
+      .selectFrom('greenfield_community_event_responses as response')
+      .innerJoin('greenfield_community_memberships as membership', join => join
+        .onRef('membership.actor_id', '=', 'response.actor_id')
+        .on('membership.community_id', '=', communityId))
+      .innerJoin('profiles as profile', 'profile.actor_id', 'response.actor_id')
+      .where('response.event_id', '=', eventId)
+      .where('response.response', '=', 'going')
+      .where('membership.status', '=', 'active')
+      .where('membership.role', '!=', 'restricted')
+      .where('profile.deleted_at', 'is', null)
+      .where(sql<boolean>`NOT EXISTS (
+        SELECT 1 FROM blocks
+        WHERE blocks.deleted_at IS NULL
+          AND ((blocks.blocker_actor_id = ${actorId} AND blocks.blocked_actor_id = response.actor_id)
+            OR (blocks.blocker_actor_id = response.actor_id AND blocks.blocked_actor_id = ${actorId}))
+      )`)
+    const counted = await eligible().select(sql<number>`count(*)::int`.as('count')).executeTakeFirstOrThrow()
+    let query = eligible()
+      .select([
+        'response.actor_id as actor_id',
+        'response.updated_at as responded_at',
+        'profile.handle as handle',
+        'profile.display_name as display_name',
+      ])
+      .orderBy('response.actor_id', 'asc')
+      .limit(limit + 1)
+    if (cursor) query = query.where('response.actor_id', '>', cursor)
+    const rows = await query.execute()
+    const page = rows.slice(0, limit)
+    return {
+      communityId,
+      eventId,
+      eventStatus: event.status,
+      startsAt: event.starts_at.toISOString(),
+      endsAt: event.ends_at.toISOString(),
+      timezone: event.timezone,
+      capacity: event.capacity,
+      goingCount: counted.count,
+      generatedAt: now.toISOString(),
+      validUntil: event.ends_at.toISOString(),
+      attendees: page.map(row => ({
+        actorId: row.actor_id,
+        handle: row.handle,
+        displayName: row.display_name,
+        respondedAt: row.responded_at.toISOString(),
+      })),
+      nextCursor: rows.length > limit && page.length > 0 ? page[page.length - 1]!.actor_id : null,
+      checkIn: {available: false, reason: 'no_check_in_storage'},
+    }
+  }
+
   private async communityAccess(communityId: string, viewerActorId: string | null) {
     const community = await this.db.selectFrom('greenfield_communities').selectAll()
       .where('community_id', '=', communityId).where('deleted_at', 'is', null).executeTakeFirst()
@@ -1028,6 +1301,42 @@ export class CommunityService {
       payload: input.payload,
       metadata: {source: 'greenfield.communities'},
     })
+  }
+}
+
+function blueprintDto(
+  community: CommunityRow,
+  settings: Database['greenfield_community_settings'],
+): CommunityBlueprintDto {
+  const warnings: CommunityBlueprintDto['warnings'] = []
+  if (community.visibility === 'public') warnings.push('public_visibility')
+  if (community.membership_policy === 'open') warnings.push('open_membership')
+  if (settings.invite_links_enabled) warnings.push('invite_links_enabled')
+  if (community.posting_policy === 'members') warnings.push('members_can_post')
+  return {
+    sourceCommunityId: community.community_id,
+    sourceVersion: community.version,
+    settingsVersion: settings.version,
+    structure: {
+      category: community.category,
+      visibility: community.visibility,
+      discoverable: community.visibility === 'public' ? community.discoverable : false,
+      membershipPolicy: community.membership_policy,
+      postingPolicy: community.posting_policy,
+      inviteLinksEnabled: settings.invite_links_enabled,
+      allowAttachments: settings.allow_attachments,
+      reactionsEnabled: settings.reactions_enabled,
+      featuredPostsEnabled: settings.featured_posts_enabled,
+      blockedWordCount: settings.blocked_words.length,
+    },
+    warnings,
+    excluded: ['members', 'bans', 'posts', 'events', 'polls', 'files', 'artwork', 'secrets'],
+    unavailable: {
+      savedTemplates: true,
+      templateLinks: true,
+      revocation: true,
+      channelsAndCustomRoles: true,
+    },
   }
 }
 

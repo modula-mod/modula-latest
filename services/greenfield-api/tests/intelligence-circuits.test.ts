@@ -574,4 +574,45 @@ describeIfDb('Circuit Memory integration', () => {
     expect(items.slice(-2).map((e: any) => [e.eventType, e.revisionId]))
       .toEqual([['circuit.validated', second.id], ['circuit.activated', second.id]])
   })
+
+  it('events order as written even when the clock is behind the last event', async () => {
+    // Deterministic form of the #447/#456 CI flake: millisecond JS
+    // timestamps plus a random UUIDv7 tie-break let validated and
+    // activated, written in one transaction, read back reversed. Seeding
+    // an event an hour ahead of the clock makes a plain clock timestamp
+    // fail every time, not only inside the same millisecond.
+    const {accessToken} = await createVerifiedAccount('actorder')
+    const created = await createCircuit(accessToken)
+    const id = created.circuit.id
+    expect((await post(accessToken, `${base}/${id}/validate`)).statusCode).toBe(200)
+    const client = new pg.Client({connectionString: databaseUrl!})
+    await client.connect()
+    try {
+      await client.query(
+        `INSERT INTO intelligence_circuit_events
+           (event_id, circuit_id, owner_account_id, workspace_id, revision_id, event_type,
+            actor_type, actor_account_id, from_state, to_state, reason_codes, definition_hash, created_at)
+         SELECT $2, circuit_id, owner_account_id, workspace_id, revision_id, 'circuit.validating',
+            actor_type, actor_account_id, from_state, to_state, reason_codes, definition_hash,
+            clock_timestamp() + interval '1 hour'
+         FROM intelligence_circuit_events WHERE circuit_id = $1
+         ORDER BY created_at DESC, event_id DESC LIMIT 1`,
+        [id, randomUUID()])
+      const activated = await post(accessToken, `${base}/${id}/activate`,
+        {revisionId: created.revisions.at(-1).id})
+      expect(activated.statusCode).toBe(200)
+      const items = (await get(accessToken, `${base}/${id}/events`)).json().data.items
+      expect(items.slice(-3).map((e: any) => e.eventType))
+        .toEqual(['circuit.validating', 'circuit.validated', 'circuit.activated'])
+      const raw = await client.query(
+        `SELECT (extract(epoch from created_at) * 1000000)::bigint AS us
+         FROM intelligence_circuit_events WHERE circuit_id = $1
+         ORDER BY created_at ASC, event_id ASC`, [id])
+      const stamps = raw.rows.map((r: any) => BigInt(r.us))
+      expect(stamps.slice(-3)[1]! > stamps.slice(-3)[0]!).toBe(true)
+      expect(stamps.slice(-3)[2]! > stamps.slice(-3)[1]!).toBe(true)
+    } finally {
+      await client.end()
+    }
+  })
 })

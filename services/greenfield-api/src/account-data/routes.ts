@@ -43,6 +43,7 @@ export async function registerAccountDataRoutes(
     if (!config.mutationsEnabled) disabled()
     return service.requestDeletion(auth.accountId, idempotencyKey(request), {at: auth.recentAuthenticationAt, strength: auth.authenticationStrength}, request.body?.confirm === true)
   }, true))
+  app.get('/v1/account/data-exports/current', routeConfig.profileConfig, action(auth => service.currentExport(auth.accountId)))
   app.get('/v1/account/data-requests/:requestId', routeConfig.profileConfig, action((auth, request) => service.get(auth.accountId, requestId(request))))
   app.get('/v1/account/data-requests/:requestId/artifacts', routeConfig.profileConfig, action((auth, request) => service.artifacts(auth.accountId, requestId(request))))
   app.post('/v1/account/data-requests/:requestId/advance', routeConfig.writeConfig, action((auth, request) => {

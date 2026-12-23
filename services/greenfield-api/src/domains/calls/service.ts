@@ -250,7 +250,11 @@ export class CallsService {
     return {
       incomingCalls: row?.incoming_calls ?? 'accepted_directs',
       allowVideo: row?.allow_video ?? true,
-      relayOnly: row?.relay_only ?? false,
+      // No stored row means the person never chose: relay by default, so a
+      // call does not expose their IP address to the other side. TURN is
+      // required for calls to be enabled at all (config/env.ts), and an
+      // explicitly stored false is preserved.
+      relayOnly: row?.relay_only ?? true,
       version: row?.version ?? 0,
       updatedAt: iso(row?.updated_at),
     }

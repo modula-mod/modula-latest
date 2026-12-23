@@ -5,6 +5,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {GreenfieldEventBus} from '../../events/index.js'
 import {AuditRepository} from '../audit/repository.js'
+import {ageGroupForDateOfBirth, isUsableDateOfBirth} from '../teen-safety/policy.js'
 import {
   creatorShareOf,
   MAX_SINGLE_PAYMENT_MINOR,
@@ -28,6 +29,8 @@ type GiftRow = Database['greenfield_creator_gifts']
 type PayoutRow = Database['greenfield_creator_payouts']
 
 const LIVE_SUBSCRIPTION_STATUSES = ['pending_payment', 'active', 'cancelling', 'past_due'] as const
+/** Tips are 18+ by decision, not by the configurable teen-safety threshold. */
+const TIP_ADULT_POLICY = {teenAge: 18, youngTeenAge: 16} as const
 
 /**
  * Creator monetisation (P2): subscriptions, tips, gifts, ledger
@@ -60,7 +63,8 @@ const LIVE_SUBSCRIPTION_STATUSES = ['pending_payment', 'active', 'cancelling', '
  * - Gift/tip/subscription amounts are validated against the
  *   configured currency and the single-payment bounds. The creator's
  *   share is creatorShare (default 70%); tips settle 100% to the
- *   creator (tipPlatformFee default 0).
+ *   creator (a non-zero tip platform fee fails boot). Tips are
+ *   18+ on both sides and unknown age fails closed.
  *
  * Premium interaction: creator subscriptions are a separate product
  * from Modula Premium membership. These routes are NOT inside the
@@ -70,29 +74,35 @@ const LIVE_SUBSCRIPTION_STATUSES = ['pending_payment', 'active', 'cancelling', '
  */
 export class MonetisationService {
   private readonly provider: PaymentProvider
+  private readonly adminHandles: ReadonlySet<string>
 
   constructor(
     private readonly db: ModulaDb,
     private readonly config: MonetisationConfig,
     provider?: PaymentProvider,
+    adminHandles: readonly string[] = [],
   ) {
     this.provider = provider ?? createPaymentProvider(config)
+    this.adminHandles = new Set(adminHandles.map(handle => handle.trim().toLowerCase()).filter(Boolean))
   }
 
   // MARK: Status + creator profile
 
   async status(accountId: string) {
-    const [profile, balances] = await Promise.all([
+    const [profile, balances, viewerIsDeveloper] = await Promise.all([
       this.db.selectFrom('greenfield_creator_profiles').selectAll().where('account_id', '=', accountId).executeTakeFirst(),
       this.ledgerBalances(accountId),
+      this.viewerIsDeveloper(accountId),
     ])
     return {
       monetisationEnabled: this.config.enabled,
       provider: this.config.provider,
       providerConfigured: this.provider.configured,
+      providerSandbox: this.config.sandbox,
       payoutsEnabled: this.payoutsEnabled(),
       payoutsReason: this.payoutsReason(),
       creatorEnabled: profile?.enabled ?? false,
+      viewerIsDeveloper,
       payoutAccountConnected: Boolean(profile?.stripe_account_id),
       currency: this.config.currency,
       creatorShare: this.config.creatorShare,
@@ -115,6 +125,7 @@ export class MonetisationService {
 
   async enableCreator(accountId: string): Promise<{enabled: boolean; payoutAccountConnected: boolean}> {
     this.requireMonetisationEnabled()
+    await this.requireAdult(accountId)
     const now = new Date()
     const profile = await this.db
       .insertInto('greenfield_creator_profiles')
@@ -230,6 +241,10 @@ export class MonetisationService {
     const creatorAccountId = await this.resolveCreator(input.creatorHandle)
     if (creatorAccountId === accountId) throw domainError('CONFLICT', 'You cannot tip yourself')
     await this.requireCreatorEnabled(creatorAccountId)
+    // Both sides, before any provider call: a pre-existing enabled
+    // profile does not make an unknown-age or minor creator tippable.
+    await this.requireAdult(accountId)
+    await this.requireAdult(creatorAccountId)
     const amountMinor = validateAmountMinor(input.amountMinor, 'amountMinor')
     if (input.currency !== undefined && input.currency !== this.config.currency) {
       throw domainError('VALIDATION_FAILED', `currency must be ${this.config.currency}`)
@@ -471,6 +486,56 @@ export class MonetisationService {
 
   private requireProviderConfigured(): void {
     if (!this.provider.configured) throw domainError('CAPABILITY_DISABLED', 'No payment provider is connected to Modula yet, so nothing can be earned or paid out.')
+  }
+
+  /**
+   * 18+ or nothing. Missing account, unknown, unusable or under-18
+   * date of birth all fail closed with the same generic refusal, so
+   * the response never carries a date of birth or says which side of
+   * a tip was ineligible. Self-declared DOB is a gate, not age
+   * assurance; provider/counsel answers are still owed before live.
+   */
+  private async requireAdult(accountId: string): Promise<void> {
+    const row = await this.db.selectFrom('greenfield_accounts').select('date_of_birth')
+      .where('account_id', '=', accountId).executeTakeFirst()
+    if (!isAdultDateOfBirth(row?.date_of_birth ?? null)) {
+      throw domainError('FORBIDDEN', 'Tips are only available to adults aged 18 or over')
+    }
+  }
+
+  /**
+   * Own-account developer signal for the modula Money preview, read
+   * only for the authenticated account. True only for an active adult
+   * account that is either an allowlisted operator (config.adminHandles,
+   * MODULA_ADMIN_HANDLES -- the same authority the admin routes check)
+   * or holds an ACTIVE Developer Programme account membership.
+   *
+   * Self-service state never counts: a developer profile is created
+   * ACTIVE by its owner, a developer organisation makes its creator an
+   * ACTIVE OWNER, and programme enrolment itself only creates PENDING.
+   * Programme state beyond that is set on an admin operator path, so
+   * ACTIVE with no end date is the approved membership. There is no
+   * endpoint that sets this signal and no other account is ever read.
+   *
+   * Age fails closed with the same 18+ check as tips: a minor, or an
+   * unknown or unusable date of birth, is false even for an operator
+   * or an ACTIVE member, so the Money preview cannot surface on this
+   * signal alone. The field therefore means a developer eligible to
+   * preview Money, not raw membership.
+   */
+  private async viewerIsDeveloper(accountId: string): Promise<boolean> {
+    const account = await this.db.selectFrom('greenfield_accounts')
+      .select(['primary_handle', 'status', 'date_of_birth'])
+      .where('account_id', '=', accountId).executeTakeFirst()
+    if (!account || account.status !== 'active' || !isAdultDateOfBirth(account.date_of_birth)) return false
+    if (this.adminHandles.has(account.primary_handle.toLowerCase())) return true
+    const programme = await this.db.selectFrom('greenfield_developer_programme_memberships')
+      .select('state')
+      .where('account_id', '=', accountId)
+      .where('state', '=', 'ACTIVE')
+      .where('ended_at', 'is', null)
+      .executeTakeFirst()
+    return programme !== undefined
   }
 
   private tierForId(tierId: unknown): SubscriptionTierConfig {
@@ -1010,6 +1075,11 @@ export class MonetisationService {
       completedAt: row.completed_at?.toISOString() ?? null,
     }
   }
+}
+
+function isAdultDateOfBirth(dateOfBirth: Date | null): boolean {
+  const now = new Date()
+  return dateOfBirth !== null && isUsableDateOfBirth(dateOfBirth, now) && ageGroupForDateOfBirth(dateOfBirth, now, TIP_ADULT_POLICY) === 'adult'
 }
 
 function validateAmountMinor(value: unknown, field: string): number {
