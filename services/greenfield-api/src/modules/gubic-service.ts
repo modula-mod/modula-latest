@@ -277,6 +277,28 @@ export class GreenfieldGubicService {
     return {gameId: game.gameId, items}
   }
 
+  /**
+   * Whether this account may see content bound to one EXACT game version
+   * (the developer hint ladder, find 495). Every fact eligibility and
+   * versions enforce, minus the install plan: the game is in the published
+   * catalogue projection (getGame), currently available, the account holds
+   * an active entitlement when the game is paid, and that exact version is
+   * a published or superseded registry release that is verified and
+   * unrevoked (versions). An approved submission alone grants nothing, so
+   * an unreleased new version of a published game stays closed. Installation
+   * is not required: web games are played without one, and entitlement is
+   * the access fact. Fails closed on any missing fact.
+   */
+  async exactVersionAccess(accountId: string, gameIdInput: string, version: string): Promise<boolean> {
+    let game
+    try { game = await this.getGame(gameIdInput) } catch { return false }
+    if (game.availability !== 'available') return false
+    const entitlement = await this.entitlement(accountId, game.gameId)
+    if (entitlement.required && !entitlement.owned) return false
+    const {items} = await this.versions(game.gameId)
+    return items.some(item => item.version === version)
+  }
+
   async eligibility(accountId: string | null, gameIdInput: string, context: DistributionHostContext = {}): Promise<GubicEligibility> {
     const game = await this.getGame(gameIdInput)
     const entitlement = await this.entitlement(accountId, game.gameId)

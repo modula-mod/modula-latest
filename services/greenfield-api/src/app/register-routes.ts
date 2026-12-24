@@ -129,6 +129,7 @@ import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
+import {registerHintsPlacementsRoutes} from './register-hints-placements-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
 import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
@@ -4292,6 +4293,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerHintsPlacementsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
   await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
