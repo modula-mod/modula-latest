@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-24T01:42:03.015Z for branch `feat/x499-teach-moliboo-1215`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-24T01:01:33.789Z for branch `feat/x498-collect-links-1215`; this does not claim deployment.
 
-- Runtime method routes: 1934
-- Application routes: 1368
-- Automatically generated HEAD routes: 565
+- Runtime method routes: 1939
+- Application routes: 1371
+- Automatically generated HEAD routes: 567
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `1934 = 1368 application + 566 framework-derived`
+- Reconciliation: `1939 = 1371 application + 568 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,10 +17,10 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 1368 |
+| yes | yes | not yet | candidate-registered | 1371 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
-| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 566 |
+| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 568 |
 
 ## Error contract
 
@@ -402,6 +402,16 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/channels/:channelId/messages/:messageId/poll/vote` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2667` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/channels/:channelId/messages/:messageId/react` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2606` | candidate-registered-not-production-probed |
 | Reactions | GET | `/v1/channels/:channelId/messages/:messageId/reactions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2627` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/collect/links` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:53` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/collect/links` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:52` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/collect/links/:linkId/revoke` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:54` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/collect/links/:linkId/submissions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:55` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/collect/resolve` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:57` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/collect/submissions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:63` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/collect/submissions/:submissionId/accept` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:65` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/collect/submissions/:submissionId/content` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:68` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/collect/submissions/:submissionId/reject` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:66` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/collect/submissions/mine` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collect-routes.ts:64` | candidate-registered-not-production-probed |
 | Comments | DELETE | `/v1/comments/:commentId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:203` | candidate-registered-not-production-probed |
 | Comments | PATCH | `/v1/comments/:commentId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:184` | candidate-registered-not-production-probed |
 | Comments | DELETE | `/v1/comments/:commentId/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:230` | candidate-registered-not-production-probed |
@@ -766,13 +776,6 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Intelligence | POST | `/v1/intelligence/objectives` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/governance/routes.ts:56` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/intelligence/objectives/:objectiveId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/governance/routes.ts:60` | candidate-registered-not-production-probed |
 | Intelligence | PATCH | `/v1/intelligence/objectives/:objectiveId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/governance/routes.ts:63` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/taught-routines` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/taught-routines/routes.ts:40` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/taught-routines` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/taught-routines/routes.ts:39` | candidate-registered-not-production-probed |
-| Intelligence | DELETE | `/v1/intelligence/taught-routines/:routineId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/taught-routines/routes.ts:45` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/taught-routines/:routineId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/taught-routines/routes.ts:41` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/taught-routines/:routineId/ready` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/taught-routines/routes.ts:44` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/taught-routines/:routineId/revisions` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/taught-routines/routes.ts:42` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/taught-routines/:routineId/trials` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/taught-routines/routes.ts:43` | candidate-registered-not-production-probed |
 | Internal | POST | `/v1/internal/build-service/builds/:buildId/result` | INTERNAL (nginx-reachable; handler/service guard applies) | none | `services/greenfield-api/src/developers/routes.ts:117` | candidate-registered-not-production-probed |
 | Internal | POST | `/v1/internal/build-service/claims` | INTERNAL (nginx-reachable; handler/service guard applies) | none | `services/greenfield-api/src/developers/routes.ts:116` | candidate-registered-not-production-probed |
 | Internal | GET | `/v1/internal/ssrf-check` | INTERNAL (nginx-reachable; handler/service guard applies) | none | `services/greenfield-api/src/app/register-routes.ts:4196` | candidate-registered-not-production-probed |
@@ -12748,7 +12751,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `attachments`, `greenfield_inmail_draft_attachments`, `greenfield_post_draft_content`, `greenfield_scheduled_post_content`, `greenfield_story_drafts`, `the`
+- Database reads: `attachments`, `greenfield_collect_submissions`, `greenfield_inmail_draft_attachments`, `greenfield_post_draft_content`, `greenfield_scheduled_post_content`, `greenfield_story_drafts`, `the`
 - Database writes: `attachments`
 - Storage: `host bind mount: /var/lib/modula/greenfield-media`
 - Events produced: none observed
@@ -19426,6 +19429,496 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Reactions
 - Contract authentication: bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>GET /v1/collect/links</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: GET
+- Effective route: `/v1/collect/links`
+- Public URL: `https://api.modula.digital/v1/collect/links`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:53`
+- Handler: inline
+- Controller/service calls: `collect.listLinks`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `greenfield_collect_links`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/collect/links</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/collect/links`
+- Public URL: `https://api.modula.digital/v1/collect/links`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:52`
+- Handler: inline
+- Controller/service calls: `collect.createLink`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_accounts`, `greenfield_collect_links`
+- Database writes: `greenfield_collect_links`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/collect/links/:linkId/revoke</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/collect/links/:linkId/revoke`
+- Public URL: `https://api.modula.digital/v1/collect/links/:linkId/revoke`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:54`
+- Handler: inline
+- Controller/service calls: `collect.revokeLink`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_collect_links`
+- Database writes: `greenfield_collect_links`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>GET /v1/collect/links/:linkId/submissions</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: GET
+- Effective route: `/v1/collect/links/:linkId/submissions`
+- Public URL: `https://api.modula.digital/v1/collect/links/:linkId/submissions`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:55`
+- Handler: inline
+- Controller/service calls: `collect.listSubmissions`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `attachments`, `greenfield_accounts`, `greenfield_collect_links`, `greenfield_collect_submissions`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/collect/resolve</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/collect/resolve`
+- Public URL: `https://api.modula.digital/v1/collect/resolve`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:57`
+- Handler: inline
+- Controller/service calls: `collect.resolveToken`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: not evident in the route handler; inspect downstream service
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_accounts`, `greenfield_collect_links`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/collect/submissions</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/collect/submissions`
+- Public URL: `https://api.modula.digital/v1/collect/submissions`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:63`
+- Handler: inline
+- Controller/service calls: `collect.submit`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `201`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `attachments`, `greenfield_collect_links`, `greenfield_collect_submissions`, `greenfield_comments`, `greenfield_communities`, `greenfield_community_events`, `greenfield_finance_entries`, `greenfield_inmail_draft_attachments`, `greenfield_message_attachments`, `greenfield_module_record_media_bindings`, `greenfield_post_articles`, `greenfield_post_draft_content`, `greenfield_scheduled_post_content`, `greenfield_story_drafts`, `greenfield_story_items`, `post_content`, `profile_media`, `under`
+- Database writes: `attachments`, `greenfield_collect_submissions`, `on`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 201; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/collect/submissions/:submissionId/accept</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/collect/submissions/:submissionId/accept`
+- Public URL: `https://api.modula.digital/v1/collect/submissions/:submissionId/accept`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:65`
+- Handler: inline
+- Controller/service calls: `collect.decide`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_collect_links`, `greenfield_collect_submissions`
+- Database writes: `greenfield_collect_submissions`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>GET /v1/collect/submissions/:submissionId/content</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: GET
+- Effective route: `/v1/collect/submissions/:submissionId/content`
+- Public URL: `https://api.modula.digital/v1/collect/submissions/:submissionId/content`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:68`
+- Handler: inline
+- Controller/service calls: `attachments.openStored`, `collect.acceptedAttachment`, `filename.replace`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: `any).submissionId))`
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `attachments`, `greenfield_collect_links`, `greenfield_collect_submissions`, `someone`
+- Database writes: none observed
+- Storage: `host bind mount: /var/lib/modula/greenfield-media`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/collect/submissions/:submissionId/reject</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/collect/submissions/:submissionId/reject`
+- Public URL: `https://api.modula.digital/v1/collect/submissions/:submissionId/reject`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:66`
+- Handler: inline
+- Controller/service calls: `collect.decide`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_collect_links`, `greenfield_collect_submissions`
+- Database writes: `greenfield_collect_submissions`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>GET /v1/collect/submissions/mine</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: GET
+- Effective route: `/v1/collect/submissions/mine`
+- Public URL: `https://api.modula.digital/v1/collect/submissions/mine`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-collect-routes.ts:64`
+- Handler: inline
+- Controller/service calls: `collect.mySubmissions`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `greenfield_collect_links`, `greenfield_collect_submissions`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
 - Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
@@ -37270,349 +37763,6 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
 - Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
-
-</details>
-
-<details>
-<summary><code>GET /v1/intelligence/taught-routines</code> — candidate-registered-not-production-probed</summary>
-
-- Domain: Intelligence
-- Method: GET
-- Effective route: `/v1/intelligence/taught-routines`
-- Public URL: `https://api.modula.digital/v1/intelligence/taught-routines`
-- API version: v1
-- Source file: `services/greenfield-api/src/intelligence/taught-routines/routes.ts:40`
-- Handler: inline
-- Controller/service calls: `routines.list`
-- Authentication: legacy or bridged bearer session
-- Authorization: AUTHENTICATED
-- Ownership rule: authenticated account id is passed into the service/repository scope
-- Workspace rule: none observed
-- Capability/permission: none observed
-- Rate limit: none registered
-- Request params: none observed
-- Request query: none observed
-- Request body: none observed
-- Pagination: none observed
-- Response schema: not declared in Fastify
-- Success codes: `200`
-- Expected errors: `401`, `404`, `500`
-- Database reads: `intelligence_taught_routines`
-- Database writes: none observed
-- Storage: none observed
-- Events produced: none observed
-- Jobs produced: none observed
-- External integrations: none observed
-- Known clients: none observed
-- Tests: none observed
-- Runtime registration: yes
-- Live probe: not executed
-- Status: candidate-registered-not-production-probed
-- Contract purpose: no mission-specific override; static/runtime record is authoritative
-- Contract owner: Intelligence
-- Contract authentication: legacy or bridged bearer session
-- Contract authorization: AUTHENTICATED
-- Contract request: see static request evidence above
-- Contract success: status 200; see response evidence above
-- Contract errors: 401, 404, 500
-- Contract pagination/filtering: none observed
-- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
-- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
-
-</details>
-
-<details>
-<summary><code>POST /v1/intelligence/taught-routines</code> — candidate-registered-not-production-probed</summary>
-
-- Domain: Intelligence
-- Method: POST
-- Effective route: `/v1/intelligence/taught-routines`
-- Public URL: `https://api.modula.digital/v1/intelligence/taught-routines`
-- API version: v1
-- Source file: `services/greenfield-api/src/intelligence/taught-routines/routes.ts:39`
-- Handler: inline
-- Controller/service calls: `routines.create`
-- Authentication: legacy or bridged bearer session
-- Authorization: AUTHENTICATED
-- Ownership rule: authenticated account id is passed into the service/repository scope
-- Workspace rule: none observed
-- Capability/permission: none observed
-- Rate limit: none registered
-- Request params: none observed
-- Request query: none observed
-- Request body: none observed
-- Pagination: none observed
-- Response schema: not declared in Fastify
-- Success codes: `200`
-- Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `intelligence_taught_revisions`, `intelligence_taught_routines`, `intelligence_taught_trials`
-- Database writes: `intelligence_taught_revisions`, `intelligence_taught_routines`
-- Storage: none observed
-- Events produced: none observed
-- Jobs produced: none observed
-- External integrations: none observed
-- Known clients: none observed
-- Tests: none observed
-- Runtime registration: yes
-- Live probe: not executed
-- Status: candidate-registered-not-production-probed
-- Contract purpose: no mission-specific override; static/runtime record is authoritative
-- Contract owner: Intelligence
-- Contract authentication: legacy or bridged bearer session
-- Contract authorization: AUTHENTICATED
-- Contract request: see static request evidence above
-- Contract success: status 200; see response evidence above
-- Contract errors: 400, 401, 404, 409, 500
-- Contract pagination/filtering: none observed
-- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
-- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
-
-</details>
-
-<details>
-<summary><code>DELETE /v1/intelligence/taught-routines/:routineId</code> — candidate-registered-not-production-probed</summary>
-
-- Domain: Intelligence
-- Method: DELETE
-- Effective route: `/v1/intelligence/taught-routines/:routineId`
-- Public URL: `https://api.modula.digital/v1/intelligence/taught-routines/:routineId`
-- API version: v1
-- Source file: `services/greenfield-api/src/intelligence/taught-routines/routes.ts:45`
-- Handler: inline
-- Controller/service calls: `routines.remove`
-- Authentication: legacy or bridged bearer session
-- Authorization: AUTHENTICATED
-- Ownership rule: authenticated account id is passed into the service/repository scope
-- Workspace rule: none observed
-- Capability/permission: none observed
-- Rate limit: none registered
-- Request params: none observed
-- Request query: none observed
-- Request body: none observed
-- Pagination: none observed
-- Response schema: not declared in Fastify
-- Success codes: `200`
-- Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: `intelligence_taught_routines`
-- Storage: none observed
-- Events produced: none observed
-- Jobs produced: none observed
-- External integrations: none observed
-- Known clients: none observed
-- Tests: none observed
-- Runtime registration: yes
-- Live probe: not executed
-- Status: candidate-registered-not-production-probed
-- Contract purpose: no mission-specific override; static/runtime record is authoritative
-- Contract owner: Intelligence
-- Contract authentication: legacy or bridged bearer session
-- Contract authorization: AUTHENTICATED
-- Contract request: see static request evidence above
-- Contract success: status 200; see response evidence above
-- Contract errors: 400, 401, 404, 409, 500
-- Contract pagination/filtering: none observed
-- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
-- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
-
-</details>
-
-<details>
-<summary><code>GET /v1/intelligence/taught-routines/:routineId</code> — candidate-registered-not-production-probed</summary>
-
-- Domain: Intelligence
-- Method: GET
-- Effective route: `/v1/intelligence/taught-routines/:routineId`
-- Public URL: `https://api.modula.digital/v1/intelligence/taught-routines/:routineId`
-- API version: v1
-- Source file: `services/greenfield-api/src/intelligence/taught-routines/routes.ts:41`
-- Handler: inline
-- Controller/service calls: `routines.get`
-- Authentication: legacy or bridged bearer session
-- Authorization: AUTHENTICATED
-- Ownership rule: authenticated account id is passed into the service/repository scope
-- Workspace rule: none observed
-- Capability/permission: none observed
-- Rate limit: none registered
-- Request params: none observed
-- Request query: none observed
-- Request body: none observed
-- Pagination: none observed
-- Response schema: not declared in Fastify
-- Success codes: `200`
-- Expected errors: `401`, `404`, `500`
-- Database reads: `intelligence_taught_revisions`, `intelligence_taught_routines`, `intelligence_taught_trials`
-- Database writes: none observed
-- Storage: none observed
-- Events produced: none observed
-- Jobs produced: none observed
-- External integrations: none observed
-- Known clients: none observed
-- Tests: none observed
-- Runtime registration: yes
-- Live probe: not executed
-- Status: candidate-registered-not-production-probed
-- Contract purpose: no mission-specific override; static/runtime record is authoritative
-- Contract owner: Intelligence
-- Contract authentication: legacy or bridged bearer session
-- Contract authorization: AUTHENTICATED
-- Contract request: see static request evidence above
-- Contract success: status 200; see response evidence above
-- Contract errors: 401, 404, 500
-- Contract pagination/filtering: none observed
-- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
-- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
-
-</details>
-
-<details>
-<summary><code>POST /v1/intelligence/taught-routines/:routineId/ready</code> — candidate-registered-not-production-probed</summary>
-
-- Domain: Intelligence
-- Method: POST
-- Effective route: `/v1/intelligence/taught-routines/:routineId/ready`
-- Public URL: `https://api.modula.digital/v1/intelligence/taught-routines/:routineId/ready`
-- API version: v1
-- Source file: `services/greenfield-api/src/intelligence/taught-routines/routes.ts:44`
-- Handler: inline
-- Controller/service calls: `routines.markReady`
-- Authentication: legacy or bridged bearer session
-- Authorization: AUTHENTICATED
-- Ownership rule: authenticated account id is passed into the service/repository scope
-- Workspace rule: none observed
-- Capability/permission: none observed
-- Rate limit: none registered
-- Request params: none observed
-- Request query: none observed
-- Request body: none observed
-- Pagination: none observed
-- Response schema: not declared in Fastify
-- Success codes: `200`
-- Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `intelligence_taught_revisions`, `intelligence_taught_routines`, `intelligence_taught_trials`
-- Database writes: `intelligence_taught_routines`, `must`
-- Storage: none observed
-- Events produced: none observed
-- Jobs produced: none observed
-- External integrations: none observed
-- Known clients: none observed
-- Tests: none observed
-- Runtime registration: yes
-- Live probe: not executed
-- Status: candidate-registered-not-production-probed
-- Contract purpose: no mission-specific override; static/runtime record is authoritative
-- Contract owner: Intelligence
-- Contract authentication: legacy or bridged bearer session
-- Contract authorization: AUTHENTICATED
-- Contract request: see static request evidence above
-- Contract success: status 200; see response evidence above
-- Contract errors: 400, 401, 404, 409, 500
-- Contract pagination/filtering: none observed
-- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
-- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
-
-</details>
-
-<details>
-<summary><code>POST /v1/intelligence/taught-routines/:routineId/revisions</code> — candidate-registered-not-production-probed</summary>
-
-- Domain: Intelligence
-- Method: POST
-- Effective route: `/v1/intelligence/taught-routines/:routineId/revisions`
-- Public URL: `https://api.modula.digital/v1/intelligence/taught-routines/:routineId/revisions`
-- API version: v1
-- Source file: `services/greenfield-api/src/intelligence/taught-routines/routes.ts:42`
-- Handler: inline
-- Controller/service calls: `routines.addRevision`
-- Authentication: legacy or bridged bearer session
-- Authorization: AUTHENTICATED
-- Ownership rule: authenticated account id is passed into the service/repository scope
-- Workspace rule: none observed
-- Capability/permission: none observed
-- Rate limit: none registered
-- Request params: none observed
-- Request query: none observed
-- Request body: none observed
-- Pagination: none observed
-- Response schema: not declared in Fastify
-- Success codes: `200`
-- Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `intelligence_taught_revisions`, `intelligence_taught_routines`, `intelligence_taught_trials`
-- Database writes: `intelligence_taught_revisions`, `intelligence_taught_routines`
-- Storage: none observed
-- Events produced: none observed
-- Jobs produced: none observed
-- External integrations: none observed
-- Known clients: none observed
-- Tests: none observed
-- Runtime registration: yes
-- Live probe: not executed
-- Status: candidate-registered-not-production-probed
-- Contract purpose: no mission-specific override; static/runtime record is authoritative
-- Contract owner: Intelligence
-- Contract authentication: legacy or bridged bearer session
-- Contract authorization: AUTHENTICATED
-- Contract request: see static request evidence above
-- Contract success: status 200; see response evidence above
-- Contract errors: 400, 401, 404, 409, 500
-- Contract pagination/filtering: none observed
-- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
-- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
-
-</details>
-
-<details>
-<summary><code>POST /v1/intelligence/taught-routines/:routineId/trials</code> — candidate-registered-not-production-probed</summary>
-
-- Domain: Intelligence
-- Method: POST
-- Effective route: `/v1/intelligence/taught-routines/:routineId/trials`
-- Public URL: `https://api.modula.digital/v1/intelligence/taught-routines/:routineId/trials`
-- API version: v1
-- Source file: `services/greenfield-api/src/intelligence/taught-routines/routes.ts:43`
-- Handler: inline
-- Controller/service calls: `routines.trial`
-- Authentication: legacy or bridged bearer session
-- Authorization: AUTHENTICATED
-- Ownership rule: authenticated account id is passed into the service/repository scope
-- Workspace rule: none observed
-- Capability/permission: none observed
-- Rate limit: none registered
-- Request params: none observed
-- Request query: none observed
-- Request body: none observed
-- Pagination: none observed
-- Response schema: not declared in Fastify
-- Success codes: `200`
-- Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `intelligence_taught_revisions`, `intelligence_taught_routines`
-- Database writes: `intelligence_taught_trials`
-- Storage: none observed
-- Events produced: none observed
-- Jobs produced: none observed
-- External integrations: none observed
-- Known clients: none observed
-- Tests: none observed
-- Runtime registration: yes
-- Live probe: not executed
-- Status: candidate-registered-not-production-probed
-- Contract purpose: no mission-specific override; static/runtime record is authoritative
-- Contract owner: Intelligence
-- Contract authentication: legacy or bridged bearer session
-- Contract authorization: AUTHENTICATED
-- Contract request: see static request evidence above
-- Contract success: status 200; see response evidence above
-- Contract errors: 400, 401, 404, 409, 500
-- Contract pagination/filtering: none observed
-- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
-- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
 
 </details>
 

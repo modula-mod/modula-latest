@@ -169,6 +169,7 @@ import {registerIntelligenceGovernanceRoutes} from '../intelligence/governance/r
 import {registerIntelligenceLedgerPrivacyRoutes} from '../intelligence/ledger-privacy/routes.js'
 import {registerAttachmentRoutes} from './register-attachment-routes.js'
 import {registerTaughtRoutineRoutes} from '../intelligence/taught-routines/routes.js'
+import {registerCollectRoutes} from './register-collect-routes.js'
 import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
 import {registerEventScheduleRoutes} from './register-event-schedule-routes.js'
@@ -428,6 +429,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const mutationsAllowed = config.mutationsEnabled
   await registerAttachmentRoutes(app, db, config, {writeConfig, feedConfig, mediaContentConfig, mutationsAllowed})
   await registerTaughtRoutineRoutes(app, db, config, {writeConfig, profileConfig, mutationsAllowed})
+  await registerCollectRoutes(app, db, config, {writeConfig, profileConfig, mutationsAllowed})
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerEventScheduleRoutes(app, db, {profileConfig})
