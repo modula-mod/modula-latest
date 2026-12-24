@@ -30,6 +30,19 @@ export const SCHEDULED_MESSAGE_MAX_ATTEMPTS = 5
 export const SCHEDULE_MIN_LEAD_MS = 10_000
 export const SCHEDULE_MAX_LEAD_MS = 365 * 24 * 60 * 60 * 1000
 export const DISAPPEARING_TTL_OPTIONS = [3600, 86400, 604800, 7776000] as const
+/** Tempo Chat (migration 188): the expiry warning fires this long before the hard expiry. */
+export const TEMPO_WARNING_LEAD_MS = 5 * 60 * 1000
+export type TempoStateDto = {
+  conversationId: string
+  /** 'tempo' while the timer runs; 'direct' once a keep request was confirmed. */
+  kind: 'tempo' | 'direct'
+  expiresAt: string | null
+  keepRequestedByActorId: string | null
+}
+export type TempoSweepResult = {
+  warned: {conversationId: string; memberActorIds: string[]; expiresAt: string}[]
+  expired: {conversationId: string; memberActorIds: string[]}[]
+}
 export const CHAT_THEMES = ['default', 'coral', 'ocean', 'forest', 'sunset', 'midnight', 'lavender', 'mono'] as const
 export const NOTIFICATION_LEVELS = ['all', 'mentions', 'none'] as const
 
@@ -431,6 +444,197 @@ export class MessagingFeaturesService extends MessagingService {
       const grouped = new Map<string, string[]>()
       for (const r of rows) grouped.set(r.conversation_id, [...(grouped.get(r.conversation_id) ?? []), r.message_id])
       return [...grouped.entries()].map(([conversationId, messageIds]) => ({conversationId, messageIds}))
+    })
+  }
+
+  // ---- tempo chat (migration 188) -------------------------------------------
+  //
+  // A tempo conversation is a 1:1 chat with a hard expiry (creation lives in
+  // MessagingService.startTempoConversation). This section owns the rest of
+  // the lifecycle: the keep handshake and the sweeper the worker mirrors
+  // (services/greenfield-worker/src/messaging/tempo-sweep.ts).
+
+  /** The keep handshake's view of a conversation after any transition. */
+  private tempoState(row: {conversation_id: string; kind: string; tempo_expires_at: Date | null; tempo_keep_requested_by_actor_id: string | null}): TempoStateDto {
+    return {
+      conversationId: row.conversation_id,
+      kind: row.kind === 'tempo' ? 'tempo' : 'direct',
+      expiresAt: row.kind === 'tempo' ? row.tempo_expires_at?.toISOString() ?? null : null,
+      keepRequestedByActorId: row.kind === 'tempo' ? row.tempo_keep_requested_by_actor_id : null,
+    }
+  }
+
+  /** Active membership in a conversation that is still tempo; anything else is a 404. */
+  private async tempoMember(viewer: string, conversationId: string) {
+    const member = await this.activeChat(viewer, conversationId)
+    if (member.kind !== 'tempo') fail('NOT_FOUND', 'Conversation not found')
+    return member
+  }
+
+  /**
+   * Ask to keep this chat. Either party may ask; the request is recorded on
+   * the conversation and only the OTHER party can answer it (confirm or
+   * decline), so a one-sided save is impossible: the requester's own confirm
+   * is a 409, and the conversion update itself requires an outstanding
+   * request from someone else. Asking twice is idempotent; asking while the
+   * other side's request is outstanding is a 409 (answer theirs instead).
+   */
+  async requestTempoKeep(viewer: string, conversationId: string): Promise<TempoStateDto & {changed: boolean}> {
+    await this.tempoMember(viewer, conversationId)
+    return this.fdb.transaction().execute(async trx => {
+      const row = await trx.selectFrom('greenfield_conversations')
+        .select(['conversation_id', 'kind', 'tempo_expires_at', 'tempo_keep_requested_by_actor_id'])
+        .where('conversation_id', '=', conversationId).where('kind', '=', 'tempo')
+        .forUpdate().executeTakeFirst()
+      if (!row) fail('NOT_FOUND', 'Conversation not found')
+      if (row!.tempo_keep_requested_by_actor_id === viewer) return {...this.tempoState(row!), changed: false}
+      if (row!.tempo_keep_requested_by_actor_id) {
+        fail('CONFLICT', 'A keep request is already waiting for your answer', 'keep-already-requested')
+      }
+      const now = new Date()
+      await trx.updateTable('greenfield_conversations')
+        .set({tempo_keep_requested_by_actor_id: viewer, tempo_keep_requested_at: now, updated_at: now})
+        .where('conversation_id', '=', conversationId).where('kind', '=', 'tempo')
+        .where('tempo_keep_requested_by_actor_id', 'is', null)
+        .execute()
+      return {...this.tempoState({...row!, tempo_keep_requested_by_actor_id: viewer}), changed: true}
+    })
+  }
+
+  /**
+   * Confirm the OTHER party's keep request: the conversation becomes an
+   * ordinary direct chat and the timer is cleared in the same update that
+   * flips the kind (the migration-188 shape check requires the two to move
+   * together). The conditional update is the gate — it only matches while
+   * an outstanding request from someone other than the confirmer exists, so
+   * racing or one-sided confirms update zero rows and surface as a 409.
+   */
+  async confirmTempoKeep(viewer: string, conversationId: string): Promise<TempoStateDto & {changed: boolean}> {
+    await this.tempoMember(viewer, conversationId)
+    const now = new Date()
+    const updated = await this.fdb.updateTable('greenfield_conversations')
+      .set({
+        kind: 'direct', tempo_expires_at: null, tempo_warning_sent_at: null,
+        tempo_keep_requested_by_actor_id: null, tempo_keep_requested_at: null, updated_at: now,
+      })
+      .where('conversation_id', '=', conversationId).where('kind', '=', 'tempo')
+      .where('tempo_keep_requested_by_actor_id', 'is not', null)
+      .where('tempo_keep_requested_by_actor_id', '!=', viewer)
+      .executeTakeFirst()
+    if (Number(updated.numUpdatedRows) === 1) {
+      return {conversationId, kind: 'direct', expiresAt: null, keepRequestedByActorId: null, changed: true}
+    }
+    // Nothing converted: choose the honest error from the current state.
+    const row = await this.fdb.selectFrom('greenfield_conversations')
+      .select(['tempo_keep_requested_by_actor_id'])
+      .where('conversation_id', '=', conversationId).where('kind', '=', 'tempo')
+      .executeTakeFirst()
+    if (!row) fail('NOT_FOUND', 'Conversation not found')
+    if (!row!.tempo_keep_requested_by_actor_id) fail('CONFLICT', 'There is no keep request to confirm', 'no-keep-request')
+    fail('CONFLICT', 'Your keep request is waiting for the other person to confirm', 'keep-awaiting-confirmation')
+  }
+
+  /**
+   * Decline the OTHER party's keep request: the request is cleared and the
+   * timer runs on. Declining your own request (or a non-existent one) is a
+   * 409 — the requester cannot quietly withdraw through the answer path.
+   */
+  async declineTempoKeep(viewer: string, conversationId: string): Promise<TempoStateDto & {changed: boolean}> {
+    await this.tempoMember(viewer, conversationId)
+    const now = new Date()
+    const updated = await this.fdb.updateTable('greenfield_conversations')
+      .set({tempo_keep_requested_by_actor_id: null, tempo_keep_requested_at: null, updated_at: now})
+      .where('conversation_id', '=', conversationId).where('kind', '=', 'tempo')
+      .where('tempo_keep_requested_by_actor_id', 'is not', null)
+      .where('tempo_keep_requested_by_actor_id', '!=', viewer)
+      .executeTakeFirst()
+    if (Number(updated.numUpdatedRows) === 1) {
+      const row = await this.fdb.selectFrom('greenfield_conversations')
+        .select(['conversation_id', 'kind', 'tempo_expires_at', 'tempo_keep_requested_by_actor_id'])
+        .where('conversation_id', '=', conversationId)
+        .executeTakeFirstOrThrow()
+      return {...this.tempoState(row), changed: true}
+    }
+    const row = await this.fdb.selectFrom('greenfield_conversations')
+      .select(['tempo_keep_requested_by_actor_id'])
+      .where('conversation_id', '=', conversationId).where('kind', '=', 'tempo')
+      .executeTakeFirst()
+    if (!row) fail('NOT_FOUND', 'Conversation not found')
+    if (!row!.tempo_keep_requested_by_actor_id) fail('CONFLICT', 'There is no keep request to decline', 'no-keep-request')
+    fail('CONFLICT', 'Your keep request is waiting for the other person to answer', 'keep-awaiting-confirmation')
+  }
+
+  /**
+   * Tempo lifecycle sweep (canonical; the worker mirrors it). Two passes in
+   * one transaction, bounded and oldest-first, rows locked SKIP LOCKED:
+   *
+   * - Warning: a tempo conversation entering its last TEMPO_WARNING_LEAD_MS
+   *   is stamped tempo_warning_sent_at exactly once; the caller publishes
+   *   the expiring signal to the returned members so clients can surface
+   *   the T-5-minute warning (island toast + in-chat banner).
+   * - Expiry: a tempo conversation at or past tempo_expires_at is
+   *   HARD-deleted — messages, their reactions/edits/pins/saves/mentions and
+   *   media bindings, scheduled sends, memberships (the read/delivery
+   *   receipt state) and the conversation row itself. No soft delete, no
+   *   grace copy; anything not deleted explicitly is removed by the
+   *   ON DELETE CASCADE foreign keys verified in migration 188's review.
+   */
+  async sweepTempo(limit = 200): Promise<TempoSweepResult> {
+    const now = new Date()
+    const warnUntil = new Date(now.getTime() + TEMPO_WARNING_LEAD_MS)
+    return this.fdb.transaction().execute(async trx => {
+      const warnRows = await trx.selectFrom('greenfield_conversations')
+        .select(['conversation_id', 'tempo_expires_at'])
+        .where('kind', '=', 'tempo').where('tempo_warning_sent_at', 'is', null)
+        .where('tempo_expires_at', '>', now).where('tempo_expires_at', '<=', warnUntil)
+        .orderBy('tempo_expires_at').limit(limit).forUpdate().skipLocked().execute()
+      const warned: TempoSweepResult['warned'] = []
+      if (warnRows.length > 0) {
+        const ids = warnRows.map(r => r.conversation_id)
+        await trx.updateTable('greenfield_conversations').set({tempo_warning_sent_at: now})
+          .where('conversation_id', 'in', ids).execute()
+        const members = await trx.selectFrom('greenfield_conversation_members')
+          .select(['conversation_id', 'actor_id'])
+          .where('conversation_id', 'in', ids).where('state', 'in', ['active', 'pending']).execute()
+        for (const row of warnRows) {
+          warned.push({
+            conversationId: row.conversation_id,
+            memberActorIds: members.filter(m => m.conversation_id === row.conversation_id).map(m => m.actor_id),
+            expiresAt: row.tempo_expires_at!.toISOString(),
+          })
+        }
+      }
+
+      const expiredRows = await trx.selectFrom('greenfield_conversations')
+        .select(['conversation_id'])
+        .where('kind', '=', 'tempo').where('tempo_expires_at', '<=', now)
+        .orderBy('tempo_expires_at').limit(limit).forUpdate().skipLocked().execute()
+      const expired: TempoSweepResult['expired'] = []
+      if (expiredRows.length > 0) {
+        const ids = expiredRows.map(r => r.conversation_id)
+        const members = await trx.selectFrom('greenfield_conversation_members')
+          .select(['conversation_id', 'actor_id'])
+          .where('conversation_id', 'in', ids).where('state', 'in', ['active', 'pending']).execute()
+        const messages = await trx.selectFrom('greenfield_conversation_messages')
+          .select('message_id').where('conversation_id', 'in', ids).execute()
+        const messageIds = messages.map(m => m.message_id)
+        if (messageIds.length > 0) {
+          for (const table of ['greenfield_message_reactions', 'greenfield_message_edits', 'greenfield_message_pins', 'greenfield_saved_messages', 'greenfield_message_mentions', 'greenfield_message_attachments'] as const) {
+            await trx.deleteFrom(table).where('message_id', 'in', messageIds).execute()
+          }
+        }
+        await trx.deleteFrom('greenfield_scheduled_messages').where('conversation_id', 'in', ids).execute()
+        await trx.deleteFrom('greenfield_conversation_messages').where('conversation_id', 'in', ids).execute()
+        await trx.deleteFrom('greenfield_conversation_members').where('conversation_id', 'in', ids).execute()
+        await trx.deleteFrom('greenfield_conversations').where('conversation_id', 'in', ids).execute()
+        for (const row of expiredRows) {
+          expired.push({
+            conversationId: row.conversation_id,
+            memberActorIds: members.filter(m => m.conversation_id === row.conversation_id).map(m => m.actor_id),
+          })
+        }
+      }
+      return {warned, expired}
     })
   }
 

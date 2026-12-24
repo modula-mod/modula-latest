@@ -7836,6 +7836,30 @@
     "confidence": "unresolved",
     "evidence": []
   },
+  "POST /v1/conversations/:id/tempo/keep": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "POST /v1/conversations/:id/tempo/keep/confirm": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "POST /v1/conversations/:id/tempo/keep/decline": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
   "POST /v1/conversations/:id/theme": {
     "reads": [],
     "writes": [
@@ -7865,6 +7889,14 @@
     "evidence": []
   },
   "POST /v1/conversations/:id/unread": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/conversations/tempo": {
     "reads": [],
     "writes": [],
     "emits": [],

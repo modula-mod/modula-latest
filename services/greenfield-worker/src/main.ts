@@ -28,6 +28,7 @@ import {RULES_SWEEP_INTERVAL_MS, runRulesPass} from './push/rules.js'
 import {runSessionExpirySweep} from './sessions/expiry.js'
 import {DRAFT_SWEEP_INTERVAL_MS, runDraftRetentionSweep} from './drafts/sweep.js'
 import {GOAL_SWEEP_INTERVAL_MS, runGoalRetentionSweep} from './goals/sweep.js'
+import {runTempoSweep} from './messaging/tempo-sweep.js'
 import {INBOUND_MAIL_SWEEP_INTERVAL_MS, runInboundMailSweep} from './mail/inbound-poller.js'
 import {probeMailTransport} from './mail/transport-probe.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
@@ -88,6 +89,7 @@ async function main() {
   let lastSessionExpiry = 0
   let lastDraftSweep = 0
   let lastGoalSweep = 0
+  let lastTempoSweep = 0
   const apnsConfig = loadApnsConfig()
   const apns = apnsConfig ? new ApnsSender(apnsConfig) : null
   const webPushConfig = loadWebPushConfig()
@@ -334,6 +336,24 @@ async function main() {
         } catch (error) {
           metrics.increment('goalSweepErrors')
           log.error({operation: 'goals.retention', error}, 'goal retention sweep failed')
+        }
+      }
+      // Tempo Chat lifecycle (migration 188): stamp the T-5-minute warning
+      // once and hard-delete expired tempo conversations for both parties.
+      // Minute-level cadence by default — the shortest lifetime is 1 hour
+      // and the warning lead is 5 minutes, so an hourly pass could delete
+      // chats up to an hour late and skip the warning entirely.
+      if (now - lastTempoSweep >= config.tempoSweepIntervalMs) {
+        lastTempoSweep = now
+        try {
+          const result = await runTempoSweep(db)
+          metrics.increment('tempoSweepRuns')
+          metrics.increment('tempoWarnings', result.warned)
+          metrics.increment('tempoExpired', result.expired)
+          if (result.warned > 0 || result.expired > 0) log.info({operation: 'messaging.tempo', ...result}, 'tempo chat sweep')
+        } catch (error) {
+          metrics.increment('tempoSweepErrors')
+          log.error({operation: 'messaging.tempo', error}, 'tempo chat sweep failed')
         }
       }
       if (now - lastDigest >= DIGEST_PASS_INTERVAL_MS) {
