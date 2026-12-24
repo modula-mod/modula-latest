@@ -19,7 +19,7 @@ import type {
  * timestamp + reason + actor and is enumerable via listTransitions().
  *
  * State machine:
- *   pending/certified → suspended → certified (reinstate) | pending (reinstate, re-certification required)
+ *   pending/certified → suspended → certified (reinstate, only a node still holding certification) | pending (reinstate otherwise, or when re-certification is required)
  *   pending/certified/suspended/quarantined → revoked (terminal; never reinstated under the same node_id)
  *   certified/suspended/quarantined → retired (terminal; tombstoned; retirement gate applies)
  *   certified/suspended → quarantined → pending (lift; re-certification required, U6)
@@ -80,7 +80,10 @@ export async function suspendNode(
   })
 }
 
-/** Reinstate a suspended node to `certified` — or to `pending` when re-certification is required (D04 05-lifecycle.md). */
+/** Reinstate a suspended node: back to `certified` only when it still
+ * holds the certification it was suspended with, otherwise to `pending`
+ * (D04 05-lifecycle.md). Reinstatement never certifies — that is
+ * certifyNode and its checklist alone. */
 export async function reinstateNode(
   store: DirectoryStore,
   nodeId: string,
@@ -96,12 +99,24 @@ export async function reinstateNode(
       `Only a suspended node can be reinstated; node ${nodeId} is ${record.status}`,
     )
   }
-  const target = opts.requireRecertification ? 'pending' : 'certified'
+  // Suspension preserves trust_level and certified_at, so they are what
+  // tells a suspended certified node from a suspended pending one: a
+  // node that never certified, and one whose certification an earlier
+  // reinstatement already withdrew for re-certification, both carry
+  // unverified/null and must return to pending, not be certified here
+  // without the checklist. An inconsistent record, and a local_proof
+  // manifest (which certifyNode can never certify), fail the same way.
+  const mayRestoreCertification =
+    !opts.requireRecertification &&
+    record.trust_level === 'certified' &&
+    record.certified_at !== null &&
+    record.manifest.local_proof !== true
+  const target = mayRestoreCertification ? 'certified' : 'pending'
   return applyTransition(store, record, target, reason, actor, now, {
     suspended_at: null,
     suspension_reason: null,
     trust_level: target === 'certified' ? 'certified' : 'unverified',
-    certified_at: target === 'certified' ? (record.certified_at ?? now.toISOString()) : null,
+    certified_at: target === 'certified' ? record.certified_at : null,
   })
 }
 
@@ -289,6 +304,11 @@ export async function liftQuarantine(
     quarantine_reason: null,
     quarantined_by: null,
     status_before_quarantine: null,
+    // Quarantine can be entered from suspension; the pending record lift
+    // returns must not keep that suspension stamp or reason (the history
+    // is retained in the transitions log).
+    suspended_at: null,
+    suspension_reason: null,
     trust_level: 'unverified',
     certified_at: null,
   })

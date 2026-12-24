@@ -188,6 +188,33 @@ describeIfDb('Messaging features 4', () => {
     expect(res.statusCode, res.body).toBe(200)
     expect(res.json().data).toMatchObject({messageId: m1, current: {text: 'third'}, versions: [{text: 'first'}, {text: 'second'}]})
     expect(typeof res.json().data.current.editedAt).toBe('string')
+    // Finds 105/288: each version carries the changes that replaced it, and
+    // the correction limits are the enforced ones - a 15-minute window from
+    // sending, no edit cap, no unsend window (null, not an invented one).
+    const data = res.json().data
+    expect(data.versions[0].changes).toEqual({available: true, segments: [{type: 'removed', text: 'first'}, {type: 'added', text: 'second'}]})
+    expect(data.versions[1].changes).toEqual({available: true, segments: [{type: 'removed', text: 'second'}, {type: 'added', text: 'third'}]})
+    const sent = await db.selectFrom('greenfield_conversation_messages').select('created_at')
+      .where('message_id', '=', m1).executeTakeFirstOrThrow()
+    expect(data.correction).toEqual({
+      viewerIsSender: false,
+      encrypted: false,
+      editWindowEndsAt: new Date(sent.created_at.getTime() + 15 * 60 * 1000).toISOString(),
+      editWindowOpen: true,
+      maxEdits: null,
+      recordedEdits: 2,
+      unsendWindowEndsAt: null,
+    })
+    const own = (await authed(a.accessToken, 'GET', `/v1/conversations/${convo}/messages/${m1}/edits`)).json().data
+    expect(own.correction.viewerIsSender).toBe(true)
+    // Past the window the block says closed and the write refuses; unsend
+    // still has no window, which the delete below proves.
+    await db.updateTable('greenfield_conversation_messages')
+      .set({created_at: new Date(Date.now() - 16 * 60 * 1000)}).where('message_id', '=', m1).execute()
+    const closed = (await authed(a.accessToken, 'GET', `/v1/conversations/${convo}/messages/${m1}/edits`)).json().data
+    expect(closed.correction.editWindowOpen).toBe(false)
+    expect(closed.correction.unsendWindowEndsAt).toBeNull()
+    expect((await authed(a.accessToken, 'PATCH', `/v1/conversations/${convo}/messages/${m1}`, {text: 'too late'})).statusCode).toBe(409)
     const outsider = await user('edo')
     expect((await authed(outsider.accessToken, 'GET', `/v1/conversations/${convo}/messages/${m1}/edits`)).statusCode).toBe(404)
     // Unsend wipes the history.

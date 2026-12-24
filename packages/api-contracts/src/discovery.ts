@@ -98,6 +98,24 @@ export type ExploreGridCellDto = {
 
 export type TopicFeedKind = 'hashtag' | 'local'
 
+/**
+ * Find 855, honest slice: an identity's frequent public hashtags.
+ * `chosen` is false because no chosen-topic store exists yet; these
+ * are derived, never presented as subjects the person picked.
+ * `postCount` counts distinct public, non-deleted posts only.
+ */
+export type IdentityTopicsDto = {
+  handle: string
+  basis: {kind: 'frequent-public-hashtags'; chosen: false; scope: 'public-non-deleted-posts'}
+  items: Array<{
+    tag: string
+    /** Most recent casing the identity used, so #ModulaNative stays readable. */
+    displayTag: string
+    postCount: number
+    lastUsedAt: string
+  }>
+}
+
 /** One curated topic feed (P10): STEM / Local and later additions. */
 export type TopicFeedDto = {
   slug: string

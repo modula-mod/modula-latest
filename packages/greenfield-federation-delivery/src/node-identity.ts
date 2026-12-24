@@ -1,13 +1,19 @@
 import {createPrivateKey, createPublicKey} from 'node:crypto'
-import {existsSync, readFileSync, statSync} from 'node:fs'
+import {closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readFileSync, readSync} from 'node:fs'
 import {isAbsolute, join} from 'node:path'
-import {FEDERATION_PROTOCOL_VERSION} from '@modula/greenfield-federation'
+import {
+  FEDERATION_PROTOCOL_VERSION,
+  buildEnvelope,
+  type FederationEnvelope,
+  type FederationPrivacyClassification,
+} from '@modula/greenfield-federation'
 import {
   keyMaySignFederationEnvelope,
   publicKeyDerBase64,
   type GreenfieldKeyDescriptor,
 } from '@modula/greenfield-identity'
 import {buildAck, type FederationAck} from './ack.js'
+import {payloadDigest, signPayloadBinding} from './frame.js'
 import {verifyManifest, type NodeManifest} from './peer.js'
 
 /**
@@ -35,9 +41,14 @@ import {verifyManifest, type NodeManifest} from './peer.js'
  *   loader will correctly refuse once the manifest lapses — that is a
  *   named blocker in docs/node/07-runtime-seam.md, not something to paper
  *   over by ignoring expiry.
- * - The private key file must not be group/world readable, and key material
- *   never leaves this module: callers get an `ackSigner` closure, never the
- *   KeyObject, and no error message contains file contents.
+ * - The private key file must not be group/world readable, must not be a
+ *   symbolic link, and must sit in a key directory that is itself neither
+ *   a symbolic link nor group/world accessible (the bootstrap writes it
+ *   0700): a loose or redirected key directory lets another local actor
+ *   swap or read the key around the file checks. Key material never
+ *   leaves this module: callers get `ackSigner`, `envelopeSigner`
+ *   and `payloadBindingSigner` closures, never the KeyObject, and no
+ *   error message contains file contents.
  *
  * Nothing here mounts a route, opens a socket, or touches a database.
  */
@@ -157,9 +168,18 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 
 /** Read a bounded JSON file. Contents never appear in an error message. */
 export function readBoundedJsonFile(path: string, what: string, maxBytes: number): unknown {
+  // A NaN cap compares false against every size and an infinite one bounds
+  // nothing, so refuse anything but a positive safe integer before opening.
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+    throw new RangeError('readBoundedJsonFile maxBytes must be a positive safe integer')
+  }
   let raw: Buffer
+  let fd: number | undefined
   try {
-    const stat = statSync(path)
+    // O_NONBLOCK so a FIFO at this path is refused by the fstat below
+    // instead of blocking the open until a writer appears.
+    fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK)
+    const stat = fstatSync(fd)
     if (!stat.isFile()) {
       throw new FederationNodeConfigError('IDENTITY_UNREADABLE', `${what} at ${path} is not a regular file`)
     }
@@ -169,10 +189,30 @@ export function readBoundedJsonFile(path: string, what: string, maxBytes: number
         `${what} at ${path} is ${stat.size} bytes; the maximum is ${maxBytes}`,
       )
     }
-    raw = readFileSync(path)
+    // Read at most one byte past the cap from the opened descriptor: a file
+    // that grows (or is swapped) after the stat cannot turn this into an
+    // unbounded read, and the extra byte proves it is over the cap.
+    const chunks: Buffer[] = []
+    let total = 0
+    while (total <= maxBytes) {
+      const chunk = Buffer.alloc(Math.min(64 * 1024, maxBytes + 1 - total))
+      const bytes = readSync(fd, chunk, 0, chunk.length, null)
+      if (bytes === 0) break
+      chunks.push(chunk.subarray(0, bytes))
+      total += bytes
+    }
+    if (total > maxBytes) {
+      throw new FederationNodeConfigError(
+        'IDENTITY_UNREADABLE',
+        `${what} at ${path} is over ${maxBytes} bytes; the maximum is ${maxBytes}`,
+      )
+    }
+    raw = Buffer.concat(chunks)
   } catch (error) {
     if (error instanceof FederationNodeConfigError) throw error
     throw new FederationNodeConfigError('IDENTITY_UNREADABLE', `${what} at ${path} cannot be read`)
+  } finally {
+    if (fd !== undefined) closeSync(fd)
   }
   try {
     return JSON.parse(raw.toString('utf8')) as unknown
@@ -191,6 +231,37 @@ export type LoadedNodeIdentity = {
   keyDescriptor: GreenfieldKeyDescriptor
   /** Signs delivery acks (D05-5). The private key itself never leaves this module. */
   ackSigner: (input: {eventId: string; transportNonce: string; receivedAt: Date}) => FederationAck
+  /**
+   * Signs federation envelopes (D03) with this node's own identity key.
+   * The origin is bound to this node's verified manifest, so the closure
+   * can only ever sign as this node; key policy is re-checked by
+   * `buildEnvelope` on every call, so a descriptor that stops being an
+   * ACTIVE NODE_IDENTITY key after load refuses instead of signing.
+   * The private key itself never leaves this module.
+   */
+  envelopeSigner: (input: {
+    eventId: string
+    principalId: string
+    aggregateId: string
+    sequence: number
+    privacyClassification: FederationPrivacyClassification
+    /** ISO 8601 expiry. Defaults to now + the envelope TTL inside `buildEnvelope`. */
+    expiry?: string
+    /** Clock for the default expiry, passed through to `buildEnvelope`. */
+    now?: Date
+  }) => FederationEnvelope
+  /**
+   * Signs the payload binding (D05 frame) for an envelope this node
+   * sends: the digest of the payload and the Ed25519 signature over
+   * {event_id, payload_digest}, exactly as `bindPayload` records them.
+   * Without this closure a sender would still need the raw key to bind
+   * a payload to its envelope, which is the gap the two-Child proof
+   * named. The private key itself never leaves this module.
+   */
+  payloadBindingSigner: (input: {
+    eventId: string
+    payload: unknown
+  }) => {payloadDigest: string; payloadSignature: string}
 }
 
 /**
@@ -234,6 +305,12 @@ export function loadNodeIdentity(input: {
     )
   }
   const manifest = verification.manifest
+  if (manifest.previous_manifest_hash === null && previousManifest !== null) {
+    throw new FederationNodeConfigError(
+      'MANIFEST_INVALID',
+      'node manifest is a first manifest (previous_manifest_hash is null) but a previous node manifest file is present; refusing an incoherent node directory',
+    )
+  }
   if (verification.localProof && !input.allowLocalProof) {
     throw new FederationNodeConfigError(
       'LOCAL_PROOF_REFUSED',
@@ -271,23 +348,58 @@ export function loadNodeIdentity(input: {
       `manifest key ${manifest.key_id} is not an ACTIVE NODE_IDENTITY key; this node cannot sign acks`,
     )
   }
-  const keyPath = join(input.nodeDir, 'keys', 'node-identity.pem')
+  const keyDir = join(input.nodeDir, 'keys')
+  const keyPath = join(keyDir, 'node-identity.pem')
   let keyBytes: Buffer
   try {
-    const stat = statSync(keyPath)
-    if (!stat.isFile()) {
-      throw new FederationNodeConfigError('KEY_FILE_UNSAFE', `node identity key at ${keyPath} is not a regular file`)
-    }
-    if (stat.size > NODE_IDENTITY_KEY_FILE_MAX_BYTES) {
+    // lstat, never stat: every check below must describe the directory
+    // entries themselves, not whatever a symbolic link points at. A
+    // symlinked key file is refused outright: the loader reads the key
+    // the operator placed in this node directory, never a redirect to
+    // key material somewhere else.
+    const keyStat = lstatSync(keyPath)
+    if (keyStat.isSymbolicLink()) {
       throw new FederationNodeConfigError(
         'KEY_FILE_UNSAFE',
-        `node identity key at ${keyPath} is ${stat.size} bytes; the maximum is ${NODE_IDENTITY_KEY_FILE_MAX_BYTES}`,
+        `node identity key at ${keyPath} is a symbolic link; refusing to follow it`,
       )
     }
-    if (process.platform !== 'win32' && (stat.mode & 0o077) !== 0) {
+    if (!keyStat.isFile()) {
+      throw new FederationNodeConfigError('KEY_FILE_UNSAFE', `node identity key at ${keyPath} is not a regular file`)
+    }
+    if (keyStat.size > NODE_IDENTITY_KEY_FILE_MAX_BYTES) {
+      throw new FederationNodeConfigError(
+        'KEY_FILE_UNSAFE',
+        `node identity key at ${keyPath} is ${keyStat.size} bytes; the maximum is ${NODE_IDENTITY_KEY_FILE_MAX_BYTES}`,
+      )
+    }
+    if (process.platform !== 'win32' && (keyStat.mode & 0o077) !== 0) {
       throw new FederationNodeConfigError(
         'KEY_FILE_UNSAFE',
         `node identity key at ${keyPath} is group/world accessible; it must be 0600 or stricter`,
+      )
+    }
+    // The directory holding the key gets the same scrutiny: a symlinked
+    // or group/world-accessible key directory lets another local actor
+    // swap or read the key file around the checks above. The bootstrap
+    // (ops/node/init-node.mjs) writes it 0700; anything looser is refused.
+    const keyDirStat = lstatSync(keyDir)
+    if (keyDirStat.isSymbolicLink()) {
+      throw new FederationNodeConfigError(
+        'KEY_FILE_UNSAFE',
+        `node identity key directory at ${keyDir} is a symbolic link; refusing to follow it`,
+      )
+    }
+    if (!keyDirStat.isDirectory()) {
+      throw new FederationNodeConfigError(
+        'KEY_FILE_UNSAFE',
+        `node identity key directory at ${keyDir} is not a directory`,
+      )
+    }
+    if (process.platform !== 'win32' && (keyDirStat.mode & 0o077) !== 0) {
+      throw new FederationNodeConfigError(
+        'KEY_FILE_UNSAFE',
+        `node identity key directory at ${keyDir} is group/world accessible; it must be 0700 or stricter`,
       )
     }
     keyBytes = readFileSync(keyPath)
@@ -323,5 +435,27 @@ export function loadNodeIdentity(input: {
         privateKey,
         keyDescriptor,
       ),
+    envelopeSigner: ({eventId, principalId, aggregateId, sequence, privacyClassification, expiry, now}) =>
+      buildEnvelope(
+        {
+          eventId,
+          originNodeId: manifest.node_id,
+          principalId,
+          aggregateId,
+          sequence,
+          privacyClassification,
+          expiry,
+          now,
+        },
+        privateKey,
+        keyDescriptor,
+      ),
+    payloadBindingSigner: ({eventId, payload}) => {
+      const digest = payloadDigest(payload)
+      return {
+        payloadDigest: digest,
+        payloadSignature: signPayloadBinding(eventId, digest, privateKey, keyDescriptor),
+      }
+    },
   }
 }

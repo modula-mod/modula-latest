@@ -211,8 +211,7 @@ export async function registerPostComposerRoutes(
     if (!auth) return
     try {
       const {postId} = request.params as {postId: string}
-      const edits = await postWrites.listEdits(auth.actorId, postId)
-      return reply.send(successEnvelope({edits}, request.id))
+      return reply.send(successEnvelope(await postWrites.editHistory(auth.actorId, postId), request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to load post edit history') }
   })
 }

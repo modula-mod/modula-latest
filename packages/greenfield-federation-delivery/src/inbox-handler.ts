@@ -246,6 +246,19 @@ export function createFederationInboxHandler(input: {
   const ownRecord = assertOwnIdentityInSnapshot(input.identity, input.snapshot)
   return async ({rawBody, contentType, transportNonceHeader}) => {
     const observedAt = now()
+    // Fail closed on an invalid clock before any expiry comparison: every
+    // comparison against an invalid Date is false, so without this gate a
+    // broken clock would wave a frame past this node manifest and
+    // directory-record expiry checks and into peer resolution, whose own
+    // currency checks would be equally blind. This node problem, not the
+    // envelope, so a known retryable 503 reason, never a terminal one.
+    if (!Number.isFinite(observedAt.getTime())) {
+      return reject(
+        503,
+        'DIRECTORY_UNAVAILABLE',
+        'This node cannot judge directory currency right now; retry',
+      )
+    }
     if (new Date(input.identity.manifest.expires_at).getTime() <= observedAt.getTime()) {
       return reject(
         503,

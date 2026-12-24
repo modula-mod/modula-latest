@@ -163,16 +163,48 @@ export class DirectoryService {
   async publishRecordSet(signer: MasterSigner, now: Date = new Date()): Promise<DirectoryDocument> {
     const records = await this.store.listRecords()
     const document = buildRecordSetDocument(records, signer, now)
-    await this.store.storePublishedDocument(document)
-    return document
+    return this.storePublishedDocumentIfNotStale(document)
   }
 
   /** Accept a pre-signed record-set document (operator ceremony signs off-API): verify against the current verifiable roots, then store. */
   async storePublishedDocument(document: unknown, now: Date = new Date()): Promise<DirectoryDocument> {
     const roots = await this.listVerifiableTrustRoots(now)
     const verified = assertValidRecordSetDocument(document, roots, now)
-    await this.store.storePublishedDocument(verified)
-    return verified
+    return this.storePublishedDocumentIfNotStale(verified)
+  }
+
+  /**
+   * Refuse a document older than the published latest. Stores select
+   * the latest by issued_at, so an older document would otherwise be
+   * accepted with a success response but never served, silently
+   * hiding a stale operator submission or a clock that moved
+   * backwards. Same-timestamp publication keeps its existing
+   * behaviour (the rotation vectors republish at one instant).
+   * This is a check-then-store guard, not a store-level atomic
+   * compare-and-swap: two concurrent publishers can still race.
+   */
+  private async storePublishedDocumentIfNotStale(
+    document: DirectoryDocument,
+  ): Promise<DirectoryDocument> {
+    const latest = await this.store.getLatestPublishedDocument()
+    if (latest) {
+      const issued = Date.parse(document.issued_at)
+      const latestIssued = Date.parse(latest.issued_at)
+      if (!Number.isFinite(issued) || !Number.isFinite(latestIssued)) {
+        throw new DirectoryError(
+          'MALFORMED',
+          'Directory document issued_at must be a valid timestamp',
+        )
+      }
+      if (issued < latestIssued) {
+        throw new DirectoryError(
+          'INVALID_TRANSITION',
+          `Directory document issued_at ${document.issued_at} is older than the published document at ${latest.issued_at}`,
+        )
+      }
+    }
+    await this.store.storePublishedDocument(document)
+    return document
   }
 
   getLatestPublishedDocument(): Promise<DirectoryDocument | null> {

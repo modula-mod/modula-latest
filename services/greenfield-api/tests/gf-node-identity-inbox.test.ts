@@ -1,5 +1,5 @@
 import {createHash, generateKeyPairSync} from 'node:crypto'
-import {chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
+import {chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, describe, expect, it} from 'vitest'
@@ -145,6 +145,7 @@ function buildDocument(records: DirectoryRecord[], master: TestKey, issuedAt = n
     records,
     issued_at: issuedAt.toISOString(),
     expires_at: new Date(issuedAt.getTime() + 24 * HOUR).toISOString(),
+    signer_key_id: master.descriptor.keyId,
   }
   return {
     ...payload,
@@ -283,6 +284,54 @@ describe('node identity loading', () => {
     expect(() =>
       loadNodeIdentity({nodeDir: writeNodeDir(manifest, key, {keyMode: 0o644}), allowLocalProof: false, now: NOW}),
     ).toThrow(/KEY_FILE_UNSAFE/)
+  })
+
+  it('refuses a symlinked key file even when the target is the valid private key at 0600', () => {
+    const key = makeKey('node-identity-01')
+    const manifest = buildManifest(mintNodeId(), key)
+    const dir = writeNodeDir(manifest, key)
+    const keyPath = join(dir, 'keys', 'node-identity.pem')
+    // Move the genuine key beside the node directory entries and link the
+    // key path at it: stat() would see a regular 0600 file of the right
+    // size and load it, so only an lstat-based refusal closes this.
+    const targetPath = join(dir, 'relocated-key.pem')
+    writeFileSync(targetPath, key.pair.privateKey.export({type: 'pkcs8', format: 'pem'}), {mode: 0o600})
+    chmodSync(targetPath, 0o600)
+    rmSync(keyPath)
+    symlinkSync(targetPath, keyPath)
+    expect(() => loadNodeIdentity({nodeDir: dir, allowLocalProof: false, now: NOW})).toThrow(
+      /KEY_FILE_UNSAFE.*symbolic link/,
+    )
+  })
+
+  it('refuses a group/world-accessible key directory even when the key file itself is 0600', () => {
+    const key = makeKey('node-identity-01')
+    const manifest = buildManifest(mintNodeId(), key)
+    const dir = writeNodeDir(manifest, key)
+    chmodSync(join(dir, 'keys'), 0o755)
+    expect(() => loadNodeIdentity({nodeDir: dir, allowLocalProof: false, now: NOW})).toThrow(
+      /KEY_FILE_UNSAFE.*key directory/,
+    )
+  })
+
+  it('refuses a symlinked key directory even when the real directory and key are private', () => {
+    const key = makeKey('node-identity-01')
+    const manifest = buildManifest(mintNodeId(), key)
+    const dir = writeNodeDir(manifest, key)
+    const elsewhere = mkdtempSync(join(tmpdir(), 'gf-node-identity-real-keys-'))
+    tempDirs.push(elsewhere)
+    mkdirSync(join(elsewhere, 'keys'), {mode: 0o700})
+    writeFileSync(
+      join(elsewhere, 'keys', 'node-identity.pem'),
+      key.pair.privateKey.export({type: 'pkcs8', format: 'pem'}),
+      {mode: 0o600},
+    )
+    chmodSync(join(elsewhere, 'keys', 'node-identity.pem'), 0o600)
+    rmSync(join(dir, 'keys'), {recursive: true, force: true})
+    symlinkSync(join(elsewhere, 'keys'), join(dir, 'keys'))
+    expect(() => loadNodeIdentity({nodeDir: dir, allowLocalProof: false, now: NOW})).toThrow(
+      /KEY_FILE_UNSAFE.*symbolic link/,
+    )
   })
 
   it('refuses a tampered manifest and an expired one (renewal is not built, expiry is not ignored)', () => {
@@ -789,5 +838,19 @@ describe('unmounted inbox handler adapter', () => {
       terminalReason: false,
       classification: 'retryable',
     })
+  })
+
+  it('refuses delivery when this node clock is invalid, before the store', async () => {
+    // Every expiry comparison against an invalid Date is false, so without
+    // an explicit gate an invalid clock would wave a frame past this node
+    // manifest and directory-record expiry checks and into peer resolution.
+    const {handler, peer, calls} = setup({now: () => new Date(Number.NaN)})
+    expect(rejectionOf(await handler(frameFor(peer.node_id)))).toMatchObject({
+      status: 503,
+      reason: 'DIRECTORY_UNAVAILABLE',
+      terminalReason: false,
+      classification: 'retryable',
+    })
+    expect(calls).toEqual([])
   })
 })

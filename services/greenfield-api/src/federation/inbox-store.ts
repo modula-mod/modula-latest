@@ -1,6 +1,7 @@
 import {sql} from 'kysely'
 import {
   FEDERATION_DEFAULT_MAX_ENVELOPE_BYTES,
+  FEDERATION_NODE_MAX_ENVELOPE_BYTES,
   TRANSPORT_NONCE_RETENTION_MS,
   TokenBucket,
   buildAck,
@@ -84,6 +85,19 @@ export class FederationInboxStore {
     this.db = db
     this.outboxStore = outboxStore
     this.maxEnvelopeBytes = options.maxEnvelopeBytes ?? FEDERATION_DEFAULT_MAX_ENVELOPE_BYTES
+    // Same bound as the HTTP edge and the manifest loader: a NaN cap would
+    // make every length comparison false and silently disable the size
+    // check, and a larger cap would buffer frames this node may not
+    // advertise. Refuse the store rather than clamp a caller's mistake.
+    if (
+      !Number.isSafeInteger(this.maxEnvelopeBytes) ||
+      this.maxEnvelopeBytes <= 0 ||
+      this.maxEnvelopeBytes > FEDERATION_NODE_MAX_ENVELOPE_BYTES
+    ) {
+      throw new RangeError(
+        `maxEnvelopeBytes must be a positive integer no greater than ${FEDERATION_NODE_MAX_ENVELOPE_BYTES}`,
+      )
+    }
     this.ackSigner = options.ackSigner
     this.now = options.now ?? (() => new Date())
     this.channel = options.channel ?? 'public'
