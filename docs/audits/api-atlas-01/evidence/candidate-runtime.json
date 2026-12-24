@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-24T01:50:07.315Z",
+  "capturedAt": "2026-12-24T03:12:47.931Z",
   "source": {
-    "branch": "feat/x499-teach-moliboo-1215",
-    "headAtCapture": "95e4e30bb591379f1520e8227b94eeab8d6530e6",
+    "branch": "feat/web-session-httponly-1215",
+    "headAtCapture": "ca5579829a5664a11bfc6ca0bf579db65adeaa8b",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "2365e4db53e1a9b06d3d41e8046d54f329c3fabe70b33a2c22875c6a984470a9"
+    "apiSourceSha256": "e500d4bdcee64c0561b438ed9ecec5d41a8cc013df517b17af7ef3bec3abf90c"
   },
   "runtimeRoutes": [
     {
@@ -10445,6 +10445,15 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web",
+      "path": "/v1/sessions/web",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/email-code/request",
       "path": "/v1/sessions/email-code/request",
       "prefix": "",
@@ -10463,8 +10472,26 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web/email-code",
+      "path": "/v1/sessions/web/email-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/recovery-code",
       "path": "/v1/sessions/recovery-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/recovery-code",
+      "path": "/v1/sessions/web/recovery-code",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10483,6 +10510,15 @@
       "method": "POST",
       "url": "/v1/sessions/passkey",
       "path": "/v1/sessions/passkey",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/passkey",
+      "path": "/v1/sessions/web/passkey",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10510,6 +10546,24 @@
       "method": "POST",
       "url": "/v1/sessions/refresh",
       "path": "/v1/sessions/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/refresh",
+      "path": "/v1/sessions/web/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/sessions/web/current",
+      "path": "/v1/sessions/web/current",
       "prefix": "",
       "schema": null,
       "config": null,
