@@ -5,21 +5,21 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "589b8cfe2cbd3c1d4a6a5c82dc7ec5d1c60f9110",
-    "migrationTip": "188_collect_links",
+    "migrationsTreeSha": "3306e8953557d35cf62f23c975ae4d35f0eb0832",
+    "migrationTip": "188_hint_reveals_note_placements",
     "migrationCount": 188,
     "counts": {
       "tables": 594,
       "byPrivacy": {
         "public": 107,
-        "account-private": 285,
-        "secret": 31,
+        "account-private": 286,
+        "secret": 30,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 162,
+        "replicable": 164,
         "metadata-only": 94,
-        "non-replicable": 338
+        "non-replicable": 336
       },
       "byWriter": {
         "greenfield-api": 459,
@@ -38,13 +38,13 @@
         "data-platform": 8,
         "developer": 19,
         "discovery": 7,
-        "gubic": 10,
+        "gubic": 11,
         "intelligence": 43,
         "live": 11,
         "mail": 11,
-        "media": 4,
+        "media": 2,
         "messaging": 22,
-        "modules": 98,
+        "modules": 99,
         "moliboo": 33,
         "newsroom": 3,
         "notifications": 12,
@@ -1653,32 +1653,6 @@
       "notes": "Close-friends membership is private to the owner."
     },
     {
-      "table": "greenfield_collect_links",
-      "introducedIn": "188_collect_links.sql",
-      "source": "migration",
-      "owner": "media",
-      "writer": "greenfield-api",
-      "writerSource": "api-atlas-usage",
-      "privacy": "secret",
-      "replication": "non-replicable",
-      "classificationRule": "R-collect-links",
-      "classificationSource": "rule",
-      "notes": "Collect link token hashes (498); hash-only, never moves."
-    },
-    {
-      "table": "greenfield_collect_submissions",
-      "introducedIn": "188_collect_links.sql",
-      "source": "migration",
-      "owner": "media",
-      "writer": "greenfield-api",
-      "writerSource": "api-atlas-usage",
-      "privacy": "account-private",
-      "replication": "non-replicable",
-      "classificationRule": "R-collect-submissions",
-      "classificationSource": "rule",
-      "notes": "Quarantined Collect submissions (498), node-local."
-    },
-    {
       "table": "greenfield_collections",
       "introducedIn": "004_greenfield_sovereign_core.sql",
       "source": "migration",
@@ -3235,6 +3209,19 @@
       "classificationRule": "R-gubic-activity-sharing",
       "classificationSource": "rule",
       "notes": "The opt-in friend-activity choice moves with the account; no row means private."
+    },
+    {
+      "table": "greenfield_gubic_hint_reveals",
+      "introducedIn": "188_hint_reveals_note_placements.sql",
+      "source": "migration",
+      "owner": "gubic",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-gubic-hint-reveals",
+      "classificationSource": "rule",
+      "notes": "Private hint reveal state per exact game version (495); hints themselves live in the reviewed submission manifest."
     },
     {
       "table": "greenfield_gubic_library_items",
@@ -6456,6 +6443,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-usage-events",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_vault_note_placements",
+      "introducedIn": "188_hint_reveals_note_placements.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-vault-note-placements",
+      "classificationSource": "rule",
+      "notes": "Note-to-folder placements separate from content (497); moves with the account records."
     },
     {
       "table": "greenfield_verification_appeals",
