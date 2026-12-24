@@ -18,5 +18,5 @@ ALTER TABLE greenfield_conversations DROP CONSTRAINT IF EXISTS greenfield_conver
 ALTER TABLE greenfield_conversations
   ADD CONSTRAINT greenfield_conversations_kind_check
   CHECK (kind IN ('direct', 'inmail', 'group'));
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '187')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '189')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

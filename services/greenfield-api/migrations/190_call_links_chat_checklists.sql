@@ -115,5 +115,5 @@ GRANT SELECT ON
   greenfield_message_checklist_items, greenfield_message_checklist_item_replies,
   greenfield_message_checklist_events TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '188')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '190')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
