@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-20T20:22:16.308Z",
+  "capturedAt": "2026-12-24T00:30:23.750Z",
   "source": {
-    "branch": "integration/reviewed-greenfield-20261220-2011",
-    "headAtCapture": "7135f2d4c9cd10656fe3b0fe64defe7766f0b2a1",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "166ad84cbea33282a35c290b66208aa49be99d18eb1bbcd28bdb6ba6dd1277c0"
+    "branch": "atlas/gf-642",
+    "headAtCapture": "294ed3e91aa54c51855ed2e486629703e07a2676",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "088a7c7df805aa78c6120f180541855c8bcd0474fc47c96f458b8ec15fb701a0"
   },
   "runtimeRoutes": [
     {
@@ -14609,6 +14609,110 @@
       "method": "POST",
       "url": "/v1/conversations/:id/theme",
       "path": "/v1/conversations/:id/theme",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/tempo",
+      "path": "/v1/conversations/tempo",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "handle",
+            "lifetimeSeconds"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "lifetimeSeconds": {
+              "type": "number"
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 5000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/tempo/keep",
+      "path": "/v1/conversations/:id/tempo/keep",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/tempo/keep/confirm",
+      "path": "/v1/conversations/:id/tempo/keep/confirm",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/tempo/keep/decline",
+      "path": "/v1/conversations/:id/tempo/keep/decline",
       "prefix": "",
       "schema": {
         "params": {

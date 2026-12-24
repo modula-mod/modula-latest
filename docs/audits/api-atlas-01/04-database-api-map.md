@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 187 ordered up migrations, latest `187_founder_signing_approval.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 188 ordered up migrations, latest `188_tempo_chat.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
@@ -2357,7 +2357,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes reading: `GET /v1/bot-api/chat-member`, `POST /v1/bot-api/launch-mini-app`, `POST /v1/bot-api/send-message`, `GET /v1/bot-api/updates`, `GET /v1/bot-api/user`, `GET /v1/bot-messages/:messageId/keyboard`, `POST /v1/bots/:botId/callbacks`, `POST /v1/calls/ids/:code/calls`, `POST /v1/conversations/:conversationId/bots/:botId`, `POST /v1/conversations/:id/calls`, `POST /v1/conversations/:id/e2ee/disable`, `POST /v1/conversations/:id/e2ee/enable`, `GET /v1/conversations/:id/e2ee/envelopes`, `POST /v1/conversations/:id/e2ee/envelopes`, `GET /v1/conversations/:id/e2ee/events`, `POST /v1/e2ee/reports/disclosure`, `GET /v1/in-mail/folders`, `PATCH /v1/in-mail/folders/:id`, `GET /v1/me/calls`, `GET /v1/me/export`
 - Routes writing: `POST /v1/conversations/:conversationId/bots/:botId`, `POST /v1/in-mail/:id/important`, `POST /v1/in-mail/:id/move`, `DELETE /v1/in-mail/folders/:id`
 - API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/e2ee/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`, `services/greenfield-worker/src/messaging/tempo-sweep.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_conversation_messages`
@@ -2373,8 +2373,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `075_greenfield_messaging.sql`
 - Routes reading: `POST /v1/bot-api/delete-message`, `POST /v1/bot-api/edit-message`, `POST /v1/bot-api/send-message`, `GET /v1/bot-api/updates`, `GET /v1/bot-messages/:messageId/keyboard`, `GET /v1/in-mail/folders`, `PATCH /v1/in-mail/folders/:id`, `GET /v1/me/export`
 - Routes writing: `POST /v1/bot-api/delete-message`, `POST /v1/bot-api/edit-message`, `POST /v1/bot-api/launch-mini-app`, `POST /v1/bot-api/send-message`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-worker/src/mail/handler.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-worker/src/mail/handler.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-worker/src/mail/handler.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`, `services/greenfield-worker/src/messaging/tempo-sweep.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-worker/src/mail/handler.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`, `services/greenfield-worker/src/messaging/tempo-sweep.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_conversations`
@@ -2390,8 +2390,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `075_greenfield_messaging.sql`
 - Routes reading: `POST /v1/bot-api/edit-message`, `POST /v1/bot-api/launch-mini-app`, `POST /v1/bot-api/send-message`, `GET /v1/calls/ids/:code`, `POST /v1/calls/ids/:code/calls`, `POST /v1/conversations/:id/calls`, `POST /v1/conversations/:id/e2ee/disable`, `POST /v1/conversations/:id/e2ee/enable`, `GET /v1/conversations/:id/e2ee/envelopes`, `POST /v1/conversations/:id/e2ee/envelopes`, `GET /v1/conversations/:id/e2ee/events`, `POST /v1/e2ee/reports/disclosure`, `GET /v1/in-mail/folders`, `PATCH /v1/in-mail/folders/:id`, `GET /v1/me/export`
 - Routes writing: `POST /v1/conversations/:id/e2ee/disable`, `POST /v1/conversations/:id/e2ee/enable`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/e2ee/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/e2ee/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/e2ee/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-worker/src/messaging/tempo-sweep.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/e2ee/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`, `services/greenfield-worker/src/messaging/tempo-sweep.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_creator_gift_catalogue`
@@ -4516,7 +4516,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes reading: none observed
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/domains/messaging/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`, `services/greenfield-worker/src/messaging/tempo-sweep.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_message_edits`

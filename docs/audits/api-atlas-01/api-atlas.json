@@ -8,19 +8,19 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "integration/reviewed-greenfield-20261220-2011",
-      "sourceSha256": "166ad84cbea33282a35c290b66208aa49be99d18eb1bbcd28bdb6ba6dd1277c0",
-      "capturedAt": "2026-12-20T20:22:16.308Z",
-      "routeCount": 1914
+      "branch": "atlas/gf-642",
+      "sourceSha256": "088a7c7df805aa78c6120f180541855c8bcd0474fc47c96f458b8ec15fb701a0",
+      "capturedAt": "2026-12-24T00:30:23.750Z",
+      "routeCount": 1918
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1914,
-    "applicationRuntimeRoutes": 1354,
-    "mappedApplicationRoutes": 1354,
+    "runtimeMethodRoutes": 1918,
+    "applicationRuntimeRoutes": 1358,
+    "mappedApplicationRoutes": 1358,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1354,
+    "sourceRoutes": 1358,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 560,
     "frameworkRoutes": [
@@ -2826,7 +2826,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1914 = 1354 application + 560 framework-derived"
+    "equation": "1918 = 1358 application + 560 framework-derived"
   },
   "routes": [
     {
@@ -4174,6 +4174,7 @@
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts",
           "services/greenfield-api/tests/transparency-finds-113-238.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -7538,6 +7539,7 @@
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts",
           "services/greenfield-api/tests/transparency-finds-113-238.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
@@ -8029,6 +8031,7 @@
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts",
           "services/greenfield-api/tests/transparency-finds-113-238.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
@@ -50978,7 +50981,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -51095,7 +51099,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -51221,7 +51226,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -51341,7 +51347,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -51492,7 +51499,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -51515,7 +51523,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 284
+        "line": 298
       },
       "handler": "inline",
       "controllerServices": [
@@ -51612,7 +51620,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -51740,7 +51749,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -51868,7 +51878,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -51996,7 +52007,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52133,7 +52145,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52256,7 +52269,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52374,7 +52388,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52496,7 +52511,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52614,7 +52630,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52732,7 +52749,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52755,7 +52773,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 163
+        "line": 167
       },
       "handler": "inline",
       "controllerServices": [
@@ -52848,7 +52866,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52871,7 +52890,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 380
+        "line": 462
       },
       "handler": "inline",
       "controllerServices": [
@@ -52971,7 +52990,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52994,7 +53014,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 123
+        "line": 127
       },
       "handler": "inline",
       "controllerServices": [],
@@ -53085,7 +53105,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53108,7 +53129,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 122
+        "line": 126
       },
       "handler": "inline",
       "controllerServices": [],
@@ -53199,7 +53220,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53319,7 +53341,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53435,7 +53458,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53553,7 +53577,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53669,7 +53694,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53692,7 +53718,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 149
+        "line": 153
       },
       "handler": "inline",
       "controllerServices": [],
@@ -53783,7 +53809,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53806,7 +53833,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 148
+        "line": 152
       },
       "handler": "inline",
       "controllerServices": [],
@@ -53897,7 +53924,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54017,7 +54045,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54040,7 +54069,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 329
+        "line": 411
       },
       "handler": "inline",
       "controllerServices": [
@@ -54138,7 +54167,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54161,7 +54191,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 315
+        "line": 397
       },
       "handler": "inline",
       "controllerServices": [
@@ -54257,7 +54287,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54280,7 +54311,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 124
+        "line": 128
       },
       "handler": "inline",
       "controllerServices": [
@@ -54373,7 +54404,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54493,7 +54525,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54516,7 +54549,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 246
+        "line": 260
       },
       "handler": "inline",
       "controllerServices": [
@@ -54609,7 +54642,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54632,7 +54666,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 244
+        "line": 258
       },
       "handler": "inline",
       "controllerServices": [
@@ -54727,7 +54761,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54750,7 +54785,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 269
+        "line": 283
       },
       "handler": "inline",
       "controllerServices": [
@@ -54845,7 +54880,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54868,7 +54904,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 264
+        "line": 278
       },
       "handler": "inline",
       "controllerServices": [
@@ -54965,7 +55001,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54988,7 +55025,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 274
+        "line": 288
       },
       "handler": "inline",
       "controllerServices": [
@@ -55084,7 +55121,353 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/conversations/:id/tempo/keep",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/conversations/:id/tempo/keep",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/conversations/:id/tempo/keep",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
+        "line": 391
+      },
+      "handler": "inline",
+      "controllerServices": [],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:engage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/greenfield-api/src/domains/messaging/service.ts"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
+          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/e2ee-dms.test.ts",
+          "services/greenfield-api/tests/focus-wiring.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts",
+          "services/greenfield-api/tests/miniapps-bots.test.ts",
+          "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/push.routes.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/conversations/:id/tempo/keep/confirm",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/conversations/:id/tempo/keep/confirm",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/conversations/:id/tempo/keep/confirm",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
+        "line": 392
+      },
+      "handler": "inline",
+      "controllerServices": [],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:engage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/greenfield-api/src/domains/messaging/service.ts"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
+          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/e2ee-dms.test.ts",
+          "services/greenfield-api/tests/focus-wiring.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts",
+          "services/greenfield-api/tests/miniapps-bots.test.ts",
+          "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/push.routes.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/conversations/:id/tempo/keep/decline",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/conversations/:id/tempo/keep/decline",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/conversations/:id/tempo/keep/decline",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
+        "line": 393
+      },
+      "handler": "inline",
+      "controllerServices": [],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:engage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/greenfield-api/src/domains/messaging/service.ts"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
+          "services/greenfield-api/tests/chat-media-e2ee.test.ts",
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/e2ee-dms.test.ts",
+          "services/greenfield-api/tests/focus-wiring.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts",
+          "services/greenfield-api/tests/miniapps-bots.test.ts",
+          "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/push.routes.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -55107,7 +55490,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 298
+        "line": 312
       },
       "handler": "inline",
       "controllerServices": [
@@ -55204,7 +55587,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -55320,7 +55704,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -55440,7 +55825,8 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -55559,7 +55945,108 @@
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
-          "services/greenfield-api/tests/teen-safety.test.ts"
+          "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/conversations/tempo",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/conversations/tempo",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/conversations/tempo",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
+        "line": 348
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "messaging.startTempoConversation"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:engage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        201
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -109323,7 +109810,8 @@
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
-          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -109429,7 +109917,8 @@
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
-          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -109535,7 +110024,8 @@
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
-          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -109558,7 +110048,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 150
+        "line": 154
       },
       "handler": "inline",
       "controllerServices": [
@@ -109658,7 +110148,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 255
+        "line": 269
       },
       "handler": "inline",
       "controllerServices": [
@@ -109940,7 +110430,8 @@
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
-          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts"
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -109963,7 +110454,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 355
+        "line": 437
       },
       "handler": "inline",
       "controllerServices": [
@@ -110061,7 +110552,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 356
+        "line": 438
       },
       "handler": "inline",
       "controllerServices": [
@@ -110161,7 +110652,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 358
+        "line": 440
       },
       "handler": "inline",
       "controllerServices": [
@@ -110261,7 +110752,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 357
+        "line": 439
       },
       "handler": "inline",
       "controllerServices": [
@@ -110565,7 +111056,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 373
+        "line": 455
       },
       "handler": "inline",
       "controllerServices": [
@@ -110663,7 +111154,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 374
+        "line": 456
       },
       "handler": "inline",
       "controllerServices": [
@@ -110763,7 +111254,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 376
+        "line": 458
       },
       "handler": "inline",
       "controllerServices": [
@@ -110863,7 +111354,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 375
+        "line": 457
       },
       "handler": "inline",
       "controllerServices": [
@@ -111063,7 +111554,8 @@
           "services/greenfield-api/tests/e2ee-dms.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
-          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts"
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -155693,6 +156185,7 @@
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts",
           "services/greenfield-api/tests/transparency-finds-113-238.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -155949,6 +156442,7 @@
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
+          "services/greenfield-api/tests/tempo-chat.integration.test.ts",
           "services/greenfield-api/tests/transparency-finds-113-238.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -175853,11 +176347,13 @@
         "services/greenfield-api/src/domains/messaging/inmail-folders.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/miniapps/service.ts",
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "jobReads": [],
       "jobWrites": [
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "routeReads": [
         "GET /v1/bot-api/chat-member",
@@ -175911,22 +176407,26 @@
         "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/miniapps/service.ts",
         "services/greenfield-worker/src/mail/handler.ts",
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/messaging/features4.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/miniapps/service.ts",
         "services/greenfield-worker/src/mail/handler.ts",
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "jobReads": [
         "services/greenfield-worker/src/mail/handler.ts",
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "jobWrites": [
         "services/greenfield-worker/src/mail/handler.ts",
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "routeReads": [
         "POST /v1/bot-api/delete-message",
@@ -175968,18 +176468,23 @@
         "services/greenfield-api/src/domains/messaging/features4.ts",
         "services/greenfield-api/src/domains/messaging/inmail-folders.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
-        "services/greenfield-api/src/domains/miniapps/service.ts"
+        "services/greenfield-api/src/domains/miniapps/service.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/e2ee/service.ts",
         "services/greenfield-api/src/domains/messaging/features4.ts",
         "services/greenfield-api/src/domains/messaging/inmail-folders.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
-      "jobReads": [],
+      "jobReads": [
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
+      ],
       "jobWrites": [
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "routeReads": [
         "POST /v1/bot-api/edit-message",
@@ -188632,11 +189137,13 @@
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/messaging/service.ts",
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "jobReads": [],
       "jobWrites": [
-        "services/greenfield-worker/src/mail/inbound-poller.ts"
+        "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/messaging/tempo-sweep.ts"
       ],
       "routeReads": [],
       "routeWrites": [],
