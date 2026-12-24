@@ -1,5 +1,5 @@
--- 188_taught_routines (X find 499, PROVISIONAL number -- renumber at merge
--- if another 188 lands first): teach-Moliboo-once routine cards.
+-- 189_taught_routines (X find 499)
+-- teach-Moliboo-once routine cards.
 -- Steps are declared module verbs only (closed shape in code: no screen,
 -- keystroke or credential field exists). Revisions are immutable rows;
 -- trials are validation records with the expectation written first and no
@@ -44,5 +44,5 @@ REVOKE ALL ON intelligence_taught_routines, intelligence_taught_revisions, intel
 GRANT SELECT, INSERT, UPDATE, DELETE ON intelligence_taught_routines, intelligence_taught_revisions, intelligence_taught_trials TO modula_api;
 GRANT SELECT ON intelligence_taught_routines, intelligence_taught_revisions, intelligence_taught_trials TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '188')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '189')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
