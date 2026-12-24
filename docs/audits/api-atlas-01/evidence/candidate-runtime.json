@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-17T19:48:57.014Z",
+  "capturedAt": "2026-12-20T20:22:16.308Z",
   "source": {
-    "branch": "merge-train-n-1217",
-    "headAtCapture": "f6032cc5474093918743cca0000d56b1ab75c0ac",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a8ab53f75c6e301beb66ecea0ab73bd5d1b61fd1808a62dafe2fab8f979f9e86"
+    "branch": "integration/reviewed-greenfield-20261220-2011",
+    "headAtCapture": "7135f2d4c9cd10656fe3b0fe64defe7766f0b2a1",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "166ad84cbea33282a35c290b66208aa49be99d18eb1bbcd28bdb6ba6dd1277c0"
   },
   "runtimeRoutes": [
     {
@@ -24881,6 +24881,76 @@
             "cursor": {
               "type": "string",
               "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/registry/modules/:moduleId/trust-summary",
+      "path": "/v1/registry/modules/:moduleId/trust-summary",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/registry/modules/:moduleId/trust-summary",
+      "path": "/v1/registry/modules/:moduleId/trust-summary",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             }
           }
         }

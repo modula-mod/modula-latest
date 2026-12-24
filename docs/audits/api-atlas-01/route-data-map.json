@@ -7924,8 +7924,10 @@
   },
   "GET /v1/creator/monetisation": {
     "reads": [
+      "greenfield_accounts",
       "greenfield_creator_ledger_entries",
-      "greenfield_creator_profiles"
+      "greenfield_creator_profiles",
+      "greenfield_developer_programme_memberships"
     ],
     "writes": [],
     "emits": [],
@@ -7935,7 +7937,8 @@
       "services/greenfield-api/src/domains/monetisation/service.ts#ledgerBalances",
       "services/greenfield-api/src/domains/monetisation/service.ts#payoutsEnabled",
       "services/greenfield-api/src/domains/monetisation/service.ts#payoutsReason",
-      "services/greenfield-api/src/domains/monetisation/service.ts#status"
+      "services/greenfield-api/src/domains/monetisation/service.ts#status",
+      "services/greenfield-api/src/domains/monetisation/service.ts#viewerIsDeveloper"
     ]
   },
   "POST /v1/creator/monetisation/enable": {
@@ -17261,6 +17264,7 @@
     "evidence": [
       "services/greenfield-api/src/modules/record-sharing-service.ts#emitRecipientChange",
       "services/greenfield-api/src/modules/record-sharing-service.ts#publishChange",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
       "services/greenfield-api/src/modules/record-sharing-service.ts#revoke"
     ]
   },
@@ -17275,6 +17279,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/modules/record-sharing-service.ts#read",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
       "services/greenfield-api/src/modules/record-sharing-service.ts#requireActiveShare"
     ]
   },
@@ -17296,6 +17301,7 @@
     "evidence": [
       "services/greenfield-api/src/modules/record-sharing-service.ts#emitRecipientChange",
       "services/greenfield-api/src/modules/record-sharing-service.ts#publishChange",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
       "services/greenfield-api/src/modules/record-sharing-service.ts#update"
     ]
   },
@@ -17311,6 +17317,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/modules/record-sharing-service.ts#edit",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
       "services/greenfield-api/src/modules/record-sharing-service.ts#requireActiveShare"
     ]
   },
@@ -17326,6 +17333,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/modules/record-sharing-service.ts#history",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
       "services/greenfield-api/src/modules/record-sharing-service.ts#requireActiveShare"
     ]
   },
@@ -17733,6 +17741,7 @@
       "services/greenfield-api/src/modules/record-sharing-service.ts#create",
       "services/greenfield-api/src/modules/record-sharing-service.ts#emitRecipientChange",
       "services/greenfield-api/src/modules/record-sharing-service.ts#publishChange",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
       "services/greenfield-api/src/modules/record-sharing-service.ts#requireRuntime"
     ]
   },
@@ -17746,6 +17755,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/modules/record-sharing-service.ts#listOwned",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#recordsOwnCollectionNames",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
       "services/greenfield-api/src/modules/record-sharing-service.ts#requireRuntime"
     ]
   },
@@ -17759,6 +17770,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/modules/record-sharing-service.ts#listReceived",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#recordsOwnCollectionNames",
+      "services/greenfield-api/src/modules/record-sharing-service.ts#refuseIfRecordsOwn",
       "services/greenfield-api/src/modules/record-sharing-service.ts#requireRuntime"
     ]
   },
@@ -21820,6 +21833,20 @@
     "evidence": [
       "services/greenfield-api/src/domains/module-reviews/service.ts#getReviewOrThrow",
       "services/greenfield-api/src/domains/module-reviews/service.ts#updateReview"
+    ]
+  },
+  "GET /v1/registry/modules/:moduleId/trust-summary": {
+    "reads": [
+      "greenfield_module_ratings",
+      "greenfield_module_releases",
+      "greenfield_module_reviews"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-reviews/trust-summary.ts#summary"
     ]
   },
   "GET /v1/registry/modules/:moduleId/versions": {

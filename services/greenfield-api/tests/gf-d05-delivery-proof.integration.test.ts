@@ -145,6 +145,7 @@ function buildDirectoryDocument(
     records,
     issued_at: now.toISOString(),
     expires_at: new Date(now.getTime() + 24 * 3600_000).toISOString(),
+    signer_key_id: master.descriptor.keyId,
     ...overrides,
   }
   const digest = sha256Hex(canonicalJsonStringify(payload))
@@ -170,6 +171,7 @@ function buildDiscoveryRecord(
     capabilities: manifest.capabilities,
     issued_at: now.toISOString(),
     expires_at: new Date(now.getTime() + 24 * 3600_000).toISOString(),
+    signer_key_id: master.descriptor.keyId,
     ...overrides,
   }
   const digest = sha256Hex(canonicalJsonStringify(payload))

@@ -6,18 +6,18 @@ API service: `modula-production-greenfield-api-1` (healthy)
 Worker service: `modula-production-greenfield-worker-1` (DB heartbeat fresh; no Docker healthcheck)
 Database: PostgreSQL 16.9
 Public API base: `https://api.modula.digital`
-HTTP routes discovered: 1353 application / 1912 runtime method routes
-Route evidence: local-candidate-runtime for feature branch merge-train-n-1217; not deployed
+HTTP routes discovered: 1354 application / 1914 runtime method routes
+Route evidence: local-candidate-runtime for feature branch integration/reviewed-greenfield-20261220-2011; not deployed
 Public routes: 181
-Authenticated routes: 984
+Authenticated routes: 985
 Admin/internal routes: 188
 Mutating routes: 795
-Read-only routes: 558
-Routes with request schemas: 450
+Read-only routes: 559
+Routes with request schemas: 451
 Routes with response schemas: 0
-Routes with automated tests: 1266
+Routes with automated tests: 1267
 Routes live-probed: 26 unique routes
-Routes with known callers: 534
+Routes with known callers: 535
 Database tables: 592
 Workers: 1 GreenField worker
 Queues: PostgreSQL outbox plus background job tables
@@ -49,7 +49,7 @@ Status: **PASS**. The map is complete: 35 bounded anonymous probes, 95 authentic
 | Search | 9 | 4 | 0 | 0 | 0 |
 | Discover | 2 | 1 | 4 | 0 | 0 |
 | Activity | 8 | 1 | 1 | 1 | 0 |
-| Modules | 169 | 2 | 2 | 0 | 0 |
+| Modules | 170 | 2 | 2 | 0 | 0 |
 | Module Runtime | 29 | 0 | 0 | 0 | 0 |
 | Intelligence | 82 | 0 | 0 | 0 | 0 |
 | Moderation | 3 | 0 | 0 | 0 | 0 |
@@ -58,7 +58,7 @@ Status: **PASS**. The map is complete: 35 bounded anonymous probes, 95 authentic
 ## Candidate and production conclusions
 
 - The running API and worker are the same OCI revision, `f05d03c237c62d1b0946a760610d1155f02a8520`; that revision exactly matches captured `origin/main`.
-- Candidate source/runtime reconciliation is exact: 1912 = 1353 application routes + 559 automatic framework routes; there are no unexplained source-only or runtime-only application routes. Production remains separately observed at 630 runtime method routes on f05d03c237c62d1b0946a760610d1155f02a8520.
+- Candidate source/runtime reconciliation is exact: 1914 = 1354 application routes + 560 automatic framework routes; there are no unexplained source-only or runtime-only application routes. Production remains separately observed at 630 runtime method routes on f05d03c237c62d1b0946a760610d1155f02a8520.
 - API-FIX-01 ownership, permission, private-follow, reaction and signed-release trust controls are deployed; isolated cryptographic-negative production fixtures remain pending. Historical unsigned releases remain untrusted. Remaining risks include missing module artifacts/assets, non-operational AI/GAIA/Nodus paths, client-only link/poll composition, and media edge/durability gaps.
 - No P0 was established by static, authenticated production, or controlled exact-schema acceptance. Known P1/P2 failures remain explicit.
 

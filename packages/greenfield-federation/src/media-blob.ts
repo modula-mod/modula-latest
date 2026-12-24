@@ -68,7 +68,10 @@ import {
  * Limits, stated plainly: in-memory only, capped at
  * MEDIA_BLOB_MAX_PLAINTEXT_BYTES. Resumable chunked transfer of large media
  * (doc 05 step 5) is not built; a chunk is expected to be one sealed blob
- * bound to the same transfer context, but no chunk manifest exists yet.
+ * bound to the same transfer context, and media-chunk-manifest.ts now
+ * binds a set of such chunks - order, total count, completeness and the
+ * one transfer context - into a single transfer manifest; resumable
+ * transfer itself is still not built.
  * No routes, tables, storage or peers. Forward secrecy is per blob against
  * the source, not against later compromise of the recipient's long-term
  * encryption key - rotating that key bounds the window, which is why

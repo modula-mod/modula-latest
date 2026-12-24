@@ -74,29 +74,35 @@ const TIP_ADULT_POLICY = {teenAge: 18, youngTeenAge: 16} as const
  */
 export class MonetisationService {
   private readonly provider: PaymentProvider
+  private readonly adminHandles: ReadonlySet<string>
 
   constructor(
     private readonly db: ModulaDb,
     private readonly config: MonetisationConfig,
     provider?: PaymentProvider,
+    adminHandles: readonly string[] = [],
   ) {
     this.provider = provider ?? createPaymentProvider(config)
+    this.adminHandles = new Set(adminHandles.map(handle => handle.trim().toLowerCase()).filter(Boolean))
   }
 
   // MARK: Status + creator profile
 
   async status(accountId: string) {
-    const [profile, balances] = await Promise.all([
+    const [profile, balances, viewerIsDeveloper] = await Promise.all([
       this.db.selectFrom('greenfield_creator_profiles').selectAll().where('account_id', '=', accountId).executeTakeFirst(),
       this.ledgerBalances(accountId),
+      this.viewerIsDeveloper(accountId),
     ])
     return {
       monetisationEnabled: this.config.enabled,
       provider: this.config.provider,
       providerConfigured: this.provider.configured,
+      providerSandbox: this.config.sandbox,
       payoutsEnabled: this.payoutsEnabled(),
       payoutsReason: this.payoutsReason(),
       creatorEnabled: profile?.enabled ?? false,
+      viewerIsDeveloper,
       payoutAccountConnected: Boolean(profile?.stripe_account_id),
       currency: this.config.currency,
       creatorShare: this.config.creatorShare,
@@ -492,11 +498,44 @@ export class MonetisationService {
   private async requireAdult(accountId: string): Promise<void> {
     const row = await this.db.selectFrom('greenfield_accounts').select('date_of_birth')
       .where('account_id', '=', accountId).executeTakeFirst()
-    const dateOfBirth = row?.date_of_birth ?? null
-    const now = new Date()
-    if (!dateOfBirth || !isUsableDateOfBirth(dateOfBirth, now) || ageGroupForDateOfBirth(dateOfBirth, now, TIP_ADULT_POLICY) !== 'adult') {
+    if (!isAdultDateOfBirth(row?.date_of_birth ?? null)) {
       throw domainError('FORBIDDEN', 'Tips are only available to adults aged 18 or over')
     }
+  }
+
+  /**
+   * Own-account developer signal for the modula Money preview, read
+   * only for the authenticated account. True only for an active adult
+   * account that is either an allowlisted operator (config.adminHandles,
+   * MODULA_ADMIN_HANDLES -- the same authority the admin routes check)
+   * or holds an ACTIVE Developer Programme account membership.
+   *
+   * Self-service state never counts: a developer profile is created
+   * ACTIVE by its owner, a developer organisation makes its creator an
+   * ACTIVE OWNER, and programme enrolment itself only creates PENDING.
+   * Programme state beyond that is set on an admin operator path, so
+   * ACTIVE with no end date is the approved membership. There is no
+   * endpoint that sets this signal and no other account is ever read.
+   *
+   * Age fails closed with the same 18+ check as tips: a minor, or an
+   * unknown or unusable date of birth, is false even for an operator
+   * or an ACTIVE member, so the Money preview cannot surface on this
+   * signal alone. The field therefore means a developer eligible to
+   * preview Money, not raw membership.
+   */
+  private async viewerIsDeveloper(accountId: string): Promise<boolean> {
+    const account = await this.db.selectFrom('greenfield_accounts')
+      .select(['primary_handle', 'status', 'date_of_birth'])
+      .where('account_id', '=', accountId).executeTakeFirst()
+    if (!account || account.status !== 'active' || !isAdultDateOfBirth(account.date_of_birth)) return false
+    if (this.adminHandles.has(account.primary_handle.toLowerCase())) return true
+    const programme = await this.db.selectFrom('greenfield_developer_programme_memberships')
+      .select('state')
+      .where('account_id', '=', accountId)
+      .where('state', '=', 'ACTIVE')
+      .where('ended_at', 'is', null)
+      .executeTakeFirst()
+    return programme !== undefined
   }
 
   private tierForId(tierId: unknown): SubscriptionTierConfig {
@@ -1036,6 +1075,11 @@ export class MonetisationService {
       completedAt: row.completed_at?.toISOString() ?? null,
     }
   }
+}
+
+function isAdultDateOfBirth(dateOfBirth: Date | null): boolean {
+  const now = new Date()
+  return dateOfBirth !== null && isUsableDateOfBirth(dateOfBirth, now) && ageGroupForDateOfBirth(dateOfBirth, now, TIP_ADULT_POLICY) === 'adult'
 }
 
 function validateAmountMinor(value: unknown, field: string): number {
