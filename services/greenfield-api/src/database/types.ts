@@ -2887,6 +2887,8 @@ export interface Database {
   forge_draft_assets: {asset_id: string; draft_id: string; slot: string; sha256: string; size_bytes: number; mime: string; created_at: Date; updated_at: Date}
   forge_draft_declarations: {draft_id: string; owner_account_id: string; collects_data: boolean; data_categories: unknown; privacy_policy_url: string | null; licence_spdx: string; copyright_holder: string; rights_attested: boolean; revision: number; created_at: Date; updated_at: Date}
   ai_answer_corrections: {correction_id: string; execution_id: string; owner_account_id: string; source_type: string | null; source_id: string | null; note: string; state: 'open' | 'withdrawn'; created_at: Date; updated_at: Date}
+  greenfield_gubic_hint_reveals: {account_id: string; game_id: string; game_version: string; objective_id: string; revealed_count: number; created_at: Date; updated_at: Date}
+  greenfield_vault_note_placements: {account_id: string; note_record_id: string; folder_record_id: string; sharing_confirmed: boolean; created_at: Date; updated_at: Date}
   ai_answer_correction_events: {event_id: string; correction_id: string; execution_id: string; owner_account_id: string; event_type: 'correction.opened' | 'correction.withdrawn'; created_at: Date}
   intelligence_taught_routines: {routine_id: string; owner_account_id: string; title: string; status: 'draft' | 'ready'; latest_revision_id: string; created_at: Date; updated_at: Date}
   intelligence_taught_revisions: {revision_id: string; routine_id: string; version: number; card: unknown; created_by_account_id: string; created_at: Date}

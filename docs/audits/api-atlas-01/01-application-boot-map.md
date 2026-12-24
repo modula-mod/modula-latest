@@ -34,7 +34,7 @@
 - Working directory: `/app`
 - Host binding: loopback `127.0.0.1:4020 -> container 4020`
 - Fastify application routes: 1361
-- Automatic HEAD routes: 561
+- Automatic HEAD routes: 563
 - Framework OPTIONS routes: 1
 
 ## Registration graph

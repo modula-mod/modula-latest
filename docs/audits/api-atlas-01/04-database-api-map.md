@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 188 ordered up migrations, latest `188_taught_routines.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 188 ordered up migrations, latest `188_hint_reveals_note_placements.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 595
-- Tables with API/worker source references: 569
+- Production tables: 594
+- Tables with API/worker source references: 568
 - Orphan candidates requiring manual confirmation: 26
 - Write-only candidates: 44
 - Read-only candidates: 41
@@ -4026,6 +4026,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/gubic/home-service.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `greenfield_gubic_hint_reveals`
+
+- Purpose: application state for greenfield gubic hint reveals
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `188_hint_reveals_note_placements.sql`
+- Routes reading: `GET /v1/gubic/games/:gameId/hints`, `POST /v1/gubic/games/:gameId/hints/:objectiveId/reveal`
+- Routes writing: `POST /v1/gubic/games/:gameId/hints/:objectiveId/reveal`
+- API/worker source reads: `services/greenfield-api/src/domains/hints-placements/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/hints-placements/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `greenfield_gubic_library_items`
 
 - Purpose: application state for greenfield gubic library items
@@ -4105,9 +4122,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `082_gubic_play_platform.sql`
-- Routes reading: `GET /v1/admin/gubic/submissions`, `POST /v1/admin/gubic/submissions/:submissionId/decision`, `GET /v1/developer/gubic/submissions`, `POST /v1/developer/gubic/submissions`, `POST /v1/developer/gubic/submissions/:submissionId/withdraw`, `GET /v1/gubic/categories`, `GET /v1/gubic/featured`, `GET /v1/gubic/games`, `GET /v1/gubic/games/:gameId`, `GET /v1/gubic/games/:gameId/eligibility`, `POST /v1/gubic/games/:gameId/install-plan`, `GET /v1/gubic/games/:gameId/versions`, `GET /v1/gubic/my-games`, `GET /v1/gubic/new-releases`, `GET /v1/gubic/publishers/:publisherId`
+- Routes reading: `GET /v1/admin/gubic/submissions`, `POST /v1/admin/gubic/submissions/:submissionId/decision`, `GET /v1/developer/gubic/submissions`, `POST /v1/developer/gubic/submissions`, `POST /v1/developer/gubic/submissions/:submissionId/withdraw`, `GET /v1/gubic/categories`, `GET /v1/gubic/featured`, `GET /v1/gubic/games`, `GET /v1/gubic/games/:gameId`, `GET /v1/gubic/games/:gameId/eligibility`, `GET /v1/gubic/games/:gameId/hints`, `POST /v1/gubic/games/:gameId/hints/:objectiveId/reveal`, `POST /v1/gubic/games/:gameId/install-plan`, `GET /v1/gubic/games/:gameId/versions`, `GET /v1/gubic/my-games`, `GET /v1/gubic/new-releases`, `GET /v1/gubic/publishers/:publisherId`
 - Routes writing: `POST /v1/admin/gubic/submissions/:submissionId/decision`, `POST /v1/developer/gubic/submissions`, `POST /v1/developer/gubic/submissions/:submissionId/withdraw`
-- API/worker source reads: `services/greenfield-api/src/gubic/play-service.ts`, `services/greenfield-api/src/modules/gubic-service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/hints-placements/service.ts`, `services/greenfield-api/src/gubic/play-service.ts`, `services/greenfield-api/src/modules/gubic-service.ts`
 - API/worker source writes: `services/greenfield-api/src/gubic/play-service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -4736,7 +4753,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `009_phase7a_module_platform.sql`
 - Routes reading: `POST /v1/me/profile-tabs`, `PATCH /v1/me/profile-tabs/:tabId`, `POST /v1/module-runtime/actions/:targetModuleId/:actionId/:version`, `POST /v1/modules/:moduleId/contributions/:contributionKey/disable`, `POST /v1/modules/:moduleId/contributions/:contributionKey/enable`, `POST /v1/modules/:moduleId/functions/:functionId/:version/invoke`, `POST /v1/modules/:moduleId/host-function-requests/:requestId/complete`, `DELETE /v1/modules/:moduleId/install`, `POST /v1/modules/:moduleId/uninstall-preview`, `GET /v1/modules/contributions`
 - Routes writing: `POST /v1/admin/registry/modules/import`, `POST /v1/admin/registry/releases/:releaseId/quarantine`, `POST /v1/admin/registry/releases/:releaseId/signature`, `POST /v1/admin/registry/releases/:releaseId/verify`
-- API/worker source reads: `services/greenfield-api/src/domains/profile-tabs/service.ts`, `services/greenfield-api/src/intelligence/taught-routines/service.ts`, `services/greenfield-api/src/modules/contribution-service.ts`, `services/greenfield-api/src/modules/governed-function-service.ts`, `services/greenfield-api/src/modules/inter-module-action-service.ts`, `services/greenfield-api/src/modules/uninstall-service.ts`, `services/greenfield-worker/src/modules/contribution-registration-handler.ts`, `services/greenfield-worker/src/modules/schema-registration-handler.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/profile-tabs/service.ts`, `services/greenfield-api/src/modules/contribution-service.ts`, `services/greenfield-api/src/modules/governed-function-service.ts`, `services/greenfield-api/src/modules/inter-module-action-service.ts`, `services/greenfield-api/src/modules/uninstall-service.ts`, `services/greenfield-worker/src/modules/contribution-registration-handler.ts`, `services/greenfield-worker/src/modules/schema-registration-handler.ts`
 - API/worker source writes: `services/greenfield-api/src/modules/registry-authority-service.ts`, `services/greenfield-api/src/modules/release-service.ts`, `services/greenfield-worker/src/modules/contribution-registration-handler.ts`, `services/greenfield-worker/src/modules/schema-registration-handler.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5176,9 +5193,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: deleted_at
 - Timestamps: `created_at`, `updated_at`, `deleted_at`
 - Migration introduced: `010_phase7b_module_runtime.sql`
-- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/backend/products/:productId/records/:collection`, `POST /v1/backend/products/:productId/records/:collection`, `DELETE /v1/backend/products/:productId/records/:collection/:recordId`, `GET /v1/backend/products/:productId/records/:collection/:recordId`, `PUT /v1/backend/products/:productId/records/:collection/:recordId`, `POST /v1/extensions/:extensionProductId/contributions/:contributionId/invoke`, `POST /v1/extensions/:extensionProductId/jobs`, `POST /v1/me/saved-items`, `POST /v1/modules/:moduleId/export`, `GET /v1/modules/:moduleId/health`, `DELETE /v1/modules/:moduleId/install`, `DELETE /v1/modules/:moduleId/record-shares/:shareId`, `GET /v1/modules/:moduleId/record-shares/:shareId`, `PATCH /v1/modules/:moduleId/record-shares/:shareId`, `GET /v1/modules/:moduleId/records/:collection`, `POST /v1/modules/:moduleId/records/:collection`, `DELETE /v1/modules/:moduleId/records/:collection/:recordId`, `GET /v1/modules/:moduleId/records/:collection/:recordId`, `PATCH /v1/modules/:moduleId/records/:collection/:recordId`, `POST /v1/modules/:moduleId/records/:collection/:recordId/media`, `DELETE /v1/modules/:moduleId/records/:collection/:recordId/permanent`, `GET /v1/modules/:moduleId/records/:collection/:recordId/references`, `POST /v1/modules/:moduleId/records/:collection/:recordId/restore`, `GET /v1/modules/:moduleId/records/:collection/:recordId/reverse-references`, `GET /v1/modules/:moduleId/records/:collection/:recordId/revisions`, `GET /v1/modules/:moduleId/records/:collection/:recordId/revisions/:revision`, `GET /v1/modules/:moduleId/records/:collection/:recordId/revisions/current`, `POST /v1/modules/:moduleId/records/:collection/:recordId/shares`, `GET /v1/modules/:moduleId/records/sync`, `POST /v1/modules/:moduleId/services/:serviceId/invoke`, `POST /v1/modules/:moduleId/uninstall-preview`
+- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/backend/products/:productId/records/:collection`, `POST /v1/backend/products/:productId/records/:collection`, `DELETE /v1/backend/products/:productId/records/:collection/:recordId`, `GET /v1/backend/products/:productId/records/:collection/:recordId`, `PUT /v1/backend/products/:productId/records/:collection/:recordId`, `POST /v1/extensions/:extensionProductId/contributions/:contributionId/invoke`, `POST /v1/extensions/:extensionProductId/jobs`, `POST /v1/me/saved-items`, `POST /v1/modules/:moduleId/export`, `GET /v1/modules/:moduleId/health`, `DELETE /v1/modules/:moduleId/install`, `DELETE /v1/modules/:moduleId/record-shares/:shareId`, `GET /v1/modules/:moduleId/record-shares/:shareId`, `PATCH /v1/modules/:moduleId/record-shares/:shareId`, `GET /v1/modules/:moduleId/records/:collection`, `POST /v1/modules/:moduleId/records/:collection`, `DELETE /v1/modules/:moduleId/records/:collection/:recordId`, `GET /v1/modules/:moduleId/records/:collection/:recordId`, `PATCH /v1/modules/:moduleId/records/:collection/:recordId`, `POST /v1/modules/:moduleId/records/:collection/:recordId/media`, `DELETE /v1/modules/:moduleId/records/:collection/:recordId/permanent`, `GET /v1/modules/:moduleId/records/:collection/:recordId/references`, `POST /v1/modules/:moduleId/records/:collection/:recordId/restore`, `GET /v1/modules/:moduleId/records/:collection/:recordId/reverse-references`, `GET /v1/modules/:moduleId/records/:collection/:recordId/revisions`, `GET /v1/modules/:moduleId/records/:collection/:recordId/revisions/:revision`, `GET /v1/modules/:moduleId/records/:collection/:recordId/revisions/current`, `POST /v1/modules/:moduleId/records/:collection/:recordId/shares`, `GET /v1/modules/:moduleId/records/sync`, `POST /v1/modules/:moduleId/services/:serviceId/invoke`, `POST /v1/modules/:moduleId/uninstall-preview`, `GET /v1/vault-notes/folders/:folderId/notes`, `GET /v1/vault-notes/notes/:noteId/delete-preview`, `GET /v1/vault-notes/notes/:noteId/placements`, `POST /v1/vault-notes/notes/:noteId/placements`, `DELETE /v1/vault-notes/notes/:noteId/placements/:folderId`
 - Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `POST /v1/backend/products/:productId/records/:collection`, `DELETE /v1/backend/products/:productId/records/:collection/:recordId`, `PUT /v1/backend/products/:productId/records/:collection/:recordId`, `POST /v1/modules/:moduleId/records/:collection`, `DELETE /v1/modules/:moduleId/records/:collection/:recordId`, `PATCH /v1/modules/:moduleId/records/:collection/:recordId`, `DELETE /v1/modules/:moduleId/records/:collection/:recordId/permanent`, `POST /v1/modules/:moduleId/records/:collection/:recordId/restore`
-- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/app/register-attachment-routes.ts`, `services/greenfield-api/src/domains/saved-items/service.ts`, `services/greenfield-api/src/domains/search/module-record-access.ts`, `services/greenfield-api/src/modules/export-service.ts`, `services/greenfield-api/src/modules/extension-fabric-service.ts`, `services/greenfield-api/src/modules/health-service.ts`, `services/greenfield-api/src/modules/identity-migration-service.ts`, `services/greenfield-api/src/modules/media-binding-service.ts`, `services/greenfield-api/src/modules/record-access-service.ts`, `services/greenfield-api/src/modules/record-service.ts`, `services/greenfield-api/src/modules/record-sharing-service.ts`, `services/greenfield-api/src/modules/runtime2-service.ts`, `services/greenfield-api/src/modules/uninstall-service.ts`, `services/greenfield-worker/src/modules/extension-job-handler.ts`, `services/greenfield-worker/src/modules/legacy-installation-data-migration.ts`, `services/greenfield-worker/src/modules/uninstall-handler.ts`, `services/greenfield-worker/src/search/index.ts`, `services/greenfield-worker/src/search/module-record-projector.ts`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/app/register-attachment-routes.ts`, `services/greenfield-api/src/domains/hints-placements/service.ts`, `services/greenfield-api/src/domains/saved-items/service.ts`, `services/greenfield-api/src/domains/search/module-record-access.ts`, `services/greenfield-api/src/modules/export-service.ts`, `services/greenfield-api/src/modules/extension-fabric-service.ts`, `services/greenfield-api/src/modules/health-service.ts`, `services/greenfield-api/src/modules/identity-migration-service.ts`, `services/greenfield-api/src/modules/media-binding-service.ts`, `services/greenfield-api/src/modules/record-access-service.ts`, `services/greenfield-api/src/modules/record-service.ts`, `services/greenfield-api/src/modules/record-sharing-service.ts`, `services/greenfield-api/src/modules/runtime2-service.ts`, `services/greenfield-api/src/modules/uninstall-service.ts`, `services/greenfield-worker/src/modules/extension-job-handler.ts`, `services/greenfield-worker/src/modules/legacy-installation-data-migration.ts`, `services/greenfield-worker/src/modules/uninstall-handler.ts`, `services/greenfield-worker/src/search/index.ts`, `services/greenfield-worker/src/search/module-record-projector.ts`
 - API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/modules/identity-migration-service.ts`, `services/greenfield-api/src/modules/record-service.ts`, `services/greenfield-worker/src/modules/extension-job-handler.ts`, `services/greenfield-worker/src/modules/legacy-installation-data-migration.ts`, `services/greenfield-worker/src/modules/uninstall-handler.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -8344,6 +8361,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/entitlements/service.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `greenfield_vault_note_placements`
+
+- Purpose: application state for greenfield vault note placements
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `188_hint_reveals_note_placements.sql`
+- Routes reading: `GET /v1/vault-notes/folders/:folderId/notes`, `GET /v1/vault-notes/notes/:noteId/delete-preview`, `GET /v1/vault-notes/notes/:noteId/placements`, `POST /v1/vault-notes/notes/:noteId/placements`, `DELETE /v1/vault-notes/notes/:noteId/placements/:folderId`
+- Routes writing: `POST /v1/vault-notes/notes/:noteId/placements`, `DELETE /v1/vault-notes/notes/:noteId/placements/:folderId`
+- API/worker source reads: `services/greenfield-api/src/domains/hints-placements/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/hints-placements/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `greenfield_verification_appeals`
 
 - Purpose: application state for greenfield verification appeals
@@ -8954,57 +8988,6 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
-- Disposition: active read/write or ledger/schema table
-
-### `intelligence_taught_revisions`
-
-- Purpose: application state for intelligence taught revisions
-- Primary key: none observed
-- Foreign keys: none
-- Ownership/workspace/user/module columns: none observed
-- Indexes: none observed
-- Unique constraints: none observed
-- Soft delete: none
-- Timestamps: none observed
-- Migration introduced: `188_taught_routines.sql`
-- Routes reading: `POST /v1/intelligence/taught-routines`, `GET /v1/intelligence/taught-routines/:routineId`, `POST /v1/intelligence/taught-routines/:routineId/ready`, `POST /v1/intelligence/taught-routines/:routineId/revisions`, `POST /v1/intelligence/taught-routines/:routineId/trials`
-- Routes writing: `POST /v1/intelligence/taught-routines`, `POST /v1/intelligence/taught-routines/:routineId/revisions`
-- API/worker source reads: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
-- API/worker source writes: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
-- Disposition: active read/write or ledger/schema table
-
-### `intelligence_taught_routines`
-
-- Purpose: application state for intelligence taught routines
-- Primary key: none observed
-- Foreign keys: none
-- Ownership/workspace/user/module columns: none observed
-- Indexes: none observed
-- Unique constraints: none observed
-- Soft delete: none
-- Timestamps: none observed
-- Migration introduced: `188_taught_routines.sql`
-- Routes reading: `GET /v1/intelligence/taught-routines`, `POST /v1/intelligence/taught-routines`, `GET /v1/intelligence/taught-routines/:routineId`, `POST /v1/intelligence/taught-routines/:routineId/ready`, `POST /v1/intelligence/taught-routines/:routineId/revisions`, `POST /v1/intelligence/taught-routines/:routineId/trials`
-- Routes writing: `POST /v1/intelligence/taught-routines`, `DELETE /v1/intelligence/taught-routines/:routineId`, `POST /v1/intelligence/taught-routines/:routineId/ready`, `POST /v1/intelligence/taught-routines/:routineId/revisions`
-- API/worker source reads: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
-- API/worker source writes: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
-- Disposition: active read/write or ledger/schema table
-
-### `intelligence_taught_trials`
-
-- Purpose: application state for intelligence taught trials
-- Primary key: none observed
-- Foreign keys: none
-- Ownership/workspace/user/module columns: none observed
-- Indexes: none observed
-- Unique constraints: none observed
-- Soft delete: none
-- Timestamps: none observed
-- Migration introduced: `188_taught_routines.sql`
-- Routes reading: `POST /v1/intelligence/taught-routines`, `GET /v1/intelligence/taught-routines/:routineId`, `POST /v1/intelligence/taught-routines/:routineId/ready`, `POST /v1/intelligence/taught-routines/:routineId/revisions`
-- Routes writing: `POST /v1/intelligence/taught-routines/:routineId/trials`
-- API/worker source reads: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
-- API/worker source writes: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `job_failures`

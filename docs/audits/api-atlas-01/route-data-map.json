@@ -10535,6 +10535,36 @@
       "services/greenfield-api/src/modules/gubic-service.ts#getGame"
     ]
   },
+  "GET /v1/gubic/games/:gameId/hints": {
+    "reads": [
+      "greenfield_gubic_hint_reveals",
+      "greenfield_gubic_submissions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#hints",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#pack"
+    ]
+  },
+  "POST /v1/gubic/games/:gameId/hints/:objectiveId/reveal": {
+    "reads": [
+      "greenfield_gubic_hint_reveals",
+      "greenfield_gubic_submissions"
+    ],
+    "writes": [
+      "greenfield_gubic_hint_reveals"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#pack",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#reveal"
+    ]
+  },
   "POST /v1/gubic/games/:gameId/install-plan": {
     "reads": [
       "greenfield_entitlements",
@@ -23558,6 +23588,84 @@
       "services/greenfield-api/src/domains/discovery/topic-feeds.ts#findFeed",
       "services/greenfield-api/src/domains/discovery/topic-feeds.ts#resolveTopicFeedItems",
       "services/greenfield-api/src/domains/discovery/topic-feeds.ts#viewerLocationLabel"
+    ]
+  },
+  "GET /v1/vault-notes/folders/:folderId/notes": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#folderNotes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord"
+    ]
+  },
+  "GET /v1/vault-notes/notes/:noteId/delete-preview": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#deletePreview",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#homes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord"
+    ]
+  },
+  "GET /v1/vault-notes/notes/:noteId/placements": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#homes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#placements"
+    ]
+  },
+  "POST /v1/vault-notes/notes/:noteId/placements": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [
+      "greenfield_vault_note_placements"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#homes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#place"
+    ]
+  },
+  "DELETE /v1/vault-notes/notes/:noteId/placements/:folderId": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [
+      "greenfield_vault_note_placements"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#homes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#removePlacement"
     ]
   },
   "GET /v1/verification/tiers": {
