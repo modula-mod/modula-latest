@@ -1,5 +1,5 @@
--- 188_collect_links (X find 498, PROVISIONAL number -- renumber at merge
--- if another 188 lands first): authenticated Collect file-request links.
+-- 189_collect_links (X find 498)
+-- authenticated Collect file-request links.
 -- Anonymous upload is NOT in this migration and must not be added without
 -- the scanning/abuse gates in docs/security/collect-links-threat-model.md.
 -- Only the SHA-256 hash of a 256-bit token is stored. Submissions bind a
@@ -46,5 +46,5 @@ REVOKE ALL ON greenfield_collect_links, greenfield_collect_submissions FROM PUBL
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_collect_links, greenfield_collect_submissions TO modula_api;
 GRANT SELECT ON greenfield_collect_links, greenfield_collect_submissions TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '188')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '189')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
