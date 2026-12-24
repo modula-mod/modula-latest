@@ -53,9 +53,34 @@ export type StoredDirectoryRecord = {
 }
 
 /**
+ * A record never outlives the manifest it names: pull a record expiry
+ * back to the manifest expiry when it runs past it. An expiry already
+ * inside the manifest life is returned as given, and an unparseable
+ * timestamp on either side is returned untouched rather than invented
+ * into a usable one — cached-record read checks fail closed on an
+ * unparseable record_expires_at, and discovery already refuses an
+ * unparseable manifest expiry.
+ */
+export function capRecordExpiresAt(recordExpiresAt: string, manifestExpiresAt: string): string {
+  const recordMs = new Date(recordExpiresAt).getTime()
+  const manifestMs = new Date(manifestExpiresAt).getTime()
+  if (!Number.isFinite(recordMs) || !Number.isFinite(manifestMs)) return recordExpiresAt
+  return recordMs > manifestMs ? new Date(manifestMs).toISOString() : recordExpiresAt
+}
+
+/**
  * The public view of a stored record: the 14 D04 fields exactly
  * (D05's DirectoryRecord shape). Quarantine internals and the stored
  * manifest never leave the directory.
+ *
+ * record_expires_at is clamped to the manifest expiry here, on the one
+ * public view every read path shares, so a row stored before
+ * registration and re-issue capped it cannot outlive its manifest on
+ * discovery or in the record set. Direct fetch is clamped too, on
+ * purpose: it stays an explicit status answer (a suspended record is
+ * still returned, even past its manifest), but record_expires_at is a
+ * trust TTL cached-record checks rely on alone, so the status answer
+ * must not carry record life the manifest no longer backs.
  */
 export function toPublicRecord(record: StoredDirectoryRecord): DeliveryDirectoryRecord {
   if (record.status === 'quarantined') {
@@ -81,7 +106,7 @@ export function toPublicRecord(record: StoredDirectoryRecord): DeliveryDirectory
     revoked_at: record.revoked_at,
     revocation_reason: record.revocation_reason,
     retired_at: record.retired_at,
-    record_expires_at: record.record_expires_at,
+    record_expires_at: capRecordExpiresAt(record.record_expires_at, record.manifest_expires_at),
   }
 }
 

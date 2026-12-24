@@ -53,6 +53,43 @@ export interface GreenfieldSearchRequest {
   postKinds?: Array<'text' | 'media' | 'link' | 'module' | 'long' | 'article'>
 }
 
+/**
+ * Find 987: why this result, from the ranking query itself. Every
+ * factor below is one nonzero component of the SQL score that ordered
+ * a relevance search, with its points; a factor the query did not use
+ * is absent, and a recent/oldest search carries no ranking factors at
+ * all because the score did not order it. There is no followed,
+ * language or location factor because the ranking has none.
+ */
+export type SearchRankingFactorKind =
+  | 'text-match'
+  | 'exact-handle'
+  | 'handle-prefix'
+  | 'exact-title'
+  | 'title-prefix'
+  | 'requested-tags'
+  | 'result-type'
+  | 'recency'
+  | 'publisher-trust'
+
+export interface SearchResultExplanation {
+  sort: GreenfieldSearchSort
+  ordering: 'score-then-updated' | 'updated-desc' | 'updated-asc'
+  /** Present only for relevance, the one sort the score orders. */
+  score?: number
+  rankingFactors: Array<{kind: SearchRankingFactorKind; points: number}>
+  /** Literal fields containing the query, the same list as matchedFields. */
+  matchedFields: string[]
+  /** Requested tags this result actually carries. */
+  matchedTags: string[]
+  /** Concrete next searches the API already supports, built from this request and result. */
+  refinements: Array<
+    | {kind: 'exact-phrase'; exactPhrase: string}
+    | {kind: 'only-type'; entityTypes: GreenfieldSearchEntityType[]}
+    | {kind: 'sort-recent'; sort: 'recent'}
+  >
+}
+
 export interface GreenfieldSearchResult {
   entityType: string
   entityId: string
@@ -60,6 +97,8 @@ export interface GreenfieldSearchResult {
   excerpt?: string
   score?: number
   matchedFields: string[]
+  /** Find 987, additive: the factors the real ranking path used. */
+  explanation?: SearchResultExplanation
   ownerId?: string
   createdAt: string
   updatedAt: string

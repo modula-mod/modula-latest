@@ -201,6 +201,17 @@ runner's token-file variable to that file and verify its presence and mode
 without reading or logging the token. Only the signing runner receives this
 mount and the private Vault network.
 
+### Founder recovery checks
+
+Sign in at [Signing recovery](https://sign.modula.digital/?tab=recovery) with the configured founder account. Confirm your identity and choose **Check status**. Each successful read creates an audit event. The API requires a recent strong session, the bound account ID, active status, the founder handle and configured admin access.
+
+The signing runner samples [Vault health](https://developer.hashicorp.com/vault/api-docs/system/health) every 30 seconds with a credential-free HTTPS HEAD. It checks for a readable, nonempty workload token file without opening it. The API has a read-only mount of the separate `signing_health` volume. Missing, malformed, future or older-than-90-second samples yield unknown status. A present file says nothing about token validity or key access. No job consumes this telemetry.
+
+1. For a sealed Vault, authorized custodians follow the existing cluster's unseal procedure on the trusted operator console. Keep key shares and recovery material out of Signing, chat and command arguments. Stop on an unexpected uninitialized cluster. Do not initialize a new one or rerun the bootstrap script.
+2. Once Vault is active, restore Vault Agent authentication through the approved operator process if the workload credential is unavailable. Check again after one sampling interval. Never copy a token into the API or the web app.
+3. For stale or unknown samples, check the signing runner, its isolated network, trusted CA and shared volume permissions. Confirm the clocks agree. A green container health check alone cannot establish Vault availability.
+4. To prove operation, use the normal grant, exact approval, runner, verifier and publication workflow. Record the verified receipt and test installation separately.
+
 The original PostgreSQL authorization boundary uses eight mutually isolated
 login roles; migration 186 adds two individually bound grantor logins.
 Store each URL in the environment-specific secret source; never place a literal

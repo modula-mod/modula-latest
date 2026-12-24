@@ -78,11 +78,15 @@ export function migrationTip(migrationsDir = DEFAULT_MIGRATIONS) {
 }
 
 export function writeServiceEnvFiles(nodeDir, values) {
+  // Validate every service before writing any file: a value missing
+  // for a later service must not leave a partial set of secret files.
   for (const [service, keys] of Object.entries(SERVICE_ENV)) {
     const missing = keys.filter((key) => !(key in values))
     if (missing.length > 0) {
       fail('cannot write ' + service + '.env, missing: ' + missing.join(', '))
     }
+  }
+  for (const [service, keys] of Object.entries(SERVICE_ENV)) {
     const lines = [
       '# GreenField Child node, ' + service + ' only. Generated locally.',
       '# NEVER commit, print, or copy production values into this file.',

@@ -45,6 +45,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
     process.env.MODULA_MEDIA_ROOT = root
     process.env.MODULA_MONETISATION_ENABLED = 'true'
+    process.env.MODULA_ADMIN_HANDLES = `p2-operator-${suffix}`
     await migrateUp(databaseUrl!)
     const config = loadConfig()
     const created = await createServer(config, {monetisationProvider: fake})
@@ -67,12 +68,21 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
 
   type User = {accountId: string; actorId: string; profileId: string; handle: string; accessToken: string}
 
-  async function createVerifiedUser(handle: string, displayName: string): Promise<User> {
+  const adultDateOfBirth = new Date(Date.UTC(1990, 0, 1))
+  const minorDateOfBirth = (() => {
+    const now = new Date()
+    return new Date(Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()))
+  })()
+
+  let testClient = 0
+  async function createVerifiedUser(handle: string, displayName: string, dateOfBirth: Date | null = adultDateOfBirth): Promise<User> {
     const password = 'secure-pass-word-1'
     const email = `${handle}@example.com`
     const register = await app.inject({
       method: 'POST',
       url: '/v1/accounts/register',
+      // Each test user has a distinct client. The age matrix registers six users.
+      remoteAddress: `192.0.2.${++testClient}`,
       payload: {email, password, handle, displayName, acceptedTerms: true, inviteCode: 'test-invite'},
     })
     expect(register.statusCode, register.body).toBe(201)
@@ -85,6 +95,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     const me = await app.inject({method: 'GET', url: '/v1/accounts/me', headers: {authorization: `Bearer ${accessToken}`}})
     expect(me.statusCode).toBe(200)
     const accountId = me.json().data.accountId
+    await db.updateTable('greenfield_accounts').set({date_of_birth: dateOfBirth}).where('account_id', '=', accountId).execute()
     const profile = await db
       .selectFrom('actors')
       .innerJoin('profiles', 'profiles.actor_id', 'actors.id')
@@ -132,7 +143,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
 
   it('applies migration 147 and seeds the gift catalogue', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('187')
+    expect(version.value).toBe('189')
     const gifts = await db.selectFrom('greenfield_creator_gift_catalogue').selectAll().execute()
     expect(gifts.map(gift => gift.code)).toEqual(['rose', 'heart', 'coffee', 'star', 'crown', 'diamond'])
     expect(gifts.find(gift => gift.code === 'rose')?.price_minor.toString()).toBe('100')
@@ -148,9 +159,11 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
       monetisationEnabled: true,
       provider: 'stripe',
       providerConfigured: true,
+      providerSandbox: false,
       payoutsEnabled: true,
       payoutsReason: null,
       creatorEnabled: false,
+      viewerIsDeveloper: false,
       payoutAccountConnected: false,
       currency: 'USD',
       creatorShare: 0.7,
@@ -159,6 +172,33 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
       balances: [],
     })
     expect(status.json().data.tiers.map((tier: {id: string}) => tier.id)).toEqual(['supporter', 'fan', 'superfan'])
+  })
+
+  it('reports viewerIsDeveloper only for an adult operator, never for self-service developer state', async () => {
+    const operator = await createVerifiedUser(`p2-operator-${suffix}`, 'P2 Operator')
+    const operatorStatus = await authed(operator, 'GET', '/v1/creator/monetisation')
+    expect(operatorStatus.statusCode, operatorStatus.body).toBe(200)
+    expect(operatorStatus.json().data.viewerIsDeveloper).toBe(true)
+    // Age fails closed even for the operator.
+    await db.updateTable('greenfield_accounts').set({date_of_birth: minorDateOfBirth}).where('account_id', '=', operator.accountId).execute()
+    expect((await authed(operator, 'GET', '/v1/creator/monetisation')).json().data.viewerIsDeveloper).toBe(false)
+    await db.updateTable('greenfield_accounts').set({date_of_birth: adultDateOfBirth}).where('account_id', '=', operator.accountId).execute()
+
+    // A self-created ACTIVE developer profile plus a PENDING programme
+    // enrolment is exactly what any account can give itself: not a developer.
+    const pending = await createVerifiedUser(`p2-pending-${suffix}`, 'P2 Pending')
+    const now = new Date()
+    await db.insertInto('greenfield_developer_profiles').values({
+      account_id: pending.accountId, display_name: 'P2 Pending', biography: '', website: null,
+      status: 'ACTIVE', created_at: now, updated_at: now,
+    }).execute()
+    await db.insertInto('greenfield_developer_programme_memberships').values({
+      programme_membership_id: randomUUID(), account_id: pending.accountId, organisation_id: null,
+      state: 'PENDING', state_reason: null, started_at: null, ended_at: null, created_at: now, updated_at: now,
+    }).execute()
+    const pendingStatus = await authed(pending, 'GET', '/v1/creator/monetisation')
+    expect(pendingStatus.statusCode, pendingStatus.body).toBe(200)
+    expect(pendingStatus.json().data.viewerIsDeveloper).toBe(false)
   })
 
   it('serves the gift catalogue', async () => {
@@ -215,6 +255,44 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     expect(await creatorBalance(creator)).toBe(0)
   })
 
+  it('refuses tips and creator enablement for unknown-age and minor accounts, with no provider intent', async () => {
+    const creator = await createVerifiedUser(`p2-age-creator-${suffix}`, 'P2 Age Creator')
+    const sender = await createVerifiedUser(`p2-age-sender-${suffix}`, 'P2 Age Sender')
+    expect((await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})).statusCode).toBe(201)
+    const unknownSender = await createVerifiedUser(`p2-age-usend-${suffix}`, 'Unknown Sender', null)
+    const minorSender = await createVerifiedUser(`p2-age-msend-${suffix}`, 'Minor Sender', minorDateOfBirth)
+    const unknownCreator = await createVerifiedUser(`p2-age-ucre-${suffix}`, 'Unknown Creator', null)
+    const minorCreator = await createVerifiedUser(`p2-age-mcre-${suffix}`, 'Minor Creator', minorDateOfBirth)
+
+    for (const ineligible of [unknownCreator, minorCreator]) {
+      const enable = await authed(ineligible, 'POST', '/v1/creator/monetisation/enable', {})
+      expect(enable.statusCode, enable.body).toBe(403)
+      expect(enable.json().error.code).toBe('FORBIDDEN')
+      // Defence in depth: even a pre-existing enabled profile is not tippable.
+      const now = new Date()
+      await db.insertInto('greenfield_creator_profiles')
+        .values({account_id: ineligible.accountId, enabled: true, stripe_account_id: null, created_at: now, updated_at: now})
+        .execute()
+    }
+
+    const intentsBefore = fake.paymentIntents.length
+    const tipsBefore = await db.selectFrom('greenfield_creator_tips').select('tip_id').execute()
+    const attempts = [
+      await authed(unknownSender, 'POST', '/v1/creator/tips', {creatorHandle: creator.handle, amountMinor: 1000}),
+      await authed(minorSender, 'POST', '/v1/creator/tips', {creatorHandle: creator.handle, amountMinor: 1000}),
+      await authed(sender, 'POST', '/v1/creator/tips', {creatorHandle: unknownCreator.handle, amountMinor: 1000}),
+      await authed(sender, 'POST', '/v1/creator/tips', {creatorHandle: minorCreator.handle, amountMinor: 1000}),
+    ]
+    for (const attempt of attempts) {
+      expect(attempt.statusCode, attempt.body).toBe(403)
+      expect(attempt.json().error).toMatchObject({code: 'FORBIDDEN', message: 'Tips are only available to adults aged 18 or over'})
+      expect(attempt.body).not.toContain('date_of_birth')
+      expect(attempt.body).not.toContain(minorDateOfBirth.toISOString().slice(0, 10))
+    }
+    expect(fake.paymentIntents).toHaveLength(intentsBefore)
+    expect(await db.selectFrom('greenfield_creator_tips').select('tip_id').execute()).toHaveLength(tipsBefore.length)
+  })
+
   it('gifts on posts settle 70% to the creator', async () => {
     const creator = await createVerifiedUser(`p2-gift-creator-${suffix}`, 'P2 Gift Creator')
     const fan = await createVerifiedUser(`p2-gift-fan-${suffix}`, 'P2 Gift Fan')
@@ -243,13 +321,16 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     expect(after.json().data.items[0]).toMatchObject({catalogueGiftId: 'gift-rose', quantity: 2, amountMinor: 200})
   })
 
-  it('stream gifts answer CAPABILITY_DISABLED until P1 lands', async () => {
+  it('refuses a gift for a missing live stream without creating a payment intent', async () => {
     const creator = await createVerifiedUser(`p2-stream-creator-${suffix}`, 'P2 Stream Creator')
     const fan = await createVerifiedUser(`p2-stream-fan-${suffix}`, 'P2 Stream Fan')
     await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})
-    const res = await authed(fan, 'POST', '/v1/live/streams/stream-1/gifts', {giftId: 'gift-rose'})
-    expect(res.statusCode).toBe(403)
-    expect(res.json().error.code).toBe('CAPABILITY_DISABLED')
+    // Migration 150 added live_streams. A missing stream must now fail the lookup.
+    const intents = fake.paymentIntents.length
+    const res = await authed(fan, 'POST', `/v1/live/streams/missing-${suffix}/gifts`, {giftId: 'gift-rose'})
+    expect(res.statusCode).toBe(404)
+    expect(res.json().error.code).toBe('NOT_FOUND')
+    expect(fake.paymentIntents).toHaveLength(intents)
   })
 
   it('subscriptions bill monthly, renew on the invoice webhook, and cancel at period end', async () => {

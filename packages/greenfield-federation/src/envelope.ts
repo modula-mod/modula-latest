@@ -184,8 +184,11 @@ export function buildEnvelope(
   if (!UUID_V7_PATTERN.test(input.aggregateId)) {
     throw new FederationEnvelopeError('MALFORMED', `aggregate_id ${input.aggregateId} is not a UUIDv7`)
   }
-  if (!Number.isInteger(input.sequence) || input.sequence < 1) {
-    throw new FederationEnvelopeError('MALFORMED', `sequence_or_clock ${input.sequence} must be an integer >= 1`)
+  if (!Number.isSafeInteger(input.sequence) || input.sequence < 1) {
+    throw new FederationEnvelopeError(
+      'MALFORMED',
+      `sequence_or_clock ${input.sequence} must be a safe integer >= 1`,
+    )
   }
   if (input.originNodeId.length === 0 || input.principalId.length === 0) {
     throw new FederationEnvelopeError('MALFORMED', 'origin_node_id and principal_id must be non-empty')
@@ -231,7 +234,7 @@ function parseEnvelopeShape(value: unknown): FederationEnvelope | null {
   if (typeof value.origin_node_id !== 'string' || value.origin_node_id.length === 0) return null
   if (typeof value.principal_id !== 'string' || value.principal_id.length === 0) return null
   if (typeof value.aggregate_id !== 'string' || !UUID_V7_PATTERN.test(value.aggregate_id)) return null
-  if (typeof value.sequence_or_clock !== 'number' || !Number.isInteger(value.sequence_or_clock) || value.sequence_or_clock < 1) {
+  if (typeof value.sequence_or_clock !== 'number' || !Number.isSafeInteger(value.sequence_or_clock) || value.sequence_or_clock < 1) {
     return null
   }
   if (typeof value.digest !== 'string' || !DIGEST_PATTERN.test(value.digest)) return null
@@ -267,6 +270,21 @@ export function verifyEnvelope(
   keyDirectory: GreenfieldKeyDirectory,
   observedAt: Date = new Date(),
 ): FederationEnvelopeVerification {
+  // Read the caller clock once, through Date.prototype so only a real
+  // Date (internal slot present, any realm) counts and an own getTime
+  // override cannot move it later. An invalid Date yields NaN, and every
+  // NaN comparison is false, so without this guard the expiry check below
+  // passed an expired envelope; a non-Date threw out of a verifier that
+  // promises never to throw. Fail closed with the existing MALFORMED.
+  let observedMs: number
+  try {
+    observedMs = Date.prototype.getTime.call(observedAt)
+  } catch {
+    return reject('MALFORMED', 'observedAt must be a valid Date')
+  }
+  if (!Number.isFinite(observedMs)) {
+    return reject('MALFORMED', 'observedAt must be a valid Date')
+  }
   const envelope = parseEnvelopeShape(value)
   if (envelope === null) {
     return reject('MALFORMED', 'Envelope must have exactly the ten D01 fields with valid types')
@@ -311,7 +329,7 @@ export function verifyEnvelope(
       signable.push(key)
     } else if (key.state === 'ROTATED') {
       const graceUntil = rotationGraceUntil(key)
-      if (graceUntil !== null && new Date(graceUntil).getTime() > observedAt.getTime()) {
+      if (graceUntil !== null && new Date(graceUntil).getTime() > observedMs) {
         signable.push(key)
       } else {
         sawExpiredRotation = true
@@ -323,7 +341,7 @@ export function verifyEnvelope(
   for (const key of signable) {
     if (ed25519Verify(key.publicKeyDerBase64, canonicalBytes, envelope.signature)) {
       // Expiry is checked after the signature (D01 step order: 5 then 6).
-      if (new Date(envelope.expiry).getTime() <= observedAt.getTime()) {
+      if (new Date(envelope.expiry).getTime() <= observedMs) {
         return reject('EXPIRED', `Envelope expired at ${envelope.expiry}`)
       }
       return {valid: true, envelope, keyId: key.keyId}

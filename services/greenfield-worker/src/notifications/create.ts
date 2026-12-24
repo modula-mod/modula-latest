@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import type {ModulaWorkerDb, NotificationCategory, NotificationChannel} from '../database.js'
 import {PermanentJobError} from '../jobs/errors.js'
+import {conversationIsMuted} from './conversation-mute.js'
 
 const NOTIFICATION_TYPES = ['follow', 'like', 'repost', 'reply', 'mention', 'module_event', 'admin_announcement', 'live'] as const
 type NotificationType = (typeof NOTIFICATION_TYPES)[number]
@@ -103,6 +104,12 @@ export async function handleNotificationCreate(db: ModulaWorkerDb, rawPayload: u
     .where('actor_id', '=', payload.recipientActorId)
     .executeTakeFirst()
   const category = payload.category ?? categoryForType(payload.type)
+  // Find 416: no row for a muted conversation, so no push either. Social
+  // only inside the helper; security and system always arrive.
+  if (await conversationIsMuted(db, {
+    recipientActorId: payload.recipientActorId, category,
+    resourceType: payload.resourceType, resourceId: payload.resourceId,
+  })) return
   const requestedChannels: NotificationChannel[] = payload.channels?.length ? payload.channels : ['in-app']
   const channels = preferences ? enabledChannels(preferences, requestedChannels) : requestedChannels
   if (channels.length === 0) return

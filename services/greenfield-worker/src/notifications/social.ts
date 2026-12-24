@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import type {ModulaWorkerDb, NotificationChannel} from '../database.js'
 import {PermanentJobError} from '../jobs/errors.js'
+import {conversationIsMuted} from './conversation-mute.js'
 
 type SocialNotificationKind =
   | 'reaction'
@@ -66,6 +67,8 @@ export async function handleSocialNotification(
   if (actorId && await blockedEitherDirection(db, actorId, recipientActorId)) return
 
   const category = kind === 'extension' ? 'module' : 'social'
+  // Find 416: no row for a muted conversation, so no push either.
+  if (await conversationIsMuted(db, {recipientActorId, category, resourceType, resourceId})) return
   const prefs = await db
     .selectFrom('notification_preferences')
     .selectAll()

@@ -54,6 +54,8 @@ import {PackageResolutionError} from '../package-closure-resolver.js'
 import {validateHostCapabilityDescriptor, type HostCapabilityDescriptor} from '@modula/greenfield-module-ui-contracts'
 import {GreenfieldGubicService} from '../gubic-service.js'
 import {GreenfieldRegistryAuthorityService} from '../registry-authority-service.js'
+import {GreenfieldReleaseRevocationService} from '../revocation-epoch-service.js'
+import {applyDeprecationHeaders, REGISTRY_RELEASE_ARTIFACT_DEPRECATION} from '../../app/api-deprecations.js'
 
 type RouteConfig = Record<string, unknown>
 
@@ -456,13 +458,15 @@ export async function registerModuleRoutes(
 
   // Immutable release package, when the registry holds the verified bytes.
   app.get('/v1/registry/releases/:releaseId/artifact', artifactConfig, async (request, reply) => {
+    // Find 201: stamped first, so a registry-off or 404 response from
+    // this handler carries the deprecation signal too. No sunset date
+    // exists; see app/api-deprecations.ts.
+    applyDeprecationHeaders(reply, REGISTRY_RELEASE_ARTIFACT_DEPRECATION)
     if (!requireRegistry(reply, request.id)) return
     try {
       const legacy = await registry.presentation.readReleaseArtifact(String((request.params as {releaseId?: string}).releaseId ?? ''))
       const artifact = await distribution.readArtifact(legacy.sha256, request.auth?.accountId ?? null)
-      reply
-        .header('Deprecation', 'true')
-        .header('Link', `</v1/registry/artifacts/${legacy.sha256}>; rel="successor-version"`)
+      applyDeprecationHeaders(reply, REGISTRY_RELEASE_ARTIFACT_DEPRECATION, `/v1/registry/artifacts/${legacy.sha256}`)
       return sendArtifactBytes(request, reply, artifact)
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Release artifact lookup failed')
@@ -476,6 +480,26 @@ export async function registerModuleRoutes(
       return reply.send(successEnvelope(await distribution.releaseDescriptorById(releaseId, distributionContext(request.query)), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Release descriptor lookup failed')
+    }
+  })
+
+  // Revocation poll for a release a host already holds: one opaque
+  // epoch over the registry safety facts, so a downloaded RN session
+  // rechecks the kill switch on renewal without refetching a
+  // descriptor. Authenticated, published releases only, no reason or
+  // actor, and an unchanged epoch is a 304.
+  app.get('/v1/registry/releases/:releaseId/revocation', routeConfig.profileConfig, async (request, reply) => {
+    if (!requireRegistry(reply, request.id)) return
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const status = await new GreenfieldReleaseRevocationService(db).poll(String((request.params as {releaseId?: string}).releaseId ?? ''))
+      const etag = `"revocation-${status.epoch}"`
+      reply.header('ETag', etag).header('Cache-Control', 'private, no-cache, must-revalidate')
+      if (ifNoneMatch(request.headers['if-none-match'], etag)) return reply.code(304).send()
+      return reply.send(successEnvelope(status, request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Release revocation lookup failed')
     }
   })
 
@@ -1290,6 +1314,7 @@ export async function registerModuleRoutes(
     const auth = await requireGreenfieldAuth(request, reply, sessions)
     if (!auth) return
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await recordSharing.listReceived(auth.accountId, canonicalModuleParam(request)), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Shared records lookup failed')
@@ -1301,6 +1326,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const query = (request.query as {recordType?: string; recordId?: string}) ?? {}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await recordSharing.listOwned(auth.accountId, canonicalModuleParam(request), stringOrUndefined(query.recordType), stringOrUndefined(query.recordId)), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Owned record shares lookup failed')
@@ -1312,6 +1338,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; shareId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await recordSharing.read(auth.accountId, params.moduleId, params.shareId), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Shared record lookup failed')
@@ -1324,6 +1351,7 @@ export async function registerModuleRoutes(
     const params = request.params as {moduleId: string; shareId: string}
     const query = (request.query as {limit?: string}) ?? {}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await recordSharing.history(auth.accountId, params.moduleId, params.shareId, query.limit === undefined ? 25 : Number(query.limit)), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Shared record history lookup failed')
@@ -1335,6 +1363,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; shareId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await recordSharing.edit(auth.accountId, params.moduleId, params.shareId, (request.body as any) ?? {}, {actorId: actorIdForAccount(auth.accountId), requestId: request.id}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Shared record update failed')
@@ -1346,6 +1375,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; shareId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await recordSharing.update(auth.accountId, params.moduleId, params.shareId, (request.body as any) ?? {}, {actorId: actorIdForAccount(auth.accountId), requestId: request.id}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Record share update failed')
@@ -1357,6 +1387,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; shareId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await recordSharing.revoke(auth.accountId, params.moduleId, params.shareId, {actorId: actorIdForAccount(auth.accountId), requestId: request.id}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Record share revoke failed')
@@ -1369,6 +1400,7 @@ export async function registerModuleRoutes(
     const params = request.params as {moduleId: string}
     const query = (request.query as {after?: string; limit?: string}) ?? {}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await records.sync(auth.accountId, params.moduleId, {
         after: stringOrUndefined(query.after),
         limit: query.limit === undefined ? undefined : Number(query.limit),
@@ -1383,6 +1415,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await records.list(auth.accountId, params.moduleId, params.collection, normalizeRecordQuery(request.query as Record<string, unknown>)), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module records lookup failed')
@@ -1422,6 +1455,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       const body = (request.body as Record<string, unknown> | undefined) ?? {}
       const record = await records.create(
         auth.accountId,
@@ -1455,6 +1489,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await records.get(auth.accountId, params.moduleId, params.collection, params.recordId), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module record lookup failed')
@@ -1466,6 +1501,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; collection: string; recordId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.code(201).send(successEnvelope(await recordSharing.create(auth.accountId, params.moduleId, params.collection, params.recordId, (request.body as any) ?? {}, {actorId: actorIdForAccount(auth.accountId), requestId: request.id}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Record share creation failed')
@@ -1477,6 +1513,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; collection: string; recordId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await mediaBindings.list(auth.accountId, params.moduleId, params.collection, params.recordId), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Record media lookup failed')
@@ -1488,6 +1525,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; collection: string; recordId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.code(201).send(successEnvelope(await mediaBindings.bind(auth.accountId, params.moduleId, params.collection, params.recordId, (request.body as any) ?? {}, {actorId: actorIdForAccount(auth.accountId), requestId: request.id}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Record media bind failed')
@@ -1499,6 +1537,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; collection: string; recordId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await mediaBindings.reorder(auth.accountId, params.moduleId, params.collection, params.recordId, (request.body as any) ?? {}, {actorId: actorIdForAccount(auth.accountId), requestId: request.id}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Record media reorder failed')
@@ -1510,6 +1549,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; collection: string; recordId: string; bindingId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await mediaBindings.updateMetadata(auth.accountId, params.moduleId, params.collection, params.recordId, params.bindingId, (request.body as any) ?? {}, {actorId: actorIdForAccount(auth.accountId), requestId: request.id}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Record media metadata update failed')
@@ -1521,6 +1561,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as {moduleId: string; collection: string; recordId: string; bindingId: string}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await mediaBindings.unbind(auth.accountId, params.moduleId, params.collection, params.recordId, params.bindingId, {actorId: actorIdForAccount(auth.accountId), requestId: request.id}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Record media unbind failed')
@@ -1533,6 +1574,7 @@ export async function registerModuleRoutes(
     const params = request.params as any
     const query = (request.query as {limit?: string}) ?? {}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await records.listRevisions(auth.accountId, params.moduleId, params.collection, params.recordId, {
         limit: query.limit === undefined ? undefined : Number(query.limit),
       }), request.id))
@@ -1546,6 +1588,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await records.currentRevision(auth.accountId, params.moduleId, params.collection, params.recordId), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module record current revision lookup failed')
@@ -1557,6 +1600,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await records.getRevision(
         auth.accountId,
         params.moduleId,
@@ -1575,6 +1619,7 @@ export async function registerModuleRoutes(
     const params = request.params as any
     const query = (request.query as {fieldPath?: string}) ?? {}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await records.forwardReferences(
         auth.accountId,
         params.moduleId,
@@ -1593,6 +1638,7 @@ export async function registerModuleRoutes(
     const params = request.params as any
     const query = (request.query as {sourceModuleId?: string; sourceRecordType?: string; fieldPath?: string; limit?: string}) ?? {}
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await records.reverseReferences(auth.accountId, params.moduleId, params.collection, params.recordId, {
         sourceModuleId: stringOrUndefined(query.sourceModuleId),
         sourceRecordType: stringOrUndefined(query.sourceRecordType),
@@ -1609,6 +1655,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       const body = (request.body as Record<string, unknown> | undefined) ?? {}
       const record = await records.patch(
         auth.accountId,
@@ -1643,6 +1690,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       const body = (request.body as Record<string, unknown> | undefined) ?? {}
       return reply.send(successEnvelope(await records.delete(
         auth.accountId,
@@ -1662,6 +1710,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       const body = (request.body as Record<string, unknown> | undefined) ?? {}
       return reply.send(successEnvelope(await records.restore(
         auth.accountId,
@@ -1681,6 +1730,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await records.purge(auth.accountId, params.moduleId, params.collection, params.recordId, (request.body as any) ?? {}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module record permanent delete failed')
@@ -1848,6 +1898,7 @@ export async function registerModuleRoutes(
     if (!auth) return
     const params = request.params as any
     try {
+      refuseActingIdentityForRecords(request, auth.accountId)
       return reply.send(successEnvelope(await exports.create(auth.accountId, params.moduleId, (request.body as any) ?? {}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module export failed')
@@ -2324,6 +2375,24 @@ function parseSingleRange(value: string, size: number): {start: number; end: num
   const end = match[2] ? Number(match[2]) : size - 1
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= size || end < start) return null
   return {start, end: Math.min(end, size - 1)}
+}
+
+/**
+ * Records and module records export are account-scoped: an acting
+ * identity other than the caller's primary actor is refused rather
+ * than silently reading or writing the personal account behind a
+ * Page. records.own@1 makes this a hard contract rule (personal
+ * account only, fail closed); it applies to every records route so no
+ * records surface can be reached through an acting identity. A plain
+ * header read, mirroring the governed-function route: this is a
+ * bearer-authenticated user route, not signed module ingress.
+ */
+function refuseActingIdentityForRecords(request: {headers: Record<string, string | string[] | undefined>}, accountId: string): void {
+  const actingRaw = request.headers['x-acting-actor']
+  const acting = (Array.isArray(actingRaw) ? actingRaw[0] : actingRaw)?.trim() || undefined
+  if (acting && acting !== actorIdForAccount(accountId)) {
+    throw moduleError('FORBIDDEN', 'Module records belong to the personal account, not an acting identity')
+  }
 }
 
 function actorIdForAccount(accountId: string): string {

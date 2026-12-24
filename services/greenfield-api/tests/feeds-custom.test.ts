@@ -155,7 +155,7 @@ describeIfDb('Feeds P3 custom feeds', () => {
   it('applies migration 136 and creates the custom-feed tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
     // The shared primary database tip is 160 on this branch (141 plus the 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 157, 158, 159 and 160 migrations); this pins the tip, not 136 itself.
-    expect(version.value).toBe('187')
+    expect(version.value).toBe('189')
     for (const table of ['greenfield_custom_feeds', 'greenfield_custom_feed_follows']) {
       const count = await db.selectFrom(table as never).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(count.count)).toBeGreaterThanOrEqual(0)
@@ -568,5 +568,87 @@ describeIfDb('Feeds P3 custom feeds', () => {
     })
     expect(over.status).toBe(400)
     expect(over.json.error.code).toBe('VALIDATION_FAILED')
+  })
+
+  it('an exclusive feed removes its profile members from the owner Home only (find 89)', async () => {
+    const owner = await createVerifiedUser(`cf-exc-o-${suffix}`, 'Exclusive Owner')
+    const member = await createVerifiedUser(`cf-exc-m-${suffix}`, 'Exclusive Member')
+    const other = await createVerifiedUser(`cf-exc-x-${suffix}`, 'Exclusive Other')
+    expect((await authed(owner, 'POST', `/v1/profiles/${member.profileId}/follow`)).statusCode).toBe(200)
+    expect((await authed(owner, 'POST', `/v1/profiles/${other.profileId}/follow`)).statusCode).toBe(200)
+    expect((await authed(other, 'POST', `/v1/profiles/${member.profileId}/follow`)).statusCode).toBe(200)
+    const memberPost = await createPost(member, `Exclusive member post ${suffix}`)
+    const otherPost = await createPost(other, `Exclusive other post ${suffix}`)
+    const ownPost = await createPost(owner, `Exclusive owner post ${suffix}`)
+    const memberModules = await createPost(member, `Exclusive member modules ${suffix}`, 'modules')
+    // The member is named by PROFILE id (the legacy client form) and the
+    // owner lists themselves too: the member must still be removed, the
+    // owner must never be removed from their own Home.
+    const feed = await createFeed(owner, {
+      title: 'Creators only',
+      definition: {rules: [{type: 'profiles', actorIds: [member.profileId, owner.actorId]}], exclusive: true},
+    })
+    expect(feed.status, feed.raw).toBe(201)
+    expect(feed.data.definition.exclusive).toBe(true)
+    // The feed itself still carries the member.
+    expect(await collectItemIds(owner, `/v1/feeds/${feed.data.id}/items`, 50)).toContain(memberPost)
+    // Built-in Home feeds: member gone, everyone else untouched.
+    const following = await collectItemIds(owner, '/v1/feeds/following/items', 50)
+    expect(following).not.toContain(memberPost)
+    expect(following).toContain(otherPost)
+    const forYou = await collectItemIds(owner, '/v1/feeds/for-you/items', 50)
+    expect(forYou).not.toContain(memberPost)
+    expect(forYou).toContain(otherPost)
+    expect(forYou).toContain(ownPost)
+    // The Home alias honours it too.
+    const home = await authed(owner, 'GET', '/v1/feed/home?mode=following&limit=50')
+    expect(home.statusCode, home.body).toBe(200)
+    const homeIds = home.json().data.items.map((item: any) => item.id)
+    expect(homeIds).not.toContain(memberPost)
+    expect(homeIds).toContain(otherPost)
+    // Announcements are never hidden this way.
+    expect(await collectItemIds(owner, '/v1/feeds/modules/items', 50)).toContain(memberModules)
+    // Following someone else's exclusive feed changes nothing for the follower.
+    expect((await authed(other, 'POST', `/v1/feeds/${feed.data.id}/follow`)).statusCode).toBe(200)
+    expect(await collectItemIds(other, '/v1/feeds/following/items', 50)).toContain(memberPost)
+    // The flag is owner-only; the shared rules stay visible.
+    const ownerDetail = await authed(owner, 'GET', `/v1/feeds/${feed.data.id}`)
+    expect(ownerDetail.json().data.definition.exclusive).toBe(true)
+    const otherDetail = await authed(other, 'GET', `/v1/feeds/${feed.data.id}`)
+    expect(otherDetail.json().data.definition.exclusive).toBeUndefined()
+    expect(otherDetail.json().data.definition.rules).toEqual(feed.data.definition.rules)
+    const anonDetail = await anon('GET', `/v1/feeds/${feed.data.id}`)
+    expect(anonDetail.json().data.definition.exclusive).toBeUndefined()
+    // Turning it off stores no flag and the member returns to Home.
+    const off = await authed(owner, 'PATCH', `/v1/feeds/${feed.data.id}`, {
+      definition: {rules: [{type: 'profiles', actorIds: [member.profileId, owner.actorId]}], exclusive: false},
+    })
+    expect(off.statusCode, off.body).toBe(200)
+    expect(off.json().data.definition.exclusive).toBeUndefined()
+    expect(await collectItemIds(owner, '/v1/feeds/following/items', 50)).toContain(memberPost)
+  })
+
+  it('exclusive requires profile members, a boolean and a bounded member list (find 89)', async () => {
+    const alpha = await createVerifiedUser(`cf-exc-v-${suffix}`, 'Exclusive Validation')
+    const noMembers = await createFeed(alpha, {
+      title: 'No members',
+      definition: {rules: [{type: 'hashtags', tags: [`exc${suffix}`]}], exclusive: true},
+    })
+    expect(noMembers.status).toBe(400)
+    expect(noMembers.json.error.code).toBe('VALIDATION_FAILED')
+    const notBoolean = await createFeed(alpha, {
+      title: 'Not boolean',
+      definition: {rules: [{type: 'profiles', actorIds: [alpha.actorId]}], exclusive: 'yes'},
+    })
+    expect(notBoolean.status).toBe(400)
+    const rules = Array.from({length: 6}, (_, rule) => ({
+      type: 'profiles',
+      actorIds: Array.from({length: 100}, (_, n) => `actor-${rule}-${n}-${suffix}`),
+    }))
+    const tooMany = await createFeed(alpha, {title: 'Too many', definition: {rules, exclusive: true}})
+    expect(tooMany.status).toBe(400)
+    // The same large list without exclusive stays a plain custom feed.
+    const plain = await createFeed(alpha, {title: 'Plain large', definition: {rules}})
+    expect(plain.status, plain.raw).toBe(201)
   })
 })

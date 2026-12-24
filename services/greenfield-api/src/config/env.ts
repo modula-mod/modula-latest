@@ -5,11 +5,12 @@ import { DEFAULT_MAIL_WORDMARK_URL } from '../mail/contract.js'
 import {
   DEFAULT_CREATOR_SHARE,
   DEFAULT_PAYOUT_THRESHOLD_MINOR,
-  DEFAULT_TIP_PLATFORM_FEE,
   parseCurrency,
   parseShare,
   parseSubscriptionTiers,
   parseThresholdMinor,
+  parseTipPlatformFee,
+  stripeConfigured,
   type SubscriptionTierConfig,
 } from '../domains/monetisation/config.js'
 import {
@@ -415,6 +416,11 @@ const envSchema = z.object({
   MODULA_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   /** Stripe webhook signing secret. Without it every webhook is rejected. Env only. */
   MODULA_STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  /** Money sandbox mode. When true, boot refuses a non-test Stripe secret key. Set only where test keys are in use. */
+  MODULA_MONEY_SANDBOX: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
   /** QA-only membership fixture assignments. Refused in production. */
   MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED: z
     .string()
@@ -460,6 +466,7 @@ export type RegistrationMode = 'open' | 'invite-only' | 'closed'
 /** Creator monetisation (P2). Every money number is a configurable default — see src/domains/monetisation/config.ts. Keys come from the environment only. */
 export type MonetisationConfig = {
   enabled: boolean
+  sandbox: boolean
   provider: 'stripe'
   currency: string
   creatorShare: number
@@ -1260,19 +1267,24 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
 function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig {
   const provider = raw.MODULA_MONETISATION_PROVIDER ?? 'stripe'
   const currency = parseCurrency(raw.MODULA_MONETISATION_CURRENCY)
+  const sandbox = raw.MODULA_MONEY_SANDBOX === true
+  if (sandbox && raw.MODULA_STRIPE_SECRET_KEY && !raw.MODULA_STRIPE_SECRET_KEY.startsWith('sk_test_')) {
+    refuse('MODULA_MONEY_SANDBOX is on but MODULA_STRIPE_SECRET_KEY is not a Stripe test key (sk_test_): refusing to boot a sandbox with a live key')
+  }
   return {
     enabled: raw.MODULA_MONETISATION_ENABLED === true,
+    sandbox,
     provider,
     currency,
     creatorShare: parseShare(raw.MODULA_MONETISATION_CREATOR_SHARE, 'MODULA_MONETISATION_CREATOR_SHARE', DEFAULT_CREATOR_SHARE),
-    tipPlatformFee: parseShare(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE, 'MODULA_MONETISATION_TIP_PLATFORM_FEE', DEFAULT_TIP_PLATFORM_FEE),
+    tipPlatformFee: parseTipPlatformFee(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE),
     payoutThresholdMinor: parseThresholdMinor(raw.MODULA_MONETISATION_PAYOUT_THRESHOLD_MINOR),
     subscriptionTiers: parseSubscriptionTiers(raw.MODULA_MONETISATION_SUBSCRIPTION_TIERS, currency),
     stripe: {
       secretKey: raw.MODULA_STRIPE_SECRET_KEY ?? null,
       publishableKey: raw.MODULA_STRIPE_PUBLISHABLE_KEY ?? null,
       webhookSecret: raw.MODULA_STRIPE_WEBHOOK_SECRET ?? null,
-      configured: Boolean(raw.MODULA_STRIPE_SECRET_KEY),
+      configured: stripeConfigured(raw.MODULA_STRIPE_SECRET_KEY, raw.MODULA_STRIPE_WEBHOOK_SECRET),
     },
   }
 }

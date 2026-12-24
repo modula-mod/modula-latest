@@ -431,11 +431,22 @@ export class LiveService {
     return {items, nextCursor, hasMore}
   }
 
+  /**
+   * Title and chat mode, changeable while scheduled or live (find 431).
+   * The title stays the host's alone; a host-appointed moderator may also
+   * change the chat mode, so chat can be paused or slowed during a raid
+   * without waiting for the host. Anyone else gets the same 404 as a
+   * missing stream, and a banned moderator controls nothing.
+   */
   async updateStream(actor: LiveActor, streamId: string, body: unknown): Promise<LiveStreamDto> {
     this.requireEnabled()
     const input = requiredObject(body, 'body')
     const row = await this.loadStream(streamId)
-    if (row.host_actor_id !== actor.actorId) hidden()
+    const context = await this.viewerContext(streamId, row.host_actor_id, actor.actorId)
+    if ((!context.isHost && !context.isModerator) || context.isBanned) hidden()
+    if (input.title !== undefined && !context.isHost) {
+      fail('FORBIDDEN', 'Only the host can change the stream title', 'LIVE_CHAT_FORBIDDEN')
+    }
     if (row.status !== 'scheduled' && row.status !== 'live') {
       fail('CONFLICT', `A ${row.status} stream cannot be edited`, 'LIVE_INVALID_STATE')
     }
@@ -452,12 +463,16 @@ export class LiveService {
       patch.chat_mode = input.chatMode as LiveChatMode
     }
     if (Object.keys(patch).length === 0) fail('VALIDATION_FAILED', 'nothing to update: send title and/or chatMode')
+    // The status guard rides in the UPDATE itself: a stream that ended
+    // between the read above and this write is not edited after the fact.
     const updated = await this.db
       .updateTable('live_streams')
       .set({...patch, updated_at: new Date()})
       .where('id', '=', streamId)
+      .where('status', 'in', ['scheduled', 'live'])
       .returningAll()
-      .executeTakeFirstOrThrow()
+      .executeTakeFirst()
+    if (!updated) fail('CONFLICT', 'This stream can no longer be edited', 'LIVE_INVALID_STATE')
     const hosts = await this.hostsFor([updated.host_actor_id])
     return this.toDto(updated, hosts.get(updated.host_actor_id)!)
   }
