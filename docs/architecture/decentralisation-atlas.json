@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "3306e8953557d35cf62f23c975ae4d35f0eb0832",
-    "migrationTip": "188_hint_reveals_note_placements",
-    "migrationCount": 188,
+    "migrationsTreeSha": "b27e10920038c406600c91949436c19884f17516",
+    "migrationTip": "189_taught_routines",
+    "migrationCount": 189,
     "counts": {
-      "tables": 594,
+      "tables": 597,
       "byPrivacy": {
         "public": 107,
-        "account-private": 286,
+        "account-private": 289,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
         "replicable": 164,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 339
       },
       "byWriter": {
-        "greenfield-api": 459,
+        "greenfield-api": 462,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -39,7 +39,7 @@
         "developer": 19,
         "discovery": 7,
         "gubic": 11,
-        "intelligence": 43,
+        "intelligence": 46,
         "live": 11,
         "mail": 11,
         "media": 2,
@@ -6885,6 +6885,42 @@
     {
       "table": "intelligence_runs",
       "introducedIn": "056_gai01_governed_intelligence.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_taught_revisions",
+      "introducedIn": "189_taught_routines.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_taught_routines",
+      "introducedIn": "189_taught_routines.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_taught_trials",
+      "introducedIn": "189_taught_routines.sql",
       "source": "migration",
       "owner": "intelligence",
       "writer": "greenfield-api",
