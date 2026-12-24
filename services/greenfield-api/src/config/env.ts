@@ -49,6 +49,11 @@ const envSchema = z.object({
   MODULA_WEBPUSH_VAPID_PUBLIC_KEY: z.string().optional(),
   MODULA_DATABASE_MIGRATOR_URL: z.string().min(1).optional(),
   MODULA_ALLOWED_ORIGINS: z.string().min(1),
+  // The one exact browser origin allowed a HttpOnly web refresh cookie
+  // (production: https://app.modula.digital). Unset = web cookie sessions
+  // disabled and CORS credentials stay off. Must also be in
+  // MODULA_ALLOWED_ORIGINS; validated in loadConfig, never a wildcard.
+  MODULA_WEB_SESSION_ORIGIN: z.string().min(1).optional(),
   MODULA_LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   MODULA_TRUST_PROXY: z
     .string()
@@ -511,6 +516,8 @@ export type AppConfig = {
   revocationAuthorityDatabaseUrl: string | null
   migratorDatabaseUrl: string
   allowedOrigins: string[]
+  /** Exact web origin for HttpOnly cookie sessions, or null when disabled. Optional so test config literals stay valid; loadConfig always sets it. */
+  webSessionOrigin?: string | null
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'
   trustProxy: boolean
   rateLimitEnabled: boolean
@@ -699,6 +706,36 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   if (allowedOrigins.includes('*')) {
     refuse('origin list must not contain *')
+  }
+  // Web cookie sessions: one exact origin, fail closed on any doubt. It must
+  // be a bare origin (no path/query/credentials/trailing slash, so the Origin
+  // header comparison is exact), HTTPS outside local development, and already
+  // in the CORS allowlist -- a cookie origin CORS would refuse is a
+  // misconfiguration, not a mode to guess at.
+  let webSessionOrigin: string | null = null
+  if (raw.MODULA_WEB_SESSION_ORIGIN) {
+    const candidate = raw.MODULA_WEB_SESSION_ORIGIN.trim()
+    let parsedOrigin: URL | null = null
+    try {
+      parsedOrigin = new URL(candidate)
+    } catch {
+      parsedOrigin = null
+    }
+    if (!parsedOrigin || parsedOrigin.origin !== candidate) {
+      refuse('MODULA_WEB_SESSION_ORIGIN must be a bare origin such as https://app.modula.digital')
+    }
+    const localHttp =
+      parsedOrigin.protocol === 'http:' &&
+      (parsedOrigin.hostname === 'localhost' || parsedOrigin.hostname === '127.0.0.1') &&
+      raw.NODE_ENV !== 'production' &&
+      raw.MODULA_ENVIRONMENT === 'development'
+    if (parsedOrigin.protocol !== 'https:' && !localHttp) {
+      refuse('MODULA_WEB_SESSION_ORIGIN must be HTTPS outside local development')
+    }
+    if (!allowedOrigins.includes(candidate)) {
+      refuse('MODULA_WEB_SESSION_ORIGIN must also be in MODULA_ALLOWED_ORIGINS')
+    }
+    webSessionOrigin = candidate
   }
   if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {
     if (raw.NODE_ENV === 'production' || raw.MODULA_ENVIRONMENT === 'production' || raw.MODULA_ENVIRONMENT === 'preview') {
@@ -895,6 +932,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     revocationAuthorityDatabaseUrl: raw.MODULA_REVOCATION_AUTHORITY_DATABASE_URL ?? null,
     migratorDatabaseUrl: raw.MODULA_DATABASE_MIGRATOR_URL ?? raw.MODULA_DATABASE_URL,
     allowedOrigins,
+    webSessionOrigin,
     logLevel: raw.MODULA_LOG_LEVEL,
     trustProxy: Boolean(raw.MODULA_TRUST_PROXY),
     rateLimitEnabled: raw.MODULA_RATE_LIMIT_ENABLED !== false,

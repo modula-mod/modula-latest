@@ -26,7 +26,18 @@ import {ExtensionRegistry} from '../extensions/extension-registry.js'
 import {browserExtensionsCapabilities, listBrowserExtensions} from '../extensions/browser-extensions.js'
 import {InstallationService} from '../extensions/installation-service.js'
 import {FunctionService} from '../functions/service.js'
-import {GreenfieldSessionService} from '../sessions/service.js'
+import {
+  GreenfieldSessionService,
+  WEB_COOKIE_SESSION_CLIENT,
+  WEB_COOKIE_SESSION_PLATFORM,
+  type IssuedSessionTokens,
+} from '../sessions/service.js'
+import {
+  buildClearedWebRefreshCookie,
+  buildWebRefreshCookie,
+  checkWebSessionRequest,
+  readWebRefreshCookie,
+} from '../sessions/web-cookie.js'
 import {GreenfieldEventReplayService} from '../events/index.js'
 import {RepositoryService} from '../repositories/service.js'
 import {RecordService} from '../records/service.js'
@@ -1095,7 +1106,68 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
-  app.post('/v1/sessions', authWriteConfig, async (request, reply) => {
+  // Web cookie sessions (SESSION.md 2026-12-15): the same sign-in handlers,
+  // two transports. 'json' is the native flow, byte for byte as before.
+  // 'web-cookie' is selected only by the dedicated /v1/sessions/web routes
+  // (never User-Agent), requires the exact configured web Origin plus the
+  // custom X-Modula-Web-Session header, stamps platform/client as web, and
+  // puts the refresh credential only in a HttpOnly cookie -- the JSON body
+  // carries the memory-only access token and no refresh token at all.
+  type SessionTransport = 'json' | 'web-cookie'
+  const webSessionGate = (request: any, reply: any): boolean => {
+    const check = checkWebSessionRequest(request.headers, config.webSessionOrigin)
+    if (check.ok) return true
+    if (check.reason === 'disabled') {
+      sendError(reply, 'CAPABILITY_DISABLED', 'Web cookie sessions are not configured', request.id)
+    } else {
+      sendError(reply, 'FORBIDDEN', 'Web session request refused', request.id)
+    }
+    return false
+  }
+  const sessionClientContext = (transport: SessionTransport) =>
+    transport === 'web-cookie'
+      ? {platform: WEB_COOKIE_SESSION_PLATFORM, clientName: WEB_COOKIE_SESSION_CLIENT}
+      : {}
+  const sendIssuedSession = (
+    request: any,
+    reply: any,
+    transport: SessionTransport,
+    issued: IssuedSessionTokens,
+    extra: Record<string, unknown> = {},
+  ) => {
+    if (transport === 'web-cookie') {
+      reply.header('Set-Cookie', buildWebRefreshCookie(issued.refreshToken, issued.refreshExpiresAt))
+      return reply.send(
+        successEnvelope(
+          {
+            accessToken: issued.accessToken,
+            sessionId: issued.sessionId,
+            accessExpiresAt: issued.accessExpiresAt.toISOString(),
+            refreshExpiresAt: issued.refreshExpiresAt.toISOString(),
+            sessionMode: 'web-cookie',
+            ...extra,
+          },
+          request.id,
+        ),
+      )
+    }
+    return reply.send(
+      successEnvelope(
+        {
+          accessToken: issued.accessToken,
+          refreshToken: issued.refreshToken,
+          sessionId: issued.sessionId,
+          accessExpiresAt: issued.accessExpiresAt.toISOString(),
+          refreshExpiresAt: issued.refreshExpiresAt.toISOString(),
+          ...extra,
+        },
+        request.id,
+      ),
+    )
+  }
+
+  const passwordSignIn = (transport: SessionTransport) => async (request: any, reply: any) => {
+    if (transport === 'web-cookie' && !webSessionGate(request, reply)) return
     const email = bodyString(request.body, 'email')
     try {
       // Per-account wrong-password backoff; unknown emails are throttled identically.
@@ -1103,20 +1175,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const issued = await authentication.login(email, bodyString(request.body, 'password'), {
         userAgent: request.headers['user-agent'],
         correlationId: request.id,
+        ...sessionClientContext(transport),
       }, {ipHash: requestIpHash(request, config)})
       await passwordLoginThrottle.reset(email)
-      return reply.send(
-        successEnvelope(
-          {
-            accessToken: issued.accessToken,
-            refreshToken: issued.refreshToken,
-            sessionId: issued.sessionId,
-            accessExpiresAt: issued.accessExpiresAt.toISOString(),
-            refreshExpiresAt: issued.refreshExpiresAt.toISOString(),
-          },
-          request.id,
-        ),
-      )
+      return sendIssuedSession(request, reply, transport, issued)
     } catch (error) {
       if (error instanceof PasswordLoginThrottledError) {
         return reply
@@ -1129,7 +1191,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       else if (code === 'EMAIL_VERIFICATION_REQUIRED') await passwordLoginThrottle.reset(email)
       return mapDomainError(reply, error, request.id, 'Sign-in failed')
     }
-  })
+  }
+  app.post('/v1/sessions', authWriteConfig, passwordSignIn('json'))
+  app.post('/v1/sessions/web', authWriteConfig, passwordSignIn('web-cookie'))
   app.post('/v1/sessions/email-code/request', authWriteConfig, async (request, reply) => {
     try {
       return reply.send(
@@ -1145,7 +1209,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return mapDomainError(reply, error, request.id, 'Email code request failed')
     }
   })
-  app.post('/v1/sessions/email-code', authWriteConfig, async (request, reply) => {
+  const emailCodeSignIn = (transport: SessionTransport) => async (request: any, reply: any) => {
+    if (transport === 'web-cookie' && !webSessionGate(request, reply)) return
     try {
       const issued = await authentication.loginWithEmailCode(
         bodyString(request.body, 'email'),
@@ -1155,25 +1220,18 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
           userAgent: request.headers['user-agent'],
           ipHash: requestIpHash(request, config),
           correlationId: request.id,
+          ...sessionClientContext(transport),
         },
       )
-      return reply.send(
-        successEnvelope(
-          {
-            accessToken: issued.accessToken,
-            refreshToken: issued.refreshToken,
-            sessionId: issued.sessionId,
-            accessExpiresAt: issued.accessExpiresAt.toISOString(),
-            refreshExpiresAt: issued.refreshExpiresAt.toISOString(),
-          },
-          request.id,
-        ),
-      )
+      return sendIssuedSession(request, reply, transport, issued)
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Email code sign-in failed')
     }
-  })
-  app.post('/v1/sessions/recovery-code', authWriteConfig, async (request, reply) => {
+  }
+  app.post('/v1/sessions/email-code', authWriteConfig, emailCodeSignIn('json'))
+  app.post('/v1/sessions/web/email-code', authWriteConfig, emailCodeSignIn('web-cookie'))
+  const recoveryCodeSignIn = (transport: SessionTransport) => async (request: any, reply: any) => {
+    if (transport === 'web-cookie' && !webSessionGate(request, reply)) return
     try {
       const issued = await authentication.loginWithRecoveryCode(
         bodyString(request.body, 'email'),
@@ -1182,25 +1240,18 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
           userAgent: request.headers['user-agent'],
           ipHash: requestIpHash(request, config),
           correlationId: request.id,
+          ...sessionClientContext(transport),
         },
       )
-      return reply.send(
-        successEnvelope(
-          {
-            accessToken: issued.accessToken,
-            refreshToken: issued.refreshToken,
-            sessionId: issued.sessionId,
-            accessExpiresAt: issued.accessExpiresAt.toISOString(),
-            refreshExpiresAt: issued.refreshExpiresAt.toISOString(),
-            recoveryCodesRemaining: issued.recoveryCodesRemaining,
-          },
-          request.id,
-        ),
-      )
+      return sendIssuedSession(request, reply, transport, issued, {
+        recoveryCodesRemaining: issued.recoveryCodesRemaining,
+      })
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Recovery-code sign-in failed')
     }
-  })
+  }
+  app.post('/v1/sessions/recovery-code', authWriteConfig, recoveryCodeSignIn('json'))
+  app.post('/v1/sessions/web/recovery-code', authWriteConfig, recoveryCodeSignIn('web-cookie'))
   app.post('/v1/sessions/passkey/options', authWriteConfig, async (request, reply) => {
     try {
       return reply.send(
@@ -1216,7 +1267,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return mapDomainError(reply, error, request.id, 'Passkey authentication failed')
     }
   })
-  app.post('/v1/sessions/passkey', authWriteConfig, async (request, reply) => {
+  const passkeySignIn = (transport: SessionTransport) => async (request: any, reply: any) => {
+    if (transport === 'web-cookie' && !webSessionGate(request, reply)) return
     try {
       const body = ((request.body as any) ?? {}) as {challengeId?: string; response?: any}
       const verified = await passkeys.verifyAuthentication({
@@ -1231,6 +1283,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
         authenticationMethodId: verified.methodId,
         authenticationStrength: 'phishing_resistant',
         recentAuthenticationAt: new Date(),
+        ...sessionClientContext(transport),
       })
       const email = await accountPrimaryEmail(verified.accountId)
       if (email) {
@@ -1241,22 +1294,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
           correlationId: request.id,
         })
       }
-      return reply.send(
-        successEnvelope(
-          {
-            accessToken: issued.accessToken,
-            refreshToken: issued.refreshToken,
-            sessionId: issued.sessionId,
-            accessExpiresAt: issued.accessExpiresAt.toISOString(),
-            refreshExpiresAt: issued.refreshExpiresAt.toISOString(),
-          },
-          request.id,
-        ),
-      )
+      return sendIssuedSession(request, reply, transport, issued)
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Passkey sign-in failed')
     }
-  })
+  }
+  app.post('/v1/sessions/passkey', authWriteConfig, passkeySignIn('json'))
+  app.post('/v1/sessions/web/passkey', authWriteConfig, passkeySignIn('web-cookie'))
   app.post('/v1/sessions/apple/options', authWriteConfig, async (request, reply) => {
     try {
       return reply.send(
@@ -1326,10 +1370,54 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return mapDomainError(reply, error, request.id, 'Refresh failed')
     }
   })
+  // Web refresh: the cookie is the whole credential -- no body, no Bearer.
+  // Rotation and reuse detection are the session service's, unchanged: the
+  // presented token is single-use, the replacement arrives only as the new
+  // cookie, and reuse revokes the family. There is deliberately no
+  // server-side rotation grace window (it would weaken reuse detection and
+  // the server stores only token hashes, so it cannot re-issue a lost
+  // response); the client must serialise refresh across tabs (Web Locks)
+  // before enabling the shared cookie, and treat an ambiguous/lost refresh
+  // response as signed out rather than retrying the same cookie.
+  app.post('/v1/sessions/web/refresh', authWriteConfig, async (request, reply) => {
+    if (!webSessionGate(request, reply)) return
+    const refreshToken = readWebRefreshCookie(request.headers.cookie)
+    if (!refreshToken) {
+      reply.header('Set-Cookie', buildClearedWebRefreshCookie())
+      return sendError(reply, 'UNAUTHENTICATED', 'Authentication required', request.id)
+    }
+    try {
+      const issued = await greenfieldSessions.refresh(refreshToken, {channel: 'web-cookie'})
+      return sendIssuedSession(request, reply, 'web-cookie', issued)
+    } catch (error) {
+      // A definitive rejection (expired, reused, revoked, capped, wrong
+      // channel) clears the cookie so the browser stops presenting it.
+      if ((error as {code?: string})?.code === 'UNAUTHENTICATED') {
+        reply.header('Set-Cookie', buildClearedWebRefreshCookie())
+      }
+      return mapDomainError(reply, error, request.id, 'Refresh failed')
+    }
+  })
+  // Web sign-out: revoke by cookie (works with an expired access token, the
+  // case the Bearer sign-out cannot serve) and always clear the cookie.
+  // Idempotent: a missing or unknown cookie is revoked:false, not an error
+  // the client has to special-case while trying to leave.
+  app.delete('/v1/sessions/web/current', writeConfig, async (request, reply) => {
+    if (!webSessionGate(request, reply)) return
+    const refreshToken = readWebRefreshCookie(request.headers.cookie)
+    const revoked = refreshToken ? await greenfieldSessions.revokeByWebRefreshToken(refreshToken) : false
+    reply.header('Set-Cookie', buildClearedWebRefreshCookie())
+    return reply.send(successEnvelope({revoked}, request.id))
+  })
   app.delete('/v1/sessions/current', writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
     await greenfieldSessions.revokeSession(auth.sessionId, auth.accountId)
+    // A web client that signs out by Bearer still leaves no cookie behind.
+    // Native requests carry no such Origin and see no Set-Cookie.
+    if (config.webSessionOrigin && request.headers.origin === config.webSessionOrigin) {
+      reply.header('Set-Cookie', buildClearedWebRefreshCookie())
+    }
     return reply.send(successEnvelope({revoked: true}, request.id))
   })
   app.delete('/v1/sessions/:sessionId', writeConfig, async (request, reply) => {
