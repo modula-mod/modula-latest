@@ -23,7 +23,7 @@ describeIf('checklist send gates and call-link use/cap (live Postgres)', () => {
   async function user(name: string): Promise<U> {
     const handle = `g${name}${suffix}`.slice(0, 20)
     const email = `${handle}@example.com`
-    const reg = await app.inject({method: 'POST', url: '/v1/accounts/register', payload: {email, password, handle, displayName: name, acceptedTerms: true, inviteCode: 'test-invite'}})
+    const reg = await app.inject({method: 'POST', url: '/v1/accounts/register', payload: {email, password, handle, displayName: 'Gate User ' + name, acceptedTerms: true, inviteCode: 'test-invite'}})
     expect(reg.statusCode).toBe(201)
     await app.inject({method: 'POST', url: '/v1/accounts/verify-email', payload: {token: reg.json().data.verificationToken}})
     const session = await app.inject({method: 'POST', url: '/v1/sessions', payload: {email, password}})
@@ -102,9 +102,7 @@ describeIf('checklist send gates and call-link use/cap (live Postgres)', () => {
     expect(refused.body).toContain('Newsroom')
 
     const external = await conversation('inmail', [a])
-    const identity = randomUUID()
-    await sql`INSERT INTO greenfield_mail_identities (mail_identity_id, account_id, local_part, domain, address, state)
-      VALUES (${identity}, ${a.accountId}, ${'g' + suffix}, 'modula.digital', ${'g' + suffix + '@modula.digital'}, 'active')`.execute(db)
+    const identity = (await sql<{mail_identity_id: string}>`SELECT mail_identity_id FROM greenfield_mail_identities WHERE account_id = ${a.accountId} LIMIT 1`.execute(db)).rows[0]!.mail_identity_id
     const messageId = randomUUID()
     await sql`INSERT INTO greenfield_conversation_messages (message_id, conversation_id, sender_actor_id, sender_mail_address, body)
       VALUES (${messageId}, ${external}, NULL, 'outside@example.com', 'hello')`.execute(db)
