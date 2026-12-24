@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-24T01:01:33.789Z",
+  "capturedAt": "2026-12-24T01:50:07.315Z",
   "source": {
-    "branch": "feat/x498-collect-links-1215",
-    "headAtCapture": "79fa0f6bbd4101a02921d6f96f05eaf5e22f23e8",
+    "branch": "feat/x499-teach-moliboo-1215",
+    "headAtCapture": "95e4e30bb591379f1520e8227b94eeab8d6530e6",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "c76f9591646cea1e8d7e02d4a98c3cf40599b27dedc4578a68e7b5f14f4d06b7"
+    "apiSourceSha256": "2365e4db53e1a9b06d3d41e8046d54f329c3fabe70b33a2c22875c6a984470a9"
   },
   "runtimeRoutes": [
     {
@@ -150,6 +150,87 @@
       "method": "HEAD",
       "url": "/v1/attachments/:attachmentId/preview",
       "path": "/v1/attachments/:attachmentId/preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/taught-routines",
+      "path": "/v1/intelligence/taught-routines",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/taught-routines",
+      "path": "/v1/intelligence/taught-routines",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/taught-routines",
+      "path": "/v1/intelligence/taught-routines",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/taught-routines/:routineId",
+      "path": "/v1/intelligence/taught-routines/:routineId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/taught-routines/:routineId",
+      "path": "/v1/intelligence/taught-routines/:routineId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/taught-routines/:routineId/revisions",
+      "path": "/v1/intelligence/taught-routines/:routineId/revisions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/taught-routines/:routineId/trials",
+      "path": "/v1/intelligence/taught-routines/:routineId/trials",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/taught-routines/:routineId/ready",
+      "path": "/v1/intelligence/taught-routines/:routineId/ready",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/intelligence/taught-routines/:routineId",
+      "path": "/v1/intelligence/taught-routines/:routineId",
       "prefix": "",
       "schema": null,
       "config": null,
