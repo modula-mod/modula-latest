@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 187 ordered up migrations, latest `187_founder_signing_approval.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 188 ordered up migrations, latest `188_taught_routines.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 592
-- Tables with API/worker source references: 566
+- Production tables: 595
+- Tables with API/worker source references: 569
 - Orphan candidates requiring manual confirmation: 26
 - Write-only candidates: 44
 - Read-only candidates: 41
@@ -4736,7 +4736,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `009_phase7a_module_platform.sql`
 - Routes reading: `POST /v1/me/profile-tabs`, `PATCH /v1/me/profile-tabs/:tabId`, `POST /v1/module-runtime/actions/:targetModuleId/:actionId/:version`, `POST /v1/modules/:moduleId/contributions/:contributionKey/disable`, `POST /v1/modules/:moduleId/contributions/:contributionKey/enable`, `POST /v1/modules/:moduleId/functions/:functionId/:version/invoke`, `POST /v1/modules/:moduleId/host-function-requests/:requestId/complete`, `DELETE /v1/modules/:moduleId/install`, `POST /v1/modules/:moduleId/uninstall-preview`, `GET /v1/modules/contributions`
 - Routes writing: `POST /v1/admin/registry/modules/import`, `POST /v1/admin/registry/releases/:releaseId/quarantine`, `POST /v1/admin/registry/releases/:releaseId/signature`, `POST /v1/admin/registry/releases/:releaseId/verify`
-- API/worker source reads: `services/greenfield-api/src/domains/profile-tabs/service.ts`, `services/greenfield-api/src/modules/contribution-service.ts`, `services/greenfield-api/src/modules/governed-function-service.ts`, `services/greenfield-api/src/modules/inter-module-action-service.ts`, `services/greenfield-api/src/modules/uninstall-service.ts`, `services/greenfield-worker/src/modules/contribution-registration-handler.ts`, `services/greenfield-worker/src/modules/schema-registration-handler.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/profile-tabs/service.ts`, `services/greenfield-api/src/intelligence/taught-routines/service.ts`, `services/greenfield-api/src/modules/contribution-service.ts`, `services/greenfield-api/src/modules/governed-function-service.ts`, `services/greenfield-api/src/modules/inter-module-action-service.ts`, `services/greenfield-api/src/modules/uninstall-service.ts`, `services/greenfield-worker/src/modules/contribution-registration-handler.ts`, `services/greenfield-worker/src/modules/schema-registration-handler.ts`
 - API/worker source writes: `services/greenfield-api/src/modules/registry-authority-service.ts`, `services/greenfield-api/src/modules/release-service.ts`, `services/greenfield-worker/src/modules/contribution-registration-handler.ts`, `services/greenfield-worker/src/modules/schema-registration-handler.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -8954,6 +8954,57 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_taught_revisions`
+
+- Purpose: application state for intelligence taught revisions
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `188_taught_routines.sql`
+- Routes reading: `POST /v1/intelligence/taught-routines`, `GET /v1/intelligence/taught-routines/:routineId`, `POST /v1/intelligence/taught-routines/:routineId/ready`, `POST /v1/intelligence/taught-routines/:routineId/revisions`, `POST /v1/intelligence/taught-routines/:routineId/trials`
+- Routes writing: `POST /v1/intelligence/taught-routines`, `POST /v1/intelligence/taught-routines/:routineId/revisions`
+- API/worker source reads: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_taught_routines`
+
+- Purpose: application state for intelligence taught routines
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `188_taught_routines.sql`
+- Routes reading: `GET /v1/intelligence/taught-routines`, `POST /v1/intelligence/taught-routines`, `GET /v1/intelligence/taught-routines/:routineId`, `POST /v1/intelligence/taught-routines/:routineId/ready`, `POST /v1/intelligence/taught-routines/:routineId/revisions`, `POST /v1/intelligence/taught-routines/:routineId/trials`
+- Routes writing: `POST /v1/intelligence/taught-routines`, `DELETE /v1/intelligence/taught-routines/:routineId`, `POST /v1/intelligence/taught-routines/:routineId/ready`, `POST /v1/intelligence/taught-routines/:routineId/revisions`
+- API/worker source reads: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_taught_trials`
+
+- Purpose: application state for intelligence taught trials
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `188_taught_routines.sql`
+- Routes reading: `POST /v1/intelligence/taught-routines`, `GET /v1/intelligence/taught-routines/:routineId`, `POST /v1/intelligence/taught-routines/:routineId/ready`, `POST /v1/intelligence/taught-routines/:routineId/revisions`
+- Routes writing: `POST /v1/intelligence/taught-routines/:routineId/trials`
+- API/worker source reads: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/taught-routines/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `job_failures`
