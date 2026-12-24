@@ -12578,6 +12578,121 @@
       "services/greenfield-api/src/intelligence/governance/service.ts#writeEvent"
     ]
   },
+  "GET /v1/intelligence/taught-routines": {
+    "reads": [
+      "intelligence_taught_routines"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#list"
+    ]
+  },
+  "POST /v1/intelligence/taught-routines": {
+    "reads": [
+      "intelligence_taught_revisions",
+      "intelligence_taught_routines",
+      "intelligence_taught_trials"
+    ],
+    "writes": [
+      "intelligence_taught_revisions",
+      "intelligence_taught_routines"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#create",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#get",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#owned",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#verifiedSteps"
+    ]
+  },
+  "DELETE /v1/intelligence/taught-routines/:routineId": {
+    "reads": [],
+    "writes": [
+      "intelligence_taught_routines"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#remove"
+    ]
+  },
+  "GET /v1/intelligence/taught-routines/:routineId": {
+    "reads": [
+      "intelligence_taught_revisions",
+      "intelligence_taught_routines",
+      "intelligence_taught_trials"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#get",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#owned"
+    ]
+  },
+  "POST /v1/intelligence/taught-routines/:routineId/ready": {
+    "reads": [
+      "intelligence_taught_revisions",
+      "intelligence_taught_routines",
+      "intelligence_taught_trials"
+    ],
+    "writes": [
+      "intelligence_taught_routines",
+      "must"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#get",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#markReady",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#owned",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#verifiedSteps"
+    ]
+  },
+  "POST /v1/intelligence/taught-routines/:routineId/revisions": {
+    "reads": [
+      "intelligence_taught_revisions",
+      "intelligence_taught_routines",
+      "intelligence_taught_trials"
+    ],
+    "writes": [
+      "intelligence_taught_revisions",
+      "intelligence_taught_routines"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#addRevision",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#get",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#owned",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#verifiedSteps"
+    ]
+  },
+  "POST /v1/intelligence/taught-routines/:routineId/trials": {
+    "reads": [
+      "intelligence_taught_revisions",
+      "intelligence_taught_routines"
+    ],
+    "writes": [
+      "intelligence_taught_trials"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#owned",
+      "services/greenfield-api/src/intelligence/taught-routines/service.ts#trial"
+    ]
+  },
   "POST /v1/internal/build-service/builds/:buildId/result": {
     "reads": [
       "greenfield_build_service_registrations",
