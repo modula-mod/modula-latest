@@ -152,7 +152,7 @@ describeIfDb('Broadcast channels P4', () => {
 
   it('applies migration 143 (tip 160) and creates the broadcast-channel tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('190')
+    expect(version.value).toBe('191')
     for (const table of [
       'greenfield_broadcast_channels',
       'greenfield_broadcast_channel_follows',
