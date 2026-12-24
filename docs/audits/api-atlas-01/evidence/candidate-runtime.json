@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-23T22:26:10.755Z",
+  "capturedAt": "2026-12-24T01:01:33.789Z",
   "source": {
-    "branch": "feat/x495-497-hint-ladder-note-placements-1215",
-    "headAtCapture": "44dabfcca1ecb22bef3ef017df0b4c7383458da4",
+    "branch": "feat/x498-collect-links-1215",
+    "headAtCapture": "79fa0f6bbd4101a02921d6f96f05eaf5e22f23e8",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "c964bd19e270a811ac99dee4a72439dfe86db26dccb4224263429b7f48895fb2"
+    "apiSourceSha256": "c76f9591646cea1e8d7e02d4a98c3cf40599b27dedc4578a68e7b5f14f4d06b7"
   },
   "runtimeRoutes": [
     {
@@ -150,6 +150,132 @@
       "method": "HEAD",
       "url": "/v1/attachments/:attachmentId/preview",
       "path": "/v1/attachments/:attachmentId/preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/links",
+      "path": "/v1/collect/links",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/collect/links",
+      "path": "/v1/collect/links",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/collect/links",
+      "path": "/v1/collect/links",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/links/:linkId/revoke",
+      "path": "/v1/collect/links/:linkId/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/collect/links/:linkId/submissions",
+      "path": "/v1/collect/links/:linkId/submissions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/collect/links/:linkId/submissions",
+      "path": "/v1/collect/links/:linkId/submissions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/resolve",
+      "path": "/v1/collect/resolve",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/submissions",
+      "path": "/v1/collect/submissions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/collect/submissions/mine",
+      "path": "/v1/collect/submissions/mine",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/collect/submissions/mine",
+      "path": "/v1/collect/submissions/mine",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/submissions/:submissionId/accept",
+      "path": "/v1/collect/submissions/:submissionId/accept",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/submissions/:submissionId/reject",
+      "path": "/v1/collect/submissions/:submissionId/reject",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/collect/submissions/:submissionId/content",
+      "path": "/v1/collect/submissions/:submissionId/content",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/collect/submissions/:submissionId/content",
+      "path": "/v1/collect/submissions/:submissionId/content",
       "prefix": "",
       "schema": null,
       "config": null,
