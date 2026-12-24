@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "10e17f6c22f301a1d6e3d32b6523d936235e245e",
-    "migrationTip": "188_call_links_chat_checklists",
-    "migrationCount": 188,
+    "migrationsTreeSha": "65500d3dfa7a87108669f1bc0ef1d2f7092fd28c",
+    "migrationTip": "189_collect_links",
+    "migrationCount": 189,
     "counts": {
-      "tables": 598,
+      "tables": 596,
       "byPrivacy": {
         "public": 107,
-        "account-private": 289,
+        "account-private": 287,
         "secret": 31,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 162,
+        "replicable": 164,
         "metadata-only": 94,
-        "non-replicable": 342
+        "non-replicable": 338
       },
       "byWriter": {
-        "greenfield-api": 463,
+        "greenfield-api": 461,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -33,18 +33,18 @@
         "atproto": 8,
         "auth": 17,
         "billing": 28,
-        "calls": 10,
+        "calls": 8,
         "connections": 8,
         "data-platform": 8,
         "developer": 19,
         "discovery": 7,
-        "gubic": 10,
+        "gubic": 11,
         "intelligence": 43,
         "live": 11,
         "mail": 11,
-        "media": 2,
-        "messaging": 26,
-        "modules": 98,
+        "media": 4,
+        "messaging": 22,
+        "modules": 99,
         "moliboo": 33,
         "newsroom": 3,
         "notifications": 12,
@@ -1538,31 +1538,6 @@
       "notes": "Addressable call codes are re-issued at the destination."
     },
     {
-      "table": "greenfield_call_link_access",
-      "introducedIn": "188_call_links_chat_checklists.sql",
-      "source": "migration",
-      "owner": "calls",
-      "writer": "greenfield-api",
-      "writerSource": "api-atlas-usage",
-      "privacy": "account-private",
-      "replication": "non-replicable",
-      "classificationRule": "R-calls",
-      "classificationSource": "rule"
-    },
-    {
-      "table": "greenfield_call_links",
-      "introducedIn": "188_call_links_chat_checklists.sql",
-      "source": "migration",
-      "owner": "calls",
-      "writer": "greenfield-api",
-      "writerSource": "api-atlas-usage",
-      "privacy": "secret",
-      "replication": "non-replicable",
-      "classificationRule": "R-call-links",
-      "classificationSource": "rule",
-      "notes": "Reusable call-link token hashes (migration 188); the raw token is shown once and never stored."
-    },
-    {
       "table": "greenfield_call_participants",
       "introducedIn": "090_calls_v1.sql",
       "source": "migration",
@@ -1676,6 +1651,32 @@
       "classificationRule": "R-close-friends",
       "classificationSource": "rule",
       "notes": "Close-friends membership is private to the owner."
+    },
+    {
+      "table": "greenfield_collect_links",
+      "introducedIn": "189_collect_links.sql",
+      "source": "migration",
+      "owner": "media",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "secret",
+      "replication": "non-replicable",
+      "classificationRule": "R-collect-links",
+      "classificationSource": "rule",
+      "notes": "Collect link token hashes (498); hash-only, never moves."
+    },
+    {
+      "table": "greenfield_collect_submissions",
+      "introducedIn": "189_collect_links.sql",
+      "source": "migration",
+      "owner": "media",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-collect-submissions",
+      "classificationSource": "rule",
+      "notes": "Quarantined Collect submissions (498), node-local."
     },
     {
       "table": "greenfield_collections",
@@ -3236,6 +3237,19 @@
       "notes": "The opt-in friend-activity choice moves with the account; no row means private."
     },
     {
+      "table": "greenfield_gubic_hint_reveals",
+      "introducedIn": "188_hint_reveals_note_placements.sql",
+      "source": "migration",
+      "owner": "gubic",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-gubic-hint-reveals",
+      "classificationSource": "rule",
+      "notes": "Private hint reveal state per exact game version (495); hints themselves live in the reviewed submission manifest."
+    },
+    {
       "table": "greenfield_gubic_library_items",
       "introducedIn": "082_gubic_play_platform.sql",
       "source": "migration",
@@ -3599,54 +3613,6 @@
       "source": "migration",
       "owner": "messaging",
       "writer": "api+worker",
-      "writerSource": "api-atlas-usage",
-      "privacy": "account-private",
-      "replication": "non-replicable",
-      "classificationRule": "R-message",
-      "classificationSource": "rule"
-    },
-    {
-      "table": "greenfield_message_checklist_events",
-      "introducedIn": "188_call_links_chat_checklists.sql",
-      "source": "migration",
-      "owner": "messaging",
-      "writer": "greenfield-api",
-      "writerSource": "api-atlas-usage",
-      "privacy": "account-private",
-      "replication": "non-replicable",
-      "classificationRule": "R-message",
-      "classificationSource": "rule"
-    },
-    {
-      "table": "greenfield_message_checklist_item_replies",
-      "introducedIn": "188_call_links_chat_checklists.sql",
-      "source": "migration",
-      "owner": "messaging",
-      "writer": "greenfield-api",
-      "writerSource": "api-atlas-usage",
-      "privacy": "account-private",
-      "replication": "non-replicable",
-      "classificationRule": "R-message",
-      "classificationSource": "rule"
-    },
-    {
-      "table": "greenfield_message_checklist_items",
-      "introducedIn": "188_call_links_chat_checklists.sql",
-      "source": "migration",
-      "owner": "messaging",
-      "writer": "greenfield-api",
-      "writerSource": "api-atlas-usage",
-      "privacy": "account-private",
-      "replication": "non-replicable",
-      "classificationRule": "R-message",
-      "classificationSource": "rule"
-    },
-    {
-      "table": "greenfield_message_checklists",
-      "introducedIn": "188_call_links_chat_checklists.sql",
-      "source": "migration",
-      "owner": "messaging",
-      "writer": "greenfield-api",
       "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "non-replicable",
@@ -6503,6 +6469,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-usage-events",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_vault_note_placements",
+      "introducedIn": "188_hint_reveals_note_placements.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-vault-note-placements",
+      "classificationSource": "rule",
+      "notes": "Note-to-folder placements separate from content (497); moves with the account records."
     },
     {
       "table": "greenfield_verification_appeals",

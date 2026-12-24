@@ -3764,6 +3764,7 @@
   "DELETE /v1/attachments/:attachmentId": {
     "reads": [
       "attachments",
+      "greenfield_collect_submissions",
       "greenfield_inmail_draft_attachments",
       "greenfield_post_draft_content",
       "greenfield_scheduled_post_content",
@@ -6574,6 +6575,169 @@
       "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
       "services/greenfield-api/src/domains/channels/service.ts#loadVisibleMessage",
       "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries"
+    ]
+  },
+  "GET /v1/collect/links": {
+    "reads": [
+      "greenfield_collect_links"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collect/service.ts#listLinks"
+    ]
+  },
+  "POST /v1/collect/links": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_collect_links"
+    ],
+    "writes": [
+      "greenfield_collect_links"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collect/service.ts#createLink"
+    ]
+  },
+  "POST /v1/collect/links/:linkId/revoke": {
+    "reads": [
+      "greenfield_collect_links"
+    ],
+    "writes": [
+      "greenfield_collect_links"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collect/service.ts#revokeLink"
+    ]
+  },
+  "GET /v1/collect/links/:linkId/submissions": {
+    "reads": [
+      "attachments",
+      "greenfield_accounts",
+      "greenfield_collect_links",
+      "greenfield_collect_submissions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collect/service.ts#listSubmissions"
+    ]
+  },
+  "POST /v1/collect/resolve": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_collect_links"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collect/service.ts#linkByToken",
+      "services/greenfield-api/src/domains/collect/service.ts#resolveToken"
+    ]
+  },
+  "POST /v1/collect/submissions": {
+    "reads": [
+      "attachments",
+      "greenfield_collect_links",
+      "greenfield_collect_submissions",
+      "greenfield_comments",
+      "greenfield_communities",
+      "greenfield_community_events",
+      "greenfield_finance_entries",
+      "greenfield_inmail_draft_attachments",
+      "greenfield_message_attachments",
+      "greenfield_module_record_media_bindings",
+      "greenfield_post_articles",
+      "greenfield_post_draft_content",
+      "greenfield_scheduled_post_content",
+      "greenfield_story_drafts",
+      "greenfield_story_items",
+      "post_content",
+      "profile_media",
+      "under"
+    ],
+    "writes": [
+      "attachments",
+      "greenfield_collect_submissions",
+      "on"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collect/service.ts#linkByToken",
+      "services/greenfield-api/src/domains/collect/service.ts#submit"
+    ]
+  },
+  "POST /v1/collect/submissions/:submissionId/accept": {
+    "reads": [
+      "greenfield_collect_links",
+      "greenfield_collect_submissions"
+    ],
+    "writes": [
+      "greenfield_collect_submissions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collect/service.ts#decide"
+    ]
+  },
+  "GET /v1/collect/submissions/:submissionId/content": {
+    "reads": [
+      "attachments",
+      "greenfield_collect_links",
+      "greenfield_collect_submissions",
+      "someone"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/attachments/service.ts#openStored",
+      "services/greenfield-api/src/domains/collect/service.ts#acceptedAttachment"
+    ]
+  },
+  "POST /v1/collect/submissions/:submissionId/reject": {
+    "reads": [
+      "greenfield_collect_links",
+      "greenfield_collect_submissions"
+    ],
+    "writes": [
+      "greenfield_collect_submissions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collect/service.ts#decide"
+    ]
+  },
+  "GET /v1/collect/submissions/mine": {
+    "reads": [
+      "greenfield_collect_links",
+      "greenfield_collect_submissions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/collect/service.ts#mySubmissions"
     ]
   },
   "DELETE /v1/comments/:commentId": {
@@ -10989,6 +11153,36 @@
       "services/greenfield-api/src/modules/gubic-service.ts#eligibility",
       "services/greenfield-api/src/modules/gubic-service.ts#entitlement",
       "services/greenfield-api/src/modules/gubic-service.ts#getGame"
+    ]
+  },
+  "GET /v1/gubic/games/:gameId/hints": {
+    "reads": [
+      "greenfield_gubic_hint_reveals",
+      "greenfield_gubic_submissions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#hints",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#pack"
+    ]
+  },
+  "POST /v1/gubic/games/:gameId/hints/:objectiveId/reveal": {
+    "reads": [
+      "greenfield_gubic_hint_reveals",
+      "greenfield_gubic_submissions"
+    ],
+    "writes": [
+      "greenfield_gubic_hint_reveals"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#pack",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#reveal"
     ]
   },
   "POST /v1/gubic/games/:gameId/install-plan": {
@@ -23899,6 +24093,84 @@
       "services/greenfield-api/src/domains/discovery/topic-feeds.ts#findFeed",
       "services/greenfield-api/src/domains/discovery/topic-feeds.ts#resolveTopicFeedItems",
       "services/greenfield-api/src/domains/discovery/topic-feeds.ts#viewerLocationLabel"
+    ]
+  },
+  "GET /v1/vault-notes/folders/:folderId/notes": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#folderNotes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord"
+    ]
+  },
+  "GET /v1/vault-notes/notes/:noteId/delete-preview": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#deletePreview",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#homes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord"
+    ]
+  },
+  "GET /v1/vault-notes/notes/:noteId/placements": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#homes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#placements"
+    ]
+  },
+  "POST /v1/vault-notes/notes/:noteId/placements": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [
+      "greenfield_vault_note_placements"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#homes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#place"
+    ]
+  },
+  "DELETE /v1/vault-notes/notes/:noteId/placements/:folderId": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_vault_note_placements"
+    ],
+    "writes": [
+      "greenfield_vault_note_placements"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/hints-placements/service.ts#homes",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#ownRecord",
+      "services/greenfield-api/src/domains/hints-placements/service.ts#removePlacement"
     ]
   },
   "GET /v1/verification/tiers": {
