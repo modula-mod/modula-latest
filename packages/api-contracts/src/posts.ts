@@ -306,6 +306,13 @@ export type PostArticleSummaryDto = {
   excerpt: string
   readingTimeMinutes: number
   wordCount: number
+  /**
+   * A-S6 co-authoring (migration 198): the article byline — ACCEPTED
+   * co-authors only, in acceptance order. Pending (invited) and declined
+   * invitees never appear here. Empty when the article has no accepted
+   * co-authors; the post author is `SocialPostDto.author`, not an entry.
+   */
+  coAuthors: ArticleAuthorIdentityDto[]
 }
 
 export type PostArticleDto = PostArticleSummaryDto & {
@@ -334,4 +341,47 @@ export type PostArticlePatchInput = {
   /** Pass null to clear the header image. */
   headerImageAttachmentId?: string | null
   body?: ArticleBlock[]
+}
+
+/**
+ * Article co-authoring (A-S6, migration 198). The compact identity shape
+ * used wherever an article names a person other than the post author —
+ * the same fields the parent-post preview uses for its author (profile
+ * id is deliberately absent: authorship in this codebase is keyed on the
+ * actor id, so `actorId` is the identifier).
+ */
+export type ArticleAuthorIdentityDto = {
+  actorId: string
+  handle: string
+  displayName: string
+  avatarUrl?: string
+}
+
+export type ArticleCoAuthorStatus = 'invited' | 'accepted' | 'declined'
+
+/**
+ * One co-author row as the owner and the participants see it (the
+ * management list). The public byline is the accepted-only projection of
+ * this shape onto ArticleAuthorIdentityDto.
+ */
+export type ArticleCoAuthorDto = ArticleAuthorIdentityDto & {
+  postId: string
+  status: ArticleCoAuthorStatus
+  invitedByActorId: string
+  invitedAt: string
+  /** When the invitee accepted or declined; null while invited. */
+  respondedAt: string | null
+}
+
+/** Invite a co-author by handle — the codebase's public identity key. */
+export type InviteArticleCoAuthorInput = {
+  handle: string
+}
+
+/** One pending invitation as the invitee sees it (GET /v1/me/article-co-author-invitations). */
+export type ArticleCoAuthorInvitationDto = {
+  postId: string
+  articleTitle: string
+  owner: ArticleAuthorIdentityDto
+  invitedAt: string
 }

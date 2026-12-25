@@ -1,4 +1,4 @@
-import type {PostContentDto, PostParentPreview, SocialPostDto} from '@modula/api-contracts'
+import type {ArticleAuthorIdentityDto, PostContentDto, PostParentPreview, SocialPostDto} from '@modula/api-contracts'
 import {toDto as attachmentDto} from '../attachments/service.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
@@ -11,6 +11,7 @@ import type {CustomFeedRule} from '../feeds/custom-feeds.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {excerptFor} from './article-content.js'
+import {ArticleCoAuthorService} from './co-authors.js'
 
 type PostRow = Database['posts']
 type CommentRow = Database['greenfield_comments']
@@ -1054,6 +1055,11 @@ export class PostRepository {
       : []
     const headerById = new Map(headerRows.map(row => [row.attachment_id, row]))
     const articleByPost = new Map(articleRows.map(row => [row.post_id, row]))
+    // A-S6: accepted co-author bylines for the page's article posts,
+    // batched like the article rows above.
+    const coAuthorsByPost = articleIds.length > 0
+      ? await new ArticleCoAuthorService(this.db).acceptedBylines(articleIds)
+      : new Map<string, ArticleAuthorIdentityDto[]>()
 
     // Quotes: the links and quoted rows are batched, but the read policy
     // is still evaluated (and audited) once per quoting row, in input
@@ -1129,6 +1135,7 @@ export class PostRepository {
           reposted: repostedPosts.has(row.id),
           quotedPost: quote?.quotedPost,
           article,
+          articleCoAuthors: coAuthorsByPost.get(row.id) ?? [],
           headerImageUrl: header ? attachmentDto(header, this.publicApiUrl).originalURL : undefined,
         }),
       }
@@ -1145,9 +1152,10 @@ export class PostRepository {
     reposted: boolean
     quotedPost: SocialPostDto | null | undefined
     article: Database['greenfield_post_articles'] | undefined
+    articleCoAuthors: ArticleAuthorIdentityDto[]
     headerImageUrl: string | undefined
   }): SocialPostDto {
-    const {author, media, content, viewerReaction, saved, reposted, quotedPost, article, headerImageUrl} = parts
+    const {author, media, content, viewerReaction, saved, reposted, quotedPost, article, articleCoAuthors, headerImageUrl} = parts
     const base = {
       id: row.id,
       author,
@@ -1235,6 +1243,7 @@ export class PostRepository {
           excerpt: excerptFor(article.body_text),
           readingTimeMinutes: article.reading_time_minutes,
           wordCount: article.word_count,
+          coAuthors: articleCoAuthors,
         },
       }
     }

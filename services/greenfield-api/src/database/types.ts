@@ -2341,6 +2341,15 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_article_co_authors: {
+    post_id: string
+    co_author_actor_id: string
+    invited_by_actor_id: string
+    status: 'invited' | 'accepted' | 'declined'
+    created_at: Date
+    updated_at: Date
+    responded_at: Date | null
+  }
   greenfield_saved_collections: {
     collection_id: string
     owner_actor_id: string
