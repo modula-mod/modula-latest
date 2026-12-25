@@ -5,6 +5,7 @@ import {
   DeterministicAkiDecisionFabric,
   DynamicPlanner,
   GovernorV0,
+  ModelGaiaPlanner,
 } from '@modula/intelligence-governance'
 import {
   MissionRuntime,
@@ -17,6 +18,7 @@ import {uuidv7} from '../lib/uuidv7.js'
 import {IntelligenceActionBoundary} from './action-boundary.js'
 import {IntelligenceGovernanceService} from './governance/service.js'
 import {GreenfieldMissionRuntimeStore} from './mission-runtime-store.js'
+import type {GatewayModelCompletionPort} from './model-completion-port.js'
 
 /**
  * Supported blocked-state catalog entry. MissionRuntime's assessProposal will
@@ -56,6 +58,30 @@ type CachedRuntime = {
 
 const cache = new WeakMap<ModulaDb, CachedRuntime>()
 const testHooks = new WeakMap<ModulaDb, MissionRuntimeTestHooks>()
+
+/**
+ * The model-backed GAIA planner installation for a database handle.
+ * Route registration installs it when MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED
+ * is on; the planner port inside the shared mission runtime consults this
+ * registry at plan time, so whichever service constructed the runtime first
+ * cannot silently capture the deterministic planner for the whole process.
+ * Nothing installed (or installed disabled) means the deterministic
+ * DynamicPlanner, exactly as before this slice.
+ */
+export type GovernedModelPlannerInstallation = {
+  enabled: boolean
+  port?: GatewayModelCompletionPort
+}
+
+const modelPlannerInstallations = new WeakMap<ModulaDb, GovernedModelPlannerInstallation>()
+
+export function installGovernedModelPlanner(db: ModulaDb, installation: GovernedModelPlannerInstallation) {
+  modelPlannerInstallations.set(db, installation)
+}
+
+export function governedModelPlannerInstallation(db: ModulaDb): GovernedModelPlannerInstallation | undefined {
+  return modelPlannerInstallations.get(db)
+}
 
 export function installGreenfieldMissionRuntimeTestHooks(db: ModulaDb, hooks?: MissionRuntimeTestHooks) {
   if (hooks) testHooks.set(db, hooks)
@@ -107,6 +133,18 @@ export function createGreenfieldMissionRuntimePorts(
     planner: {
       plan: async input => {
         trace.planner += 1
+        const installation = modelPlannerInstallations.get(db)
+        if (installation?.enabled) {
+          if (!installation.port) {
+            throw new IntelligenceError('CAPABILITY_UNKNOWN', 'Model-backed GAIA planner is enabled but no completion port is installed', {reasonCode: 'MODEL_PLANNER_PORT_MISSING'})
+          }
+          const port = installation.port
+          const modelPlanner = new ModelGaiaPlanner(
+            request => port.complete(input.mission.userId, input.mission.correlationId, request),
+            uuidv7,
+          )
+          return modelPlanner.plan(input)
+        }
         return planner.plan(input)
       },
     },
