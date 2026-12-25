@@ -2341,6 +2341,18 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_article_reading_progress: {
+    reader_actor_id: string
+    post_id: string
+    furthest_progress: number
+    furthest_block_index: number
+    block_count: number
+    finished: boolean
+    finished_at: Date | null
+    reading_seconds: number
+    created_at: Date
+    updated_at: Date
+  }
   greenfield_saved_collections: {
     collection_id: string
     owner_actor_id: string

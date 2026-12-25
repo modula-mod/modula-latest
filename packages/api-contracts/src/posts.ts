@@ -335,3 +335,69 @@ export type PostArticlePatchInput = {
   headerImageAttachmentId?: string | null
   body?: ArticleBlock[]
 }
+
+/**
+ * Article reading progress (A-S5, migration 197). This reverses the
+ * finds 425/426 decision not to record reading progress, on Andrei's
+ * explicit instruction of 2026-12-25. Signed-in readers only: there is
+ * no anonymous progress. A reader can only ever write or read back
+ * their OWN progress; authors see aggregates only, never per-reader
+ * rows.
+ */
+export type ArticleReadingProgressInput = {
+  /** Furthest progress reached in the article, 0..1. */
+  progress: number
+  /** Furthest block index reached (0-based). Optional; progress alone is enough. */
+  furthestBlockIndex?: number
+  /** Reading time to add, in whole seconds (0..3600 per report). */
+  readingTimeDeltaSeconds?: number
+}
+
+export type ArticleReadingProgressDto = {
+  postId: string
+  /** Furthest progress reached, 0..1. Only ever moves forward. */
+  progress: number
+  furthestBlockIndex: number
+  /** Block count of the article body as stored server-side. */
+  blockCount: number
+  /** Finished = progress >= 0.95, or the final block was reached. */
+  finished: boolean
+  /** First time the read became finished; null until then. */
+  finishedAt: string | null
+  /** Accumulated reading time in seconds. */
+  readingSeconds: number
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * Author-only reading stats for one article. Aggregates only: counts,
+ * a rate and averages over all readers. No reader identity, no
+ * per-reader row, ever. The author's own reads are excluded.
+ */
+export type ArticleReadingStatsDto = {
+  postId: string
+  uniqueReaders: number
+  readsFinished: number
+  /** readsFinished / uniqueReaders; 0 when there are no readers. */
+  finishRate: number
+  averageFurthestProgress: number
+  averageReadingSeconds: number
+  totalReadingSeconds: number
+  /** Earliest recorded progress for this article; null until the first read. */
+  progressTrackingSince: string | null
+}
+
+/** Author-only reading stats across all of the author's articles. */
+export type AuthorArticleReadingStatsDto = {
+  articles: ArticleReadingStatsDto[]
+  totals: {
+    /** Distinct readers across all of the author's articles. */
+    uniqueReaders: number
+    readsFinished: number
+    finishRate: number
+    averageFurthestProgress: number
+    averageReadingSeconds: number
+    totalReadingSeconds: number
+  }
+}

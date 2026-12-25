@@ -8,6 +8,7 @@ import {
   type CreatePostInput,
   type CreateReportInput,
   type ModerationActionType,
+  type ArticleReadingProgressInput,
   type PostArticlePatchInput,
   type ReportStatus,
   type SearchType,
@@ -54,6 +55,7 @@ import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../d
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
+import {ArticleReadingProgressService} from '../domains/posts/reading-progress.js'
 import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
 import {CommunityNoteService, type CommunityNoteCreateInput, type CommunityNoteRateInput} from '../domains/community-notes/service.js'
 import {PostWriteService} from '../domains/posts/writes.js'
@@ -318,6 +320,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
   const postArticles = new PostArticleService(db, config)
+  const articleReadingProgress = new ArticleReadingProgressService(db, config.publicApiUrl)
   const channels = new BroadcastChannelService(db, config)
   const communityNotes = new CommunityNoteService(db, config)
   const reactions = new ReactionService(db)
@@ -2864,6 +2867,64 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(updated, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to update post article')
+    }
+  })
+
+  // Articles A-S5 (migration 197): reading progress + author stats.
+  // This reverses the finds 425/426 decision not to record reading
+  // progress, on Andrei's explicit instruction of 2026-12-25. Signed-in
+  // readers only — there is no anonymous progress. A reader writes and
+  // reads back only their own progress; the author stats routes answer
+  // aggregates only and only to the article's author.
+  app.put('/v1/posts/:postId/reading-progress', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const progress = await articleReadingProgress.recordProgress(
+        auth.actorId,
+        postId,
+        request.body as ArticleReadingProgressInput,
+      )
+      return reply.send(successEnvelope(progress, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to record reading progress')
+    }
+  })
+
+  app.get('/v1/posts/:postId/reading-progress', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const progress = await articleReadingProgress.getOwnProgress(auth.actorId, postId)
+      return reply.send(successEnvelope(progress, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load reading progress')
+    }
+  })
+
+  app.get('/v1/posts/:postId/reading-stats', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const stats = await articleReadingProgress.statsForArticle(auth.actorId, postId)
+      return reply.send(successEnvelope(stats, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article reading stats')
+    }
+  })
+
+  app.get('/v1/me/article-reading-stats', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const stats = await articleReadingProgress.statsForAuthor(auth.actorId)
+      return reply.send(successEnvelope(stats, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article reading stats')
     }
   })
 
