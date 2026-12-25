@@ -111,10 +111,15 @@ export class PostArticleService {
       ...(row.body as ArticleBlock[])
         .filter((block): block is Extract<ArticleBlock, {type: 'image'}> => block.type === 'image')
         .flatMap(block => (block.attachmentId ? [block.attachmentId] : [])),
+      ...(row.body as ArticleBlock[])
+        .filter((block): block is Extract<ArticleBlock, {type: 'video'}> => block.type === 'video')
+        .flatMap(block => (block.attachmentId ? [block.attachmentId] : [])),
     ])
     await this.db.transaction().execute(async trx => {
-      await assertArticleAttachments(trx, normalized.imageAttachmentIds, accountId, alreadyAttached)
+      await assertArticleAttachments(trx, normalized.imageAttachmentIds, accountId, 'image', alreadyAttached)
+      await assertArticleAttachments(trx, normalized.videoAttachmentIds, accountId, 'video', alreadyAttached)
       await markArticleAttachmentsAttached(trx, normalized.imageAttachmentIds, accountId, now)
+      await markArticleAttachmentsAttached(trx, normalized.videoAttachmentIds, accountId, now)
       const updatedArticle = await trx
         .updateTable('greenfield_post_articles')
         .set({
@@ -172,20 +177,30 @@ export class PostArticleService {
 
   private async articleDto(row: PostArticleRow): Promise<PostArticleDto> {
     const body = row.body as ArticleBlock[]
-    const attachmentIds = [
+    const imageAttachmentIds = [
       ...(row.header_image_attachment_id ? [row.header_image_attachment_id] : []),
       ...body
         .filter((block): block is Extract<ArticleBlock, {type: 'image'}> => block.type === 'image')
         .flatMap(block => (block.attachmentId ? [block.attachmentId] : [])),
     ]
-    const urls = await this.attachmentUrls([...new Set(attachmentIds)])
+    const videoAttachmentIds = body
+      .filter((block): block is Extract<ArticleBlock, {type: 'video'}> => block.type === 'video')
+      .flatMap(block => (block.attachmentId ? [block.attachmentId] : []))
+    const urls = await this.attachmentUrls([...new Set([...imageAttachmentIds, ...videoAttachmentIds])])
     const headerImageUrl = row.header_image_attachment_id
       ? urls.get(row.header_image_attachment_id)
       : undefined
     // Find 226: native block renderers cannot read renderedHtml, so the
     // URLs already resolved for it and the header also go out as a map.
     // Blocks themselves stay raw (attachmentId XOR url on input).
-    const imageUrls = urls.size > 0 ? Object.fromEntries(urls) : undefined
+    // A-S3: video attachments resolve into their own `videoUrls` map
+    // under the same rule — the two maps never mix kinds.
+    const urlsFor = (ids: string[]) => {
+      const entries = ids.filter(id => urls.has(id)).map(id => [id, urls.get(id) as string] as const)
+      return entries.length > 0 ? Object.fromEntries(entries) : undefined
+    }
+    const imageUrls = urlsFor([...new Set(imageAttachmentIds)])
+    const videoUrls = urlsFor([...new Set(videoAttachmentIds)])
     return {
       postId: row.post_id,
       title: row.title,
@@ -195,6 +210,7 @@ export class PostArticleService {
       wordCount: row.word_count,
       body,
       imageUrls,
+      videoUrls,
       renderedHtml: renderArticleHtml(body, id => urls.get(id)),
       version: row.version,
       createdAt: row.created_at.toISOString(),
@@ -220,16 +236,18 @@ export class PostArticleService {
 
 /**
  * Create-time insert, called by PostWriteService inside the post
- * transaction. Attachments are validated (owned, ready, image) and
- * marked attached so they cannot be bound to a second post — the same
- * treatment post content attachments get.
+ * transaction. Attachments are validated (owned, ready, kind matching
+ * the block — image attachments for image blocks, video attachments
+ * for video blocks) and marked attached so they cannot be bound to a
+ * second post — the same treatment post content attachments get.
  */
 export async function persistArticle(
   trx: DbTransaction,
   input: {postId: string; accountId: string; article: NormalizedArticleInput; now: Date},
 ): Promise<void> {
   const {postId, accountId, article, now} = input
-  await assertArticleAttachments(trx, article.imageAttachmentIds, accountId)
+  await assertArticleAttachments(trx, article.imageAttachmentIds, accountId, 'image')
+  await assertArticleAttachments(trx, article.videoAttachmentIds, accountId, 'video')
   await trx
     .insertInto('greenfield_post_articles')
     .values({
@@ -246,15 +264,18 @@ export async function persistArticle(
     })
     .execute()
   await markArticleAttachmentsAttached(trx, article.imageAttachmentIds, accountId, now)
+  await markArticleAttachmentsAttached(trx, article.videoAttachmentIds, accountId, now)
 }
 
 async function assertArticleAttachments(
   trx: DbTransaction,
   attachmentIds: string[],
   accountId: string,
+  kind: 'image' | 'video',
   alreadyAttachedIds: Set<string> = new Set(),
 ): Promise<void> {
   if (attachmentIds.length === 0) return
+  const noun = kind === 'video' ? 'videos' : 'images'
   const rows = await trx
     .selectFrom('attachments')
     .select(['attachment_id', 'owner_account_id', 'status', 'kind', 'attached_at'])
@@ -262,11 +283,11 @@ async function assertArticleAttachments(
     .forUpdate()
     .execute()
   if (rows.length !== attachmentIds.length) {
-    throw domainError('VALIDATION_FAILED', 'One or more article images are unavailable')
+    throw domainError('VALIDATION_FAILED', `One or more article ${noun} are unavailable`)
   }
   for (const row of rows) {
     if (row.owner_account_id !== accountId) throw domainError('FORBIDDEN', 'Cross-account attachment binding denied')
-    if (row.kind !== 'image') throw domainError('VALIDATION_FAILED', 'Article images must be images')
+    if (row.kind !== kind) throw domainError('VALIDATION_FAILED', `Article ${noun} must be ${noun}`)
     if (row.status !== 'ready') throw domainError('CONFLICT', 'Attachment is not ready for publication')
     if (row.attached_at && !alreadyAttachedIds.has(row.attachment_id)) {
       throw domainError('CONFLICT', 'Attachment is already bound to another post')
