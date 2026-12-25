@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-25T23:22:35.201Z",
+  "capturedAt": "2026-12-25T23:29:36.859Z",
   "source": {
-    "branch": "gf-principals-m1-1214",
-    "headAtCapture": "88186e18963d38d913cae3374acc94cfe4a49250",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ac2ccf8d0fc06b799cfb2b6d86ea7497fedd733657dd27c33531f0a29ffe98fb"
+    "branch": "feature/studio-package-release-20261221",
+    "headAtCapture": "cf9c326fb94f7a7cc31e95a14b6ce19349315d2b",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "c9ad4fa125b68525c36d3928cbadaeda0b319be999702fbd38cf8953467fc77f"
   },
   "runtimeRoutes": [
     {
@@ -29145,6 +29145,24 @@
       "method": "POST",
       "url": "/v1/admin/signing/grants/:grantId/revoke",
       "path": "/v1/admin/signing/grants/:grantId/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/publisher/studio/prepare",
+      "path": "/v1/publisher/studio/prepare",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/publisher/studio/submit",
+      "path": "/v1/publisher/studio/submit",
       "prefix": "",
       "schema": null,
       "config": null,
