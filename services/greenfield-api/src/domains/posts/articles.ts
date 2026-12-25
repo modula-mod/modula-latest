@@ -12,6 +12,7 @@ import {
   renderArticleHtml,
   type NormalizedArticleInput,
 } from './article-content.js'
+import {ArticleCoAuthorService} from './co-authors.js'
 import {PostRepository} from './repository.js'
 import type {PostWriteContext} from './writes.js'
 
@@ -27,8 +28,11 @@ function domainError(code: string, message: string): Error & {code: string} {
 /**
  * Post articles (P12, migration 156). The article itself is created
  * inline with its post (POST /v1/posts with `article`); this service
- * owns the read and the author-only update. Creation inserts from the
- * post write service, inside the same transaction, via persistArticle.
+ * owns the read and the update. Since A-S6 (migration 198) the update
+ * is open to the author and to ACCEPTED co-authors; publishing,
+ * audience changes and deletion remain owner-only. Creation inserts
+ * from the post write service, inside the same transaction, via
+ * persistArticle.
  *
  * An article edit updates the article row AND posts.text (the derived
  * plain-text body) in one transaction, bumps both versions, and publishes
@@ -38,6 +42,7 @@ function domainError(code: string, message: string): Error & {code: string} {
  */
 export class PostArticleService {
   private readonly posts: PostRepository
+  private readonly coAuthors: ArticleCoAuthorService
   private readonly publicApiUrl: string
 
   constructor(
@@ -45,6 +50,7 @@ export class PostArticleService {
     config: AppConfig,
   ) {
     this.posts = new PostRepository(db, config.publicApiUrl)
+    this.coAuthors = new ArticleCoAuthorService(db)
     this.publicApiUrl = config.publicApiUrl
   }
 
@@ -73,11 +79,15 @@ export class PostArticleService {
       .where('deleted_at', 'is', null)
       .executeTakeFirst()
     if (!post) throw domainError('NOT_FOUND', 'Post not found')
-    if (post.author_actor_id !== actorId) {
-      throw domainError('FORBIDDEN', 'Only the post author can edit its article')
-    }
     if (post.kind !== 'article') {
       throw domainError('VALIDATION_FAILED', 'Only article posts carry an article')
+    }
+    // A-S6 co-authoring: the author and ACCEPTED co-authors may edit the
+    // article content. Publishing, audience changes and deletion stay
+    // owner-only in PostWriteService — co-authorship grants no access
+    // to those paths.
+    if (post.author_actor_id !== actorId && !(await this.coAuthors.isAcceptedCoAuthor(postId, actorId))) {
+      throw domainError('FORBIDDEN', 'Only the post author or an accepted co-author can edit its article')
     }
     const row = await this.db
       .selectFrom('greenfield_post_articles')
@@ -188,6 +198,7 @@ export class PostArticleService {
     const imageUrls = urls.size > 0 ? Object.fromEntries(urls) : undefined
     return {
       postId: row.post_id,
+      coAuthors: await this.coAuthors.acceptedByline(row.post_id),
       title: row.title,
       headerImageUrl,
       excerpt: excerptFor(row.body_text),

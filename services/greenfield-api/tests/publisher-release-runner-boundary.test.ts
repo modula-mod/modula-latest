@@ -974,7 +974,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(sharedTip.rows[0]?.id).toBe('190_taught_routines')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('190')
+    expect(sharedVersion.rows[0]?.value).toBe('198')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
@@ -1044,7 +1044,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
           .toBe('187')
         expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines'])
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
-          .toBe('190')
+          .toBe('198')
       } finally {
         await boundary.end()
       }
