@@ -142,6 +142,16 @@ export class FederationDeliveryStore {
    * a later envelope waits while its predecessor is unacked). The claim
    * is atomic (UPDATE ... WHERE status='pending' ... RETURNING), so two
    * workers cannot claim the same envelope.
+   *
+   * A row is claimable only when no earlier envelope row in its aggregate
+   * is unacked or missing delivery state (explicit NULL handling, so a
+   * signed-but-unbound predecessor blocks too). The blocker predicate is
+   * repeated in the claiming UPDATE, which narrows races between the two
+   * statements but does not make the claim race-free: concurrent
+   * transactions not yet visible to the UPDATE snapshot remain possible.
+   * Terminal states are final (see markAcked), so an acked predecessor
+   * cannot be regressed by a late or racing worker.
+   * Missing envelope rows are not detected; contiguity is not enforced.
    */
   async claimDue(db: ModulaDb, limit: number, now: Date): Promise<ClaimedEnvelope[]> {
     const candidates = await sql<EnvelopeRow>`
@@ -153,6 +163,15 @@ export class FederationDeliveryStore {
       JOIN outbox_events o ON o.id = e.outbox_event_id
       JOIN federation_delivery_state s ON s.event_id = e.event_id
       WHERE s.status = 'pending' AND s.next_attempt_at <= ${now}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM federation_outbox_envelopes earlier
+          LEFT JOIN federation_delivery_state earlier_state
+            ON earlier_state.event_id = earlier.event_id
+          WHERE earlier.aggregate_id = e.aggregate_id
+            AND earlier.sequence < e.sequence
+            AND (earlier_state.event_id IS NULL OR earlier_state.status <> 'acked')
+        )
       ORDER BY e.aggregate_id, e.sequence
       LIMIT ${limit * 10}
     `.execute(db)
@@ -165,11 +184,22 @@ export class FederationDeliveryStore {
     if (chosen.length === 0) return []
     const leaseExpiresAt = new Date(now.getTime() + FEDERATION_DELIVERY_LEASE_MS)
     const claimed = await sql<{event_id: string}>`
-      UPDATE federation_delivery_state
+      UPDATE federation_delivery_state s
       SET status = 'delivering', lease_expires_at = ${leaseExpiresAt}, updated_at = ${now}
-      WHERE event_id IN (${sql.join(chosen.map(row => sql`${row.event_id}`))})
-        AND status = 'pending' AND next_attempt_at <= ${now}
-      RETURNING event_id
+      FROM federation_outbox_envelopes e
+      WHERE e.event_id = s.event_id
+        AND s.event_id IN (${sql.join(chosen.map(row => sql`${row.event_id}`))})
+        AND s.status = 'pending' AND s.next_attempt_at <= ${now}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM federation_outbox_envelopes earlier
+          LEFT JOIN federation_delivery_state earlier_state
+            ON earlier_state.event_id = earlier.event_id
+          WHERE earlier.aggregate_id = e.aggregate_id
+            AND earlier.sequence < e.sequence
+            AND (earlier_state.event_id IS NULL OR earlier_state.status <> 'acked')
+        )
+      RETURNING s.event_id
     `.execute(db)
     const claimedIds = new Set(claimed.rows.map(row => row.event_id))
     return chosen
@@ -189,12 +219,23 @@ export class FederationDeliveryStore {
       }))
   }
 
-  async markAcked(db: ModulaDb, eventId: string, now: Date): Promise<void> {
-    await sql`
+  /**
+   * Terminal states are final: acked and dead rows accept no further
+   * transition. Every state change below is guarded to the non-terminal
+   * statuses, so a late or racing worker cannot regress an acked
+   * predecessor (whose successors may already have been claimed) or
+   * revive a dead envelope. A guarded-out call is a no-op. The ack,
+   * retry and dead-letter transitions report whether this call made
+   * the transition, so callers never report an outcome that did not
+   * happen (a row already terminal, or absent, reports false).
+   */
+  async markAcked(db: ModulaDb, eventId: string, now: Date): Promise<boolean> {
+    const updated = await sql`
       UPDATE federation_delivery_state
       SET status = 'acked', lease_expires_at = NULL, last_error = NULL, updated_at = ${now}
-      WHERE event_id = ${eventId}
+      WHERE event_id = ${eventId} AND status IN ('pending', 'delivering')
     `.execute(db)
+    return Number(updated.numAffectedRows ?? 0) === 1
   }
 
   /**
@@ -250,15 +291,21 @@ export class FederationDeliveryStore {
           payload_signature: item.payloadSignature ?? '',
           transport_nonce: null,
         }
-        await this.deadLetter(db, item, 'LEASE_EXPIRED', 'Delivery lease expired and maximum attempts were exhausted', frame, now)
-        await this.cascadeDeadLetterSameAggregate(
-          db,
-          item.aggregateId,
-          item.sequence,
-          'Predecessor ' + item.eventId + ' dead-lettered (LEASE_EXPIRED); later envelopes can never apply past the gap',
-          now,
-        )
-        deadLettered.push(item.eventId)
+        // Only cascade and report on a real transition: a predecessor
+        // acked between the stale select and deadLetter stays acked, and
+        // its successors must not be dead-lettered past a gap that
+        // never opened.
+        const transitioned = await this.deadLetter(db, item, 'LEASE_EXPIRED', 'Delivery lease expired and maximum attempts were exhausted', frame, now)
+        if (transitioned) {
+          await this.cascadeDeadLetterSameAggregate(
+            db,
+            item.aggregateId,
+            item.sequence,
+            'Predecessor ' + item.eventId + ' dead-lettered (LEASE_EXPIRED); later envelopes can never apply past the gap',
+            now,
+          )
+          deadLettered.push(item.eventId)
+        }
         continue
       }
       const updated = await sql`
@@ -278,25 +325,34 @@ export class FederationDeliveryStore {
     error: string,
     nextAttemptAt: Date,
     now: Date,
-  ): Promise<void> {
-    await sql`
+  ): Promise<boolean> {
+    const updated = await sql`
       UPDATE federation_delivery_state
       SET status = 'pending', attempts = attempts + 1, next_attempt_at = ${nextAttemptAt},
         lease_expires_at = NULL, last_error = ${error}, updated_at = ${now}
-      WHERE event_id = ${eventId}
+      WHERE event_id = ${eventId} AND status IN ('pending', 'delivering')
     `.execute(db)
+    return Number(updated.numAffectedRows ?? 0) === 1
   }
 
-  async markDead(db: ModulaDb, eventId: string, error: string, now: Date): Promise<void> {
-    await sql`
+  /** Returns whether this call made the transition, like markAcked,
+   * markRetry and deadLetter: a row already terminal, or absent, is a
+   * guarded no-op and must not read as a death this caller caused. */
+  async markDead(db: ModulaDb, eventId: string, error: string, now: Date): Promise<boolean> {
+    const updated = await sql`
       UPDATE federation_delivery_state
       SET status = 'dead', attempts = attempts + 1, lease_expires_at = NULL, last_error = ${error}, updated_at = ${now}
-      WHERE event_id = ${eventId}
+      WHERE event_id = ${eventId} AND status IN ('pending', 'delivering')
     `.execute(db)
+    return Number(updated.numAffectedRows ?? 0) === 1
   }
 
-  /** Terminal failure: record the dead letter and mark the state dead.
-   * `item.attempts` must already be the final attempt count. */
+  /** Terminal failure: mark the state dead and record the dead letter.
+   * `item.attempts` must already be the final attempt count. A row that
+   * is already terminal (acked or dead), or absent, is left untouched
+   * and no letter is recorded. Returns whether this call made the
+   * transition, so callers only cascade and report a dead-letter that
+   * actually happened. */
   async deadLetter(
     db: ModulaDb,
     item: ClaimedEnvelope,
@@ -304,8 +360,14 @@ export class FederationDeliveryStore {
     detail: string,
     originalFrame: DeliveryFrame | Record<string, unknown>,
     now: Date,
-  ): Promise<void> {
-    await db.transaction().execute(async trx => {
+  ): Promise<boolean> {
+    return db.transaction().execute(async trx => {
+      const updated = await sql`
+        UPDATE federation_delivery_state
+        SET status = 'dead', attempts = ${item.attempts}, last_error = ${detail}, updated_at = ${now}
+        WHERE event_id = ${item.eventId} AND status IN ('pending', 'delivering')
+      `.execute(trx)
+      if (Number(updated.numAffectedRows ?? 0) !== 1) return false
       await sql`
         INSERT INTO federation_dead_letters
           (event_id, origin_node_id, aggregate_id, reason, detail, original_frame, attempts, created_at)
@@ -313,11 +375,7 @@ export class FederationDeliveryStore {
           ${JSON.stringify(originalFrame)}::jsonb, ${item.attempts}, ${now})
         ON CONFLICT (event_id) DO NOTHING
       `.execute(trx)
-      await sql`
-        UPDATE federation_delivery_state
-        SET status = 'dead', attempts = ${item.attempts}, last_error = ${detail}, updated_at = ${now}
-        WHERE event_id = ${item.eventId}
-      `.execute(trx)
+      return true
     })
   }
 
@@ -368,8 +426,11 @@ export class FederationDeliveryStore {
         payload_signature: item.payloadSignature ?? '',
         transport_nonce: null,
       }
-      await this.deadLetter(db, item, 'SEQUENCE_GAP_BLOCKED', detail, frame, now)
-      deadIds.push(item.eventId)
+      // A successor acked between the select and deadLetter is not
+      // dead and must not be reported as cascaded.
+      if (await this.deadLetter(db, item, 'SEQUENCE_GAP_BLOCKED', detail, frame, now)) {
+        deadIds.push(item.eventId)
+      }
     }
     return deadIds
   }

@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/x499-teach-moliboo-1215",
-      "sourceSha256": "2365e4db53e1a9b06d3d41e8046d54f329c3fabe70b33a2c22875c6a984470a9",
-      "capturedAt": "2026-12-24T01:50:07.315Z",
+      "branch": "fix/claimdue-aggregate-ordering-1215",
+      "sourceSha256": "f9621d53fcf2edb190cb066737fb7d6f1f809641c75455a604e05fb1fc0ad3f7",
+      "capturedAt": "2026-12-24T03:22:56.945Z",
       "routeCount": 1948
     },
     "status": "PASS"

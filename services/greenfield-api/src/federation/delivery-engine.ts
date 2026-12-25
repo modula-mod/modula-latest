@@ -104,7 +104,10 @@ export type DeliveryEngineOptions = {
 
 export type DeliveryAttemptResult = {
   eventId: string
-  outcome: 'acked' | 'retried' | 'dead'
+  // 'skipped': an ack, retry or terminal dead-letter was attempted but
+  // the row had already left pending/delivering (acked or dead by a
+  // racing worker, or absent), so nothing transitioned.
+  outcome: 'acked' | 'retried' | 'dead' | 'skipped'
   detail: string
 }
 
@@ -186,6 +189,68 @@ export class FederationDeliveryEngine {
     return results
   }
 
+  /**
+   * Dead-letter, then cascade the aggregate — but only on a real
+   * transition. A predecessor acked between claim and deadLetter stays
+   * acked, and its successors must not be dead-lettered past a gap
+   * that never opened. Returns whether the transition happened.
+   */
+  private async deadLetterAndCascade(
+    item: ClaimedEnvelope,
+    attempts: number,
+    reason: string,
+    detail: string,
+    now: Date,
+    frame?: DeliveryFrame,
+  ): Promise<boolean> {
+    const transitioned = await this.deliveryStore.deadLetter(
+      this.db,
+      {...item, attempts},
+      reason,
+      detail,
+      frame ?? this.frameFor(item, 'dead-letter'),
+      now,
+    )
+    if (!transitioned) return false
+    await this.deliveryStore.cascadeDeadLetterSameAggregate(
+      this.db,
+      item.aggregateId,
+      item.sequence,
+      `Predecessor ${item.eventId} dead-lettered (${reason}); later envelopes can never apply past the gap`,
+      now,
+    )
+    return true
+  }
+
+  private skipped(
+    item: ClaimedEnvelope,
+    reason: string,
+    detail: string,
+    notDone = 'no dead-letter or cascade',
+  ): DeliveryAttemptResult {
+    return {
+      eventId: item.eventId,
+      outcome: 'skipped',
+      detail: `${reason}: ${detail} (already terminal or absent; ${notDone})`,
+    }
+  }
+
+  /**
+   * Record a verified ack — and only report it on a real transition.
+   * A row a racing worker already dead-lettered (or acked) stays as it
+   * is; this call must not claim the ack.
+   */
+  private async acked(item: ClaimedEnvelope, detail: string, now: Date): Promise<DeliveryAttemptResult> {
+    if (!(await this.deliveryStore.markAcked(this.db, item.eventId, now))) {
+      return {
+        eventId: item.eventId,
+        outcome: 'skipped',
+        detail: `${detail} (already terminal or absent; no ack recorded)`,
+      }
+    }
+    return {eventId: item.eventId, outcome: 'acked', detail}
+  }
+
   private async retryOrDead(
     item: ClaimedEnvelope,
     reason: string,
@@ -195,27 +260,18 @@ export class FederationDeliveryEngine {
   ): Promise<DeliveryAttemptResult> {
     const attempts = item.attempts + 1
     if (attempts >= DELIVERY_MAX_ATTEMPTS) {
-      await this.deliveryStore.deadLetter(
-        this.db,
-        {...item, attempts},
-        reason,
-        detail,
-        frame ?? this.frameFor(item, 'dead-letter'),
-        now,
-      )
-      await this.deliveryStore.cascadeDeadLetterSameAggregate(
-        this.db,
-        item.aggregateId,
-        item.sequence,
-        `Predecessor ${item.eventId} dead-lettered (${reason}); later envelopes can never apply past the gap`,
-        now,
-      )
+      if (!(await this.deadLetterAndCascade(item, attempts, reason, detail, now, frame))) {
+        return this.skipped(item, reason, detail)
+      }
       return {eventId: item.eventId, outcome: 'dead', detail: `${reason}: ${detail} (attempts exhausted)`}
     }
     const delayMs = this.retryDelayMs(attempts)
     const nextAttemptAt = new Date(now.getTime() + (delayMs ?? 0))
     // The store counts the attempt on retry; keep the item's count in sync.
-    await this.deliveryStore.markRetry(this.db, item.eventId, `${reason}: ${detail}`, nextAttemptAt, now)
+    // A guarded-out row got no retry, so never report one as scheduled.
+    if (!(await this.deliveryStore.markRetry(this.db, item.eventId, `${reason}: ${detail}`, nextAttemptAt, now))) {
+      return this.skipped(item, reason, detail, 'no retry scheduled')
+    }
     return {eventId: item.eventId, outcome: 'retried', detail: `${reason}: ${detail}; next attempt ${nextAttemptAt.toISOString()}`}
   }
 
@@ -226,21 +282,9 @@ export class FederationDeliveryEngine {
     now: Date,
     frame?: DeliveryFrame,
   ): Promise<DeliveryAttemptResult> {
-    await this.deliveryStore.deadLetter(
-      this.db,
-      {...item, attempts: item.attempts + 1},
-      reason,
-      detail,
-      frame ?? this.frameFor(item, 'dead-letter'),
-      now,
-    )
-    await this.deliveryStore.cascadeDeadLetterSameAggregate(
-      this.db,
-      item.aggregateId,
-      item.sequence,
-      `Predecessor ${item.eventId} dead-lettered (${reason}); later envelopes can never apply past the gap`,
-      now,
-    )
+    if (!(await this.deadLetterAndCascade(item, item.attempts + 1, reason, detail, now, frame))) {
+      return this.skipped(item, reason, detail)
+    }
     return {eventId: item.eventId, outcome: 'dead', detail: `${reason}: ${detail}`}
   }
 
@@ -386,8 +430,7 @@ export class FederationDeliveryEngine {
       if (!verification.valid) {
         return this.retryOrDead(item, verification.reason, verification.detail, now, frame)
       }
-      await this.deliveryStore.markAcked(this.db, item.eventId, now)
-      return {eventId: item.eventId, outcome: 'acked', detail: `Ack verified (receiver ${peer.nodeId})`}
+      return this.acked(item, `Ack verified (receiver ${peer.nodeId})`, now)
     }
     // Non-200: a JSON reason body decides terminal vs retryable.
     let reason = 'HTTP_ERROR'
@@ -405,8 +448,7 @@ export class FederationDeliveryEngine {
       return this.retryOrDead(item, reason, detail, now, frame)
     }
     if (reason === 'EVENT_REPLAY') {
-      await this.deliveryStore.markAcked(this.db, item.eventId, now)
-      return {eventId: item.eventId, outcome: 'acked', detail: 'Receiver already has this envelope (EVENT_REPLAY)'}
+      return this.acked(item, 'Receiver already has this envelope (EVENT_REPLAY)', now)
     }
     if (isTerminalRejectionReason(reason)) {
       return this.deadNow(item, reason, detail, now, frame)
