@@ -323,6 +323,16 @@ export type PostArticleDto = PostArticleSummaryDto & {
   imageUrls?: Record<string, string>
   /** Server-rendered from the blocks (escaped, http(s) links only). */
   renderedHtml: string
+  /**
+   * A-S4 (migration 195): total recorded views of this article,
+   * deduplicated to one view per viewer per UTC day, with the author's
+   * own views never recorded. Present ONLY when the viewer is the
+   * article's author — view counts are author-private, unlike the
+   * reaction / comment / repost counts on SocialPostDto, which are
+   * public. Absent (never null, never zero-filled) for every other
+   * viewer, including anonymous readers.
+   */
+  viewCount?: number
   version: number
   createdAt: string
   updatedAt: string

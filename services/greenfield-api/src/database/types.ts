@@ -2341,6 +2341,13 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_article_views: {
+    view_id: string
+    post_id: string
+    viewer_key: string
+    viewed_date: Date
+    created_at: Date
+  }
   greenfield_saved_collections: {
     collection_id: string
     owner_actor_id: string
