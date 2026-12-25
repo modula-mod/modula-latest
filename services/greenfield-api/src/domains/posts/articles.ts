@@ -88,13 +88,15 @@ export class PostArticleService {
     if (row.version !== input.expectedVersion) throw domainError('CONFLICT', 'Article version conflict')
 
     const hasTitle = input.title !== undefined
+    const hasSubtitle = input.subtitle !== undefined
     const hasHeader = input.headerImageAttachmentId !== undefined
     const hasBody = input.body !== undefined
-    if (!hasTitle && !hasHeader && !hasBody) {
+    if (!hasTitle && !hasSubtitle && !hasHeader && !hasBody) {
       throw domainError('VALIDATION_FAILED', 'Nothing to update')
     }
     const normalized = normalizeArticleInput({
       title: hasTitle ? input.title : row.title,
+      subtitle: hasSubtitle ? input.subtitle : (row.subtitle ?? undefined),
       headerImageAttachmentId: hasHeader ? input.headerImageAttachmentId : row.header_image_attachment_id,
       body: hasBody ? input.body : (row.body as ArticleBlock[]),
     })
@@ -119,6 +121,7 @@ export class PostArticleService {
         .updateTable('greenfield_post_articles')
         .set({
           title: normalized.title,
+          subtitle: normalized.subtitle,
           header_image_attachment_id: normalized.headerImageAttachmentId,
           body: JSON.stringify(normalized.body),
           body_text: normalized.bodyText,
@@ -189,6 +192,7 @@ export class PostArticleService {
     return {
       postId: row.post_id,
       title: row.title,
+      ...(row.subtitle ? {subtitle: row.subtitle} : {}),
       headerImageUrl,
       excerpt: excerptFor(row.body_text),
       readingTimeMinutes: row.reading_time_minutes,
@@ -235,6 +239,7 @@ export async function persistArticle(
     .values({
       post_id: postId,
       title: article.title,
+      subtitle: article.subtitle,
       header_image_attachment_id: article.headerImageAttachmentId,
       body: JSON.stringify(article.body),
       body_text: article.bodyText,
@@ -248,7 +253,13 @@ export async function persistArticle(
   await markArticleAttachmentsAttached(trx, article.imageAttachmentIds, accountId, now)
 }
 
-async function assertArticleAttachments(
+/**
+ * Exported for the draft and scheduled-post services (A-S1): an article
+ * payload saved for later publication validates its images the same way
+ * at save time, so a draft or scheduled post can never hold an image
+ * that publication would refuse.
+ */
+export async function assertArticleAttachments(
   trx: DbTransaction,
   attachmentIds: string[],
   accountId: string,

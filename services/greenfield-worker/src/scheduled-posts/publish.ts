@@ -13,6 +13,13 @@ import type {ModulaWorkerDb} from '../database.js'
  * stay in step: a scheduled post must publish exactly what a direct post
  * with the same payload would have produced.
  *
+ * A-S1 (migration 193): the scheduled scope now includes long posts and
+ * articles. The API validated and normalized the article payload when
+ * the schedule was created; publishing re-derives the plain-text body,
+ * word count and reading time from the stored blocks (the local mirror
+ * below of the API's article-content.ts, 200 words per minute) and
+ * inserts the greenfield_post_articles row in the same transaction.
+ *
  * Two triggers share this pass:
  *   - the `scheduled-post.publish` background job (available_at = publish_at,
  *     enqueued by the API in the same transaction as the scheduled row), and
@@ -48,6 +55,8 @@ type ScheduledRow = {
   scheduled_post_id: string
   owner_actor_id: string
   text: string
+  kind: 'text' | 'long' | 'article'
+  article: unknown
   feed: 'following' | 'forYou' | 'modules'
   audience: 'public' | 'followers' | 'private'
   reply_permission: 'everyone' | 'followers' | 'mentioned' | 'none'
@@ -188,13 +197,43 @@ async function publishOne(db: ModulaWorkerDb, claimed: ScheduledRow, now: Date):
         return {postId: null, failed: true}
       }
     }
+    // A-S1: a scheduled article carries its payload on the row (the API
+    // validated and normalized it at schedule time). It publishes as a
+    // real article post: posts.text is the derived plain-text body and
+    // the article row is inserted in this same transaction, mirroring
+    // the API's persistArticle. Article images get the same checks as
+    // content attachments, plus the article-only image kind rule.
+    const storedArticle = row.kind === 'article' ? parseStoredArticle(row.article) : null
+    if (row.kind === 'article' && (!storedArticle || content.length > 0)) {
+      await markFailed(trx, row.scheduled_post_id, 'article-invalid', now)
+      return {postId: null, failed: true}
+    }
+    let articleAttachments: typeof attachments = []
+    if (storedArticle) {
+      const ids = storedArticle.imageAttachmentIds
+      articleAttachments = ids.length === 0 ? [] : await trx.selectFrom('attachments').selectAll()
+        .where('attachment_id', 'in', ids).forUpdate().execute()
+      if (articleAttachments.length !== ids.length) {
+        await markFailed(trx, row.scheduled_post_id, 'attachment-unavailable', now)
+        return {postId: null, failed: true}
+      }
+      for (const attachment of articleAttachments) {
+        if (attachment.owner_account_id !== actor.account_id
+          || attachment.status !== 'ready' || attachment.attached_at
+          || attachment.kind !== 'image') {
+          await markFailed(trx, row.scheduled_post_id, 'attachment-unavailable', now)
+          return {postId: null, failed: true}
+        }
+      }
+    }
     const postId = randomUUID()
-    const kind = content.length > 0 ? 'media' : 'text'
+    const kind = storedArticle ? 'article' : content.length > 0 ? 'media' : row.kind === 'long' ? 'long' : 'text'
+    const postText = storedArticle ? storedArticle.bodyText : row.text
     await trx.insertInto('posts').values({
       id: postId,
       author_actor_id: row.owner_actor_id,
       kind,
-      text: row.text,
+      text: postText,
       feed: row.feed,
       audience: row.audience,
       reply_permission: row.reply_permission,
@@ -233,6 +272,28 @@ async function publishOne(db: ModulaWorkerDb, claimed: ScheduledRow, now: Date):
         .where('owner_account_id', '=', actor.account_id)
         .where('status', '=', 'ready')
         .execute()
+    }
+    if (storedArticle) {
+      await trx.insertInto('greenfield_post_articles').values({
+        post_id: postId,
+        title: storedArticle.title,
+        subtitle: storedArticle.subtitle,
+        header_image_attachment_id: storedArticle.headerImageAttachmentId,
+        body: JSON.stringify(storedArticle.body),
+        body_text: storedArticle.bodyText,
+        reading_time_minutes: storedArticle.readingTimeMinutes,
+        word_count: storedArticle.wordCount,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      }).execute()
+      for (const attachment of articleAttachments) {
+        await trx.updateTable('attachments').set({attached_at: now, updated_at: now})
+          .where('attachment_id', '=', attachment.attachment_id)
+          .where('owner_account_id', '=', actor.account_id)
+          .where('status', '=', 'ready')
+          .execute()
+      }
     }
     await enqueueOutbox(trx, {
       eventType: 'search.index.post', aggregateType: 'post', aggregateId: postId,
@@ -285,6 +346,88 @@ async function publishOne(db: ModulaWorkerDb, claimed: ScheduledRow, now: Date):
     await markSent(trx, row.scheduled_post_id, postId, now)
     return {postId, failed: false}
   })
+}
+
+type StoredArticle = {
+  title: string
+  subtitle: string | null
+  headerImageAttachmentId: string | null
+  body: unknown[]
+  bodyText: string
+  wordCount: number
+  readingTimeMinutes: number
+  imageAttachmentIds: string[]
+}
+
+/**
+ * A-S1: read back the article payload the API stored on the scheduled
+ * row. The payload was validated and normalized at schedule time
+ * (normalizeArticleInput in the API's article-content.ts), so this only
+ * checks the shape is still the shape that was written and re-derives
+ * the publish-time facts from the blocks. Null means the stored payload
+ * is not publishable as an article.
+ */
+function parseStoredArticle(value: unknown): StoredArticle | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  if (typeof record.title !== 'string' || !Array.isArray(record.body) || record.body.length === 0) return null
+  const body = record.body as Record<string, unknown>[]
+  const bodyText = articleBlocksToPlainText(body)
+  if (!bodyText) return null
+  const headerImageAttachmentId = typeof record.headerImageAttachmentId === 'string'
+    ? record.headerImageAttachmentId
+    : null
+  const imageAttachmentIds = [...new Set([
+    ...(headerImageAttachmentId ? [headerImageAttachmentId] : []),
+    ...body.flatMap(block => (block.type === 'image' && typeof block.attachmentId === 'string'
+      ? [block.attachmentId as string]
+      : [])),
+  ])]
+  const wordCount = bodyText.split(/\s+/).filter(word => word.length > 0).length
+  return {
+    title: record.title,
+    subtitle: typeof record.subtitle === 'string' ? record.subtitle : null,
+    headerImageAttachmentId,
+    body: record.body,
+    bodyText,
+    wordCount,
+    // ARTICLE_READING_WORDS_PER_MINUTE in the API's article-content.ts.
+    readingTimeMinutes: Math.max(1, Math.ceil(wordCount / 200)),
+    imageAttachmentIds,
+  }
+}
+
+/** Mirror of the API's articleBlocksToPlainText (article-content.ts). */
+function articleBlocksToPlainText(body: Record<string, unknown>[]): string {
+  const spanText = (spans: unknown): string => (Array.isArray(spans)
+    ? spans.map(span => (span && typeof span === 'object' && typeof (span as {text?: unknown}).text === 'string'
+      ? (span as {text: string}).text
+      : '')).join('')
+    : '')
+  const parts: string[] = []
+  for (const block of body) {
+    switch (block.type) {
+      case 'heading':
+      case 'paragraph':
+      case 'quote':
+        parts.push(spanText(block.spans))
+        break
+      case 'list':
+        if (Array.isArray(block.items)) {
+          for (const item of block.items) parts.push(spanText(item))
+        }
+        break
+      case 'image':
+        if (typeof block.caption === 'string') parts.push(block.caption)
+        break
+      case 'code':
+        if (typeof block.text === 'string') parts.push(block.text)
+        break
+      default:
+        break
+    }
+  }
+  return parts.map(part => part.trim()).filter(part => part.length > 0).join('\n\n').trim()
 }
 
 async function markSent(trx: any, scheduledPostId: string, postId: string, now: Date): Promise<void> {
