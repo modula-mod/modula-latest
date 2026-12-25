@@ -972,7 +972,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
 
   it('refuses to roll back the forward-only founder approval boundary', async () => {
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('190_taught_routines')
+    expect(sharedTip.rows[0]?.id).toBe('193_articles_drafts_scheduling_subtitle')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('193')
     // The 132..126 rollback coverage runs against a scratch database
@@ -1044,7 +1044,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
           .toBe('187')
         expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines'])
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
-          .toBe('193')
+          .toBe('190')
       } finally {
         await boundary.end()
       }
