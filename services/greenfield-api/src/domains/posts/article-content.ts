@@ -15,6 +15,11 @@ export const ARTICLE_TITLE_MAX = 200
 export const ARTICLE_BODY_TEXT_MAX = 100000
 export const ARTICLE_BLOCK_MAX = 500
 export const ARTICLE_IMAGE_BLOCK_MAX = 20
+export const ARTICLE_VIDEO_BLOCK_MAX = 20
+export const ARTICLE_LINK_EMBED_BLOCK_MAX = 20
+export const ARTICLE_LINK_EMBED_TITLE_MAX = 300
+export const ARTICLE_LINK_EMBED_DESCRIPTION_MAX = 500
+export const ARTICLE_LINK_EMBED_SITE_NAME_MAX = 100
 export const ARTICLE_SPAN_TEXT_MAX = 10000
 export const ARTICLE_SPANS_PER_BLOCK_MAX = 200
 export const ARTICLE_LIST_ITEMS_MAX = 100
@@ -32,6 +37,8 @@ export type NormalizedArticleInput = {
   readingTimeMinutes: number
   /** Every attachment id the article references (header + image blocks). */
   imageAttachmentIds: string[]
+  /** Every video attachment id the article references (video blocks). */
+  videoAttachmentIds: string[]
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -95,6 +102,44 @@ function normalizeSpans(value: unknown, field: string): ArticleSpan[] {
   return value.map((span, index) => normalizeSpan(span, `${field}[${index}]`))
 }
 
+/**
+ * The media source rule shared by the image and video blocks: exactly
+ * one of an owned attachment id (UUID) or an external https URL.
+ * Video blocks reuse it unchanged — a video attachment is the
+ * attachments pipeline's existing `video` kind (mp4/mov), so no
+ * separate upload path exists or is needed; only the attachment kind
+ * check at bind time differs (see articles.ts).
+ */
+function normalizeMediaSource(
+  value: Record<string, unknown>,
+  field: string,
+): {attachmentId?: string; url?: string} {
+  const attachmentId = value.attachmentId
+  const url = value.url
+  if (attachmentId !== undefined && typeof attachmentId !== 'string') {
+    throw domainError('VALIDATION_FAILED', `${field}.attachmentId must be text`)
+  }
+  if (attachmentId !== undefined && !UUID_RE.test(attachmentId)) {
+    throw domainError('VALIDATION_FAILED', `${field}.attachmentId must be a UUID`)
+  }
+  if (url !== undefined && typeof url !== 'string') {
+    throw domainError('VALIDATION_FAILED', `${field}.url must be text`)
+  }
+  if (url !== undefined && (!/^https:\/\//i.test(url.trim()) || url.trim().length > 2048)) {
+    throw domainError('VALIDATION_FAILED', `${field}.url must be an https URL`)
+  }
+  if (attachmentId !== undefined && url !== undefined) {
+    throw domainError('VALIDATION_FAILED', `${field} must use attachmentId or url, not both`)
+  }
+  if (attachmentId === undefined && url === undefined) {
+    throw domainError('VALIDATION_FAILED', `${field} needs an attachmentId or a url`)
+  }
+  return {
+    ...(attachmentId !== undefined ? {attachmentId} : {}),
+    ...(url !== undefined ? {url: url.trim()} : {}),
+  }
+}
+
 function normalizeBlock(value: unknown, index: number): ArticleBlock {
   const field = `body[${index}]`
   if (!isRecord(value) || typeof value.type !== 'string') {
@@ -126,35 +171,51 @@ function normalizeBlock(value: unknown, index: number): ArticleBlock {
     case 'divider':
       return {type: 'divider'}
     case 'image': {
-      const attachmentId = value.attachmentId
-      const url = value.url
-      if (attachmentId !== undefined && typeof attachmentId !== 'string') {
-        throw domainError('VALIDATION_FAILED', `${field}.attachmentId must be text`)
-      }
-      if (attachmentId !== undefined && !UUID_RE.test(attachmentId)) {
-        throw domainError('VALIDATION_FAILED', `${field}.attachmentId must be a UUID`)
-      }
-      if (url !== undefined && typeof url !== 'string') {
-        throw domainError('VALIDATION_FAILED', `${field}.url must be text`)
-      }
-      if (url !== undefined && (!/^https:\/\//i.test(url.trim()) || url.trim().length > 2048)) {
-        throw domainError('VALIDATION_FAILED', `${field}.url must be an https URL`)
-      }
-      if (attachmentId !== undefined && url !== undefined) {
-        throw domainError('VALIDATION_FAILED', `${field} must use attachmentId or url, not both`)
-      }
-      if (attachmentId === undefined && url === undefined) {
-        throw domainError('VALIDATION_FAILED', `${field} needs an attachmentId or a url`)
-      }
-      const block: ArticleBlock = {
-        type: 'image',
-        ...(attachmentId !== undefined ? {attachmentId} : {}),
-        ...(url !== undefined ? {url: url.trim()} : {}),
-      }
+      const block: Extract<ArticleBlock, {type: 'image'}> = {type: 'image', ...normalizeMediaSource(value, field)}
       const altText = optionalText(value.altText, `${field}.altText`, 500)
       if (altText !== undefined) block.altText = altText
       const caption = optionalText(value.caption, `${field}.caption`, 500)
       if (caption !== undefined) block.caption = caption
+      return block
+    }
+    case 'video': {
+      const block: Extract<ArticleBlock, {type: 'video'}> = {type: 'video', ...normalizeMediaSource(value, field)}
+      const caption = optionalText(value.caption, `${field}.caption`, 500)
+      if (caption !== undefined) block.caption = caption
+      return block
+    }
+    case 'linkEmbed': {
+      // A link card built ENTIRELY from author-supplied fields. The
+      // server NEVER fetches or unfurls the URL: there is no
+      // server-side link-preview fetch for article blocks, and adding
+      // one would need its own SSRF/safety review. The card renders
+      // exactly what the author typed, escaped like everything else.
+      if (typeof value.url !== 'string') {
+        throw domainError('VALIDATION_FAILED', `${field}.url must be text`)
+      }
+      const url = value.url.trim()
+      if (!/^https?:\/\//i.test(url) || url.length > 2048) {
+        throw domainError('VALIDATION_FAILED', `${field}.url must be an http(s) URL`)
+      }
+      const block: Extract<ArticleBlock, {type: 'linkEmbed'}> = {
+        type: 'linkEmbed',
+        url,
+        title: normalizeText(value.title, `${field}.title`, ARTICLE_LINK_EMBED_TITLE_MAX),
+      }
+      const description = optionalText(value.description, `${field}.description`, ARTICLE_LINK_EMBED_DESCRIPTION_MAX)
+      if (description !== undefined) block.description = description
+      if (value.imageUrl !== undefined) {
+        if (typeof value.imageUrl !== 'string') {
+          throw domainError('VALIDATION_FAILED', `${field}.imageUrl must be text`)
+        }
+        const imageUrl = value.imageUrl.trim()
+        if (!/^https:\/\//i.test(imageUrl) || imageUrl.length > 2048) {
+          throw domainError('VALIDATION_FAILED', `${field}.imageUrl must be an https URL`)
+        }
+        if (imageUrl) block.imageUrl = imageUrl
+      }
+      const siteName = optionalText(value.siteName, `${field}.siteName`, ARTICLE_LINK_EMBED_SITE_NAME_MAX)
+      if (siteName !== undefined) block.siteName = siteName
       return block
     }
     case 'code': {
@@ -192,6 +253,14 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
   if (imageBlocks.length > ARTICLE_IMAGE_BLOCK_MAX) {
     throw domainError('VALIDATION_FAILED', `An article supports at most ${ARTICLE_IMAGE_BLOCK_MAX} images`)
   }
+  const videoBlocks = body.filter((block): block is Extract<ArticleBlock, {type: 'video'}> => block.type === 'video')
+  if (videoBlocks.length > ARTICLE_VIDEO_BLOCK_MAX) {
+    throw domainError('VALIDATION_FAILED', `An article supports at most ${ARTICLE_VIDEO_BLOCK_MAX} videos`)
+  }
+  const linkEmbedBlocks = body.filter(block => block.type === 'linkEmbed')
+  if (linkEmbedBlocks.length > ARTICLE_LINK_EMBED_BLOCK_MAX) {
+    throw domainError('VALIDATION_FAILED', `An article supports at most ${ARTICLE_LINK_EMBED_BLOCK_MAX} link embeds`)
+  }
   const bodyText = articleBlocksToPlainText(body)
   if (!bodyText) throw domainError('VALIDATION_FAILED', 'article.body must contain text')
   if (bodyText.length > ARTICLE_BODY_TEXT_MAX) {
@@ -201,6 +270,9 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
     ...(headerImageAttachmentId ? [headerImageAttachmentId] : []),
     ...imageBlocks.flatMap(block => (block.attachmentId ? [block.attachmentId] : [])),
   ])]
+  const videoAttachmentIds = [...new Set(
+    videoBlocks.flatMap(block => (block.attachmentId ? [block.attachmentId] : [])),
+  )]
   const wordCount = countWords(bodyText)
   return {
     title,
@@ -211,6 +283,7 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
     wordCount,
     readingTimeMinutes: readingTimeMinutesFor(wordCount),
     imageAttachmentIds,
+    videoAttachmentIds,
   }
 }
 
@@ -229,6 +302,16 @@ export function articleBlocksToPlainText(body: ArticleBlock[]): string {
         break
       case 'image':
         if (block.caption) parts.push(block.caption)
+        break
+      case 'video':
+        if (block.caption) parts.push(block.caption)
+        break
+      case 'linkEmbed':
+        // The card's author-supplied text is article text: it feeds
+        // search, hashtags, the excerpt and the word count like any
+        // other block's words.
+        parts.push(block.title)
+        if (block.description) parts.push(block.description)
         break
       case 'code':
         parts.push(block.text)
@@ -334,6 +417,29 @@ export function renderArticleHtml(
       case 'code': {
         const lang = block.language ? ` class="language-${escapeHtml(block.language)}"` : ''
         out.push(`<pre><code${lang}>${escapeHtml(block.text)}</code></pre>`)
+        break
+      }
+      case 'video': {
+        const url = block.url ?? (block.attachmentId ? resolveAttachmentUrl?.(block.attachmentId) : undefined)
+        const caption = block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ''
+        if (url) out.push(`<figure><video controls preload="metadata" src="${escapeHtml(url)}"></video>${caption}</figure>`)
+        else out.push(`<figure>${caption}</figure>`)
+        break
+      }
+      case 'linkEmbed': {
+        // Author-supplied card fields only — nothing here was fetched
+        // from the URL (see normalizeBlock). The href is re-checked
+        // for http(s) at render time; a block that somehow carries
+        // another scheme renders as an unlinked card, never an anchor.
+        const image = block.imageUrl ? `<img src="${escapeHtml(block.imageUrl)}" alt="">` : ''
+        const site = block.siteName ? `<span class="link-embed-site">${escapeHtml(block.siteName)}</span>` : ''
+        const description = block.description ? `<span class="link-embed-description">${escapeHtml(block.description)}</span>` : ''
+        const card = `${image}${site}<span class="link-embed-title">${escapeHtml(block.title)}</span>${description}`
+        if (/^https?:\/\//i.test(block.url)) {
+          out.push(`<figure class="link-embed"><a href="${escapeHtml(block.url)}" rel="nofollow noopener" target="_blank">${card}</a></figure>`)
+        } else {
+          out.push(`<figure class="link-embed">${card}</figure>`)
+        }
         break
       }
     }

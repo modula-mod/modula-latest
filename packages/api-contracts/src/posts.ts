@@ -286,6 +286,38 @@ export type ArticleBlock =
       caption?: string
     }
   | {type: 'code'; language?: string; text: string}
+  | {
+      type: 'video'
+      /**
+       * Owned, ready video attachment (the attachments pipeline's
+       * `video` kind — mp4/mov). Mutually exclusive with `url`.
+       * Same source rules as the image block; only the attachment
+       * kind check differs.
+       */
+      attachmentId?: string
+      /** External video file. https only. Mutually exclusive with `attachmentId`. */
+      url?: string
+      caption?: string
+    }
+  | {
+      type: 'linkEmbed'
+      /**
+       * A link card built ENTIRELY from author-supplied fields. The
+       * server never fetches or unfurls `url` — there is no
+       * server-side link-preview fetch for article blocks — so the
+       * card shows exactly what the author typed, escaped at render.
+       * http(s) only.
+       */
+      url: string
+      /** Card title, supplied by the author. */
+      title: string
+      /** Optional card description, supplied by the author. */
+      description?: string
+      /** Optional card image. https only, supplied by the author. */
+      imageUrl?: string
+      /** Optional site name (e.g. "Example News"), supplied by the author. */
+      siteName?: string
+    }
 
 export type CreateArticleInput = {
   title: string
@@ -321,6 +353,16 @@ export type PostArticleDto = PostArticleSummaryDto & {
    * same audience check.
    */
   imageUrls?: Record<string, string>
+  /**
+   * The video twin of `imageUrls`: resolved URLs for attachment-backed
+   * video blocks, keyed by attachmentId, so native block renderers can
+   * play them without reading `renderedHtml`. Blocks themselves stay
+   * raw (attachmentId XOR url on input). Omitted when the article has
+   * no attachment videos. Same disclosure posture as `imageUrls` —
+   * these are the same URLs `renderedHtml` already carries, behind the
+   * same audience check.
+   */
+  videoUrls?: Record<string, string>
   /** Server-rendered from the blocks (escaped, http(s) links only). */
   renderedHtml: string
   version: number

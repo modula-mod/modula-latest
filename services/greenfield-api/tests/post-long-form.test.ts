@@ -128,6 +128,29 @@ describeIfDb('Posts P12 long-form posts', () => {
     return session.attachmentId as string
   }
 
+  // A minimal valid mp4 header (ftyp box only): passes the attachment
+  // signature check and becomes a ready video attachment; the metadata
+  // probe is best-effort and does not fail the upload.
+  const mp4 = Buffer.from('00000018667479706d703432000000006d70343269736f6d', 'hex')
+
+  async function uploadReadyVideo(user: User): Promise<string> {
+    const created = await app.inject({
+      method: 'POST', url: '/v1/attachments/uploads',
+      headers: {authorization: `Bearer ${user.accessToken}`},
+      payload: {filename: 'clip.mp4', mimeType: 'video/mp4', size: mp4.length},
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const session = created.json().data
+    const uploaded = await app.inject({
+      method: 'PUT', url: `/v1/attachments/uploads/${session.uploadId}/content`,
+      headers: {authorization: `Bearer ${user.accessToken}`, 'content-type': 'application/octet-stream'},
+      payload: mp4,
+    })
+    expect(uploaded.statusCode, uploaded.body).toBe(200)
+    expect(uploaded.json().data.attachment).toMatchObject({id: session.attachmentId, status: 'ready', kind: 'video'})
+    return session.attachmentId as string
+  }
+
   const articleBody = (overrides: Record<string, unknown> = {}) => ({
     title: 'The Long Read',
     body: [
@@ -450,5 +473,108 @@ describeIfDb('Posts P12 long-form posts', () => {
     expect(plain.statusCode, plain.body).toBe(200)
     expect(plain.json().data).not.toHaveProperty('imageUrls')
     expect(plain.json().data.body).toHaveLength(7)
+  })
+
+  it('A-S3: creates an article with video and link-embed blocks and round-trips them', async () => {
+    const author = await createVerifiedUser(`art-s3-${suffix}`, 'Article S3')
+    const videoId = await uploadReadyVideo(author)
+    const postId = await createPost(author, {
+      text: '',
+      article: {
+        title: 'With Video',
+        body: [
+          {type: 'paragraph', spans: [{text: 'Watch the clip below.'}]},
+          {type: 'video', attachmentId: videoId, caption: 'The clip'},
+          {type: 'video', url: 'https://example.com/external.mp4'},
+          {
+            type: 'linkEmbed',
+            url: 'https://example.com/story',
+            title: 'A Linked Story',
+            description: 'Why it matters',
+            imageUrl: 'https://example.com/story.png',
+            siteName: 'Example News',
+          },
+        ],
+      },
+    })
+    const article = await authed(author, 'GET', `/v1/posts/${postId}/article`)
+    expect(article.statusCode, article.body).toBe(200)
+    const data = article.json().data
+    // Blocks stay raw and round-trip exactly as submitted.
+    expect(data.body[1]).toEqual({type: 'video', attachmentId: videoId, caption: 'The clip'})
+    expect(data.body[2]).toEqual({type: 'video', url: 'https://example.com/external.mp4'})
+    expect(data.body[3]).toEqual({
+      type: 'linkEmbed',
+      url: 'https://example.com/story',
+      title: 'A Linked Story',
+      description: 'Why it matters',
+      imageUrl: 'https://example.com/story.png',
+      siteName: 'Example News',
+    })
+    // The attachment video resolves into videoUrls (never imageUrls),
+    // to the same URL renderedHtml carries.
+    expect(data).not.toHaveProperty('imageUrls')
+    expect(Object.keys(data.videoUrls)).toEqual([videoId])
+    expect(data.videoUrls[videoId]).toContain(`/v1/attachments/${videoId}/content`)
+    expect(data.renderedHtml).toContain(`<video controls preload="metadata" src="${data.videoUrls[videoId]}"></video><figcaption>The clip</figcaption>`)
+    expect(data.renderedHtml).toContain('<video controls preload="metadata" src="https://example.com/external.mp4"></video>')
+    expect(data.renderedHtml).toContain('<figure class="link-embed"><a href="https://example.com/story" rel="nofollow noopener" target="_blank"><img src="https://example.com/story.png" alt=""><span class="link-embed-site">Example News</span><span class="link-embed-title">A Linked Story</span><span class="link-embed-description">Why it matters</span></a></figure>')
+    // Embed title/description and the video caption are article text.
+    expect(data.excerpt).toContain('A Linked Story')
+
+    // The raw blocks really do round-trip through a patch (the bound
+    // video attachment must not trip the already-attached guard).
+    const patched = await authed(author, 'PATCH', `/v1/posts/${postId}/article`, {
+      expectedVersion: data.version,
+      body: data.body,
+    })
+    expect(patched.statusCode, patched.body).toBe(200)
+    expect(patched.json().data.videoUrls[videoId]).toBe(data.videoUrls[videoId])
+  })
+
+  it('A-S3: enforces attachment kinds and ownership for video blocks', async () => {
+    const author = await createVerifiedUser(`art-s3kind-${suffix}`, 'Article S3 Kind')
+    const other = await createVerifiedUser(`art-s3oth-${suffix}`, 'Article S3 Other')
+    const imageId = await uploadReadyImage(author)
+    const videoId = await uploadReadyVideo(author)
+    const otherVideoId = await uploadReadyVideo(other)
+    const withBlock = (block: Record<string, unknown>) => ({
+      text: '',
+      article: {title: 'Kinds', body: [{type: 'paragraph', spans: [{text: 'Text.'}]}, block]},
+      feed: 'forYou',
+      idempotencyKey: `s3kind-${suffix}-${randomUUID()}`,
+    })
+    // A video block cannot bind an image attachment, and vice versa.
+    const videoWithImage = await authed(author, 'POST', '/v1/posts', withBlock({type: 'video', attachmentId: imageId}))
+    expect(videoWithImage.statusCode, videoWithImage.body).toBe(400)
+    const imageWithVideo = await authed(author, 'POST', '/v1/posts', withBlock({type: 'image', attachmentId: videoId}))
+    expect(imageWithVideo.statusCode, imageWithVideo.body).toBe(400)
+    // Cross-account video binding is refused like cross-account images.
+    const cross = await authed(author, 'POST', '/v1/posts', withBlock({type: 'video', attachmentId: otherVideoId}))
+    expect(cross.statusCode, cross.body).toBe(403)
+    // A bound video cannot be bound to a second article.
+    const first = await authed(author, 'POST', '/v1/posts', withBlock({type: 'video', attachmentId: videoId}))
+    expect(first.statusCode, first.body).toBe(201)
+    const second = await authed(author, 'POST', '/v1/posts', withBlock({type: 'video', attachmentId: videoId}))
+    expect(second.statusCode, second.body).toBe(409)
+  })
+
+  it('A-S3: rejects unsafe link-embed and video shapes through the API', async () => {
+    const author = await createVerifiedUser(`art-s3bad-${suffix}`, 'Article S3 Bad')
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['javascript embed url', {type: 'linkEmbed', url: 'javascript:alert(1)', title: 'Card'}],
+      ['embed without title', {type: 'linkEmbed', url: 'https://example.com/x'}],
+      ['video with http url', {type: 'video', url: 'http://example.com/x.mp4'}],
+      ['video with no source', {type: 'video'}],
+    ]
+    for (const [name, block] of cases) {
+      const res = await authed(author, 'POST', '/v1/posts', {
+        text: '',
+        article: {title: 'Bad', body: [{type: 'paragraph', spans: [{text: 'Text.'}]}, block]},
+        feed: 'forYou',
+        idempotencyKey: `s3bad-${suffix}-${randomUUID()}`,
+      })
+      expect(res.statusCode, `${name}: ${res.body}`).toBe(400)
+    }
   })
 })
