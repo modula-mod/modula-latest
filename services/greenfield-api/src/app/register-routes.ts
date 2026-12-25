@@ -92,6 +92,9 @@ import {registerPhase6sRoutes} from './register-phase6s-routes.js'
 import {registerPhase7fStoriesRoutes} from './register-phase7f-stories-routes.js'
 import {registerReelsRoutes} from './register-reels-routes.js'
 import {registerAdminPushRoutes} from './register-admin-push-routes.js'
+import {registerAdminRegistryRoutes} from './register-admin-registry-routes.js'
+import {registerAdminContentRoutes} from './register-admin-content-routes.js'
+import {registerAdminCoreRoutes} from './register-admin-core-routes.js'
 import {registerDirectoryRoutes} from '../directory/routes.js'
 import {registerPushRoutes} from './register-push-routes.js'
 import {registerAdminPushRulesRoutes} from './register-admin-push-rules-routes.js'
@@ -129,6 +132,7 @@ import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
+import {registerHintsPlacementsRoutes} from './register-hints-placements-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
 import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
@@ -167,6 +171,8 @@ import {registerIntelligenceCircuitRoutes} from '../intelligence/circuits/routes
 import {registerIntelligenceGovernanceRoutes} from '../intelligence/governance/routes.js'
 import {registerIntelligenceLedgerPrivacyRoutes} from '../intelligence/ledger-privacy/routes.js'
 import {registerAttachmentRoutes} from './register-attachment-routes.js'
+import {registerTaughtRoutineRoutes} from '../intelligence/taught-routines/routes.js'
+import {registerCollectRoutes} from './register-collect-routes.js'
 import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
 import {registerEventScheduleRoutes} from './register-event-schedule-routes.js'
@@ -425,6 +431,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
 
   const mutationsAllowed = config.mutationsEnabled
   await registerAttachmentRoutes(app, db, config, {writeConfig, feedConfig, mediaContentConfig, mutationsAllowed})
+  await registerTaughtRoutineRoutes(app, db, config, {writeConfig, profileConfig, mutationsAllowed})
+  await registerCollectRoutes(app, db, config, {writeConfig, profileConfig, mutationsAllowed})
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerEventScheduleRoutes(app, db, {profileConfig})
@@ -4255,6 +4263,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
   await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
   await registerAdminPushRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminRegistryRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminContentRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminCoreRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerDirectoryRoutes(app, db, config, greenfieldSessions)
   await registerAdminPushRulesRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerMolibooRoutes(app, db, config, {feedConfig, writeConfig})
@@ -4292,6 +4303,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerHintsPlacementsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
   await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})

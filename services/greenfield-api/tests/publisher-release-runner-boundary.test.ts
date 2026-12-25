@@ -972,15 +972,15 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
 
   it('refuses to roll back the forward-only founder approval boundary', async () => {
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('189_studio_rn_packages')
+    expect(sharedTip.rows[0]?.id).toBe('192_studio_rn_packages')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('189')
+    expect(sharedVersion.rows[0]?.value).toBe('192')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
     // back to 125; 125 is forward-only, so the next migrateDown refuses
     // and the tip stays 125. The scratch chain is re-applied to 132 at
-    // the end before testing the signing boundary on that same scratch database.
+    // the end; the shared primary database is untouched throughout.
     const scratchSuffix = randomUUID().replaceAll('-', '').slice(0, 12)
     const scratchDatabase = `modula_r2_rollback132_${scratchSuffix}`
     const scratchPool = new pg.Pool({connectionString: superuserUrl!})
@@ -1020,17 +1020,22 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
       expect(restoredTip.rows[0]?.id).toBe('132_greenfield_news_items')
       expect(restoredVersion.rows[0]?.value).toBe('132')
       await scratch.end()
-      // Dropping 188 destroys assigned principals. Exercise it only on an
-      // empty scratch schema and prove that 187 still rejects rollback.
+      // Rehearse migrations 188 through 192 with no assigned principals on this scratch database.
+      // Exercise their rollback only on this scratch schema and prove that
+      // 187 still rejects rollback; the shared primary database is untouched.
       for (const migration of await listMigrationFiles()) {
         const version = Number(migration.id.slice(0, 3))
-        if (version <= 132 || version > 188) continue
+        if (version <= 132 || version > 192) continue
         await fs.copyFile(migration.file, path.join(scratchDir, migration.name))
         await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'),
           path.join(scratchDir, migration.name.replace(/\.sql$/, '.down.sql')))
       }
-      expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('188_greenfield_principals')
-      expect(await migrateDown(scratchUrl, scratchDir)).toBe('188_greenfield_principals')
+      expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('192_studio_rn_packages')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('192_studio_rn_packages')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('191_greenfield_principals')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('190_taught_routines')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('189_collect_links')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('188_hint_reveals_note_placements')
       await expect(migrateDown(scratchUrl, scratchDir)).rejects.toThrow(/Founder approval policy is forward-only/i)
       const boundary = new pg.Client({connectionString: scratchUrl})
       await boundary.connect()
@@ -1039,9 +1044,9 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
           .toBe('187_founder_signing_approval')
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
           .toBe('187')
-        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_greenfield_principals'])
+        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines', '191_greenfield_principals', '192_studio_rn_packages'])
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
-          .toBe('188')
+          .toBe('192')
       } finally {
         await boundary.end()
       }

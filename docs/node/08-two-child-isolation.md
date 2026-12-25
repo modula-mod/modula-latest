@@ -54,10 +54,6 @@ real directory: a real Master must never certify a local-proof manifest.
   peer is resolved).
 - Federation tables are proof DDL applied by the test, not a numbered
   migration. No migration number was taken here.
-- The seam loader exposes an ack signer but no envelope signer, so the
-  test reads each node's own 0600 identity key from its own directory to
-  sign its outbox. A runtime mount needs a narrow envelope-signing
-  closure so the private key stays inside the loader.
 - Discovery records are supplied by the test; there is no directory
   client, no manifest renewal, no Master roots ceremony, and no
   destination-principal policy. The v1.0 envelope still names no
