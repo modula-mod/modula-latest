@@ -9,6 +9,7 @@ import {VERIFIED_BILLING_DEPENDENCY} from './verified-billing.js'
 
 type VerificationState = 'unverified' | 'pending' | 'under_review' | 'verified' | 'paused' | 'denied' | 'revoked'
 type ApplicationState = Exclude<VerificationState, 'unverified'>
+type AppealState = 'pending' | 'under_review' | 'accepted' | 'denied'
 
 const TRANSITIONS: Record<ApplicationState, Partial<Record<string, ApplicationState>>> = {
   pending: {start_review: 'under_review', deny: 'denied'},
@@ -26,8 +27,19 @@ export class VerificationService {
       paidTier?: PaidVerifiedTierService
       impersonation?: ImpersonationService
       trustedVerifiers?: TrustedVerifierService
+      /**
+       * Whether review decisions made through this instance are synthetic
+       * (QA fixtures). Routes pass `!verificationAdminEnabled`: decisions
+       * taken under the production admin gate are real and must not be
+       * stamped synthetic. Defaults to true (the historical QA behaviour).
+       */
+      syntheticDecisions?: boolean
     } = {},
   ) {}
+
+  private get syntheticDecisions() {
+    return this.dependencies.syntheticDecisions ?? true
+  }
 
   async me(accountId: string) {
     const status = await this.db.selectFrom('greenfield_verification_statuses').selectAll().where('account_id', '=', accountId).executeTakeFirst()
@@ -121,11 +133,63 @@ export class VerificationService {
   async listApplications(state?: string) {
     let query = this.db.selectFrom('greenfield_verification_applications')
       .innerJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'greenfield_verification_applications.account_id')
-      .select(['greenfield_verification_applications.application_id', 'greenfield_verification_applications.requested_type', 'greenfield_verification_applications.state', 'greenfield_verification_applications.revision', 'greenfield_verification_applications.created_at', 'greenfield_verification_applications.updated_at', 'greenfield_accounts.primary_handle'])
+      .select(['greenfield_verification_applications.application_id', 'greenfield_verification_applications.requested_type', 'greenfield_verification_applications.state', 'greenfield_verification_applications.statement', 'greenfield_verification_applications.review_reason', 'greenfield_verification_applications.reverification_due_at', 'greenfield_verification_applications.revision', 'greenfield_verification_applications.created_at', 'greenfield_verification_applications.updated_at', 'greenfield_accounts.primary_handle'])
       .orderBy('greenfield_verification_applications.created_at', 'asc')
     if (state) query = query.where('greenfield_verification_applications.state', '=', state as ApplicationState)
     const rows = await query.execute()
-    return rows.map(row => ({applicationId: row.application_id, handle: row.primary_handle, type: row.requested_type, state: row.state, revision: row.revision, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}))
+    return rows.map(row => ({applicationId: row.application_id, handle: row.primary_handle, type: row.requested_type, state: row.state, statement: row.statement, reviewReason: row.review_reason, reverificationDueAt: row.reverification_due_at?.toISOString() ?? null, revision: row.revision, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}))
+  }
+
+  async getApplicationForAdmin(applicationId: string) {
+    const application = await this.db.selectFrom('greenfield_verification_applications')
+      .innerJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'greenfield_verification_applications.account_id')
+      .select(['greenfield_verification_applications.application_id', 'greenfield_verification_applications.account_id', 'greenfield_verification_applications.requested_type', 'greenfield_verification_applications.state', 'greenfield_verification_applications.statement', 'greenfield_verification_applications.review_reason', 'greenfield_verification_applications.reverification_due_at', 'greenfield_verification_applications.revision', 'greenfield_verification_applications.created_at', 'greenfield_verification_applications.updated_at', 'greenfield_accounts.primary_handle'])
+      .where('greenfield_verification_applications.application_id', '=', applicationId)
+      .executeTakeFirst()
+    if (!application) notFound('Verification application not found')
+    const status = await this.db.selectFrom('greenfield_verification_statuses').selectAll().where('account_id', '=', application.account_id).executeTakeFirst()
+    const appeals = await this.db.selectFrom('greenfield_verification_appeals').selectAll().where('application_id', '=', applicationId).orderBy('created_at', 'asc').execute()
+    const events = await this.listEvents({applicationId, limit: 200})
+    return {
+      schemaVersion: 1,
+      application: {
+        applicationId: application.application_id, accountId: application.account_id, handle: application.primary_handle,
+        type: application.requested_type, state: application.state, statement: application.statement,
+        reviewReason: application.review_reason, reverificationDueAt: application.reverification_due_at?.toISOString() ?? null,
+        revision: application.revision, createdAt: application.created_at.toISOString(), updatedAt: application.updated_at.toISOString(),
+      },
+      status: status ? {
+        state: status.state, type: status.verification_type, effectiveAt: status.effective_at.toISOString(),
+        reverificationDueAt: status.reverification_due_at?.toISOString() ?? null, revision: status.revision,
+        verifiedVia: status.verified_via ?? null, verifiedByOrgId: status.verified_by_org_id ?? null,
+      } : null,
+      appeals: appeals.map(row => ({appealId: row.appeal_id, applicationId: row.application_id, state: row.state, statement: row.statement, reviewReason: row.review_reason, revision: row.revision, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()})),
+      events,
+    }
+  }
+
+  async listAppeals(state?: string) {
+    let query = this.db.selectFrom('greenfield_verification_appeals')
+      .innerJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'greenfield_verification_appeals.account_id')
+      .select(['greenfield_verification_appeals.appeal_id', 'greenfield_verification_appeals.application_id', 'greenfield_verification_appeals.state', 'greenfield_verification_appeals.statement', 'greenfield_verification_appeals.review_reason', 'greenfield_verification_appeals.revision', 'greenfield_verification_appeals.created_at', 'greenfield_verification_appeals.updated_at', 'greenfield_accounts.primary_handle'])
+      .orderBy('greenfield_verification_appeals.created_at', 'asc')
+    if (state) query = query.where('greenfield_verification_appeals.state', '=', state as AppealState)
+    const rows = await query.execute()
+    return rows.map(row => ({appealId: row.appeal_id, applicationId: row.application_id, handle: row.primary_handle, state: row.state, statement: row.statement, reviewReason: row.review_reason, revision: row.revision, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}))
+  }
+
+  async listEvents(input: {applicationId?: string; accountId?: string; limit?: number} = {}) {
+    const limit = Math.min(200, Math.max(1, Math.floor(input.limit ?? 50) || 50))
+    let query = this.db.selectFrom('greenfield_verification_events').selectAll()
+    if (input.applicationId) query = query.where('application_id', '=', input.applicationId)
+    if (input.accountId) query = query.where('account_id', '=', input.accountId)
+    const rows = await query.orderBy('occurred_at', 'desc').limit(limit).execute()
+    return rows.map(row => ({
+      eventId: row.event_id, accountId: row.account_id, applicationId: row.application_id, appealId: row.appeal_id,
+      eventType: row.event_type, fromState: row.from_state, toState: row.to_state, actorId: row.actor_id, reason: row.reason,
+      syntheticQaDecision: (row.audit_metadata as {syntheticQaDecision?: unknown} | null)?.syntheticQaDecision ?? null,
+      occurredAt: row.occurred_at.toISOString(),
+    }))
   }
 
   async transition(reviewerActorId: string, applicationId: string, input: Record<string, unknown>) {
@@ -193,7 +257,7 @@ export class VerificationService {
     await db.insertInto('greenfield_verification_events').values({
       event_id: uuidv7(), account_id: input.accountId, application_id: input.applicationId, appeal_id: input.appealId,
       event_type: input.eventType, from_state: input.from, to_state: input.to, actor_id: input.actorId,
-      reason: input.reason, audit_metadata: {syntheticQaDecision: input.eventType.startsWith('review_') || input.eventType.startsWith('appeal_')}, occurred_at: new Date(),
+      reason: input.reason, audit_metadata: {syntheticQaDecision: this.syntheticDecisions && isDecisionEvent(input.eventType)}, occurred_at: new Date(),
     }).execute()
   }
 
@@ -202,6 +266,15 @@ export class VerificationService {
     invalidatePublicIdentity(actors.map(row => row.id))
     try { await evaluateBadgesForActor(this.db, `actor-${accountId}`) } catch { /* badge evaluation never blocks a verification change */ }
   }
+}
+
+/**
+ * Review decisions are the events a reviewer causes: application transitions
+ * (review_*) and appeal review actions. User actions (application_created,
+ * appeal_created) are never decisions, synthetic or otherwise.
+ */
+function isDecisionEvent(eventType: string) {
+  return eventType.startsWith('review_') || eventType === 'appeal_start_review' || eventType === 'appeal_accept' || eventType === 'appeal_deny'
 }
 
 function presentApplication(row: {application_id: string; requested_type: string; state: string; statement: string | null; review_reason: string | null; reverification_due_at: Date | null; revision: number; created_at: Date; updated_at: Date}) {
