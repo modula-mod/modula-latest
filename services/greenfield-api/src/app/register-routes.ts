@@ -92,6 +92,7 @@ import {registerPhase6sRoutes} from './register-phase6s-routes.js'
 import {registerPhase7fStoriesRoutes} from './register-phase7f-stories-routes.js'
 import {registerReelsRoutes} from './register-reels-routes.js'
 import {registerAdminPushRoutes} from './register-admin-push-routes.js'
+import {registerAdminContentRoutes} from './register-admin-content-routes.js'
 import {registerDirectoryRoutes} from '../directory/routes.js'
 import {registerPushRoutes} from './register-push-routes.js'
 import {registerAdminPushRulesRoutes} from './register-admin-push-rules-routes.js'
@@ -4260,6 +4261,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
   await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
   await registerAdminPushRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminContentRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerDirectoryRoutes(app, db, config, greenfieldSessions)
   await registerAdminPushRulesRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerMolibooRoutes(app, db, config, {feedConfig, writeConfig})
