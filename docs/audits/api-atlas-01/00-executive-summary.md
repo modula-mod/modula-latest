@@ -15,7 +15,7 @@ Mutating routes: 823
 Read-only routes: 585
 Routes with request schemas: 487
 Routes with response schemas: 0
-Routes with automated tests: 1281
+Routes with automated tests: 1303
 Routes live-probed: 26 unique routes
 Routes with known callers: 540
 Database tables: 599
@@ -117,7 +117,7 @@ Every item above is expanded with evidence, impact, dependency and verification 
 ## Existing GreenField Capabilities Not Currently Used
 
 - Complete passkey/TOTP/recovery/session security APIs, developer/build coordination, module installation descriptors, generic verified MPS ModuleHost execution, and governed intelligence mission routes exist beyond current observed client usage.
-- 1128 registered routes have no statically observed product-client caller; 1010 are test-observed without a product-client caller. Per-route evidence is in `api-atlas.json`.
+- 1128 registered routes have no statically observed product-client caller; 1032 are test-observed without a product-client caller. Per-route evidence is in `api-atlas.json`.
 - Real AI provider adapters exist, but all real providers are unconfigured; only a development mock is available and excluded by the production resolver.
 
 ## Duplicate or Competing Implementations
