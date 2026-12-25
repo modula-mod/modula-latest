@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-24T01:50:07.315Z",
+  "capturedAt": "2026-12-25T17:05:00.125Z",
   "source": {
-    "branch": "feat/x499-teach-moliboo-1215",
-    "headAtCapture": "95e4e30bb591379f1520e8227b94eeab8d6530e6",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "2365e4db53e1a9b06d3d41e8046d54f329c3fabe70b33a2c22875c6a984470a9"
+    "branch": "feat/channels-pin-1225",
+    "headAtCapture": "12d744def4727da4fbe3ffebcf4bc84b5eb190fd",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "c97009ea0e6e28662c43b7a68b494cf4dbd7a347258d8a94fc8d1b5f5a520f3c"
   },
   "runtimeRoutes": [
     {
@@ -11608,6 +11608,24 @@
       "method": "DELETE",
       "url": "/v1/channels/:channelId/messages/:messageId",
       "path": "/v1/channels/:channelId/messages/:messageId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
       "prefix": "",
       "schema": null,
       "config": null,

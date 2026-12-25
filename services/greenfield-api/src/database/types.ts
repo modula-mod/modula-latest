@@ -2134,6 +2134,7 @@ export interface Database {
     media_kind: 'photo' | 'video' | 'voice' | null
     media_mime_type: string | null
     media_duration_seconds: number | null
+    pinned_at: Date | null
     created_at: Date
     updated_at: Date
     deleted_at: Date | null

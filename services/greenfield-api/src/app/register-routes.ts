@@ -2378,8 +2378,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   // ones, not a new policy:
   //   content (post/delete a message, create/cancel a poll) — the owner
   //     or any live Admin/Editor, exactly like post create/delete;
-  //   manage (create a channel, edit its title/description/icon) — the
-  //     owner or an Admin, the requireManager line updatePage uses;
+  //   manage (create a channel, edit its title/description/icon, pin
+  //     or unpin an announcement — migration 191) — the owner or an
+  //     Admin, the requireManager line updatePage uses;
   //   delete the channel itself — the owning account only, like
   //     deletePage. An identity the caller owns outright (their own
   //     organisation/team/secondary identity) is the owner at every line.
@@ -2602,6 +2603,46 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(deleted, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to delete channel message')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages/:messageId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const pinned = await channels.pinMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(pinned, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to pin channel message')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId/messages/:messageId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const unpinned = await channels.unpinMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(unpinned, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unpin channel message')
     }
   })
 
