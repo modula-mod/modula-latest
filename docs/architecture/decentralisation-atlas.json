@@ -6,8 +6,8 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "a64d7d3817860f0c7b162c037b2fb16b84160a2a",
-    "migrationTip": "190_taught_routines",
-    "migrationCount": 190,
+    "migrationTip": "193_channel_notification_preferences",
+    "migrationCount": 191,
     "counts": {
       "tables": 599,
       "byPrivacy": {

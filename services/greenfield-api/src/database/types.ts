@@ -2123,6 +2123,8 @@ export interface Database {
     actor_id: string
     account_id: string
     created_at: Date
+    notification_level: Generated<'all' | 'highlights' | 'none'>
+    muted: Generated<boolean>
   }
   greenfield_broadcast_channel_messages: {
     message_id: string

@@ -54,7 +54,7 @@ import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../d
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
-import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
+import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelNotificationPreferenceInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
 import {CommunityNoteService, type CommunityNoteCreateInput, type CommunityNoteRateInput} from '../domains/community-notes/service.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
@@ -2549,6 +2549,46 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(unfollowed, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to unfollow channel')
+    }
+  })
+
+  // Per-follower notification preference (migration 193): the level
+  // (all | highlights | none) and the channel mute flag on the viewer's
+  // follows row. Follower-only, like reacting/voting — a non-follower
+  // gets FORBIDDEN from the service, an invisible channel NOT_FOUND.
+  // Setting a preference is a primary-identity action, so the acting
+  // header is refused the same way it is on follow/unfollow.
+  app.get('/v1/channels/:channelId/notification-preference', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
+      const preference = await channels.getNotificationPreference(channelId, actorId)
+      return reply.send(successEnvelope(preference, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel notification preference')
+    }
+  })
+
+  app.put('/v1/channels/:channelId/notification-preference', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
+      const preference = await channels.setNotificationPreference(auth.accountId, actorId, channelId, (request.body ?? {}) as ChannelNotificationPreferenceInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(preference, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update channel notification preference')
     }
   })
 
