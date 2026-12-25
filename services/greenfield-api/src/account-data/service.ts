@@ -264,7 +264,7 @@ export class GreenfieldAccountDataService {
       await trx.updateTable('greenfield_sessions').set({authentication_method_id: null}).where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_authentication_methods').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_auth_identities').where('account_id', '=', accountId).execute()
-      // M1: the migration-188 trigger tombstones the principal in this
+      // M1: the migration-191 trigger tombstones the principal in this
       // same write. The row and principal are retained, never recycled.
       await trx.updateTable('greenfield_accounts').set({status: 'deleted', updated_at: now}).where('account_id', '=', accountId).execute()
       await trx.updateTable('greenfield_account_data_request_domains').set({state: 'SUCCEEDED', retention_decision: 'DELETE', completed_at: now, updated_at: now}).where('data_request_domain_id', '=', core.data_request_domain_id).execute()

@@ -304,16 +304,31 @@ describe('D06-VEC-06 record-set publication (AC1, U2)', () => {
     const check = verifyRecordSetDocument(document, roots, NOW)
     assert.equal(check.valid, true)
 
-    // A record set signed by another key is rejected wholesale.
+    // A record set signed by another key is rejected wholesale. The forged
+    // document claims the pinned master's key id (signer_key_id is stamped
+    // from the signer's keyId) but is signed with the attacker's key, so it
+    // fails under the one root it names: BAD_MASTER_SIGNATURE.
     const attacker = makeMasterSigner('attacker-01')
     const badDoc = buildRecordSetDocument(await dir.listRecords(), {
+      keyId: masterKey.keyId,
+      publicKeyDerBase64: attacker.publicKeyDerBase64,
+      sign: attacker.sign,
+    }, NOW)
+    assert.equal(badDoc.signer_key_id, masterKey.keyId)
+    const badCheck = verifyRecordSetDocument(badDoc, roots, NOW)
+    assert.equal(badCheck.valid, false)
+    assert.equal(badCheck.reason, 'BAD_MASTER_SIGNATURE')
+
+    // A document that honestly names its own unpinned signer refuses as
+    // UNKNOWN_MASTER_KEY: the named key id is not a pinned root at all.
+    const unpinnedDoc = buildRecordSetDocument(await dir.listRecords(), {
       keyId: attacker.keyId,
       publicKeyDerBase64: attacker.publicKeyDerBase64,
       sign: attacker.sign,
     }, NOW)
-    const badCheck = verifyRecordSetDocument(badDoc, roots, NOW)
-    assert.equal(badCheck.valid, false)
-    assert.equal(badCheck.reason, 'BAD_MASTER_SIGNATURE')
+    const unpinnedCheck = verifyRecordSetDocument(unpinnedDoc, roots, NOW)
+    assert.equal(unpinnedCheck.valid, false)
+    assert.equal(unpinnedCheck.reason, 'UNKNOWN_MASTER_KEY')
 
     // A tampered record breaks the digest — also wholesale.
     const tampered = JSON.parse(JSON.stringify(document))
@@ -782,7 +797,7 @@ describe('D06-VEC-11 Master key rotation (AC9, U7)', () => {
     assert.deepEqual(rootsAfter.map(r => r.keyId), ['master-new'])
     const afterCheck = verifyRecordSetDocument(oldDoc, rootsAfter, after)
     assert.equal(afterCheck.valid, false)
-    assert.equal(afterCheck.reason, 'BAD_MASTER_SIGNATURE')
+    assert.equal(afterCheck.reason, 'UNKNOWN_MASTER_KEY')
 
     // A peer that missed the rotation (old roots only) fails closed on a new-key document.
     const newDoc = await dir.publishRecordSet(
@@ -794,7 +809,7 @@ describe('D06-VEC-11 Master key rotation (AC9, U7)', () => {
       publicKeyDerBase64: oldMaster.publicKeyDerBase64,
     }], NOW)
     assert.equal(missed.valid, false)
-    assert.equal(missed.reason, 'BAD_MASTER_SIGNATURE')
+    assert.equal(missed.reason, 'UNKNOWN_MASTER_KEY')
   })
 
   it('a tampered rollover is rejected', async () => {
@@ -1039,7 +1054,7 @@ describe('D06-VEC-16 HTTP semantics', () => {
     })
     const attacker = makeMasterSigner('attacker-01')
     const badDoc = buildRecordSetDocument(await dir.listRecords(), {
-      keyId: attacker.keyId,
+      keyId: masterKey.keyId,
       publicKeyDerBase64: attacker.publicKeyDerBase64,
       sign: attacker.sign,
     }, NOW)
@@ -1161,5 +1176,53 @@ describe('D06-VEC-17b local_proof re-issue withdraws certification', () => {
     assert.equal(record.status, 'certified')
     assert.equal(record.trust_level, 'certified')
     assert.equal(record.certified_at, certified.certified_at)
+  })
+})
+
+describe('D06-VEC-18 signer key-id binding', () => {
+  it('the builder stamps signer_key_id and a correctly bound document verifies; cross-bound and unpinned documents refuse', async () => {
+    const dir = service()
+    const rootA = makeMasterSigner('master-a')
+    const rootB = makeMasterSigner('master-b')
+    const roots = [
+      {keyId: rootA.keyId, publicKeyDerBase64: rootA.publicKeyDerBase64},
+      {keyId: rootB.keyId, publicKeyDerBase64: rootB.publicKeyDerBase64},
+    ]
+    const nodeId = mintTestNodeId()
+    const key = makeKey('node-identity-01')
+    await registerCertified(dir, productionManifest(nodeId, key, {shortName: 'proof-bound'}), key)
+    const records = await dir.listRecords()
+
+    // Correctly bound: signed by A, claims A, verifies with both roots pinned.
+    const good = buildRecordSetDocument(records, {
+      keyId: rootA.keyId,
+      publicKeyDerBase64: rootA.publicKeyDerBase64,
+      sign: rootA.sign,
+    }, NOW)
+    assert.equal(good.signer_key_id, 'master-a')
+    assert.equal(verifyRecordSetDocument(good, roots, NOW).valid, true)
+
+    // Signed by A but claiming B: verified only under B, so it refuses.
+    const crossBound = buildRecordSetDocument(records, {
+      keyId: rootB.keyId,
+      publicKeyDerBase64: rootA.publicKeyDerBase64,
+      sign: rootA.sign,
+    }, NOW)
+    assert.equal(crossBound.signer_key_id, 'master-b')
+    const crossCheck = verifyRecordSetDocument(crossBound, roots, NOW)
+    assert.equal(crossCheck.valid, false)
+    assert.equal(crossCheck.reason, 'BAD_MASTER_SIGNATURE')
+
+    // Naming an unpinned key id refuses even though the signature is
+    // self-consistent under that unpinned key.
+    const stranger = makeMasterSigner('master-stranger')
+    const unpinned = buildRecordSetDocument(records, {
+      keyId: stranger.keyId,
+      publicKeyDerBase64: stranger.publicKeyDerBase64,
+      sign: stranger.sign,
+    }, NOW)
+    const unpinnedCheck = verifyRecordSetDocument(unpinned, roots, NOW)
+    assert.equal(unpinnedCheck.valid, false)
+    assert.equal(unpinnedCheck.reason, 'UNKNOWN_MASTER_KEY')
   })
 })

@@ -514,49 +514,49 @@
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 336,
+      "line": 339,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// duration, so a placeholder can only be the server's own reading"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 338,
+      "line": 341,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "...(result.placeholder ? {"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 339,
+      "line": 342,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 339,
+      "line": 342,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 381,
+      "line": 384,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// already authorised to read: the placeholder is never more public"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 382,
+      "line": 385,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// than the picture, and there is no placeholder endpoint."
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 383,
+      "line": 386,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: row.status === 'ready' && (row.kind === 'image' || row.kind === 'video')"
@@ -4933,49 +4933,49 @@
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 336,
+      "line": 339,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// duration, so a placeholder can only be the server's own reading"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 338,
+      "line": 341,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "...(result.placeholder ? {"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 339,
+      "line": 342,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 339,
+      "line": 342,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 381,
+      "line": 384,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// already authorised to read: the placeholder is never more public"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 382,
+      "line": 385,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// than the picture, and there is no placeholder endpoint."
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 383,
+      "line": 386,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: row.status === 'ready' && (row.kind === 'image' || row.kind === 'video')"

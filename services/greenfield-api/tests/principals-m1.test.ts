@@ -1,4 +1,4 @@
-import {rm} from 'node:fs/promises'
+import {readFile, rm} from 'node:fs/promises'
 
 import {isPrincipalId, mintPrincipalId, parsePrincipalId} from '@modula/greenfield-identity'
 import {sql} from 'kysely'
@@ -33,13 +33,13 @@ describe('GreenField principal format (frozen 2026-12-14)', () => {
 })
 
 /**
- * M1 principals (migration 188) on disposable Postgres: registration
+ * M1 principals (migration 191) on disposable Postgres: registration
  * dual-write with no API leak, expand-only nullable column, idempotent
  * batched backfill under concurrency and forced mint collisions, database
  * immutability, and deletion tombstoning that can never be recycled.
  * No delegation, no node identity, no production data.
  */
-describeIfDb('GreenField M1 principals (migration 188)', () => {
+describeIfDb('GreenField M1 principals (migration 191)', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']
   let suffix = ''
@@ -92,10 +92,10 @@ describeIfDb('GreenField M1 principals (migration 188)', () => {
       .executeTakeFirstOrThrow()
   }
 
-  it('is expand-only: schema 188, nullable unique column, format enforced', async () => {
+  it('is expand-only: schema 191, nullable unique column, format enforced', async () => {
     const version = await db.selectFrom('schema_metadata').select('value')
       .where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('188')
+    expect(version.value).toBe('191')
     const columns = await sql<{column_name: string; is_nullable: string}>`
       SELECT column_name, is_nullable FROM information_schema.columns
       WHERE table_name = 'greenfield_accounts'
@@ -224,6 +224,13 @@ describeIfDb('GreenField M1 principals (migration 188)', () => {
     const deleted = await row(accountId)
     expect(deleted.principal_id).toBe(before.principal_id)
     expect(deleted.principal_tombstoned_at).not.toBeNull()
+    // Rehearse the exact down file within a disposable transaction, even if a later migration exists.
+    const rollback = await readFile(new URL('../migrations/191_greenfield_principals.down.sql', import.meta.url), 'utf8')
+    await expect(db.transaction().execute(async trx => {
+      await sql.raw(rollback).execute(trx)
+      throw new Error('Assigned principal rollback unexpectedly succeeded')
+    })).rejects.toThrow(/Cannot remove assigned or tombstoned principals/)
+    expect((await row(accountId)).principal_id).toBe(before.principal_id)
     await expect(db.updateTable('greenfield_accounts')
       .set({principal_tombstoned_at: null}).where('account_id', '=', accountId).execute())
       .rejects.toThrow(/immutable/)

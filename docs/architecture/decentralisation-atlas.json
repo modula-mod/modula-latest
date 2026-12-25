@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "cf229a90d718db03c45ab3348f3c3716017f0735",
-    "migrationTip": "188_greenfield_principals",
-    "migrationCount": 188,
+    "migrationTip": "191_greenfield_principals",
+    "migrationCount": 191,
     "counts": {
-      "tables": 592,
+      "tables": 599,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
-        "secret": 30,
+        "account-private": 290,
+        "secret": 31,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 162,
+        "replicable": 164,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 341
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 464,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -38,13 +38,13 @@
         "data-platform": 8,
         "developer": 19,
         "discovery": 7,
-        "gubic": 10,
-        "intelligence": 43,
+        "gubic": 11,
+        "intelligence": 46,
         "live": 11,
         "mail": 11,
-        "media": 2,
+        "media": 4,
         "messaging": 22,
-        "modules": 98,
+        "modules": 99,
         "moliboo": 33,
         "newsroom": 3,
         "notifications": 12,
@@ -196,7 +196,7 @@
         "principal_id is the stable global portable identity, distinct from node-local account_id (V2 greenfield.protocol.identity).",
         "account_id is node-local and may differ after relocation.",
         "ADR-007: no custom DID method for account IDs; the principal format must reconcile with that (D02).",
-        "Format frozen by Andrei 2026-12-14: gf-principal:<uuidv7> (M1, migration 188; immutable, tombstoned on deletion, no node identity can resolve it yet)."
+        "Format frozen by Andrei 2026-12-14: gf-principal:<uuidv7> (M1, migration 191; immutable, tombstoned on deletion, no node identity can resolve it yet)."
       ],
       "open": [
         "Handles: portable, node-qualified, or re-issued (V2: may need qualification or collision resolution; not guaranteed globally unchanged)."
@@ -891,7 +891,7 @@
       "replication": "metadata-only",
       "classificationRule": "R-accounts",
       "classificationSource": "rule",
-      "notes": "Identity metadata may move as the principal mapping. The node-local account_id is NOT portable; principal_id (gf-principal:<uuidv7>, frozen 2026-12-14, migration 188) is the stable global identity, immutable once assigned and tombstoned on deletion. No node identity can resolve it yet."
+      "notes": "Identity metadata may move as the principal mapping. The node-local account_id is NOT portable; principal_id (gf-principal:<uuidv7>, frozen 2026-12-14, migration 191) is the stable global identity, immutable once assigned and tombstoned on deletion. No node identity can resolve it yet."
     },
     {
       "table": "greenfield_active_assembly_profile",
@@ -1649,6 +1649,32 @@
       "classificationRule": "R-close-friends",
       "classificationSource": "rule",
       "notes": "Close-friends membership is private to the owner."
+    },
+    {
+      "table": "greenfield_collect_links",
+      "introducedIn": "189_collect_links.sql",
+      "source": "migration",
+      "owner": "media",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "secret",
+      "replication": "non-replicable",
+      "classificationRule": "R-collect-links",
+      "classificationSource": "rule",
+      "notes": "Collect link token hashes (498); hash-only, never moves."
+    },
+    {
+      "table": "greenfield_collect_submissions",
+      "introducedIn": "189_collect_links.sql",
+      "source": "migration",
+      "owner": "media",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-collect-submissions",
+      "classificationSource": "rule",
+      "notes": "Quarantined Collect submissions (498), node-local."
     },
     {
       "table": "greenfield_collections",
@@ -3207,6 +3233,19 @@
       "classificationRule": "R-gubic-activity-sharing",
       "classificationSource": "rule",
       "notes": "The opt-in friend-activity choice moves with the account; no row means private."
+    },
+    {
+      "table": "greenfield_gubic_hint_reveals",
+      "introducedIn": "188_hint_reveals_note_placements.sql",
+      "source": "migration",
+      "owner": "gubic",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-gubic-hint-reveals",
+      "classificationSource": "rule",
+      "notes": "Private hint reveal state per exact game version (495); hints themselves live in the reviewed submission manifest."
     },
     {
       "table": "greenfield_gubic_library_items",
@@ -6430,6 +6469,19 @@
       "classificationSource": "rule"
     },
     {
+      "table": "greenfield_vault_note_placements",
+      "introducedIn": "188_hint_reveals_note_placements.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-vault-note-placements",
+      "classificationSource": "rule",
+      "notes": "Note-to-folder placements separate from content (497); moves with the account records."
+    },
+    {
       "table": "greenfield_verification_appeals",
       "introducedIn": "076_greenfield_premium_entitlements.sql",
       "source": "migration",
@@ -6857,6 +6909,42 @@
     {
       "table": "intelligence_runs",
       "introducedIn": "056_gai01_governed_intelligence.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_taught_revisions",
+      "introducedIn": "190_taught_routines.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_taught_routines",
+      "introducedIn": "190_taught_routines.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_taught_trials",
+      "introducedIn": "190_taught_routines.sql",
       "source": "migration",
       "owner": "intelligence",
       "writer": "greenfield-api",

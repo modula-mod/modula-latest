@@ -61,7 +61,9 @@ export function isServableForDirectFetch(record: StoredDirectoryRecord): boolean
  * Build the Master-signed record-set document (D04 §1, D05 D05-8, U2
  * formalised as-is: `greenfield-directory-document/1.0`, records,
  * issued_at, expires_at ≤ 24h, digest, signature). Records are sorted by
- * node_id so publication is deterministic.
+ * node_id so publication is deterministic. The payload stamps
+ * `signer_key_id` with the signing key's id, inside the signed digest, so
+ * verifiers check the signature only under that one pinned Master root.
  */
 export function buildRecordSetDocument(
   records: StoredDirectoryRecord[],
@@ -89,6 +91,7 @@ export function buildRecordSetDocument(
     records: publicRecords,
     issued_at: now.toISOString(),
     expires_at: new Date(now.getTime() + DIRECTORY_DOCUMENT_TTL_MS).toISOString(),
+    signer_key_id: signer.keyId,
   }
   const digest = sha256Hex(canonicalJsonStringify(payload))
   const signature = signer.sign(canonicalSignableBytes(payload))
