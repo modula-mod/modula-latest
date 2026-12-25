@@ -6197,6 +6197,7 @@
   "GET /v1/channels/:channelId/messages": {
     "reads": [
       "greenfield_broadcast_channel_message_reactions",
+      "greenfield_broadcast_channel_message_views",
       "greenfield_broadcast_channel_messages",
       "greenfield_broadcast_channel_poll_options",
       "greenfield_broadcast_channel_poll_votes",
@@ -6212,13 +6213,15 @@
       "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
       "services/greenfield-api/src/domains/channels/service.ts#messageDtos",
       "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
-      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries"
+      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
     ]
   },
   "POST /v1/channels/:channelId/messages": {
     "reads": [
       "actors",
       "greenfield_broadcast_channel_message_reactions",
+      "greenfield_broadcast_channel_message_views",
       "greenfield_broadcast_channel_messages",
       "greenfield_broadcast_channel_poll_options",
       "greenfield_broadcast_channel_poll_votes",
@@ -6239,7 +6242,8 @@
       "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
       "services/greenfield-api/src/domains/channels/service.ts#postMessage",
       "services/greenfield-api/src/domains/channels/service.ts#publish",
-      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries"
+      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
     ]
   },
   "DELETE /v1/channels/:channelId/messages/:messageId": {
@@ -6368,6 +6372,7 @@
       "actors",
       "greenfield_broadcast_channel_follows",
       "greenfield_broadcast_channel_message_reactions",
+      "greenfield_broadcast_channel_message_views",
       "greenfield_broadcast_channel_messages",
       "greenfield_broadcast_channel_poll_options",
       "greenfield_broadcast_channel_poll_votes",
@@ -6390,7 +6395,8 @@
       "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
       "services/greenfield-api/src/domains/channels/service.ts#publish",
       "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries",
-      "services/greenfield-api/src/domains/channels/service.ts#setReaction"
+      "services/greenfield-api/src/domains/channels/service.ts#setReaction",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
     ]
   },
   "GET /v1/channels/:channelId/messages/:messageId/reactions": {
@@ -6408,6 +6414,25 @@
       "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
       "services/greenfield-api/src/domains/channels/service.ts#loadVisibleMessage",
       "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries"
+    ]
+  },
+  "POST /v1/channels/:channelId/messages/:messageId/view": {
+    "reads": [
+      "greenfield_broadcast_channel_message_views",
+      "greenfield_broadcast_channel_messages",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [
+      "greenfield_broadcast_channel_message_views"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
+      "services/greenfield-api/src/domains/channels/service.ts#loadVisibleMessage",
+      "services/greenfield-api/src/domains/channels/service.ts#recordMessageView",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
     ]
   },
   "GET /v1/collect/links": {

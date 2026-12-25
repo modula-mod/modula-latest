@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-24T01:50:07.315Z",
+  "capturedAt": "2026-12-25T17:02:43.350Z",
   "source": {
-    "branch": "feat/x499-teach-moliboo-1215",
-    "headAtCapture": "95e4e30bb591379f1520e8227b94eeab8d6530e6",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "2365e4db53e1a9b06d3d41e8046d54f329c3fabe70b33a2c22875c6a984470a9"
+    "branch": "feat/channels-view-counts-1225",
+    "headAtCapture": "12d744def4727da4fbe3ffebcf4bc84b5eb190fd",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "97d01126eff8c1ad650b9a59b9dc53780f66083acc6dd938634bd704da3b06f9"
   },
   "runtimeRoutes": [
     {
@@ -11617,6 +11617,15 @@
       "method": "POST",
       "url": "/v1/channels/:channelId/messages/:messageId/react",
       "path": "/v1/channels/:channelId/messages/:messageId/react",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/view",
+      "path": "/v1/channels/:channelId/messages/:messageId/view",
       "prefix": "",
       "schema": null,
       "config": null,

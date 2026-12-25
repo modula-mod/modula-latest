@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 190 ordered up migrations, latest `190_taught_routines.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 191 ordered up migrations, latest `192_channel_message_views.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 599
-- Tables with API/worker source references: 573
+- Production tables: 600
+- Tables with API/worker source references: 574
 - Orphan candidates requiring manual confirmation: 26
 - Write-only candidates: 44
 - Read-only candidates: 41
@@ -1578,6 +1578,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/domains/channels/service.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `greenfield_broadcast_channel_message_views`
+
+- Purpose: application state for greenfield broadcast channel message views
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `192_channel_message_views.sql`
+- Routes reading: `GET /v1/channels/:channelId/messages`, `POST /v1/channels/:channelId/messages`, `POST /v1/channels/:channelId/messages/:messageId/react`, `POST /v1/channels/:channelId/messages/:messageId/view`
+- Routes writing: `POST /v1/channels/:channelId/messages/:messageId/view`
+- API/worker source reads: `services/greenfield-api/src/domains/channels/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/channels/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `greenfield_broadcast_channel_messages`
 
 - Purpose: application state for greenfield broadcast channel messages
@@ -1589,7 +1606,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `143_broadcast_channels.sql`
-- Routes reading: `GET /v1/channels`, `POST /v1/channels`, `GET /v1/channels/:channelId`, `PATCH /v1/channels/:channelId`, `GET /v1/channels/:channelId/feed.atom`, `DELETE /v1/channels/:channelId/follow`, `POST /v1/channels/:channelId/follow`, `GET /v1/channels/:channelId/messages`, `POST /v1/channels/:channelId/messages`, `DELETE /v1/channels/:channelId/messages/:messageId`, `GET /v1/channels/:channelId/messages/:messageId/poll`, `PATCH /v1/channels/:channelId/messages/:messageId/poll`, `POST /v1/channels/:channelId/messages/:messageId/poll`, `POST /v1/channels/:channelId/messages/:messageId/poll/vote`, `POST /v1/channels/:channelId/messages/:messageId/react`, `GET /v1/channels/:channelId/messages/:messageId/reactions`, `GET /v1/me/background-delta`
+- Routes reading: `GET /v1/channels`, `POST /v1/channels`, `GET /v1/channels/:channelId`, `PATCH /v1/channels/:channelId`, `GET /v1/channels/:channelId/feed.atom`, `DELETE /v1/channels/:channelId/follow`, `POST /v1/channels/:channelId/follow`, `GET /v1/channels/:channelId/messages`, `POST /v1/channels/:channelId/messages`, `DELETE /v1/channels/:channelId/messages/:messageId`, `GET /v1/channels/:channelId/messages/:messageId/poll`, `PATCH /v1/channels/:channelId/messages/:messageId/poll`, `POST /v1/channels/:channelId/messages/:messageId/poll`, `POST /v1/channels/:channelId/messages/:messageId/poll/vote`, `POST /v1/channels/:channelId/messages/:messageId/react`, `GET /v1/channels/:channelId/messages/:messageId/reactions`, `POST /v1/channels/:channelId/messages/:messageId/view`, `GET /v1/me/background-delta`
 - Routes writing: `POST /v1/channels/:channelId/messages`, `DELETE /v1/channels/:channelId/messages/:messageId`
 - API/worker source reads: `services/greenfield-api/src/domains/channels/portable-feeds.ts`, `services/greenfield-api/src/domains/channels/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/channels/service.ts`
@@ -1657,7 +1674,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `143_broadcast_channels.sql`
-- Routes reading: `GET /v1/channels`, `POST /v1/channels`, `DELETE /v1/channels/:channelId`, `GET /v1/channels/:channelId`, `PATCH /v1/channels/:channelId`, `GET /v1/channels/:channelId/feed.atom`, `DELETE /v1/channels/:channelId/follow`, `POST /v1/channels/:channelId/follow`, `GET /v1/channels/:channelId/messages`, `POST /v1/channels/:channelId/messages`, `DELETE /v1/channels/:channelId/messages/:messageId`, `GET /v1/channels/:channelId/messages/:messageId/poll`, `PATCH /v1/channels/:channelId/messages/:messageId/poll`, `POST /v1/channels/:channelId/messages/:messageId/poll`, `POST /v1/channels/:channelId/messages/:messageId/poll/vote`, `POST /v1/channels/:channelId/messages/:messageId/react`, `GET /v1/channels/:channelId/messages/:messageId/reactions`, `GET /v1/me/background-delta`, `GET /v1/me/channel-subscriptions.opml`, `POST /v1/me/channel-subscriptions/import`, `POST /v1/me/channel-subscriptions/import/preview`, `GET /v1/me/identities/:actorId/summary`, `POST /v1/me/identities/:actorId/transfers`, `POST /v1/me/identity-transfers/:transferId/accept`, `GET /v1/pages/:actorId/communities`
+- Routes reading: `GET /v1/channels`, `POST /v1/channels`, `DELETE /v1/channels/:channelId`, `GET /v1/channels/:channelId`, `PATCH /v1/channels/:channelId`, `GET /v1/channels/:channelId/feed.atom`, `DELETE /v1/channels/:channelId/follow`, `POST /v1/channels/:channelId/follow`, `GET /v1/channels/:channelId/messages`, `POST /v1/channels/:channelId/messages`, `DELETE /v1/channels/:channelId/messages/:messageId`, `GET /v1/channels/:channelId/messages/:messageId/poll`, `PATCH /v1/channels/:channelId/messages/:messageId/poll`, `POST /v1/channels/:channelId/messages/:messageId/poll`, `POST /v1/channels/:channelId/messages/:messageId/poll/vote`, `POST /v1/channels/:channelId/messages/:messageId/react`, `GET /v1/channels/:channelId/messages/:messageId/reactions`, `POST /v1/channels/:channelId/messages/:messageId/view`, `GET /v1/me/background-delta`, `GET /v1/me/channel-subscriptions.opml`, `POST /v1/me/channel-subscriptions/import`, `POST /v1/me/channel-subscriptions/import/preview`, `GET /v1/me/identities/:actorId/summary`, `POST /v1/me/identities/:actorId/transfers`, `POST /v1/me/identity-transfers/:transferId/accept`, `GET /v1/pages/:actorId/communities`
 - Routes writing: `POST /v1/channels`, `DELETE /v1/channels/:channelId`, `PATCH /v1/channels/:channelId`, `POST /v1/me/identity-transfers/:transferId/accept`
 - API/worker source reads: `services/greenfield-api/src/domains/channels/portable-feeds.ts`, `services/greenfield-api/src/domains/channels/service.ts`, `services/greenfield-api/src/domains/company-pages/service.ts`, `services/greenfield-api/src/domains/identity-transfer/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/channels/service.ts`, `services/greenfield-api/src/domains/identity-transfer/service.ts`

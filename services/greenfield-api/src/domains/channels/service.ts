@@ -4,6 +4,7 @@ import type {
   BroadcastChannelDto,
   BroadcastChannelFollowState,
   BroadcastChannelMessageDto,
+  BroadcastChannelMessageViewState,
   BroadcastChannelPollDto,
   BroadcastChannelReactionType,
   BroadcastChannelReactionSummary,
@@ -47,7 +48,12 @@ type ChannelPollRow = Database['greenfield_broadcast_channel_polls']
  * blocked or muted, or who blocked the viewer, makes the channel read
  * as missing. Counts (followers, messages, reactions) are computed by
  * query, not denormalized — the feeds (136) and post-poll (137)
- * precedent. Media is a stored HTTPS URL the client uploads through the
+ * precedent. Announcement views (migration 192) follow the story-views
+ * pattern (migration 028): one row per (message, viewer), first view
+ * counts, repeats never double-count, count computed by query like the
+ * rest; only authenticated viewers are recorded, and the count is
+ * exposed only to the message author (the channel owner). Media is a
+ * stored HTTPS URL the client uploads through the
  * existing media pipeline; the server never fetches it, so the URL is
  * validated syntactically only (no SSRF surface).
  *
@@ -513,6 +519,37 @@ export class BroadcastChannelService {
     return summaries.get(messageId) ?? {total: 0, viewerReaction: null, byType: {}}
   }
 
+  // -- Views (migration 192) ----------------------------------------------
+
+  /**
+   * Record an authenticated viewer's view of an announcement, following
+   * the story-views pattern (migration 028): the (message, viewer) pair
+   * is the key, the insert is on-conflict-do-nothing, so the first view
+   * counts and repeats are idempotent. Any viewer who can see the
+   * message can record a view — viewing is not gated on following,
+   * unlike reacting or voting — and blocks/mutes apply through
+   * loadVisibleMessage. No audit row or outbox event per view: views
+   * are private analytics data (the stories / reels recordView
+   * precedent). The returned count follows the DTO rule: only the
+   * message author (the channel owner) sees it.
+   */
+  async recordMessageView(
+    actorId: string,
+    channelId: string,
+    messageId: string,
+  ): Promise<BroadcastChannelMessageViewState> {
+    const message = await this.loadVisibleMessage(channelId, messageId, actorId)
+    const inserted = await this.db.insertInto('greenfield_broadcast_channel_message_views').values({
+      message_id: message.message_id, actor_id: actorId, viewed_at: new Date(),
+    }).onConflict(conflict => conflict.columns(['message_id', 'actor_id']).doNothing())
+      .executeTakeFirst()
+    const counted = Number(inserted.numInsertedOrUpdatedRows ?? 0) > 0
+    const viewCount = actorId === message.author_actor_id
+      ? (await this.viewCounts([message.message_id])).get(message.message_id) ?? 0
+      : null
+    return {channelId: message.channel_id, messageId: message.message_id, viewed: true, counted, viewCount}
+  }
+
   // -- Polls (P6 machinery, attached to a message) ------------------------
 
   async createPoll(
@@ -760,10 +797,11 @@ export class BroadcastChannelService {
   private async messageDtos(rows: MessageRow[], viewerActorId: string | null): Promise<BroadcastChannelMessageDto[]> {
     if (rows.length === 0) return []
     const messageIds = rows.map(row => row.message_id)
-    const [pollRows, summaries] = await Promise.all([
+    const [pollRows, summaries, views] = await Promise.all([
       this.db.selectFrom('greenfield_broadcast_channel_polls').selectAll()
         .where('message_id', 'in', messageIds).where('deleted_at', 'is', null).execute(),
       this.reactionSummaries(messageIds, viewerActorId),
+      this.viewCounts(messageIds),
     ])
     const channelIds = new Map(rows.map(row => [row.message_id, row.channel_id]))
     const polls = await this.pollDtos(pollRows, channelIds, viewerActorId)
@@ -784,11 +822,27 @@ export class BroadcastChannelService {
         } : null,
         poll,
         reactions: summaries.get(row.message_id) ?? {total: 0, viewerReaction: null, byType: {}},
+        // Owner-only: the count is populated only for the message
+        // author (the channel owner); every other reader gets null.
+        viewCount: viewerActorId !== null && viewerActorId === row.author_actor_id
+          ? views.get(row.message_id) ?? 0
+          : null,
         version: row.version,
         createdAt: row.created_at.toISOString(),
         updatedAt: row.updated_at.toISOString(),
       }
     })
+  }
+
+  /** Distinct-viewer counts per message (migration 192), computed by query like every other channel count. */
+  private async viewCounts(messageIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>()
+    if (messageIds.length === 0) return counts
+    const rows = await this.db.selectFrom('greenfield_broadcast_channel_message_views').select([
+      'message_id', sql<number>`count(*)::int`.as('count'),
+    ]).where('message_id', 'in', messageIds).groupBy('message_id').execute()
+    for (const row of rows) counts.set(row.message_id, row.count)
+    return counts
   }
 
   private async reactionSummaries(messageIds: string[], viewerActorId: string | null): Promise<Map<string, BroadcastChannelReactionSummary>> {

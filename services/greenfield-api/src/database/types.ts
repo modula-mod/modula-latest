@@ -2146,6 +2146,11 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_broadcast_channel_message_views: {
+    message_id: string
+    actor_id: string
+    viewed_at: Date
+  }
   greenfield_broadcast_channel_polls: {
     poll_id: string
     message_id: string
