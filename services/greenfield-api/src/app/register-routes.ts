@@ -5,12 +5,15 @@ import {
   isModulaHandle,
   type AtmosphereFeedMode,
   type BroadcastChannelReactionType,
+  type CreateArticleSeriesInput,
   type CreatePostInput,
   type CreateReportInput,
   type ModerationActionType,
   type PostArticlePatchInput,
   type ReportStatus,
   type SearchType,
+  type SetArticleSeriesItemsInput,
+  type UpdateArticleSeriesInput,
   type UpdatePostInput,
 } from '@modula/api-contracts'
 import {createHash} from 'node:crypto'
@@ -54,6 +57,8 @@ import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../d
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
+import {normalizeArticleTagQuery} from '../domains/posts/article-tags.js'
+import {ArticleSeriesService} from '../domains/posts/series.js'
 import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
 import {CommunityNoteService, type CommunityNoteCreateInput, type CommunityNoteRateInput} from '../domains/community-notes/service.js'
 import {PostWriteService} from '../domains/posts/writes.js'
@@ -318,6 +323,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
   const postArticles = new PostArticleService(db, config)
+  const articleSeries = new ArticleSeriesService(db, config)
   const channels = new BroadcastChannelService(db, config)
   const communityNotes = new CommunityNoteService(db, config)
   const reactions = new ReactionService(db)
@@ -2864,6 +2870,103 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(updated, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to update post article')
+    }
+  })
+
+  // Articles A-S2 (migration 194): browse articles by one author-supplied
+  // tag. A dedicated listing rather than a parameter on the home feeds:
+  // the feeds are ranked/curated surfaces with their own cursor schemes,
+  // while a tag page is a plain chronological browse like the profile
+  // posts listing (which is where the `createdAt|id` cursor comes from).
+  // Public articles only — a listing never widens an article's audience.
+  app.get('/v1/articles', feedConfig, async (request, reply) => {
+    try {
+      const query = request.query as Record<string, unknown>
+      const tag = normalizeArticleTagQuery(query.tag)
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const items = await posts.listArticlesByTag(tag, limit, cursor, request.auth?.actorId ?? null)
+      const page = toCursorPage(items, limit, item => `${item.createdAt}|${item.id}`)
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load articles by tag')
+    }
+  })
+
+  // Articles A-S2: author series. Only the author mutates a series, and
+  // only their own articles can be listed in it; reads resolve every
+  // item through the post read policy, so a series never leaks an
+  // article the viewer could not open directly.
+  app.post('/v1/article-series', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    try {
+      const created = await articleSeries.createSeries(auth.actorId, request.body as CreateArticleSeriesInput)
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create article series')
+    }
+  })
+
+  app.get('/v1/article-series/:seriesId', feedConfig, async (request, reply) => {
+    try {
+      const {seriesId} = request.params as {seriesId: string}
+      const series = await articleSeries.getSeries(seriesId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(series, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article series')
+    }
+  })
+
+  app.patch('/v1/article-series/:seriesId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {seriesId} = request.params as {seriesId: string}
+      const updated = await articleSeries.updateSeries(auth.actorId, seriesId, request.body as UpdateArticleSeriesInput)
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update article series')
+    }
+  })
+
+  app.delete('/v1/article-series/:seriesId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {seriesId} = request.params as {seriesId: string}
+      await articleSeries.deleteSeries(auth.actorId, seriesId)
+      return reply.send(successEnvelope({deleted: true, seriesId}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete article series')
+    }
+  })
+
+  app.put('/v1/article-series/:seriesId/items', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {seriesId} = request.params as {seriesId: string}
+      const updated = await articleSeries.setItems(auth.actorId, seriesId, request.body as SetArticleSeriesItemsInput)
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to set article series items')
+    }
+  })
+
+  app.get('/v1/profiles/:handle/article-series', feedConfig, async (request, reply) => {
+    try {
+      const {handle} = request.params as {handle: string}
+      if (!isModulaHandle(handle)) return sendError(reply, 'VALIDATION_FAILED', 'Invalid handle', request.id)
+      const series = await articleSeries.listForHandle(handle, request.auth?.actorId ?? null)
+      if (!series) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      return reply.send(successEnvelope({items: series}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article series')
     }
   })
 

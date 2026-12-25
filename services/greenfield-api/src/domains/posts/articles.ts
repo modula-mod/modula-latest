@@ -12,7 +12,9 @@ import {
   renderArticleHtml,
   type NormalizedArticleInput,
 } from './article-content.js'
+import {normalizeArticleTags} from './article-tags.js'
 import {PostRepository} from './repository.js'
+import {ArticleSeriesService} from './series.js'
 import type {PostWriteContext} from './writes.js'
 
 type DbTransaction = Transaction<Database>
@@ -38,6 +40,7 @@ function domainError(code: string, message: string): Error & {code: string} {
  */
 export class PostArticleService {
   private readonly posts: PostRepository
+  private readonly series: ArticleSeriesService
   private readonly publicApiUrl: string
 
   constructor(
@@ -45,6 +48,7 @@ export class PostArticleService {
     config: AppConfig,
   ) {
     this.posts = new PostRepository(db, config.publicApiUrl)
+    this.series = new ArticleSeriesService(db, config)
     this.publicApiUrl = config.publicApiUrl
   }
 
@@ -57,7 +61,7 @@ export class PostArticleService {
       .where('post_id', '=', postId)
       .executeTakeFirst()
     if (!row) throw domainError('NOT_FOUND', 'Post article not found')
-    return this.articleDto(row)
+    return this.articleDto(row, viewerActorId)
   }
 
   async updateArticle(
@@ -90,9 +94,13 @@ export class PostArticleService {
     const hasTitle = input.title !== undefined
     const hasHeader = input.headerImageAttachmentId !== undefined
     const hasBody = input.body !== undefined
-    if (!hasTitle && !hasHeader && !hasBody) {
+    const hasTags = input.tags !== undefined
+    if (!hasTitle && !hasHeader && !hasBody && !hasTags) {
       throw domainError('VALIDATION_FAILED', 'Nothing to update')
     }
+    // A-S2: tags replace wholesale when present (an empty array clears
+    // them); absent leaves the stored tags untouched.
+    const nextTags = hasTags ? normalizeArticleTags(input.tags) : null
     const normalized = normalizeArticleInput({
       title: hasTitle ? input.title : row.title,
       headerImageAttachmentId: hasHeader ? input.headerImageAttachmentId : row.header_image_attachment_id,
@@ -142,7 +150,16 @@ export class PostArticleService {
       if (Number(updatedPost.numUpdatedRows ?? 0) !== 1) {
         throw domainError('CONFLICT', 'Post version conflict')
       }
-      await new AuditRepository(trx).append('post.updated', {articleUpdated: true, expectedVersion: input.expectedVersion}, {
+      if (nextTags) {
+        await trx.deleteFrom('greenfield_post_article_tags').where('post_id', '=', postId).execute()
+        for (const tag of nextTags) {
+          await trx
+            .insertInto('greenfield_post_article_tags')
+            .values({post_id: postId, tag, created_at: now})
+            .execute()
+        }
+      }
+      await new AuditRepository(trx).append('post.updated', {articleUpdated: true, tagsUpdated: hasTags, expectedVersion: input.expectedVersion}, {
         type: 'post', id: postId, actorId,
       })
       await new GreenfieldEventBus(trx).publish({
@@ -170,7 +187,7 @@ export class PostArticleService {
     return actor.account_id
   }
 
-  private async articleDto(row: PostArticleRow): Promise<PostArticleDto> {
+  private async articleDto(row: PostArticleRow, viewerActorId: string | null): Promise<PostArticleDto> {
     const body = row.body as ArticleBlock[]
     const attachmentIds = [
       ...(row.header_image_attachment_id ? [row.header_image_attachment_id] : []),
@@ -186,6 +203,16 @@ export class PostArticleService {
     // URLs already resolved for it and the header also go out as a map.
     // Blocks themselves stay raw (attachmentId XOR url on input).
     const imageUrls = urls.size > 0 ? Object.fromEntries(urls) : undefined
+    // A-S2: tags + series navigation. The post read policy has already
+    // run for this viewer (getArticle resolves the post first), and the
+    // series refs compute prev/next over viewer-readable items only.
+    const tagRows = await this.db
+      .selectFrom('greenfield_post_article_tags')
+      .select('tag')
+      .where('post_id', '=', row.post_id)
+      .orderBy('tag', 'asc')
+      .execute()
+    const seriesRefs = await this.series.refsForPost(row.post_id, viewerActorId, {withNavigation: true})
     return {
       postId: row.post_id,
       title: row.title,
@@ -193,6 +220,8 @@ export class PostArticleService {
       excerpt: excerptFor(row.body_text),
       readingTimeMinutes: row.reading_time_minutes,
       wordCount: row.word_count,
+      tags: tagRows.map(tagRow => tagRow.tag),
+      ...(seriesRefs.length > 0 ? {series: seriesRefs} : {}),
       body,
       imageUrls,
       renderedHtml: renderArticleHtml(body, id => urls.get(id)),
@@ -245,6 +274,12 @@ export async function persistArticle(
       updated_at: now,
     })
     .execute()
+  for (const tag of article.tags) {
+    await trx
+      .insertInto('greenfield_post_article_tags')
+      .values({post_id: postId, tag, created_at: now})
+      .execute()
+  }
   await markArticleAttachmentsAttached(trx, article.imageAttachmentIds, accountId, now)
 }
 

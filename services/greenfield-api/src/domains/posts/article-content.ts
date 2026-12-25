@@ -1,4 +1,5 @@
 import type {ArticleBlock, ArticleSpan, CreateArticleInput} from '@modula/api-contracts'
+import {normalizeArticleTags} from './article-tags.js'
 
 /**
  * Long-form article content (P12, migration 156) — pure functions with no
@@ -32,6 +33,8 @@ export type NormalizedArticleInput = {
   readingTimeMinutes: number
   /** Every attachment id the article references (header + image blocks). */
   imageAttachmentIds: string[]
+  /** A-S2: author-supplied tags, normalised (see article-tags.ts). Empty when the author set none. */
+  tags: string[]
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -211,6 +214,7 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
     wordCount,
     readingTimeMinutes: readingTimeMinutesFor(wordCount),
     imageAttachmentIds,
+    tags: normalizeArticleTags(value.tags),
   }
 }
 
