@@ -5,26 +5,26 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "a64d7d3817860f0c7b162c037b2fb16b84160a2a",
-    "migrationTip": "190_taught_routines",
-    "migrationCount": 190,
+    "migrationsTreeSha": "530fa19e55d6e2836efc603f6610c96ce2bf1135",
+    "migrationTip": "196_articles_drafts_scheduling_subtitle",
+    "migrationCount": 196,
     "counts": {
-      "tables": 599,
+      "tables": 602,
       "byPrivacy": {
         "public": 107,
-        "account-private": 290,
+        "account-private": 293,
         "secret": 31,
         "internal": 171
       },
       "byReplication": {
         "replicable": 164,
         "metadata-only": 94,
-        "non-replicable": 341
+        "non-replicable": 344
       },
       "byWriter": {
-        "greenfield-api": 464,
+        "greenfield-api": 466,
         "greenfield-worker": 27,
-        "api+worker": 69,
+        "api+worker": 70,
         "system": 39
       },
       "byOwner": {
@@ -39,7 +39,7 @@
         "developer": 19,
         "discovery": 7,
         "gubic": 11,
-        "intelligence": 46,
+        "intelligence": 48,
         "live": 11,
         "mail": 11,
         "media": 4,
@@ -51,7 +51,7 @@
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 105,
+        "social": 106,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -1384,6 +1384,19 @@
       "classificationRule": "R-broadcast-channel-message-reactions",
       "classificationSource": "rule",
       "notes": "Reaction existence may move as metadata; the reaction is visible only to the channel owner and the reactor."
+    },
+    {
+      "table": "greenfield_broadcast_channel_message_views",
+      "introducedIn": "192_channel_message_views.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-broadcast-channel-message-views",
+      "classificationSource": "rule",
+      "notes": "Who viewed a channel announcement is private; only the aggregate count is exposed, and only to the channel owner."
     },
     {
       "table": "greenfield_broadcast_channel_messages",
@@ -4945,7 +4958,7 @@
       "introducedIn": "156_p12_long_form_posts.sql",
       "source": "migration",
       "owner": "social",
-      "writer": "greenfield-api",
+      "writer": "api+worker",
       "writerSource": "api-atlas-usage",
       "privacy": "public",
       "replication": "replicable",
@@ -6632,6 +6645,18 @@
       "classificationSource": "rule"
     },
     {
+      "table": "intelligence_aki_pipeline_runs",
+      "introducedIn": "195_aki_pipeline_runs.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
       "table": "intelligence_approvals",
       "introducedIn": "056_gai01_governed_intelligence.sql",
       "source": "migration",
@@ -6766,6 +6791,18 @@
     {
       "table": "intelligence_evidence",
       "introducedIn": "056_gai01_governed_intelligence.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_gaia_memories",
+      "introducedIn": "194_gaia_memory.sql",
       "source": "migration",
       "owner": "intelligence",
       "writer": "greenfield-api",

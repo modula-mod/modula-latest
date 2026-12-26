@@ -1309,6 +1309,7 @@ export class PostRepository {
         text: excerptFor(article.body_text),
         article: {
           title: article.title,
+          ...(article.subtitle ? {subtitle: article.subtitle} : {}),
           headerImageUrl,
           excerpt: excerptFor(article.body_text),
           readingTimeMinutes: article.reading_time_minutes,

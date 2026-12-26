@@ -289,6 +289,13 @@ export type ArticleBlock =
 
 export type CreateArticleInput = {
   title: string
+  /**
+   * A-S1: the article subtitle (at most 280 characters, the native
+   * editor's long-standing local limit). Before A-S1 the subtitle was a
+   * local-only draft field in the native editor and was never sent on
+   * publish; it is now part of the article contract end to end.
+   */
+  subtitle?: string
   /** Owned, ready image attachment used as the header image. */
   headerImageAttachmentId?: string
   body: ArticleBlock[]
@@ -303,6 +310,15 @@ export type CreateArticleInput = {
 }
 
 /**
+ * The long-form shape of a post that is not published yet (a server post
+ * draft or a scheduled post): `'article'` when an article payload is
+ * present, `'long'` for a long post, `'text'` otherwise. Media is still
+ * derived from the attachment content at publish, exactly as
+ * POST /v1/posts derives it, so it is not a value of this type.
+ */
+export type UnpublishedPostKind = 'text' | 'long' | 'article'
+
+/**
  * Feed / profile card summary for an article post. The full body lives
  * behind GET /v1/posts/:postId/article; `SocialPostDto.text` for an
  * article post is this same excerpt, so existing clients degrade to a
@@ -310,6 +326,8 @@ export type CreateArticleInput = {
  */
 export type PostArticleSummaryDto = {
   title: string
+  /** A-S1: the article subtitle, when the author set one. */
+  subtitle?: string
   headerImageUrl?: string
   excerpt: string
   readingTimeMinutes: number
@@ -412,6 +430,8 @@ export type PostArticleDto = PostArticleSummaryDto & {
 export type PostArticlePatchInput = {
   expectedVersion: number
   title?: string
+  /** A-S1: set the subtitle, or pass null to clear it. */
+  subtitle?: string | null
   /** Pass null to clear the header image. */
   headerImageAttachmentId?: string | null
   body?: ArticleBlock[]

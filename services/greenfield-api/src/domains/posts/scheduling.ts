@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import type {
+  CreateArticleInput,
   CreatePostContentInput,
   CreateScheduledPostInput,
   RetryScheduledPostInput,
@@ -11,6 +12,8 @@ import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {AuditRepository} from '../audit/repository.js'
+import {LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput, toCreateArticleInput} from './article-content.js'
+import {assertArticleAttachments} from './articles.js'
 
 /**
  * Post scheduling (P13, migration 149).
@@ -94,12 +97,15 @@ export class ScheduledPostService {
         }
         await trx.insertInto('greenfield_scheduled_posts').values({
           scheduled_post_id: id, owner_actor_id: actorId, idempotency_key: normalized.idempotencyKey,
-          text: normalized.text, feed: normalized.feed, audience: normalized.audience,
+          text: normalized.text, kind: normalized.kind,
+          article: normalized.article ? JSON.stringify(normalized.article) : null,
+          feed: normalized.feed, audience: normalized.audience,
           reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
           state: 'pending', publish_at: normalized.publishAt, published_post_id: null,
           failure_reason: null, attempts: 0, background_job_id: jobId,
           created_at: now, updated_at: now, version: 1,
         }).execute()
+        await assertScheduledArticleAttachments(trx, actorId, normalized)
         await replaceScheduledContent(trx, actorId, id, normalized.content, now)
         await enqueuePublishJob(trx, jobId, id, normalized.publishAt, now)
         await new AuditRepository(trx).append('post-scheduled.created',
@@ -136,6 +142,10 @@ export class ScheduledPostService {
         if (row.state !== 'pending') throw domainError('Only a pending scheduled post can be changed', 'CONFLICT')
         if (row.version !== input.expectedVersion) throw domainError('Scheduled post version conflict', 'CONFLICT')
         const currentContent = await scheduledContent(trx, scheduledPostId)
+        // A-S1: kind/article are patched as a pair — sending either one
+        // replaces both, so a scheduled article can become a text/long
+        // scheduled post (article: null) and back.
+        const touchesLongForm = input.kind !== undefined || 'article' in input
         // A text-only edit must not re-validate the publish time: a post
         // scheduled 2 minutes ahead is under the 1-minute lead 60 seconds
         // later, and the user is not moving it.
@@ -146,14 +156,23 @@ export class ScheduledPostService {
           replyPermission: input.replyPermission ?? row.reply_permission,
           content: input.content ?? currentContent,
           publishToAtproto: input.publishToAtproto ?? row.publish_to_atproto,
+          kind: touchesLongForm ? input.kind : row.kind === 'long' ? 'long' : undefined,
+          article: touchesLongForm
+            ? (input.article ?? undefined)
+            : row.article
+              ? (row.article as CreateArticleInput)
+              : undefined,
           publishAt: input.publishAt ?? row.publish_at.toISOString(),
         }, {validateLead: input.publishAt !== undefined})
         const now = new Date()
         await trx.updateTable('greenfield_scheduled_posts').set({
-          text: normalized.text, feed: normalized.feed, audience: normalized.audience,
+          text: normalized.text, kind: normalized.kind,
+          article: normalized.article ? JSON.stringify(normalized.article) : null,
+          feed: normalized.feed, audience: normalized.audience,
           reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
           publish_at: normalized.publishAt, updated_at: now, version: row.version + 1,
         }).where('scheduled_post_id', '=', scheduledPostId).where('version', '=', input.expectedVersion).executeTakeFirstOrThrow()
+        await assertScheduledArticleAttachments(trx, actorId, normalized)
         await replaceScheduledContent(trx, actorId, scheduledPostId, normalized.content, now)
         if (row.background_job_id) {
           await trx.updateTable('background_jobs').set({available_at: normalized.publishAt, updated_at: now})
@@ -247,6 +266,18 @@ export class ScheduledPostService {
       }
       const content = await scheduledContent(trx, scheduledPostId)
       await replaceScheduledContent(trx, actorId, scheduledPostId, content, now)
+      // A-S1: a failed scheduled article re-validates its article images
+      // the same way, so a retry whose header or body image is gone is
+      // refused here instead of being re-queued to fail at publish.
+      if (row.kind === 'article' && row.article) {
+        const stored = normalizeArticleInput(row.article)
+        if (stored) {
+          await assertScheduledArticleAttachments(trx, actorId, {
+            article: toCreateArticleInput(stored),
+            articleAttachmentIds: stored.imageAttachmentIds,
+          })
+        }
+      }
       const jobId = `job-${randomUUID()}`
       await trx.updateTable('greenfield_scheduled_posts').set({
         state: 'pending', publish_at: publishAt, failure_reason: null, attempts: 0,
@@ -299,7 +330,9 @@ export class ScheduledPostService {
       id: row.scheduled_post_id, idempotencyKey: row.idempotency_key, text: row.text, feed: row.feed,
       audience: row.audience, replyPermission: row.reply_permission,
       content: await scheduledContent(this.db, row.scheduled_post_id),
-      publishToAtproto: row.publish_to_atproto, publishAt: row.publish_at.toISOString(),
+      publishToAtproto: row.publish_to_atproto, kind: row.kind,
+      ...(row.article ? {article: row.article as CreateArticleInput} : {}),
+      publishAt: row.publish_at.toISOString(),
       state: row.state, publishedPostId: row.published_post_id, failureReason: row.failure_reason,
       attempts: row.attempts, version: row.version,
       createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(),
@@ -324,6 +357,11 @@ export class ScheduledPostService {
 type NormalizedScheduled = {
   idempotencyKey: string | null
   text: string
+  kind: Database['greenfield_scheduled_posts']['kind']
+  /** The canonical article payload (CreateArticleInput shape), or null. */
+  article: CreateArticleInput | null
+  /** Every attachment id the article references (header + image blocks). */
+  articleAttachmentIds: string[]
   feed: Database['greenfield_scheduled_posts']['feed']
   audience: Database['greenfield_scheduled_posts']['audience']
   replyPermission: Database['greenfield_scheduled_posts']['reply_permission']
@@ -335,8 +373,32 @@ type NormalizedScheduled = {
 function normalizeScheduled(input: CreateScheduledPostInput | ScheduledPostDto, options: {validateLead?: boolean} = {}): NormalizedScheduled {
   const text = typeof input.text === 'string' ? input.text.trim() : ''
   const content = normalizeContent(input.content)
-  if (!text && content.length === 0) throw domainError('A scheduled post must contain text or an attachment', 'VALIDATION_FAILED')
-  if (text.length > 5000) throw domainError('Scheduled post text is too long', 'VALIDATION_FAILED')
+  // A-S1 long-form: the same payload rules as PostWriteService.create —
+  // an article payload derives kind 'article', kind 'long' raises the
+  // text cap, and the two never combine. The row stores the article
+  // payload itself (not the derived body text); the worker derives the
+  // published post's text from the blocks when the schedule fires.
+  const rawArticle = (input as {article?: unknown}).article
+  const articleInput = rawArticle === null || rawArticle === undefined
+    ? null
+    : normalizeArticleInput(rawArticle)
+  const requestedKind = (input as {kind?: string}).kind
+  if (requestedKind !== undefined && requestedKind !== 'long' && requestedKind !== 'article' && requestedKind !== 'text') {
+    throw domainError('Invalid scheduled post kind', 'VALIDATION_FAILED')
+  }
+  const isLong = requestedKind === 'long'
+  if (articleInput && isLong) {
+    throw domainError('An article post cannot also be a long post', 'VALIDATION_FAILED')
+  }
+  if (articleInput && text) {
+    throw domainError('Post text must be empty when creating an article', 'VALIDATION_FAILED')
+  }
+  if (articleInput && content.length > 0) {
+    throw domainError('An article carries its media in blocks, not as post media', 'VALIDATION_FAILED')
+  }
+  if (!articleInput && !text && content.length === 0) throw domainError('A scheduled post must contain text or an attachment', 'VALIDATION_FAILED')
+  const maxText = isLong ? LONG_POST_TEXT_MAX : POST_TEXT_MAX
+  if (text.length > maxText) throw domainError('Scheduled post text is too long', 'VALIDATION_FAILED')
   const feed = input.feed ?? 'following'
   const audience = input.audience ?? 'public'
   const replyPermission = input.replyPermission ?? 'everyone'
@@ -344,12 +406,40 @@ function normalizeScheduled(input: CreateScheduledPostInput | ScheduledPostDto, 
   if (!['public', 'followers', 'private'].includes(audience)) throw domainError('Invalid scheduled post audience', 'VALIDATION_FAILED')
   if (!['everyone', 'followers', 'mentioned', 'none'].includes(replyPermission)) throw domainError('Invalid scheduled post reply permission', 'VALIDATION_FAILED')
   const publishToAtproto = input.publishToAtproto ?? false
+  if (publishToAtproto && (articleInput || isLong)) {
+    throw domainError('AT Protocol publishing is not supported for long-form posts', 'VALIDATION_FAILED')
+  }
   if (publishToAtproto && content.length > 0) throw domainError('AT Protocol media publishing is not supported', 'VALIDATION_FAILED')
   const publishAt = parsePublishAt(input.publishAt, options.validateLead ?? true)
   const idempotencyKey = 'idempotencyKey' in input && typeof input.idempotencyKey === 'string'
     ? input.idempotencyKey.trim() : null
   if (idempotencyKey && idempotencyKey.length > 200) throw domainError('Scheduled post idempotency key is too long', 'VALIDATION_FAILED')
-  return {idempotencyKey: idempotencyKey || null, text, feed, audience, replyPermission, content, publishToAtproto, publishAt}
+  return {
+    idempotencyKey: idempotencyKey || null,
+    // A scheduled article stores empty text: the article body is the
+    // content, and the published post derives its text from the body.
+    text: articleInput ? '' : text,
+    kind: articleInput ? 'article' : isLong ? 'long' : 'text',
+    article: articleInput ? toCreateArticleInput(articleInput) : null,
+    articleAttachmentIds: articleInput ? articleInput.imageAttachmentIds : [],
+    feed, audience, replyPermission, content, publishToAtproto, publishAt,
+  }
+}
+
+/**
+ * A-S1: a scheduled article's images are validated at save time with the
+ * same rules publication applies (owned, ready, image, unattached), so
+ * a scheduled post can never hold an image the publish would refuse.
+ */
+async function assertScheduledArticleAttachments(
+  trx: Transaction<Database>,
+  actorId: string,
+  normalized: {article: CreateArticleInput | null; articleAttachmentIds: string[]},
+): Promise<void> {
+  if (!normalized.article) return
+  const actor = await trx.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
+  if (!actor?.account_id) throw domainError('Scheduled post owner account is unavailable', 'FORBIDDEN')
+  await assertArticleAttachments(trx, normalized.articleAttachmentIds, actor.account_id)
 }
 
 function parsePublishAt(raw: unknown, validateLead = true): Date {
@@ -451,8 +541,9 @@ async function enqueuePublishJob(
 }
 
 function payloadIdentity(value: NormalizedScheduled) {
-  return {text: value.text, feed: value.feed, audience: value.audience, replyPermission: value.replyPermission,
-    content: value.content, publishToAtproto: value.publishToAtproto, publishAt: value.publishAt.toISOString()}
+  return {text: value.text, kind: value.kind, article: value.article, feed: value.feed, audience: value.audience,
+    replyPermission: value.replyPermission, content: value.content, publishToAtproto: value.publishToAtproto,
+    publishAt: value.publishAt.toISOString()}
 }
 
 function decodeCursor(cursor: string | null): {updatedAt: Date; id: string} | null {
