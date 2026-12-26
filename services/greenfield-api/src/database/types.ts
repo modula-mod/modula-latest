@@ -2123,6 +2123,8 @@ export interface Database {
     actor_id: string
     account_id: string
     created_at: Date
+    notification_level: Generated<'all' | 'highlights' | 'none'>
+    muted: Generated<boolean>
   }
   greenfield_broadcast_channel_messages: {
     message_id: string
@@ -2134,6 +2136,7 @@ export interface Database {
     media_kind: 'photo' | 'video' | 'voice' | null
     media_mime_type: string | null
     media_duration_seconds: number | null
+    pinned_at: Date | null
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
@@ -2145,6 +2148,11 @@ export interface Database {
     reaction_type: string
     created_at: Date
     updated_at: Date
+  }
+  greenfield_broadcast_channel_message_views: {
+    message_id: string
+    actor_id: string
+    viewed_at: Date
   }
   greenfield_broadcast_channel_polls: {
     poll_id: string
@@ -2332,6 +2340,7 @@ export interface Database {
   greenfield_post_articles: {
     post_id: string
     title: string
+    subtitle: string | null
     header_image_attachment_id: string | null
     body: unknown
     body_text: string
@@ -2352,6 +2361,33 @@ export interface Database {
     reading_seconds: number
     created_at: Date
     updated_at: Date
+  greenfield_article_views: {
+    view_id: string
+    post_id: string
+    viewer_key: string
+    viewed_date: Date
+    created_at: Date
+  }
+  greenfield_post_article_tags: {
+    post_id: string
+    tag: string
+    created_at: Date
+  }
+  greenfield_article_series: {
+    series_id: string
+    author_actor_id: string
+    title: string
+    description: string | null
+    version: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_article_series_items: {
+    series_id: string
+    post_id: string
+    position: number
+    created_at: Date
   }
   greenfield_saved_collections: {
     collection_id: string
@@ -2393,6 +2429,8 @@ export interface Database {
     owner_actor_id: string
     idempotency_key: string | null
     text: string
+    kind: 'text' | 'long' | 'article'
+    article: unknown
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
@@ -2568,6 +2606,8 @@ export interface Database {
     owner_actor_id: string
     idempotency_key: string | null
     text: string
+    kind: 'text' | 'long' | 'article'
+    article: unknown
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
@@ -2875,7 +2915,9 @@ export interface Database {
   intelligence_circuit_provenance: {provenance_id: string; circuit_id: string; revision_id: string | null; kind: 'mission' | 'claim' | 'user'; mission_id: string | null; claim_id: string | null; claim_hash: string | null; note: string | null; created_at: Date}
   intelligence_circuit_events: {event_id: string; circuit_id: string; owner_account_id: string; workspace_id: string | null; revision_id: string | null; event_type: 'circuit.created' | 'circuit.revision_added' | 'circuit.validating' | 'circuit.validated' | 'circuit.validation_failed' | 'circuit.activated' | 'circuit.deprecated' | 'circuit.quarantined' | 'circuit.reused' | 'circuit.deleted'; actor_type: 'user' | 'aki' | 'governor' | 'system'; actor_account_id: string | null; from_state: string | null; to_state: string | null; reason_codes: unknown; definition_hash: string; created_at: Date}
   intelligence_circuit_reuses: {reuse_id: string; circuit_id: string; revision_id: string; mission_id: string; account_id: string; created_at: Date}
+  intelligence_aki_pipeline_runs: {run_id: string; owner_account_id: string; source_text: string; source_hash: string; claims: unknown; summary: unknown; created_at: Date}
   intelligence_objectives: {objective_id: string; owner_account_id: string; workspace_id: string | null; title: string; objective: string; status: 'active' | 'paused' | 'completed' | 'archived'; created_at: Date; updated_at: Date}
+  intelligence_gaia_memories: {memory_id: string; owner_account_id: string; kind: 'short_term' | 'long_term'; key: string; value: unknown; mission_id: string | null; created_at: Date; updated_at: Date}
   intelligence_autonomy_grants: {grant_id: string; owner_account_id: string; workspace_id: string | null; capabilities: unknown; max_tier: 'T0' | 'T1'; max_steps: number; expires_at: Date; revoked_at: Date | null; created_at: Date}
   intelligence_governance_events: {event_id: string; subject_kind: 'objective' | 'autonomy_grant'; subject_id: string; owner_account_id: string; workspace_id: string | null; event_type: 'objective.created' | 'objective.updated' | 'autonomy_grant.created' | 'autonomy_grant.revoked'; actor_type: 'user' | 'system'; actor_account_id: string | null; from_state: string | null; to_state: string | null; reason_codes: unknown; subject_hash: string; created_at: Date}
   intelligence_ledger_tombstones: {tombstone_id: string; mission_id: string; owner_account_id: string; scope: 'mission_payloads'; reason: 'user_erasure' | 'retention'; created_at: Date}

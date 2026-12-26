@@ -5,13 +5,88 @@ import type {AppConfig} from '../config/index.js'
 import type {GreenfieldSessionService} from '../sessions/service.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 import {createGreenfieldCancelRuntime, sessionPrincipal} from './mission-cancel.js'
+import {GaiaMemoryService, isGaiaMemoryKind} from './gaia-memory.js'
+import {GaiaQueryService} from './gaia-query-service.js'
+import {installGovernedModelPlanner} from './mission-runtime-binding.js'
+import {createGatewayModelCompletionPort} from './model-completion-port.js'
 import {GovernedIntelligenceService} from './service.js'
 
 type RouteConfig = Record<string, unknown>
 
-export async function registerIntelligenceRoutes(app: FastifyInstance, db: ModulaDb, sessions: GreenfieldSessionService, routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig}, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'> & {intelligence?: AppConfig['intelligence']}) {
+export async function registerIntelligenceRoutes(app: FastifyInstance, db: ModulaDb, sessions: GreenfieldSessionService, routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig}, config?: AppConfig) {
+  // Model-backed GAIA planning is installed at registration, when the full
+  // app config (and therefore the AI gateway's own config) is in hand. The
+  // shared mission runtime reads the installation at plan time.
+  if (config?.intelligence?.modelPlannerEnabled) {
+    installGovernedModelPlanner(db, {enabled: true, createPort: onTrace => createGatewayModelCompletionPort(db, config, onTrace)})
+  }
   const intelligence = new GovernedIntelligenceService(db, config)
+  const gaiaQuery = new GaiaQueryService(db, config)
+  const gaiaMemory = new GaiaMemoryService(db)
   const cancelRuntime = createGreenfieldCancelRuntime(db)
+
+  // The GAIA query loop: one message, one governed mission, and the
+  // projection of its record. Confirmation/execution of anything it
+  // proposes stays on the mission approvals/execute endpoints below.
+  app.post('/v1/intelligence/gaia/query', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const body = record(request.body)
+      const message = typeof body.message === 'string' ? body.message : ''
+      const contextSource = typeof body.contextSource === 'string' ? body.contextSource : undefined
+      return reply.send(successEnvelope(await gaiaQuery.query(auth.accountId, {message, contextSource}), request.id))
+    } catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
+  // GAIA memory (port slice 3): owner-scoped, DB-backed. The Python
+  // fork's /tmp JSON files become these rows; nothing is shared across
+  // accounts and nothing survives only in process memory.
+  app.get('/v1/intelligence/gaia/memory', async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const kindParam = (request.query as {kind?: unknown} | undefined)?.kind
+      if (kindParam !== undefined && !isGaiaMemoryKind(kindParam)) throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'kind must be short_term or long_term.')
+      return reply.send(successEnvelope({items: await gaiaMemory.list(auth.accountId, isGaiaMemoryKind(kindParam) ? kindParam : undefined)}, request.id))
+    } catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
+  app.get('/v1/intelligence/gaia/memory/:kind/:key', async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const {kind, key} = request.params as {kind: string; key: string}
+      if (!isGaiaMemoryKind(kind)) throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'kind must be short_term or long_term.')
+      const item = await gaiaMemory.recall(auth.accountId, kind, key)
+      if (!item) throw new IntelligenceError('GAIA_MEMORY_NOT_FOUND', 'No GAIA memory with that kind and key.')
+      return reply.send(successEnvelope(item, request.id))
+    } catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
+  app.put('/v1/intelligence/gaia/memory/:kind/:key', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const {kind, key} = request.params as {kind: string; key: string}
+      if (!isGaiaMemoryKind(kind)) throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'kind must be short_term or long_term.')
+      const body = record(request.body)
+      const missionId = typeof body.missionId === 'string' ? body.missionId : undefined
+      return reply.send(successEnvelope(await gaiaMemory.remember(auth.accountId, kind, key, body.value, missionId), request.id))
+    } catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
+  app.delete('/v1/intelligence/gaia/memory/:kind/:key', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const {kind, key} = request.params as {kind: string; key: string}
+      if (!isGaiaMemoryKind(kind)) throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'kind must be short_term or long_term.')
+      const deleted = await gaiaMemory.forget(auth.accountId, kind, key)
+      if (!deleted) throw new IntelligenceError('GAIA_MEMORY_NOT_FOUND', 'No GAIA memory with that kind and key.')
+      return reply.send(successEnvelope({deleted: true, kind, key}, request.id))
+    } catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
 
   app.post('/v1/intelligence/missions', routeConfig.writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply, sessions)
@@ -93,6 +168,13 @@ export async function registerIntelligenceRoutes(app: FastifyInstance, db: Modul
     catch (error) { return sendIntelligenceError(reply, error, request.id) }
   })
 
+  app.get('/v1/intelligence/missions/:missionId/plan-claims', routeConfig.profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try { return reply.send(successEnvelope(await intelligence.planClaims(auth.accountId, param(request, 'missionId')), request.id)) }
+    catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
   app.get('/v1/intelligence/missions/:missionId/approvals', routeConfig.profileConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply, sessions)
     if (!auth) return
@@ -145,7 +227,7 @@ function sendIntelligenceError(reply: FastifyReply, error: unknown, requestId: s
 }
 
 function statusForIntelligenceError(code: IntelligenceErrorCode): number {
-  if (code === 'MISSION_NOT_FOUND') return 404
+  if (code === 'MISSION_NOT_FOUND' || code === 'GAIA_MEMORY_NOT_FOUND') return 404
   if (code === 'MISSION_ACCESS_DENIED' || code === 'CAPABILITY_DENIED' || code === 'PERMISSION_DENIED' || code === 'AKI_DENIED' || code === 'GOVERNOR_BLOCKED') return 403
   if (code === 'INVALID_MISSION_STATE' || code === 'APPROVAL_REQUIRED' || code === 'APPROVAL_REJECTED' || code === 'EXECUTION_ALREADY_COMPLETED') return 409
   if (code === 'INVALID_ACTION_SCHEMA' || code === 'CAPABILITY_UNKNOWN' || code === 'AKI_ABSTAINED') return 400

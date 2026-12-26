@@ -24,6 +24,7 @@ import {handleModuleUpdate} from '../modules/update-handler.js'
 import {handleExtensionJob} from '../modules/extension-job-handler.js'
 import {handleExtensionEventDispatch} from '../modules/extension-event-handler.js'
 import {handleNotificationCreate} from '../notifications/create.js'
+import {handleChannelMessageCreated, handleChannelPollCreated} from '../notifications/channel.js'
 import {handleLiveStarted} from '../notifications/live.js'
 import {handleSocialNotification} from '../notifications/social.js'
 import {handleSearchIndex, handleSearchReindex} from '../search/index.js'
@@ -105,6 +106,16 @@ export async function processOneJob(db: ModulaWorkerDb, config: WorkerConfig, op
         break
       case 'live.started':
         await handleLiveStarted(db, job.payload)
+        break
+      case 'channel.message-created':
+        await handleChannelMessageCreated(db, job.payload)
+        break
+      case 'channel.poll-created':
+        // A poll is attached to an already-posted message, so this re-runs
+        // the announcement fan-out: highlights followers who did not
+        // qualify for the plain message are picked up here, and the
+        // per-recipient dedupe key keeps everyone else at one row.
+        await handleChannelPollCreated(db, job.payload)
         break
       case 'live.scheduled':
       case 'live.ended':

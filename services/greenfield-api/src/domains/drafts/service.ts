@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import type {
+  CreateArticleInput,
   CreatePostContentInput,
   CreatePostDraftInput,
   PostDraftDto,
@@ -10,6 +11,8 @@ import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {AuditRepository} from '../audit/repository.js'
+import {LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput, toCreateArticleInput} from '../posts/article-content.js'
+import {assertArticleAttachments} from '../posts/articles.js'
 import {PostWriteService} from '../posts/writes.js'
 
 export type DraftRequestContext = {
@@ -58,11 +61,14 @@ export class PostDraftService {
       await this.db.transaction().execute(async trx => {
         await trx.insertInto('greenfield_post_drafts').values({
           draft_id: id, owner_actor_id: actorId, idempotency_key: normalized.idempotencyKey,
-          text: normalized.text, feed: normalized.feed, audience: normalized.audience,
+          text: normalized.text, kind: normalized.kind,
+          article: normalized.article ? JSON.stringify(normalized.article) : null,
+          feed: normalized.feed, audience: normalized.audience,
           reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
           state: 'editing', published_post_id: null, created_at: now, updated_at: now,
           deleted_at: null, version: 1,
         }).execute()
+        await assertDraftArticleAttachments(trx, actorId, normalized)
         await replaceDraftContent(trx, actorId, id, normalized.content, now)
         await new AuditRepository(trx).append('post-draft.created', {attachmentCount: normalized.content.length},
           {type: 'postDraft', id, actorId}, auditContext(context))
@@ -95,6 +101,10 @@ export class PostDraftService {
         if (row.state !== 'editing') throw domainError('Published drafts cannot be edited', 'CONFLICT')
         if (row.version !== input.expectedVersion) throw domainError('Draft version conflict', 'CONFLICT')
         const currentContent = await draftContent(trx, draftId)
+        // A-S1: kind/article are patched as a pair — sending either one
+        // replaces both, so an article draft can become a text/long draft
+        // (article: null) and back without a partial-shape row.
+        const touchesLongForm = input.kind !== undefined || 'article' in input
         const normalized = normalizeDraft({
           text: input.text ?? row.text,
           feed: input.feed ?? row.feed,
@@ -102,13 +112,22 @@ export class PostDraftService {
           replyPermission: input.replyPermission ?? row.reply_permission,
           content: input.content ?? currentContent,
           publishToAtproto: input.publishToAtproto ?? row.publish_to_atproto,
+          kind: touchesLongForm ? input.kind : row.kind === 'long' ? 'long' : undefined,
+          article: touchesLongForm
+            ? (input.article ?? undefined)
+            : row.article
+              ? (row.article as CreateArticleInput)
+              : undefined,
         })
         const now = new Date()
         await trx.updateTable('greenfield_post_drafts').set({
-          text: normalized.text, feed: normalized.feed, audience: normalized.audience,
+          text: normalized.text, kind: normalized.kind,
+          article: normalized.article ? JSON.stringify(normalized.article) : null,
+          feed: normalized.feed, audience: normalized.audience,
           reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
           updated_at: now, version: row.version + 1,
         }).where('draft_id', '=', draftId).where('version', '=', input.expectedVersion).executeTakeFirstOrThrow()
+        await assertDraftArticleAttachments(trx, actorId, normalized)
         await replaceDraftContent(trx, actorId, draftId, normalized.content, now)
         await new AuditRepository(trx).append('post-draft.updated', {
           expectedVersion: input.expectedVersion, attachmentCount: normalized.content.length,
@@ -164,6 +183,11 @@ export class PostDraftService {
       content: draft.content,
       idempotencyKey: `draft-publish:${draftId}`,
       publishToAtproto: draft.publishToAtproto,
+      // A-S1: a long draft publishes as a long post and an article draft
+      // as a real article post, through the same create path a direct
+      // POST /v1/posts with this payload would take.
+      ...(draft.kind === 'long' ? {kind: 'long' as const} : {}),
+      ...(draft.article ? {article: draft.article} : {}),
     }, {
       requestId: context.requestId,
       correlationId: context.correlationId,
@@ -199,7 +223,9 @@ export class PostDraftService {
     return {
       id: row.draft_id, idempotencyKey: row.idempotency_key, text: row.text, feed: row.feed,
       audience: row.audience, replyPermission: row.reply_permission, content: await draftContent(this.db, row.draft_id),
-      publishToAtproto: row.publish_to_atproto, state: row.state, publishedPostId: row.published_post_id,
+      publishToAtproto: row.publish_to_atproto, kind: row.kind,
+      ...(row.article ? {article: row.article as CreateArticleInput} : {}),
+      state: row.state, publishedPostId: row.published_post_id,
       version: row.version, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(),
     }
   }
@@ -217,6 +243,11 @@ export class PostDraftService {
 type NormalizedDraft = {
   idempotencyKey: string | null
   text: string
+  kind: Database['greenfield_post_drafts']['kind']
+  /** The canonical article payload (CreateArticleInput shape), or null. */
+  article: CreateArticleInput | null
+  /** Every attachment id the article references (header + image blocks). */
+  articleAttachmentIds: string[]
   feed: Database['greenfield_post_drafts']['feed']
   audience: Database['greenfield_post_drafts']['audience']
   replyPermission: Database['greenfield_post_drafts']['reply_permission']
@@ -227,8 +258,32 @@ type NormalizedDraft = {
 function normalizeDraft(input: CreatePostDraftInput | PostDraftDto): NormalizedDraft {
   const text = typeof input.text === 'string' ? input.text.trim() : ''
   const content = normalizeContent(input.content)
-  if (!text && content.length === 0) throw domainError('A draft must contain text or an attachment', 'VALIDATION_FAILED')
-  if (text.length > 5000) throw domainError('Draft text is too long', 'VALIDATION_FAILED')
+  // A-S1 long-form: the same payload rules as PostWriteService.create —
+  // an article payload derives kind 'article', kind 'long' raises the
+  // text cap, and the two never combine. A draft stores the article
+  // payload itself (not the derived body text), so what republishes is
+  // exactly what the author saved.
+  const rawArticle = (input as {article?: unknown}).article
+  const articleInput = rawArticle === null || rawArticle === undefined
+    ? null
+    : normalizeArticleInput(rawArticle)
+  const requestedKind = (input as {kind?: string}).kind
+  if (requestedKind !== undefined && requestedKind !== 'long' && requestedKind !== 'article' && requestedKind !== 'text') {
+    throw domainError('Invalid draft kind', 'VALIDATION_FAILED')
+  }
+  const isLong = requestedKind === 'long'
+  if (articleInput && isLong) {
+    throw domainError('An article post cannot also be a long post', 'VALIDATION_FAILED')
+  }
+  if (articleInput && text) {
+    throw domainError('Post text must be empty when creating an article', 'VALIDATION_FAILED')
+  }
+  if (articleInput && content.length > 0) {
+    throw domainError('An article carries its media in blocks, not as post media', 'VALIDATION_FAILED')
+  }
+  if (!articleInput && !text && content.length === 0) throw domainError('A draft must contain text or an attachment', 'VALIDATION_FAILED')
+  const maxText = isLong ? LONG_POST_TEXT_MAX : POST_TEXT_MAX
+  if (text.length > maxText) throw domainError('Draft text is too long', 'VALIDATION_FAILED')
   const feed = input.feed ?? 'following'
   const audience = input.audience ?? 'public'
   const replyPermission = input.replyPermission ?? 'everyone'
@@ -236,11 +291,39 @@ function normalizeDraft(input: CreatePostDraftInput | PostDraftDto): NormalizedD
   if (!['public', 'followers', 'private'].includes(audience)) throw domainError('Invalid draft audience', 'VALIDATION_FAILED')
   if (!['everyone', 'followers', 'mentioned', 'none'].includes(replyPermission)) throw domainError('Invalid reply permission', 'VALIDATION_FAILED')
   const publishToAtproto = input.publishToAtproto ?? false
+  if (publishToAtproto && (articleInput || isLong)) {
+    throw domainError('AT Protocol publishing is not supported for long-form posts', 'VALIDATION_FAILED')
+  }
   if (publishToAtproto && content.length > 0) throw domainError('AT Protocol media publishing is not supported', 'VALIDATION_FAILED')
   const idempotencyKey = 'idempotencyKey' in input && typeof input.idempotencyKey === 'string'
     ? input.idempotencyKey.trim() : null
   if (idempotencyKey && idempotencyKey.length > 200) throw domainError('Draft idempotency key is too long', 'VALIDATION_FAILED')
-  return {idempotencyKey: idempotencyKey || null, text, feed, audience, replyPermission, content, publishToAtproto}
+  return {
+    idempotencyKey: idempotencyKey || null,
+    // An article draft stores empty text: the article body is the
+    // content, and the published post derives its text from the body.
+    text: articleInput ? '' : text,
+    kind: articleInput ? 'article' : isLong ? 'long' : 'text',
+    article: articleInput ? toCreateArticleInput(articleInput) : null,
+    articleAttachmentIds: articleInput ? articleInput.imageAttachmentIds : [],
+    feed, audience, replyPermission, content, publishToAtproto,
+  }
+}
+
+/**
+ * A-S1: an article draft's images are validated at save time with the
+ * same rules publication applies (owned, ready, image, unattached), so
+ * a draft can never hold an image the publish path would refuse.
+ */
+async function assertDraftArticleAttachments(
+  trx: Transaction<Database>,
+  actorId: string,
+  normalized: NormalizedDraft,
+): Promise<void> {
+  if (!normalized.article) return
+  const actor = await trx.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
+  if (!actor?.account_id) throw domainError('Draft owner account is unavailable', 'FORBIDDEN')
+  await assertArticleAttachments(trx, normalized.articleAttachmentIds, actor.account_id)
 }
 
 function normalizeContent(input: CreatePostContentInput[] | undefined): CreatePostContentInput[] {
@@ -308,8 +391,8 @@ async function draftContent(db: ModulaDb | Transaction<Database>, draftId: strin
 }
 
 function payloadIdentity(value: NormalizedDraft) {
-  return {text: value.text, feed: value.feed, audience: value.audience, replyPermission: value.replyPermission,
-    content: value.content, publishToAtproto: value.publishToAtproto}
+  return {text: value.text, kind: value.kind, article: value.article, feed: value.feed, audience: value.audience,
+    replyPermission: value.replyPermission, content: value.content, publishToAtproto: value.publishToAtproto}
 }
 
 function decodeDraftCursor(cursor: string | null): {updatedAt: Date; id: string} | null {

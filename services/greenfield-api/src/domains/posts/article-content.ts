@@ -1,4 +1,5 @@
 import type {ArticleBlock, ArticleSpan, CreateArticleInput} from '@modula/api-contracts'
+import {normalizeArticleTags} from './article-tags.js'
 
 /**
  * Long-form article content (P12, migration 156) — pure functions with no
@@ -12,6 +13,8 @@ import type {ArticleBlock, ArticleSpan, CreateArticleInput} from '@modula/api-co
 export const POST_TEXT_MAX = 5000
 export const LONG_POST_TEXT_MAX = 10000
 export const ARTICLE_TITLE_MAX = 200
+/** A-S1: the subtitle cap, matching the native editor's local limit. */
+export const ARTICLE_SUBTITLE_MAX = 280
 export const ARTICLE_BODY_TEXT_MAX = 100000
 export const ARTICLE_BLOCK_MAX = 500
 export const ARTICLE_IMAGE_BLOCK_MAX = 20
@@ -24,6 +27,8 @@ export const ARTICLE_READING_WORDS_PER_MINUTE = 200
 
 export type NormalizedArticleInput = {
   title: string
+  /** A-S1: the subtitle, or null when the article has none. */
+  subtitle: string | null
   headerImageAttachmentId: string | null
   body: ArticleBlock[]
   bodyText: string
@@ -32,6 +37,8 @@ export type NormalizedArticleInput = {
   readingTimeMinutes: number
   /** Every attachment id the article references (header + image blocks). */
   imageAttachmentIds: string[]
+  /** A-S2: author-supplied tags, normalised (see article-tags.ts). Empty when the author set none. */
+  tags: string[]
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -177,6 +184,7 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
   if (value === undefined) return null
   if (!isRecord(value)) throw domainError('VALIDATION_FAILED', 'article must be an object')
   const title = normalizeText(value.title, 'article.title', ARTICLE_TITLE_MAX)
+  const subtitle = optionalText(value.subtitle, 'article.subtitle', ARTICLE_SUBTITLE_MAX) ?? null
   let headerImageAttachmentId: string | null = null
   if (value.headerImageAttachmentId !== undefined && value.headerImageAttachmentId !== null) {
     if (typeof value.headerImageAttachmentId !== 'string' || !UUID_RE.test(value.headerImageAttachmentId)) {
@@ -204,6 +212,7 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
   const wordCount = countWords(bodyText)
   return {
     title,
+    subtitle,
     headerImageAttachmentId,
     body,
     bodyText,
@@ -211,6 +220,23 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
     wordCount,
     readingTimeMinutes: readingTimeMinutesFor(wordCount),
     imageAttachmentIds,
+    tags: normalizeArticleTags(value.tags),
+  }
+}
+
+/**
+ * The canonical client payload for a normalized article — the shape
+ * drafts and scheduled posts store (A-S1) and the shape POST /v1/posts
+ * accepts back, so a stored article republishes losslessly. Empty
+ * optional fields are omitted, matching how normalizeArticleInput
+ * canonicalizes its input.
+ */
+export function toCreateArticleInput(article: NormalizedArticleInput): CreateArticleInput {
+  return {
+    title: article.title,
+    ...(article.subtitle ? {subtitle: article.subtitle} : {}),
+    ...(article.headerImageAttachmentId ? {headerImageAttachmentId: article.headerImageAttachmentId} : {}),
+    body: article.body,
   }
 }
 
