@@ -242,6 +242,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '191_channel_message_pin',
       '192_channel_message_views',
       '193_channel_notification_preferences',
+      '194_gaia_memory',
+      '195_aki_pipeline_runs',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -780,6 +782,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '191_channel_message_pin',
       '192_channel_message_views',
       '193_channel_notification_preferences',
+      '194_gaia_memory',
+      '195_aki_pipeline_runs',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
