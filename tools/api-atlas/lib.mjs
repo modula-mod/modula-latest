@@ -297,6 +297,56 @@ function eventsAndJobs(handlerText) {
   }
 }
 
+// A local registrar can call app.get(path, config, handler) once and take
+// the literal path and service callback at each call site. Only match direct
+// sibling calls to the same binding. Never join helpers by name across scopes.
+function localRegistrations(registration) {
+  const param = unwrapExpression(registration.arguments[0])
+  if (!param || !ts.isIdentifier(param) || !ts.isExpressionStatement(registration.parent)) return []
+  const block = registration.parent.parent
+  if (!ts.isBlock(block)) return []
+  const fn = block.parent
+  let name, statement
+  if (ts.isFunctionDeclaration(fn) && fn.name) {
+    name = fn.name.text
+    statement = fn
+  } else if ((ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) && ts.isVariableDeclaration(fn.parent)) {
+    const declaration = fn.parent
+    if (!ts.isIdentifier(declaration.name) || !(declaration.parent.flags & ts.NodeFlags.Const)) return []
+    name = declaration.name.text
+    statement = declaration.parent.parent
+  } else return []
+
+  const scope = statement.parent
+  if (!ts.isBlock(scope) && !ts.isSourceFile(scope)) return []
+  const index = fn.parameters.findIndex(p => ts.isIdentifier(p.name) && p.name.text === param.text && !p.dotDotDotToken)
+  if (index < 0) return []
+
+  // Preserve the outer handler's auth and schema, but only attribute callbacks
+  // actually called by that handler, not other functions supplied to the helper.
+  const called = new Set()
+  const collect = node => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) called.add(node.expression.text)
+    ts.forEachChild(node, collect)
+  }
+  collect(registration.arguments.at(-1))
+  const matches = []
+  for (const sibling of scope.statements) {
+    if (!ts.isExpressionStatement(sibling)) continue
+    const call = sibling.expression
+    if (!ts.isCallExpression(call) || !ts.isIdentifier(call.expression) || call.expression.text !== name) continue
+    if (call.arguments.some(ts.isSpreadElement)) continue
+    const path = unwrapExpression(call.arguments[index])
+    if (!path || !ts.isStringLiteralLike(path)) continue
+    const callbacks = fn.parameters.flatMap((p, i) => {
+      const arg = unwrapExpression(call.arguments[i])
+      return ts.isIdentifier(p.name) && called.has(p.name.text) && arg && (ts.isArrowFunction(arg) || ts.isFunctionExpression(arg)) ? [arg] : []
+    })
+    matches.push({node: call, path: path.text, callbacks})
+  }
+  return matches
+}
+
 export function extractSourceRoutes(sourceRepoRoot = repoRoot) {
   const root = join(sourceRepoRoot, 'services/greenfield-api/src')
   const files = walk(root, path => extname(path) === '.ts')
@@ -345,6 +395,11 @@ export function extractSourceRoutes(sourceRepoRoot = repoRoot) {
               for (const value of values) routes.push(sourceRoute({file, sourceFile, node, methods: [methodName.toUpperCase()], path: path.replaceAll(`{${loopName}}`, value), handler: node.arguments.at(-1), config: node.arguments.length >= 3 ? node.arguments[1] : null, sourceRepoRoot}))
             } else {
               routes.push(sourceRoute({file, sourceFile, node, methods: [methodName.toUpperCase()], path, handler: node.arguments.at(-1), config: node.arguments.length >= 3 ? node.arguments[1] : null, sourceRepoRoot}))
+            }
+          } else {
+            for (const registration of localRegistrations(node)) {
+              routes.push(sourceRoute({file, sourceFile, ...registration, methods: [methodName.toUpperCase()],
+                handler: node.arguments.at(-1), config: node.arguments.length >= 3 ? node.arguments[1] : null, sourceRepoRoot}))
             }
           }
         }
@@ -481,8 +536,8 @@ function resolveWrapperAuth(sourceFile, handler, referenceText = '') {
   return {text: texts.join('\n'), capabilities: [...new Set(capabilities)].sort()}
 }
 
-function sourceRoute({file, sourceFile, node, methods, path, handler, config, sourceRepoRoot = repoRoot}) {
-  const handlerText = handler?.getText(sourceFile) ?? ''
+function sourceRoute({file, sourceFile, node, methods, path, handler, config, callbacks = [], sourceRepoRoot = repoRoot}) {
+  const handlerText = [handler, ...callbacks].filter(Boolean).map(part => part.getText(sourceFile)).join('\n')
   const relativeFile = relative(sourceRepoRoot, file)
   // Auth evidence also lives in the route's config (for example a websocket
   // route's preValidation) and in a locally-defined handler wrapper (see

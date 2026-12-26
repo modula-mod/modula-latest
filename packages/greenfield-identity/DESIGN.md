@@ -73,9 +73,10 @@ Format: `gf-principal:<uuidv7>`.
   No new crypto is introduced.
 - Minted once, at account creation, alongside the node-local account ID.
   It never changes — not on handle change, not on relocation, not on
-  re-registration. (Minting at registration and the `principal_id` column on
-  `greenfield_accounts` are D09/M1 follow-ups; this PR specifies the format
-  only and adds no migration.)
+  re-registration. (Format frozen by Andrei 2026-12-14. Minting at
+  registration, the `principal_id` column and the existing-account backfill
+  are M1, migration 193; see docs/architecture/greenfield-principals-m1.md.
+  No delegation can be signed until a production node identity exists.)
 - Validation: prefix + strict UUIDv7 shape (version nibble `7`, variant
   `8`/`9`/`a`/`b`). Anything else rejects.
 
@@ -364,14 +365,13 @@ migration engine's fencing/cutover (step 7).
    longer is more forgiving of slow verifiers.
 3. **Handle redirect alias lifetime**: 90 days is proposed. Longer keeps
    old links working; shorter frees names faster.
-4. **Principal minting**: proposed at registration alongside the account
-   (D09/M1). Backfill for existing accounts is undefined — existing
-   accounts have no principal today. How should existing accounts (starting
-   with Andrei's and Muse's) get principals?
+4. **Principal minting** — ANSWERED 2026-12-14: at registration alongside
+   the account, and existing accounts get principals from the safe M1
+   backfill (expand-only nullable unique column, in-app UUIDv7 mints,
+   idempotent locked batches, tombstone on deletion, NOT NULL later).
 5. **Node short-name registry**: qualification (`handle@node`) needs a
    registry of short names and a uniqueness rule. Master-registry concern
    (D06) — noted, not designed here.
-6. **The exact principal format**: this PR proposes
-   `gf-principal:<uuidv7>`. If Andrei prefers a different presentation
-   (e.g. a shorter form), it must change before D09 mints the first real
-   principal — after that, the format is frozen.
+6. **The exact principal format** — FROZEN by Andrei 2026-12-14:
+   `gf-principal:<uuidv7>`. M1 mints the first real principals in exactly
+   this format; it does not change.

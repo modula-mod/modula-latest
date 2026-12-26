@@ -420,7 +420,7 @@ Types: DB/API mismatch=1, architecture debt=6, client contract mismatch=1, data 
 - Dependencies: deployment config
 - Verification: Stopping worker progress must transition container/status health within the documented window.
 
-## API-ATLAS-GAP-034 — P2 — 127 application routes have no statically matched automated test
+## API-ATLAS-GAP-034 — P2 — 105 application routes have no statically matched automated test
 
 - Domain/type: `testing` / `untested endpoint`
 - Remediation status: **OPEN**
@@ -516,4 +516,4 @@ The JSON form is canonical for remediation tooling and preserves these fields ve
 
 ## TODO / FIXME / placeholder sweep
 
-The literal sweep found 627 marker occurrences; 612 are outside test/fixture/demo paths. They are not automatically defects. Classification totals: configuration-safety-guard=4, contract-or-ui-placeholder-field=48, development-adapter-or-comment=25, feature-gated-experimental-protocol=19, implementation-word-review=53, ordinary-error-handling-review=339, possible-runtime-placeholder=119, possible-unimplemented-path=1, source-marker-review=4, test-fixture-or-development=15. Every source location, marker and excerpt is in `evidence/source-sweep.json`. Confirmed operational placeholders from that set are represented as gaps above; ordinary error throws, contract/UI placeholder fields, safety guards and feature-gated experimental namespaces remain explicitly distinguished.
+The literal sweep found 631 marker occurrences; 616 are outside test/fixture/demo paths. They are not automatically defects. Classification totals: configuration-safety-guard=4, contract-or-ui-placeholder-field=48, development-adapter-or-comment=25, feature-gated-experimental-protocol=19, implementation-word-review=53, ordinary-error-handling-review=343, possible-runtime-placeholder=119, possible-unimplemented-path=1, source-marker-review=4, test-fixture-or-development=15. Every source location, marker and excerpt is in `evidence/source-sweep.json`. Confirmed operational placeholders from that set are represented as gaps above; ordinary error throws, contract/UI placeholder fields, safety guards and feature-gated experimental namespaces remain explicitly distinguished.
