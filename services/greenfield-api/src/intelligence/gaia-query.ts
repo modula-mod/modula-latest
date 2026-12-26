@@ -9,6 +9,7 @@ import type {
 } from '@modula/intelligence-contracts'
 import type {ModulaDb} from '../database/client.js'
 import {IntelligenceActionBoundary} from './action-boundary.js'
+import {GaiaMemoryService, type GaiaMemoryContextItem} from './gaia-memory.js'
 import {IntelligenceRepository} from './repository.js'
 
 /**
@@ -41,11 +42,11 @@ export type GaiaContextBundle = {
   /** Most recent missions, newest first (at most 5). */
   recentActivity: Array<{missionId: string; objective: string; status: IntelligenceMissionStatus; updatedAt: string}>
   /**
-   * GAIA memory items for this account. Empty until the DB-backed GAIA
-   * memory store lands (port slice 3); the field exists so the bundle
-   * shape is stable and the absence is explicit, never simulated.
+   * GAIA memory items for this account from the DB-backed store (port
+   * slice 3): long-term items plus the most recent short-term items,
+   * bounded by GaiaMemoryService.contextItems.
    */
-  memory: unknown[]
+  memory: GaiaMemoryContextItem[]
   uiLocation: string
   /** Unix seconds, matching the Python bundle's timestamp convention. */
   timestamp: number
@@ -55,6 +56,7 @@ export async function buildGaiaContext(
   db: ModulaDb,
   boundary: IntelligenceActionBoundary,
   repository: IntelligenceRepository,
+  memory: GaiaMemoryService,
   accountId: string,
   contextSource?: string,
 ): Promise<GaiaContextBundle> {
@@ -73,6 +75,7 @@ export async function buildGaiaContext(
     .limit(20)
     .execute()
   const missions = await repository.listMissions(accountId)
+  const memoryItems = await memory.contextItems(accountId)
   return {
     userId: accountId,
     contextSource: contextSource || 'unknown',
@@ -86,7 +89,7 @@ export async function buildGaiaContext(
       status: mission.status,
       updatedAt: mission.updatedAt,
     })),
-    memory: [],
+    memory: memoryItems,
     uiLocation: contextSource || 'unknown',
     timestamp: Math.floor(Date.now() / 1000),
   }

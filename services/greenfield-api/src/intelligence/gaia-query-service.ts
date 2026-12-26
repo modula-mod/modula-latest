@@ -1,6 +1,7 @@
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {IntelligenceActionBoundary} from './action-boundary.js'
+import {GaiaMemoryService} from './gaia-memory.js'
 import {buildGaiaContext, projectGaiaQueryOutput, type GaiaQueryOutput} from './gaia-query.js'
 import {IntelligenceRepository} from './repository.js'
 import {GovernedIntelligenceService} from './service.js'
@@ -23,15 +24,17 @@ export class GaiaQueryService {
   private readonly missions: GovernedIntelligenceService
   private readonly boundary: IntelligenceActionBoundary
   private readonly repository: IntelligenceRepository
+  private readonly memory: GaiaMemoryService
 
   constructor(private readonly db: ModulaDb, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'> & {intelligence?: AppConfig['intelligence']}) {
     this.missions = new GovernedIntelligenceService(db, config)
     this.boundary = new IntelligenceActionBoundary(db, config)
     this.repository = new IntelligenceRepository(db)
+    this.memory = new GaiaMemoryService(db)
   }
 
   async query(accountId: string, input: {message: string; contextSource?: string}): Promise<GaiaQueryOutput> {
-    const context = await buildGaiaContext(this.db, this.boundary, this.repository, accountId, input.contextSource)
+    const context = await buildGaiaContext(this.db, this.boundary, this.repository, this.memory, accountId, input.contextSource)
     const mission = await this.missions.createMission(accountId, {objective: input.message})
     const detail = await this.missions.start(accountId, mission.id)
     return projectGaiaQueryOutput({message: input.message, context, detail})
