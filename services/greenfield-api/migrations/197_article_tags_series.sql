@@ -1,4 +1,4 @@
--- 194_article_tags_series: article tags + author series (Articles A-S2).
+-- 197_article_tags_series: article tags + author series (Articles A-S2).
 --
 -- Tags: articles gain author-supplied tags as a real field (migration 156
 -- only derived hashtags from the body text). One row per (post, tag);
@@ -55,5 +55,5 @@ REVOKE ALL ON greenfield_post_article_tags, greenfield_article_series, greenfiel
 GRANT SELECT ON greenfield_post_article_tags, greenfield_article_series, greenfield_article_series_items TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_post_article_tags, greenfield_article_series, greenfield_article_series_items TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '194')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '197')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

@@ -10,7 +10,7 @@ import {migrateUp} from '../src/database/migrate.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Articles A-S2 (migration 194): author-supplied article tags as a real
+// Articles A-S2 (migration 197): author-supplied article tags as a real
 // field (create + PATCH, article DTO + feed/profile summary, by-tag
 // listing) and author series — explicitly ordered collections of the
 // author's own articles, with per-viewer audience filtering on every
@@ -120,9 +120,9 @@ describeIfDb('Articles A-S2 tags and series', () => {
     return res.json().data
   }
 
-  it('applies migration 194 and creates the tag and series tables', async () => {
+  it('applies migration 197 and creates the tag and series tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('194')
+    expect(version.value).toBe('197')
     for (const table of ['greenfield_post_article_tags', 'greenfield_article_series', 'greenfield_article_series_items'] as const) {
       const row = await db.selectFrom(table).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(row.count)).toBeGreaterThanOrEqual(0)

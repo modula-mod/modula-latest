@@ -300,7 +300,7 @@ export type CreateArticleInput = {
   headerImageAttachmentId?: string
   body: ArticleBlock[]
   /**
-   * A-S2 (migration 194): author-supplied tags, a real field on the
+   * A-S2 (migration 197): author-supplied tags, a real field on the
    * article — distinct from the hashtags derived from the body text.
    * Normalised server-side with the codebase hashtag convention
    * (lowercase, optional leading '#' stripped, 1..80 letters / numbers /
@@ -345,7 +345,7 @@ export type PostArticleSummaryDto = {
 }
 
 /**
- * A-S2 (migration 194): one series membership of an article — the series
+ * A-S2 (migration 197): one series membership of an article — the series
  * id/title and this article's explicit position in the author's order.
  */
 export type PostArticleSeriesRefDto = {

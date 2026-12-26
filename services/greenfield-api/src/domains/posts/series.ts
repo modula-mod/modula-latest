@@ -44,7 +44,7 @@ function normalizeDescription(value: unknown): string | null {
 }
 
 /**
- * Author series (A-S2, migration 194): an author-owned, explicitly
+ * Author series (A-S2, migration 197): an author-owned, explicitly
  * ordered collection of their own article posts — the publishing
  * structure the audit found missing (saved collections are a reader's
  * bookmark shelves, a different thing).

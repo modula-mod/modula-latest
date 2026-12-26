@@ -1098,7 +1098,7 @@ export class PostRepository {
     const headerById = new Map(headerRows.map(row => [row.attachment_id, row]))
     const articleByPost = new Map(articleRows.map(row => [row.post_id, row]))
 
-    // A-S2 (migration 194): article tags + series memberships ride the
+    // A-S2 (migration 197): article tags + series memberships ride the
     // same batched hydration. Series refs here carry membership +
     // position only; prev/next navigation is computed per-viewer on the
     // full article read (PostArticleService), never in a list payload.

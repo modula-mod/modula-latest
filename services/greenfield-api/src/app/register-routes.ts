@@ -2981,7 +2981,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
-  // Articles A-S2 (migration 194): browse articles by one author-supplied
+  // Articles A-S2 (migration 197): browse articles by one author-supplied
   // tag. A dedicated listing rather than a parameter on the home feeds:
   // the feeds are ranked/curated surfaces with their own cursor schemes,
   // while a tag page is a plain chronological browse like the profile

@@ -1,7 +1,7 @@
 import {normalizeHashtag} from '../discovery/hashtag-utils.js'
 
 /**
- * Article tags (A-S2, migration 194): author-supplied tags stored as a
+ * Article tags (A-S2, migration 197): author-supplied tags stored as a
  * real field on the article (greenfield_post_article_tags), distinct
  * from the hashtags derived from the body text. Normalisation follows
  * the codebase's existing hashtag convention exactly — the shared
