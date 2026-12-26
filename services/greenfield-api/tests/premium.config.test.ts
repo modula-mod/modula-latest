@@ -22,6 +22,7 @@ describe('Premium and Verification feature configuration', () => {
       qaAssignmentsEnabled: false,
       verificationEnabled: false,
       verificationQaReviewEnabled: false,
+      verificationAdminEnabled: false,
       verificationPaidTierBillingEnabled: false,
       appleSandbox: {
         enabled: false,
@@ -30,6 +31,12 @@ describe('Premium and Verification feature configuration', () => {
         onlineChecks: true,
       },
     })
+  })
+
+  it('allows the production admin verification gate in production', () => {
+    const config = loadConfig(configEnv({MODULA_ENVIRONMENT: 'production', MODULA_PREVIEW_WRITES_ENABLED: 'false', MODULA_VERIFICATION_ADMIN_ENABLED: 'true'}))
+    expect(config.premium.verificationAdminEnabled).toBe(true)
+    expect(config.premium.verificationQaReviewEnabled).toBe(false)
   })
 
   it('refuses synthetic assignment and review operations in production', () => {
