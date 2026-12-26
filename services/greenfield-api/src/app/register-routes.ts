@@ -2958,7 +2958,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/posts/:postId/article', feedConfig, async (request, reply) => {
     try {
       const {postId} = request.params as {postId: string}
-      const article = await postArticles.getArticle(postId, request.auth?.actorId ?? null)
+      const article = await postArticles.getArticle(postId, request.auth?.actorId ?? null, {
+        ip: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      })
       return reply.send(successEnvelope(article, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load post article')

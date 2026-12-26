@@ -20336,28 +20336,36 @@
   "GET /v1/posts/:postId/article": {
     "reads": [
       "attachments",
+      "greenfield_article_views",
       "greenfield_post_article_tags",
-      "greenfield_post_articles"
+      "greenfield_post_articles",
+      "posts"
     ],
-    "writes": [],
+    "writes": [
+      "greenfield_article_views"
+    ],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/posts/articles.ts#articleDto",
+      "services/greenfield-api/src/domains/posts/articles.ts#articleViewCount",
       "services/greenfield-api/src/domains/posts/articles.ts#attachmentUrls",
-      "services/greenfield-api/src/domains/posts/articles.ts#getArticle"
+      "services/greenfield-api/src/domains/posts/articles.ts#getArticle",
+      "services/greenfield-api/src/domains/posts/articles.ts#recordArticleView"
     ]
   },
   "PATCH /v1/posts/:postId/article": {
     "reads": [
       "actors",
       "attachments",
+      "greenfield_article_views",
       "greenfield_post_article_tags",
       "greenfield_post_articles",
       "posts"
     ],
     "writes": [
+      "greenfield_article_views",
       "greenfield_post_article_tags",
       "greenfield_post_articles",
       "post",
@@ -20369,8 +20377,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/posts/articles.ts#accountIdForActor",
       "services/greenfield-api/src/domains/posts/articles.ts#articleDto",
+      "services/greenfield-api/src/domains/posts/articles.ts#articleViewCount",
       "services/greenfield-api/src/domains/posts/articles.ts#attachmentUrls",
       "services/greenfield-api/src/domains/posts/articles.ts#getArticle",
+      "services/greenfield-api/src/domains/posts/articles.ts#recordArticleView",
       "services/greenfield-api/src/domains/posts/articles.ts#updateArticle"
     ]
   },

@@ -1,3 +1,4 @@
+import {createHash, randomUUID} from 'node:crypto'
 import type {ArticleBlock, PostArticleDto, PostArticlePatchInput} from '@modula/api-contracts'
 import type {Transaction} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
@@ -22,6 +23,13 @@ type PostArticleRow = Database['greenfield_post_articles']
 
 export type PostArticleRequestContext = PostWriteContext & {accountId?: string | null}
 
+/**
+ * Best available reader identity for view recording (A-S4). `ip` and
+ * `userAgent` are only used to derive the anonymous dedup key — the raw
+ * values are never stored.
+ */
+export type ArticleViewContext = {ip?: string | null; userAgent?: string | null}
+
 function domainError(code: string, message: string): Error & {code: string} {
   return Object.assign(new Error(message), {code})
 }
@@ -37,6 +45,10 @@ function domainError(code: string, message: string): Error & {code: string} {
  * the existing post.updated event — no new event type, so the event
  * registry is untouched. The post edit endpoint (PATCH /v1/posts/:id)
  * refuses article posts and points at PATCH /v1/posts/:id/article.
+ *
+ * Reads through getArticle also record an aggregate view count
+ * (A-S4, migration 198 — see recordArticleView) and expose the total
+ * to the author only, as PostArticleDto.viewCount.
  */
 export class PostArticleService {
   private readonly posts: PostRepository
@@ -52,7 +64,11 @@ export class PostArticleService {
     this.publicApiUrl = config.publicApiUrl
   }
 
-  async getArticle(postId: string, viewerActorId: string | null): Promise<PostArticleDto> {
+  async getArticle(
+    postId: string,
+    viewerActorId: string | null,
+    viewContext: ArticleViewContext = {},
+  ): Promise<PostArticleDto> {
     const post = await this.posts.getById(postId, viewerActorId)
     if (!post || post.kind !== 'article') throw domainError('NOT_FOUND', 'Post article not found')
     const row = await this.db
@@ -61,7 +77,94 @@ export class PostArticleService {
       .where('post_id', '=', postId)
       .executeTakeFirst()
     if (!row) throw domainError('NOT_FOUND', 'Post article not found')
-    return this.articleDto(row, viewerActorId)
+    const author = await this.db
+      .selectFrom('posts')
+      .select('author_actor_id')
+      .where('id', '=', postId)
+      .executeTakeFirst()
+    const isAuthor = viewerActorId !== null && author?.author_actor_id === viewerActorId
+    // A read that reached this point is authorised (getById applied the
+    // post.read policy), so it counts as a view — recorded after the
+    // article row is known to exist, never for a 404.
+    await this.recordArticleView(postId, viewerActorId, isAuthor, viewContext)
+    const viewCount = isAuthor ? await this.articleViewCount(postId) : undefined
+    return this.articleDto(row, viewerActorId, viewCount)
+  }
+
+  /**
+   * Article view counting (A-S4, migration 198) — an aggregate counter
+   * only, following the codebase's existing view-tracking pattern
+   * (greenfield_creator_post_views, migration 134):
+   *
+   * - DEDUP: one view per viewer per article per UTC day. The
+   *   UNIQUE(viewer_key, post_id, viewed_date) constraint is the dedup;
+   *   ingestion inserts ON CONFLICT DO NOTHING, so re-opening the
+   *   article, a retry, or a double-send can never inflate the count.
+   *   viewed_date is the UTC date the server received the read — no
+   *   client timestamp is accepted.
+   * - IDENTITY: a signed-in reader's key is `actor:<actorId>`. An
+   *   anonymous reader has no actor, so the key is
+   *   `anon:<sha256(ip + user-agent)>` — the best identity available on
+   *   a public read. The raw IP and user-agent are never stored, only
+   *   the hash, and only so the same anonymous reader re-opening the
+   *   article on the same day dedups like a signed-in one.
+   * - AUTHOR'S OWN VIEWS are never recorded, matching migration 134's
+   *   rule for post views (and the insights rule that excludes the
+   *   author's own likes/reactions/comments): an author re-reading or
+   *   previewing their own article must not inflate its count.
+   * - PRIVACY / SCOPE: viewer_key exists only for dedup. No endpoint
+   *   returns per-viewer rows, and nothing about the read beyond the
+   *   day is kept — no progress, position, completion or reading
+   *   history. That stays true to the reading domain's documented
+   *   decision (src/domains/reading/service.ts, finds 425/426: modula
+   *   does not record reading progress); this is a count of reads, not
+   *   a record of reading.
+   * - FAILURE: recording is best-effort. A stats write must never fail
+   *   an authorised article read, so errors are swallowed here.
+   */
+  private async recordArticleView(
+    postId: string,
+    viewerActorId: string | null,
+    isAuthor: boolean,
+    viewContext: ArticleViewContext,
+  ): Promise<void> {
+    if (isAuthor) return
+    let viewerKey: string | null = null
+    if (viewerActorId) {
+      viewerKey = `actor:${viewerActorId}`
+    } else if (viewContext.ip) {
+      const digest = createHash('sha256')
+        .update(`${viewContext.ip}\n${viewContext.userAgent ?? ''}`)
+        .digest('hex')
+      viewerKey = `anon:${digest}`
+    }
+    if (!viewerKey) return
+    const viewedDate = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`)
+    try {
+      await this.db
+        .insertInto('greenfield_article_views')
+        .values({
+          view_id: randomUUID(),
+          post_id: postId,
+          viewer_key: viewerKey,
+          viewed_date: viewedDate,
+          created_at: new Date(),
+        })
+        .onConflict(oc => oc.columns(['viewer_key', 'post_id', 'viewed_date']).doNothing())
+        .execute()
+    } catch {
+      // Best-effort by design (see above): the read has already been
+      // authorised and must not fail because counting did.
+    }
+  }
+
+  private async articleViewCount(postId: string): Promise<number> {
+    const row = await this.db
+      .selectFrom('greenfield_article_views')
+      .select(eb => eb.fn.countAll<number>().as('count'))
+      .where('post_id', '=', postId)
+      .executeTakeFirstOrThrow()
+    return Number(row.count)
   }
 
   async updateArticle(
@@ -190,7 +293,7 @@ export class PostArticleService {
     return actor.account_id
   }
 
-  private async articleDto(row: PostArticleRow, viewerActorId: string | null): Promise<PostArticleDto> {
+  private async articleDto(row: PostArticleRow, viewerActorId: string | null, viewCount?: number): Promise<PostArticleDto> {
     const body = row.body as ArticleBlock[]
     const attachmentIds = [
       ...(row.header_image_attachment_id ? [row.header_image_attachment_id] : []),
@@ -229,6 +332,9 @@ export class PostArticleService {
       body,
       imageUrls,
       renderedHtml: renderArticleHtml(body, id => urls.get(id)),
+      // A-S4: only ever set for the author (see getArticle); the field
+      // is omitted entirely for everyone else, never sent as 0 or null.
+      ...(viewCount !== undefined ? {viewCount} : {}),
       version: row.version,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),

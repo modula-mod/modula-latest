@@ -2350,6 +2350,13 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_article_views: {
+    view_id: string
+    post_id: string
+    viewer_key: string
+    viewed_date: Date
+    created_at: Date
+  }
   greenfield_post_article_tags: {
     post_id: string
     tag: string

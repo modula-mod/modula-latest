@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T16:19:09.224Z",
+  "capturedAt": "2026-12-26T16:56:56.575Z",
   "source": {
-    "branch": "feat/articles-s2-tags-series-1225",
-    "headAtCapture": "65d2f3f3942ee16612184445b93b51bb4080dcd0",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "5492db9a15a2563921376aa1d9869d0ce398319fa8d5d04308eedd9c18dde007"
+    "branch": "feat/articles-s4-view-counts-1225",
+    "headAtCapture": "a859ec2e4da6aa141794efd3c6d9cc9ece4673da",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "a642a6dc4d84acfe12ce0b430d97efa3706b228a2434f19cfee22f51d381cd11"
   },
   "runtimeRoutes": [
     {
