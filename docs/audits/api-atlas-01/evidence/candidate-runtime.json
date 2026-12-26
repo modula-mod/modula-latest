@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T11:04:12.034Z",
+  "capturedAt": "2026-12-26T15:25:58.538Z",
   "source": {
-    "branch": "feat/channels-notifications-1225",
-    "headAtCapture": "3125d44fd5467e827fda6ca9b9551aef39d2fc55",
+    "branch": "feat/articles-s1-contract-1225",
+    "headAtCapture": "957c0871061a2003723c1e006517063cf6359732",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "0254ef37ff8461edd50a38726e54c163902aed7f98baf2bcdada84760c744b16"
+    "apiSourceSha256": "ac07dba38b2f516741c5ccfbaa4fe4bf48f6f508f18f755df8801fbee045ee75"
   },
   "runtimeRoutes": [
     {
@@ -2889,7 +2889,7 @@
             },
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -2951,6 +2951,49 @@
             },
             "publishToAtproto": {
               "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
             }
           }
         }
@@ -3037,7 +3080,7 @@
             },
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -3099,6 +3142,52 @@
             },
             "publishToAtproto": {
               "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
             }
           }
         }
@@ -5029,7 +5118,7 @@
           "properties": {
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -5091,6 +5180,49 @@
             },
             "publishToAtproto": {
               "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
             },
             "publishAt": {
               "type": "string",
@@ -5252,7 +5384,7 @@
           "properties": {
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -5314,6 +5446,52 @@
             },
             "publishToAtproto": {
               "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
             },
             "publishAt": {
               "type": "string",
@@ -7640,6 +7818,69 @@
     },
     {
       "method": "POST",
+      "url": "/v1/intelligence/gaia/query",
+      "path": "/v1/intelligence/gaia/query",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/gaia/memory",
+      "path": "/v1/intelligence/gaia/memory",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/gaia/memory",
+      "path": "/v1/intelligence/gaia/memory",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/intelligence/missions",
       "path": "/v1/intelligence/missions",
       "prefix": "",
@@ -8631,6 +8872,79 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 2000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/knowledge/pipeline/:runId",
+      "path": "/v1/intelligence/knowledge/pipeline/:runId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runId"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/knowledge/pipeline/:runId",
+      "path": "/v1/intelligence/knowledge/pipeline/:runId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runId"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
             }
           }
         }
