@@ -196,6 +196,11 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** Model-backed GAIA planner for governed missions. Off by default; when on, mission planning runs through ModelGaiaPlanner over the account's own AI gateway provider resolution. */
+  MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
   /** Mark a conversation unread (per member). Off by default; enabled only when set to exactly 'true'. */
   MODULA_MESSAGING_MARK_UNREAD_ENABLED: z
     .string()
@@ -594,6 +599,8 @@ export type AppConfig = {
     governanceEnabled: boolean
     /** MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED, default off; erasure routes answer CAPABILITY_DISABLED while off. */
     ledgerPrivacyEnabled: boolean
+    /** MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED, default off; when on, governed mission planning uses the model-backed GAIA planner. */
+    modelPlannerEnabled: boolean
   }
   messaging: {
     /** Photo/video message kinds; voice notes are always available. */
@@ -965,7 +972,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       .map(h => h.trim().toLowerCase())
       .filter(Boolean),
     gubic: {playEnabled: Boolean(raw.MODULA_GUBIC_PLAY_ENABLED)},
-    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED), governanceEnabled: Boolean(raw.MODULA_INTELLIGENCE_GOVERNANCE_ENABLED), ledgerPrivacyEnabled: Boolean(raw.MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED)},
+    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED), governanceEnabled: Boolean(raw.MODULA_INTELLIGENCE_GOVERNANCE_ENABLED), ledgerPrivacyEnabled: Boolean(raw.MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED), modelPlannerEnabled: Boolean(raw.MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED)},
     messaging: {mediaEnabled: Boolean(raw.MODULA_MESSAGING_MEDIA_ENABLED)},
     e2ee: {enabled: Boolean(raw.MODULA_E2EE_DMS_ENABLED)},
     e2eePq: {enabled: Boolean(raw.MODULA_E2EE_PQ_ENABLED), kem: 'ML-KEM-1024' as const},

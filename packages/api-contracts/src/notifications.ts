@@ -1,4 +1,4 @@
-export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live' | 'fallback'
+export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live' | 'channel' | 'fallback'
 
 /** Explicit tiers (migration 185). always_interrupt exists only by the recipient's own rule; Focus/quiet hours/iOS still apply. */
 export type NotificationPriorityTier = 'always_interrupt' | 'interrupt' | 'standard' | 'digest' | 'held'
