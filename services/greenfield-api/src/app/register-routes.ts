@@ -54,7 +54,7 @@ import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../d
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
-import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
+import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelNotificationPreferenceInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
 import {CommunityNoteService, type CommunityNoteCreateInput, type CommunityNoteRateInput} from '../domains/community-notes/service.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
@@ -2381,15 +2381,17 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   // ones, not a new policy:
   //   content (post/delete a message, create/cancel a poll) — the owner
   //     or any live Admin/Editor, exactly like post create/delete;
-  //   manage (create a channel, edit its title/description/icon) — the
-  //     owner or an Admin, the requireManager line updatePage uses;
+  //   manage (create a channel, edit its title/description/icon, pin
+  //     or unpin an announcement — migration 191) — the owner or an
+  //     Admin, the requireManager line updatePage uses;
   //   delete the channel itself — the owning account only, like
   //     deletePage. An identity the caller owns outright (their own
   //     organisation/team/secondary identity) is the owner at every line.
   // Reads resolve the header too, so owned/followed and the owned flag
   // describe the acting identity; channels are public either way, and
   // blocks/mutes apply to the acting actor as they do to any viewer.
-  // Following, reacting and voting stay primary-identity actions (the
+  // Following, reacting, voting and recording a view stay
+  // primary-identity actions (the
   // post-engagement precedent): acting there would let one account
   // vote once per identity it can act as. A non-primary header on those
   // routes is refused outright rather than silently written as the
@@ -2555,6 +2557,46 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Per-follower notification preference (migration 193): the level
+  // (all | highlights | none) and the channel mute flag on the viewer's
+  // follows row. Follower-only, like reacting/voting — a non-follower
+  // gets FORBIDDEN from the service, an invisible channel NOT_FOUND.
+  // Setting a preference is a primary-identity action, so the acting
+  // header is refused the same way it is on follow/unfollow.
+  app.get('/v1/channels/:channelId/notification-preference', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
+      const preference = await channels.getNotificationPreference(channelId, actorId)
+      return reply.send(successEnvelope(preference, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel notification preference')
+    }
+  })
+
+  app.put('/v1/channels/:channelId/notification-preference', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
+      const preference = await channels.setNotificationPreference(auth.accountId, actorId, channelId, (request.body ?? {}) as ChannelNotificationPreferenceInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(preference, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update channel notification preference')
+    }
+  })
+
   app.get('/v1/channels/:channelId/messages', feedConfig, async (request, reply) => {
     try {
       const {channelId} = request.params as {channelId: string}
@@ -2608,6 +2650,46 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  app.post('/v1/channels/:channelId/messages/:messageId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const pinned = await channels.pinMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(pinned, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to pin channel message')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId/messages/:messageId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const unpinned = await channels.unpinMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(unpinned, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unpin channel message')
+    }
+  })
+
   app.post('/v1/channels/:channelId/messages/:messageId/react', writeConfig, async (request, reply) => {
     if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
     const auth = await requireGreenfieldAuth(request, reply)
@@ -2626,6 +2708,29 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(reacted, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to react to channel message')
+    }
+  })
+
+  // Announcement views (migration 192): the story-views dedupe — one
+  // count per authenticated viewer, repeats idempotent. Recording a
+  // view is a primary-identity action like reacting or voting (refused
+  // under a non-primary X-Acting-Actor, never silently primary), so one
+  // account cannot count once per identity it can act as. Anonymous
+  // reads stay public but record nothing. The count itself is
+  // owner-only in the message DTO and in this response.
+  app.post('/v1/channels/:channelId/messages/:messageId/view', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
+      const viewed = await channels.recordMessageView(actorId, channelId, messageId)
+      return reply.send(successEnvelope(viewed, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to record channel message view')
     }
   })
 

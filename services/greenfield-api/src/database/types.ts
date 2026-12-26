@@ -2123,6 +2123,8 @@ export interface Database {
     actor_id: string
     account_id: string
     created_at: Date
+    notification_level: Generated<'all' | 'highlights' | 'none'>
+    muted: Generated<boolean>
   }
   greenfield_broadcast_channel_messages: {
     message_id: string
@@ -2134,6 +2136,7 @@ export interface Database {
     media_kind: 'photo' | 'video' | 'voice' | null
     media_mime_type: string | null
     media_duration_seconds: number | null
+    pinned_at: Date | null
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
@@ -2145,6 +2148,11 @@ export interface Database {
     reaction_type: string
     created_at: Date
     updated_at: Date
+  }
+  greenfield_broadcast_channel_message_views: {
+    message_id: string
+    actor_id: string
+    viewed_at: Date
   }
   greenfield_broadcast_channel_polls: {
     poll_id: string

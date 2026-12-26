@@ -1,10 +1,11 @@
-import type {GaiaAvailableAction, ModulaActionProposal} from '@modula/intelligence-contracts'
+import type {GaiaAvailableAction, IntelligenceLedgerEvent, IntelligenceMission, ModulaActionProposal} from '@modula/intelligence-contracts'
 import {IntelligenceError} from '@modula/intelligence-contracts'
 import type {IntelligenceProviderRegistry} from '@modula/intelligence-core'
 import {
   DeterministicAkiDecisionFabric,
   DynamicPlanner,
   GovernorV0,
+  ModelGaiaPlanner,
 } from '@modula/intelligence-governance'
 import {
   MissionRuntime,
@@ -17,6 +18,7 @@ import {uuidv7} from '../lib/uuidv7.js'
 import {IntelligenceActionBoundary} from './action-boundary.js'
 import {IntelligenceGovernanceService} from './governance/service.js'
 import {GreenfieldMissionRuntimeStore} from './mission-runtime-store.js'
+import type {GatewayModelCompletionPort, ModelCompletionTrace} from './model-completion-port.js'
 
 /**
  * Supported blocked-state catalog entry. MissionRuntime's assessProposal will
@@ -56,6 +58,65 @@ type CachedRuntime = {
 
 const cache = new WeakMap<ModulaDb, CachedRuntime>()
 const testHooks = new WeakMap<ModulaDb, MissionRuntimeTestHooks>()
+
+/**
+ * The model-backed GAIA planner installation for a database handle.
+ * Route registration installs it when MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED
+ * is on; the planner port inside the shared mission runtime consults this
+ * registry at plan time, so whichever service constructed the runtime first
+ * cannot silently capture the deterministic planner for the whole process.
+ * Nothing installed (or installed disabled) means the deterministic
+ * DynamicPlanner, exactly as before this slice.
+ */
+export type GovernedModelPlannerInstallation = {
+  enabled: boolean
+  /**
+   * Per-planning-call port factory (port slice 6): a fresh port per
+   * plan call, carrying that call's trace sink, so completion traces
+   * are attributed to exactly one mission even under concurrency.
+   */
+  createPort?: (onTrace: (trace: ModelCompletionTrace) => void) => GatewayModelCompletionPort
+}
+
+/**
+ * The content-free ledger event a governed model completion leaves in
+ * the mission's ledger (port slice 6): which provider/model served,
+ * whether a fallback target served, how long it took, and whether it
+ * completed. No prompt text, no model output, no record contents — the
+ * Python client's traces carried prompts and previews; this port's
+ * traces deliberately cannot.
+ */
+export function modelCompletionLedgerEvent(mission: IntelligenceMission, trace: ModelCompletionTrace): IntelligenceLedgerEvent {
+  return {
+    id: uuidv7(),
+    schemaVersion: '1.0.0',
+    type: 'planning.model_completion',
+    timestamp: new Date().toISOString(),
+    actor: {type: 'gaia'},
+    missionId: mission.id,
+    correlationId: mission.correlationId,
+    userId: mission.userId,
+    payload: {
+      planner: 'model-structured-v0',
+      ...(trace.providerId ? {providerId: trace.providerId} : {}),
+      ...(trace.modelId ? {modelId: trace.modelId} : {}),
+      fallbackUsed: trace.fallbackUsed,
+      latencyMs: trace.latencyMs,
+      outcome: trace.outcome,
+      ...(trace.failureCode ? {failureCode: trace.failureCode} : {}),
+    },
+  }
+}
+
+const modelPlannerInstallations = new WeakMap<ModulaDb, GovernedModelPlannerInstallation>()
+
+export function installGovernedModelPlanner(db: ModulaDb, installation: GovernedModelPlannerInstallation) {
+  modelPlannerInstallations.set(db, installation)
+}
+
+export function governedModelPlannerInstallation(db: ModulaDb): GovernedModelPlannerInstallation | undefined {
+  return modelPlannerInstallations.get(db)
+}
 
 export function installGreenfieldMissionRuntimeTestHooks(db: ModulaDb, hooks?: MissionRuntimeTestHooks) {
   if (hooks) testHooks.set(db, hooks)
@@ -107,6 +168,30 @@ export function createGreenfieldMissionRuntimePorts(
     planner: {
       plan: async input => {
         trace.planner += 1
+        const installation = modelPlannerInstallations.get(db)
+        if (installation?.enabled) {
+          if (!installation.createPort) {
+            throw new IntelligenceError('CAPABILITY_UNKNOWN', 'Model-backed GAIA planner is enabled but no completion port is installed', {reasonCode: 'MODEL_PLANNER_PORT_MISSING'})
+          }
+          const traces: ModelCompletionTrace[] = []
+          const port = installation.createPort(trace => { traces.push(trace) })
+          const modelPlanner = new ModelGaiaPlanner(
+            request => port.complete(input.mission.userId, input.mission.correlationId, request),
+            uuidv7,
+          )
+          try {
+            return await modelPlanner.plan(input)
+          } finally {
+            // The completion traces land in the mission ledger whether
+            // planning succeeded or declined. A trace write failure is
+            // swallowed: observability never fails a plan.
+            for (const trace of traces) {
+              try {
+                await store.appendEvent(modelCompletionLedgerEvent(input.mission, trace))
+              } catch { /* trace append is best-effort */ }
+            }
+          }
+        }
         return planner.plan(input)
       },
     },
