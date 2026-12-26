@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T16:56:56.575Z",
+  "capturedAt": "2026-12-26T18:48:08.210Z",
   "source": {
-    "branch": "feat/articles-s4-view-counts-1225",
-    "headAtCapture": "a859ec2e4da6aa141794efd3c6d9cc9ece4673da",
+    "branch": "feat/articles-s5-reading-progress-1225",
+    "headAtCapture": "0d64be6015230a79d55cba436729200557848446",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a642a6dc4d84acfe12ce0b430d97efa3706b228a2434f19cfee22f51d381cd11"
+    "apiSourceSha256": "b14e2cb888b0a169556476723c3c5266c4ad53e84cd94dc51d1ebc9ac0c6b90a"
   },
   "runtimeRoutes": [
     {
@@ -12228,6 +12228,69 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId/article",
       "path": "/v1/posts/:postId/article",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/posts/:postId/reading-progress",
+      "path": "/v1/posts/:postId/reading-progress",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/reading-progress",
+      "path": "/v1/posts/:postId/reading-progress",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/reading-progress",
+      "path": "/v1/posts/:postId/reading-progress",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/reading-stats",
+      "path": "/v1/posts/:postId/reading-stats",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/reading-stats",
+      "path": "/v1/posts/:postId/reading-stats",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/article-reading-stats",
+      "path": "/v1/me/article-reading-stats",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/article-reading-stats",
+      "path": "/v1/me/article-reading-stats",
       "prefix": "",
       "schema": null,
       "config": null,

@@ -13872,6 +13872,19 @@
       "services/greenfield-api/src/domains/discovery/algorithm-controls.ts#setControl"
     ]
   },
+  "GET /v1/me/article-reading-stats": {
+    "reads": [
+      "greenfield_article_reading_progress",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#statsForAuthor"
+    ]
+  },
   "GET /v1/me/audio-rooms": {
     "reads": [
       "greenfield_audio_room_participants",
@@ -20844,6 +20857,51 @@
     "evidence": [
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost"
+    ]
+  },
+  "GET /v1/posts/:postId/reading-progress": {
+    "reads": [
+      "greenfield_article_reading_progress",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#getOwnProgress",
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#ownRow"
+    ]
+  },
+  "PUT /v1/posts/:postId/reading-progress": {
+    "reads": [
+      "greenfield_article_reading_progress",
+      "greenfield_post_articles",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_article_reading_progress"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#ownRow",
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#recordProgress"
+    ]
+  },
+  "GET /v1/posts/:postId/reading-stats": {
+    "reads": [
+      "greenfield_article_reading_progress",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#assertOwnArticle",
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#statsForArticle"
     ]
   },
   "GET /v1/posts/:postId/related": {
