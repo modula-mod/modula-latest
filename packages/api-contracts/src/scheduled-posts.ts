@@ -1,4 +1,11 @@
-import type {CreatePostContentInput, FeedMode, PostAudience, PostReplyPermission} from './posts.js'
+import type {
+  CreateArticleInput,
+  CreatePostContentInput,
+  FeedMode,
+  PostAudience,
+  PostReplyPermission,
+  UnpublishedPostKind,
+} from './posts.js'
 
 /**
  * Post scheduling + edit history (P13, migration 151).
@@ -19,6 +26,15 @@ export type ScheduledPostDto = {
   replyPermission: PostReplyPermission
   content: CreatePostContentInput[]
   publishToAtproto: boolean
+  /**
+   * A-S1: the scheduled post's long-form shape. `'article'` rows carry
+   * the full article payload in `article` and publish as a real article
+   * post when they fire; `'long'` rows publish as long posts (text cap
+   * 10,000).
+   */
+  kind: UnpublishedPostKind
+  /** The full article payload; present exactly when `kind` is `'article'`. */
+  article?: CreateArticleInput
   publishAt: string
   state: ScheduledPostState
   publishedPostId: string | null
@@ -37,6 +53,18 @@ export type CreateScheduledPostInput = {
   replyPermission?: PostReplyPermission
   content?: CreatePostContentInput[]
   publishToAtproto?: boolean
+  /**
+   * A-S1 long post: `'long'` raises the scheduled text cap from 5,000 to
+   * 10,000 characters, mirroring CreatePostInput. Only `'long'` is
+   * client-selectable; `'article'` is derived when `article` is present.
+   */
+  kind?: 'long'
+  /**
+   * A-S1 article: when present the scheduled post is an article and
+   * `text` must be empty — the article body is the content, exactly as
+   * on POST /v1/posts. When it fires it publishes a real article post.
+   */
+  article?: CreateArticleInput
   /** ISO 8601 publish time: 1 minute to 30 days in the future. */
   publishAt: string
 }
@@ -46,6 +74,13 @@ export type UpdateScheduledPostInput = Partial<
 > & {
   publishAt?: string
   expectedVersion: number
+  /**
+   * A-S1: the long-form shape (`kind` / `article`) is patched as a pair —
+   * sending either replaces both. Pass `article: null` to turn a
+   * scheduled article back into a text (or, with `kind: 'long'`, long)
+   * scheduled post.
+   */
+  article?: CreateArticleInput | null
 }
 
 /**

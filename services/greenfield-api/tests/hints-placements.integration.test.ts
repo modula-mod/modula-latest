@@ -177,7 +177,7 @@ describeIfDb('hints and placements DB (finds 495/497)', () => {
     await app.close()
     // schema_metadata and grants landed with the migration.
     const meta = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(db)
-    expect(meta.rows[0]?.value).toBe('196')
+    expect(meta.rows[0]?.value).toBe('197')
     const grants = await sql<{grantee: string}>`
       SELECT DISTINCT grantee FROM information_schema.role_table_grants
       WHERE table_name IN ('greenfield_gubic_hint_reveals', 'greenfield_vault_note_placements')
