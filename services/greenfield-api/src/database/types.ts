@@ -2361,6 +2361,7 @@ export interface Database {
     reading_seconds: number
     created_at: Date
     updated_at: Date
+  }
   greenfield_article_views: {
     view_id: string
     post_id: string

@@ -3042,6 +3042,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(stats, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load article reading stats')
+    }
+  })
+
   // Articles A-S2 (migration 197): browse articles by one author-supplied
   // tag. A dedicated listing rather than a parameter on the home feeds:
   // the feeds are ranked/curated surfaces with their own cursor schemes,
