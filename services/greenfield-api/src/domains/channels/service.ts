@@ -4,6 +4,9 @@ import type {
   BroadcastChannelDto,
   BroadcastChannelFollowState,
   BroadcastChannelMessageDto,
+  BroadcastChannelNotificationLevel,
+  BroadcastChannelNotificationPreference,
+  BroadcastChannelMessageViewState,
   BroadcastChannelPollDto,
   BroadcastChannelReactionType,
   BroadcastChannelReactionSummary,
@@ -47,7 +50,12 @@ type ChannelPollRow = Database['greenfield_broadcast_channel_polls']
  * blocked or muted, or who blocked the viewer, makes the channel read
  * as missing. Counts (followers, messages, reactions) are computed by
  * query, not denormalized — the feeds (136) and post-poll (137)
- * precedent. Media is a stored HTTPS URL the client uploads through the
+ * precedent. Announcement views (migration 192) follow the story-views
+ * pattern (migration 028): one row per (message, viewer), first view
+ * counts, repeats never double-count, count computed by query like the
+ * rest; only authenticated viewers are recorded, and the count is
+ * exposed only to the message author (the channel owner). Media is a
+ * stored HTTPS URL the client uploads through the
  * existing media pipeline; the server never fetches it, so the URL is
  * validated syntactically only (no SSRF surface).
  *
@@ -90,6 +98,14 @@ export type ChannelMessageCreateInput = {
 }
 
 export type ChannelPollCreateInput = PostPollCreateInput
+
+/** Partial update: an omitted field keeps its current value. */
+export type ChannelNotificationPreferenceInput = {
+  level?: BroadcastChannelNotificationLevel
+  muted?: boolean
+}
+
+export const CHANNEL_NOTIFICATION_LEVELS = ['all', 'highlights', 'none'] as const
 export type ChannelPollPatchInput = PostPollPatchInput
 
 export type ChannelRequestContext = {
@@ -114,7 +130,7 @@ const MIME_PREFIX: Record<'photo' | 'video' | 'voice', string> = {
 }
 
 type ChannelCursor = {f: number; c: string; id: string}
-type MessageCursor = {c: string; id: string}
+type MessageCursor = {p: number; c: string; id: string}
 
 function encodeCursor(value: ChannelCursor | MessageCursor): string {
   return Buffer.from(JSON.stringify(value), 'utf8').toString('base64url')
@@ -141,7 +157,13 @@ function decodeMessageCursor(raw: string | null): MessageCursor | null {
     if (typeof parsed.c !== 'string' || typeof parsed.id !== 'string') {
       throw domainError('VALIDATION_FAILED', 'Invalid cursor')
     }
-    return {c: parsed.c, id: parsed.id}
+    // Cursors issued before migration 191 carry no pin rank; they were
+    // paging the unpinned stream, so they resume at rank 1.
+    const p = parsed.p === undefined ? 1 : parsed.p
+    if (p !== 0 && p !== 1) {
+      throw domainError('VALIDATION_FAILED', 'Invalid cursor')
+    }
+    return {p, c: parsed.c, id: parsed.id}
   } catch (error) {
     if (error instanceof Error && (error as Error & {code?: string}).code === 'VALIDATION_FAILED') throw error
     throw domainError('VALIDATION_FAILED', 'Invalid cursor')
@@ -358,9 +380,66 @@ export class BroadcastChannelService {
 
   async followState(channelId: string, actorId: string): Promise<BroadcastChannelFollowState> {
     const counts = await this.channelCounts([channelId])
-    const followed = await this.db.selectFrom('greenfield_broadcast_channel_follows').select('channel_id')
+    const followed = await this.db.selectFrom('greenfield_broadcast_channel_follows')
+      .select(['channel_id', 'notification_level', 'muted'])
       .where('channel_id', '=', channelId).where('actor_id', '=', actorId).executeTakeFirst()
-    return {channelId, followed: Boolean(followed), followerCount: counts.get(channelId)?.followers ?? 0}
+    return {
+      channelId,
+      followed: Boolean(followed),
+      followerCount: counts.get(channelId)?.followers ?? 0,
+      notificationPreference: followed ? toNotificationPreference(channelId, followed) : null,
+    }
+  }
+
+  // -- Notification preferences (migration 193) ---------------------------
+  //
+  // The preference lives on the follows row, so it exists only for
+  // followers: a non-follower (including the owner, who cannot follow
+  // their own channel) gets FORBIDDEN, the same line react/vote draw.
+  // An invisible channel (blocked/muted owner) still reads NOT_FOUND via
+  // loadVisibleChannel, exactly like follow/unfollow.
+
+  async getNotificationPreference(
+    channelId: string,
+    actorId: string,
+  ): Promise<BroadcastChannelNotificationPreference> {
+    await this.loadVisibleChannel(channelId, actorId)
+    const follow = await this.db.selectFrom('greenfield_broadcast_channel_follows')
+      .select(['notification_level', 'muted'])
+      .where('channel_id', '=', channelId).where('actor_id', '=', actorId).executeTakeFirst()
+    if (!follow) throw domainError('FORBIDDEN', 'Only channel followers have a notification preference')
+    return toNotificationPreference(channelId, follow)
+  }
+
+  async setNotificationPreference(
+    accountId: string,
+    actorId: string,
+    channelId: string,
+    input: ChannelNotificationPreferenceInput,
+    context: ChannelRequestContext = {},
+  ): Promise<BroadcastChannelNotificationPreference> {
+    await this.loadVisibleChannel(channelId, actorId)
+    if (input.level !== undefined) assertEnum(input.level, CHANNEL_NOTIFICATION_LEVELS, 'level')
+    if (input.muted !== undefined && typeof input.muted !== 'boolean') {
+      throw domainError('VALIDATION_FAILED', 'muted must be a boolean')
+    }
+    let updated: BroadcastChannelNotificationPreference | undefined
+    await this.db.transaction().execute(async trx => {
+      await advisoryLock(trx, `channel-follow:${channelId}:${actorId}`)
+      const existing = await trx.selectFrom('greenfield_broadcast_channel_follows')
+        .select(['notification_level', 'muted'])
+        .where('channel_id', '=', channelId).where('actor_id', '=', actorId).executeTakeFirst()
+      if (!existing) throw domainError('FORBIDDEN', 'Only channel followers can set a notification preference')
+      const level = input.level ?? existing.notification_level
+      const muted = input.muted ?? existing.muted
+      await trx.updateTable('greenfield_broadcast_channel_follows').set({notification_level: level, muted})
+        .where('channel_id', '=', channelId).where('actor_id', '=', actorId).execute()
+      await new AuditRepository(trx).append('channel.notification-preference-updated', {level, muted}, {
+        type: 'broadcastChannelFollow', id: `${channelId}:${actorId}`, actorId,
+      }, auditContext(context, accountId))
+      updated = {channelId, level, muted}
+    })
+    return updated!
   }
 
   // -- Messages -----------------------------------------------------------
@@ -384,6 +463,7 @@ export class BroadcastChannelService {
         media_kind: normalized.media?.kind ?? null,
         media_mime_type: normalized.media?.mimeType ?? null,
         media_duration_seconds: normalized.media?.durationSeconds ?? null,
+        pinned_at: null,
         created_at: now, updated_at: now, deleted_at: null, version: 1,
       }).execute()
       await new AuditRepository(trx).append('channel.message-created', {kind: normalized.kind}, {
@@ -406,17 +486,30 @@ export class BroadcastChannelService {
   ): Promise<CursorPage<BroadcastChannelMessageDto>> {
     await this.loadVisibleChannel(channelId, viewerActorId)
     const decoded = decodeMessageCursor(cursor)
+    // Ordering (migration 191): the channel's single pinned announcement
+    // first, then the rest newest-first. The cursor carries the pin rank
+    // (0 = pinned, 1 = unpinned) alongside the (created_at, message_id)
+    // position, so paging stays stable across the pin boundary.
+    const pinRank = sql<number>`CASE WHEN pinned_at IS NOT NULL THEN 0 ELSE 1 END`
     let query = this.db.selectFrom('greenfield_broadcast_channel_messages')
       .selectAll()
       .where('channel_id', '=', channelId)
       .where('deleted_at', 'is', null)
     if (decoded) {
+      const cursorDate = new Date(decoded.c)
       query = query.where(({eb, or, and}) => or([
-        eb('created_at', '<', new Date(decoded.c)),
-        and([eb('created_at', '=', new Date(decoded.c)), eb('message_id', '<', decoded.id)]),
+        eb(pinRank, '>', decoded.p),
+        and([
+          eb(pinRank, '=', decoded.p),
+          or([
+            eb('created_at', '<', cursorDate),
+            and([eb('created_at', '=', cursorDate), eb('message_id', '<', decoded.id)]),
+          ]),
+        ]),
       ]))
     }
     const rows = await query
+      .orderBy(pinRank, 'asc')
       .orderBy('created_at', 'desc')
       .orderBy('message_id', 'desc')
       .limit(limit + 1)
@@ -427,11 +520,10 @@ export class BroadcastChannelService {
     const last = page[page.length - 1]
     return {
       items: dtos,
-      nextCursor: hasMore && last ? encodeCursor({c: last.created_at.toISOString(), id: last.message_id}) : null,
+      nextCursor: hasMore && last ? encodeCursor({p: last.pinned_at ? 0 : 1, c: last.created_at.toISOString(), id: last.message_id}) : null,
       hasMore,
     }
   }
-
   async deleteMessage(
     actorId: string,
     channelId: string,
@@ -443,7 +535,7 @@ export class BroadcastChannelService {
     const now = new Date()
     await this.db.transaction().execute(async trx => {
       await trx.updateTable('greenfield_broadcast_channel_messages').set({
-        deleted_at: now, updated_at: now, version: message.version + 1,
+        deleted_at: now, pinned_at: null, updated_at: now, version: message.version + 1,
       }).where('message_id', '=', messageId).where('deleted_at', 'is', null).execute()
       await new AuditRepository(trx).append('channel.message-deleted', {}, {
         type: 'broadcastChannelMessage', id: messageId, actorId,
@@ -455,6 +547,70 @@ export class BroadcastChannelService {
       })
     })
     return {messageId, deleted: true}
+  }
+
+  // Pinning (migration 191): single-pin semantics — a channel has at
+  // most one pinned announcement; pinning another replaces the pin in
+  // the same transaction (the partial unique index on pinned_at is the
+  // backstop). Owner-only: loadOwnedMessage derives ownership from the
+  // acting actor, exactly like deleteMessage, and the routes resolve the
+  // acting actor at the stricter manage line. Unpinning a message that
+  // is not pinned is an idempotent no-op.
+  async pinMessage(
+    actorId: string,
+    channelId: string,
+    messageId: string,
+    context: ChannelRequestContext = {},
+  ): Promise<BroadcastChannelMessageDto> {
+    const message = await this.loadOwnedMessage(channelId, messageId, actorId)
+    const accountId = context.accountId ?? await this.accountIdForActor(actorId)
+    const now = new Date()
+    await this.db.transaction().execute(async trx => {
+      await advisoryLock(trx, `channel-pin:${channelId}`)
+      await trx.updateTable('greenfield_broadcast_channel_messages').set({
+        pinned_at: null, updated_at: now,
+      }).where('channel_id', '=', channelId).where('pinned_at', 'is not', null)
+        .where('message_id', '<>', messageId).where('deleted_at', 'is', null).execute()
+      await trx.updateTable('greenfield_broadcast_channel_messages').set({
+        pinned_at: now, updated_at: now, version: message.version + 1,
+      }).where('message_id', '=', messageId).where('deleted_at', 'is', null).execute()
+      await new AuditRepository(trx).append('channel.message-pinned', {}, {
+        type: 'broadcastChannelMessage', id: messageId, actorId,
+      }, auditContext(context, accountId))
+      await this.publish(trx, {
+        eventType: 'channel.message-pinned', aggregateType: 'broadcastChannelMessage', aggregateId: messageId,
+        actorId, accountId, version: message.version + 1, visibility: 'public',
+        payload: {channelId, messageId}, context,
+      })
+    })
+    return (await this.messageDtoFor(messageId, actorId))!
+  }
+
+  async unpinMessage(
+    actorId: string,
+    channelId: string,
+    messageId: string,
+    context: ChannelRequestContext = {},
+  ): Promise<BroadcastChannelMessageDto> {
+    const message = await this.loadOwnedMessage(channelId, messageId, actorId)
+    if (message.pinned_at) {
+      const accountId = context.accountId ?? await this.accountIdForActor(actorId)
+      const now = new Date()
+      await this.db.transaction().execute(async trx => {
+        await trx.updateTable('greenfield_broadcast_channel_messages').set({
+          pinned_at: null, updated_at: now, version: message.version + 1,
+        }).where('message_id', '=', messageId).where('deleted_at', 'is', null).execute()
+        await new AuditRepository(trx).append('channel.message-unpinned', {}, {
+          type: 'broadcastChannelMessage', id: messageId, actorId,
+        }, auditContext(context, accountId))
+        await this.publish(trx, {
+          eventType: 'channel.message-unpinned', aggregateType: 'broadcastChannelMessage', aggregateId: messageId,
+          actorId, accountId, version: message.version + 1, visibility: 'public',
+          payload: {channelId, messageId}, context,
+        })
+      })
+    }
+    return (await this.messageDtoFor(messageId, actorId))!
   }
 
   // -- Reactions ----------------------------------------------------------
@@ -511,6 +667,37 @@ export class BroadcastChannelService {
     await this.loadVisibleMessage(channelId, messageId, viewerActorId)
     const summaries = await this.reactionSummaries([messageId], viewerActorId)
     return summaries.get(messageId) ?? {total: 0, viewerReaction: null, byType: {}}
+  }
+
+  // -- Views (migration 192) ----------------------------------------------
+
+  /**
+   * Record an authenticated viewer's view of an announcement, following
+   * the story-views pattern (migration 028): the (message, viewer) pair
+   * is the key, the insert is on-conflict-do-nothing, so the first view
+   * counts and repeats are idempotent. Any viewer who can see the
+   * message can record a view — viewing is not gated on following,
+   * unlike reacting or voting — and blocks/mutes apply through
+   * loadVisibleMessage. No audit row or outbox event per view: views
+   * are private analytics data (the stories / reels recordView
+   * precedent). The returned count follows the DTO rule: only the
+   * message author (the channel owner) sees it.
+   */
+  async recordMessageView(
+    actorId: string,
+    channelId: string,
+    messageId: string,
+  ): Promise<BroadcastChannelMessageViewState> {
+    const message = await this.loadVisibleMessage(channelId, messageId, actorId)
+    const inserted = await this.db.insertInto('greenfield_broadcast_channel_message_views').values({
+      message_id: message.message_id, actor_id: actorId, viewed_at: new Date(),
+    }).onConflict(conflict => conflict.columns(['message_id', 'actor_id']).doNothing())
+      .executeTakeFirst()
+    const counted = Number(inserted.numInsertedOrUpdatedRows ?? 0) > 0
+    const viewCount = actorId === message.author_actor_id
+      ? (await this.viewCounts([message.message_id])).get(message.message_id) ?? 0
+      : null
+    return {channelId: message.channel_id, messageId: message.message_id, viewed: true, counted, viewCount}
   }
 
   // -- Polls (P6 machinery, attached to a message) ------------------------
@@ -705,10 +892,13 @@ export class BroadcastChannelService {
     if (rows.length === 0) return []
     const ids = rows.map(row => row.channel_id)
     const counts = await this.channelCounts(ids)
-    const followed = viewerActorId
-      ? new Set((await this.db.selectFrom('greenfield_broadcast_channel_follows').select('channel_id')
-          .where('channel_id', 'in', ids).where('actor_id', '=', viewerActorId).execute()).map(row => row.channel_id))
-      : new Set<string>()
+    const viewerFollows = viewerActorId
+      ? await this.db.selectFrom('greenfield_broadcast_channel_follows')
+          .select(['channel_id', 'notification_level', 'muted'])
+          .where('channel_id', 'in', ids).where('actor_id', '=', viewerActorId).execute()
+      : []
+    const followed = new Set(viewerFollows.map(row => row.channel_id))
+    const viewerPreferences = new Map(viewerFollows.map(row => [row.channel_id, toNotificationPreference(row.channel_id, row)]))
     const ownerIds = [...new Set(rows.map(row => row.owner_actor_id))]
     const handles = new Map((await this.db.selectFrom('profiles').select(['actor_id', 'handle'])
       .where('actor_id', 'in', ownerIds).where('deleted_at', 'is', null).execute()).map(row => [row.actor_id, row.handle]))
@@ -725,6 +915,7 @@ export class BroadcastChannelService {
         messageCount: count.messages,
         followed: followed.has(row.channel_id),
         owned: viewerActorId !== null && viewerActorId === row.owner_actor_id,
+        notificationPreference: viewerPreferences.get(row.channel_id) ?? null,
         version: row.version,
         createdAt: row.created_at.toISOString(),
         updatedAt: row.updated_at.toISOString(),
@@ -760,10 +951,11 @@ export class BroadcastChannelService {
   private async messageDtos(rows: MessageRow[], viewerActorId: string | null): Promise<BroadcastChannelMessageDto[]> {
     if (rows.length === 0) return []
     const messageIds = rows.map(row => row.message_id)
-    const [pollRows, summaries] = await Promise.all([
+    const [pollRows, summaries, views] = await Promise.all([
       this.db.selectFrom('greenfield_broadcast_channel_polls').selectAll()
         .where('message_id', 'in', messageIds).where('deleted_at', 'is', null).execute(),
       this.reactionSummaries(messageIds, viewerActorId),
+      this.viewCounts(messageIds),
     ])
     const channelIds = new Map(rows.map(row => [row.message_id, row.channel_id]))
     const polls = await this.pollDtos(pollRows, channelIds, viewerActorId)
@@ -784,11 +976,28 @@ export class BroadcastChannelService {
         } : null,
         poll,
         reactions: summaries.get(row.message_id) ?? {total: 0, viewerReaction: null, byType: {}},
+        // Owner-only: the count is populated only for the message
+        // author (the channel owner); every other reader gets null.
+        viewCount: viewerActorId !== null && viewerActorId === row.author_actor_id
+          ? views.get(row.message_id) ?? 0
+          : null,
+        pinnedAt: row.pinned_at ? row.pinned_at.toISOString() : null,
         version: row.version,
         createdAt: row.created_at.toISOString(),
         updatedAt: row.updated_at.toISOString(),
       }
     })
+  }
+
+  /** Distinct-viewer counts per message (migration 192), computed by query like every other channel count. */
+  private async viewCounts(messageIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>()
+    if (messageIds.length === 0) return counts
+    const rows = await this.db.selectFrom('greenfield_broadcast_channel_message_views').select([
+      'message_id', sql<number>`count(*)::int`.as('count'),
+    ]).where('message_id', 'in', messageIds).groupBy('message_id').execute()
+    for (const row of rows) counts.set(row.message_id, row.count)
+    return counts
   }
 
   private async reactionSummaries(messageIds: string[], viewerActorId: string | null): Promise<Map<string, BroadcastChannelReactionSummary>> {
@@ -986,6 +1195,13 @@ function normalizeMessageMedia(
     throw domainError('VALIDATION_FAILED', 'Voice notes require media.durationSeconds')
   }
   return {kind, url, mimeType, durationSeconds}
+}
+
+function toNotificationPreference(
+  channelId: string,
+  row: {notification_level: BroadcastChannelNotificationLevel; muted: boolean},
+): BroadcastChannelNotificationPreference {
+  return {channelId, level: row.notification_level, muted: row.muted}
 }
 
 /**
