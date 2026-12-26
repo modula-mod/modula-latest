@@ -107,6 +107,9 @@ export interface Database {
     owner_actor_id: string
     idempotency_key: string | null
     text: string
+    // A-S1 (migration 196): long-form shape + the stored article payload.
+    kind: 'text' | 'long' | 'article'
+    article: unknown
     feed: 'following' | 'forYou' | 'modules'
     audience: 'public' | 'followers' | 'private'
     reply_permission: 'everyone' | 'followers' | 'mentioned' | 'none'
@@ -128,6 +131,22 @@ export interface Database {
     caption: string | null
     position: number
     created_at: Date
+  }
+  // A-S1 (migration 196): the worker inserts the article row when a
+  // scheduled article fires. The full row shape lives in the API's
+  // services/greenfield-api/src/database/types.ts.
+  greenfield_post_articles: {
+    post_id: string
+    title: string
+    subtitle: string | null
+    header_image_attachment_id: string | null
+    body: unknown
+    body_text: string
+    reading_time_minutes: number
+    word_count: number
+    version: number
+    created_at: Date
+    updated_at: Date
   }
   // Drafts Sync (migration 173): minimal projections for the draft
   // retention sweep (src/drafts/sweep.ts). The full row shapes live in
@@ -953,7 +972,7 @@ export interface Database {
   posts: {
     id: string
     author_actor_id: string
-    kind: 'text' | 'media' | 'link' | 'module'
+    kind: 'text' | 'media' | 'link' | 'module' | 'long' | 'article'
     text: string | null
     feed: 'following' | 'forYou' | 'modules'
     audience: 'public' | 'followers' | 'private'

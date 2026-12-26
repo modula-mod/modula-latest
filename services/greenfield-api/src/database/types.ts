@@ -2340,6 +2340,7 @@ export interface Database {
   greenfield_post_articles: {
     post_id: string
     title: string
+    subtitle: string | null
     header_image_attachment_id: string | null
     body: unknown
     body_text: string
@@ -2389,6 +2390,8 @@ export interface Database {
     owner_actor_id: string
     idempotency_key: string | null
     text: string
+    kind: 'text' | 'long' | 'article'
+    article: unknown
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
@@ -2564,6 +2567,8 @@ export interface Database {
     owner_actor_id: string
     idempotency_key: string | null
     text: string
+    kind: 'text' | 'long' | 'article'
+    article: unknown
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
