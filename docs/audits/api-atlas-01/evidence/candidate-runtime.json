@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T15:25:58.538Z",
+  "capturedAt": "2026-12-26T16:19:09.224Z",
   "source": {
-    "branch": "feat/articles-s1-contract-1225",
-    "headAtCapture": "957c0871061a2003723c1e006517063cf6359732",
+    "branch": "feat/articles-s2-tags-series-1225",
+    "headAtCapture": "65d2f3f3942ee16612184445b93b51bb4080dcd0",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ac07dba38b2f516741c5ccfbaa4fe4bf48f6f508f18f755df8801fbee045ee75"
+    "apiSourceSha256": "5492db9a15a2563921376aa1d9869d0ce398319fa8d5d04308eedd9c18dde007"
   },
   "runtimeRoutes": [
     {
@@ -7998,6 +7998,24 @@
     },
     {
       "method": "GET",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/intelligence/missions/:missionId/approvals",
       "path": "/v1/intelligence/missions/:missionId/approvals",
       "prefix": "",
@@ -8253,6 +8271,15 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "path": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -12201,6 +12228,96 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId/article",
       "path": "/v1/posts/:postId/article",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/article-series",
+      "path": "/v1/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/article-series/:seriesId/items",
+      "path": "/v1/article-series/:seriesId/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
       "prefix": "",
       "schema": null,
       "config": null,
