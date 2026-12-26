@@ -114,7 +114,7 @@ const MIME_PREFIX: Record<'photo' | 'video' | 'voice', string> = {
 }
 
 type ChannelCursor = {f: number; c: string; id: string}
-type MessageCursor = {c: string; id: string}
+type MessageCursor = {p: number; c: string; id: string}
 
 function encodeCursor(value: ChannelCursor | MessageCursor): string {
   return Buffer.from(JSON.stringify(value), 'utf8').toString('base64url')
@@ -141,7 +141,13 @@ function decodeMessageCursor(raw: string | null): MessageCursor | null {
     if (typeof parsed.c !== 'string' || typeof parsed.id !== 'string') {
       throw domainError('VALIDATION_FAILED', 'Invalid cursor')
     }
-    return {c: parsed.c, id: parsed.id}
+    // Cursors issued before migration 191 carry no pin rank; they were
+    // paging the unpinned stream, so they resume at rank 1.
+    const p = parsed.p === undefined ? 1 : parsed.p
+    if (p !== 0 && p !== 1) {
+      throw domainError('VALIDATION_FAILED', 'Invalid cursor')
+    }
+    return {p, c: parsed.c, id: parsed.id}
   } catch (error) {
     if (error instanceof Error && (error as Error & {code?: string}).code === 'VALIDATION_FAILED') throw error
     throw domainError('VALIDATION_FAILED', 'Invalid cursor')
@@ -384,6 +390,7 @@ export class BroadcastChannelService {
         media_kind: normalized.media?.kind ?? null,
         media_mime_type: normalized.media?.mimeType ?? null,
         media_duration_seconds: normalized.media?.durationSeconds ?? null,
+        pinned_at: null,
         created_at: now, updated_at: now, deleted_at: null, version: 1,
       }).execute()
       await new AuditRepository(trx).append('channel.message-created', {kind: normalized.kind}, {
@@ -406,17 +413,30 @@ export class BroadcastChannelService {
   ): Promise<CursorPage<BroadcastChannelMessageDto>> {
     await this.loadVisibleChannel(channelId, viewerActorId)
     const decoded = decodeMessageCursor(cursor)
+    // Ordering (migration 191): the channel's single pinned announcement
+    // first, then the rest newest-first. The cursor carries the pin rank
+    // (0 = pinned, 1 = unpinned) alongside the (created_at, message_id)
+    // position, so paging stays stable across the pin boundary.
+    const pinRank = sql<number>`CASE WHEN pinned_at IS NOT NULL THEN 0 ELSE 1 END`
     let query = this.db.selectFrom('greenfield_broadcast_channel_messages')
       .selectAll()
       .where('channel_id', '=', channelId)
       .where('deleted_at', 'is', null)
     if (decoded) {
+      const cursorDate = new Date(decoded.c)
       query = query.where(({eb, or, and}) => or([
-        eb('created_at', '<', new Date(decoded.c)),
-        and([eb('created_at', '=', new Date(decoded.c)), eb('message_id', '<', decoded.id)]),
+        eb(pinRank, '>', decoded.p),
+        and([
+          eb(pinRank, '=', decoded.p),
+          or([
+            eb('created_at', '<', cursorDate),
+            and([eb('created_at', '=', cursorDate), eb('message_id', '<', decoded.id)]),
+          ]),
+        ]),
       ]))
     }
     const rows = await query
+      .orderBy(pinRank, 'asc')
       .orderBy('created_at', 'desc')
       .orderBy('message_id', 'desc')
       .limit(limit + 1)
@@ -427,11 +447,10 @@ export class BroadcastChannelService {
     const last = page[page.length - 1]
     return {
       items: dtos,
-      nextCursor: hasMore && last ? encodeCursor({c: last.created_at.toISOString(), id: last.message_id}) : null,
+      nextCursor: hasMore && last ? encodeCursor({p: last.pinned_at ? 0 : 1, c: last.created_at.toISOString(), id: last.message_id}) : null,
       hasMore,
     }
   }
-
   async deleteMessage(
     actorId: string,
     channelId: string,
@@ -443,7 +462,7 @@ export class BroadcastChannelService {
     const now = new Date()
     await this.db.transaction().execute(async trx => {
       await trx.updateTable('greenfield_broadcast_channel_messages').set({
-        deleted_at: now, updated_at: now, version: message.version + 1,
+        deleted_at: now, pinned_at: null, updated_at: now, version: message.version + 1,
       }).where('message_id', '=', messageId).where('deleted_at', 'is', null).execute()
       await new AuditRepository(trx).append('channel.message-deleted', {}, {
         type: 'broadcastChannelMessage', id: messageId, actorId,
@@ -455,6 +474,70 @@ export class BroadcastChannelService {
       })
     })
     return {messageId, deleted: true}
+  }
+
+  // Pinning (migration 191): single-pin semantics — a channel has at
+  // most one pinned announcement; pinning another replaces the pin in
+  // the same transaction (the partial unique index on pinned_at is the
+  // backstop). Owner-only: loadOwnedMessage derives ownership from the
+  // acting actor, exactly like deleteMessage, and the routes resolve the
+  // acting actor at the stricter manage line. Unpinning a message that
+  // is not pinned is an idempotent no-op.
+  async pinMessage(
+    actorId: string,
+    channelId: string,
+    messageId: string,
+    context: ChannelRequestContext = {},
+  ): Promise<BroadcastChannelMessageDto> {
+    const message = await this.loadOwnedMessage(channelId, messageId, actorId)
+    const accountId = context.accountId ?? await this.accountIdForActor(actorId)
+    const now = new Date()
+    await this.db.transaction().execute(async trx => {
+      await advisoryLock(trx, `channel-pin:${channelId}`)
+      await trx.updateTable('greenfield_broadcast_channel_messages').set({
+        pinned_at: null, updated_at: now,
+      }).where('channel_id', '=', channelId).where('pinned_at', 'is not', null)
+        .where('message_id', '<>', messageId).where('deleted_at', 'is', null).execute()
+      await trx.updateTable('greenfield_broadcast_channel_messages').set({
+        pinned_at: now, updated_at: now, version: message.version + 1,
+      }).where('message_id', '=', messageId).where('deleted_at', 'is', null).execute()
+      await new AuditRepository(trx).append('channel.message-pinned', {}, {
+        type: 'broadcastChannelMessage', id: messageId, actorId,
+      }, auditContext(context, accountId))
+      await this.publish(trx, {
+        eventType: 'channel.message-pinned', aggregateType: 'broadcastChannelMessage', aggregateId: messageId,
+        actorId, accountId, version: message.version + 1, visibility: 'public',
+        payload: {channelId, messageId}, context,
+      })
+    })
+    return (await this.messageDtoFor(messageId, actorId))!
+  }
+
+  async unpinMessage(
+    actorId: string,
+    channelId: string,
+    messageId: string,
+    context: ChannelRequestContext = {},
+  ): Promise<BroadcastChannelMessageDto> {
+    const message = await this.loadOwnedMessage(channelId, messageId, actorId)
+    if (message.pinned_at) {
+      const accountId = context.accountId ?? await this.accountIdForActor(actorId)
+      const now = new Date()
+      await this.db.transaction().execute(async trx => {
+        await trx.updateTable('greenfield_broadcast_channel_messages').set({
+          pinned_at: null, updated_at: now, version: message.version + 1,
+        }).where('message_id', '=', messageId).where('deleted_at', 'is', null).execute()
+        await new AuditRepository(trx).append('channel.message-unpinned', {}, {
+          type: 'broadcastChannelMessage', id: messageId, actorId,
+        }, auditContext(context, accountId))
+        await this.publish(trx, {
+          eventType: 'channel.message-unpinned', aggregateType: 'broadcastChannelMessage', aggregateId: messageId,
+          actorId, accountId, version: message.version + 1, visibility: 'public',
+          payload: {channelId, messageId}, context,
+        })
+      })
+    }
+    return (await this.messageDtoFor(messageId, actorId))!
   }
 
   // -- Reactions ----------------------------------------------------------
@@ -784,6 +867,7 @@ export class BroadcastChannelService {
         } : null,
         poll,
         reactions: summaries.get(row.message_id) ?? {total: 0, viewerReaction: null, byType: {}},
+        pinnedAt: row.pinned_at ? row.pinned_at.toISOString() : null,
         version: row.version,
         createdAt: row.created_at.toISOString(),
         updatedAt: row.updated_at.toISOString(),
