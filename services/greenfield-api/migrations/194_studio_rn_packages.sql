@@ -12,5 +12,5 @@ ALTER TABLE greenfield_mps_ingestions ADD CONSTRAINT greenfield_studio_rn_invent
     (manifest #> '{frontend,reactNative,bundles}') ?& ARRAY['ios','android','web']
   )
 );
-INSERT INTO schema_metadata (key,value) VALUES ('schema_version', '193')
+INSERT INTO schema_metadata (key,value) VALUES ('schema_version', '194')
 ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=NOW();

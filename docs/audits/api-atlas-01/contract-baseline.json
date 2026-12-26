@@ -2971,31 +2971,23 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": false,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
         "params": [],
@@ -3004,12 +2996,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3018,7 +3005,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "328cbdd0e557e74fea293b02a34e9755bfcf935db65f6666b8afe8450553c362"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "GET /v1/admin/content/channels/:channelId",
@@ -3026,47 +3013,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3075,7 +3047,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "04b1725354074b3b0105a591656beaf75f7f2efd032f4554fa0b348b9cb57466"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/channels/:channelId/remove",
@@ -3083,47 +3055,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3132,7 +3089,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/channels/:channelId/restore",
@@ -3140,47 +3097,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3189,7 +3131,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "GET /v1/admin/content/comments",
@@ -3197,31 +3139,23 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": false,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
         "params": [],
@@ -3230,12 +3164,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3244,7 +3173,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "328cbdd0e557e74fea293b02a34e9755bfcf935db65f6666b8afe8450553c362"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "GET /v1/admin/content/comments/:commentId",
@@ -3252,47 +3181,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3301,7 +3215,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "04b1725354074b3b0105a591656beaf75f7f2efd032f4554fa0b348b9cb57466"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/comments/:commentId/remove",
@@ -3309,47 +3223,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3358,7 +3257,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/comments/:commentId/restore",
@@ -3366,47 +3265,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3415,7 +3299,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "GET /v1/admin/content/communities",
@@ -3423,31 +3307,23 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": false,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
         "params": [],
@@ -3456,12 +3332,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3470,7 +3341,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "328cbdd0e557e74fea293b02a34e9755bfcf935db65f6666b8afe8450553c362"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "GET /v1/admin/content/communities/:communityId",
@@ -3478,47 +3349,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3527,7 +3383,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "04b1725354074b3b0105a591656beaf75f7f2efd032f4554fa0b348b9cb57466"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/communities/:communityId/feature",
@@ -3535,47 +3391,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3584,7 +3425,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/communities/:communityId/remove",
@@ -3592,47 +3433,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3641,7 +3467,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/communities/:communityId/restore",
@@ -3649,47 +3475,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3698,7 +3509,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/communities/:communityId/unfeature",
@@ -3706,47 +3517,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3755,7 +3551,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "GET /v1/admin/content/posts",
@@ -3763,31 +3559,23 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": false,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
         "params": [],
@@ -3796,12 +3584,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -3810,7 +3593,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "328cbdd0e557e74fea293b02a34e9755bfcf935db65f6666b8afe8450553c362"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "GET /v1/admin/content/posts/:postId",
@@ -3818,202 +3601,23 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "moduleInstallationRequired": false,
-        "modulePermissionRequired": false,
-        "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
-        }
-      },
-      "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
-      },
-      "request": {
-        "params": [
-          "Record<string, string>"
-        ],
-        "query": [],
-        "body": [],
-        "explicitFastifySchema": true,
-        "manualValidationObserved": false,
-        "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
-        }
-      },
-      "response": {
-        "explicitFastifySchema": false,
-        "schema": null,
-        "envelope": "Greenfield success/failure envelope (statically inferred)"
-      },
-      "contract": null,
-      "sourceContractSha256": "04b1725354074b3b0105a591656beaf75f7f2efd032f4554fa0b348b9cb57466"
-    },
-    {
-      "id": "POST /v1/admin/content/posts/:postId/remove",
-      "authorization": {
-        "visibility": "ADMIN",
-        "anonymousAllowed": false,
-        "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
-        "verifiedEmailRequired": false,
-        "adminRequired": true,
-        "capabilities": [],
-        "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
-      },
-      "request": {
-        "params": [
-          "Record<string, string>"
-        ],
-        "query": [],
-        "body": [],
-        "explicitFastifySchema": true,
-        "manualValidationObserved": false,
-        "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
-        }
-      },
-      "response": {
-        "explicitFastifySchema": false,
-        "schema": null,
-        "envelope": "Greenfield success/failure envelope (statically inferred)"
-      },
-      "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
-    },
-    {
-      "id": "POST /v1/admin/content/posts/:postId/restore",
-      "authorization": {
-        "visibility": "ADMIN",
-        "anonymousAllowed": false,
-        "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
-        "verifiedEmailRequired": false,
-        "adminRequired": true,
-        "capabilities": [],
-        "serviceOperations": [],
-        "moduleInstallationRequired": false,
-        "modulePermissionRequired": false,
-        "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
-        }
-      },
-      "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
-      },
-      "request": {
-        "params": [
-          "Record<string, string>"
-        ],
-        "query": [],
-        "body": [],
-        "explicitFastifySchema": true,
-        "manualValidationObserved": false,
-        "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
-        }
-      },
-      "response": {
-        "explicitFastifySchema": false,
-        "schema": null,
-        "envelope": "Greenfield success/failure envelope (statically inferred)"
-      },
-      "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
-    },
-    {
-      "id": "GET /v1/admin/content/stories",
-      "authorization": {
-        "visibility": "ADMIN",
-        "anonymousAllowed": false,
-        "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
-        "verifiedEmailRequired": false,
-        "adminRequired": true,
-        "capabilities": [],
-        "serviceOperations": [],
-        "moduleInstallationRequired": false,
-        "modulePermissionRequired": false,
-        "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
-        }
-      },
-      "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": false,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
         "params": [],
@@ -4022,12 +3626,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -4036,7 +3635,133 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "328cbdd0e557e74fea293b02a34e9755bfcf935db65f6666b8afe8450553c362"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "id": "POST /v1/admin/content/posts/:postId/remove",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "serviceAssertionRequired": false,
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "unresolved",
+          "evidenceStrength": "none"
+        }
+      },
+      "ownership": {
+        "rule": "unresolved",
+        "evidenceStrength": "none"
+      },
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "unresolved"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "id": "POST /v1/admin/content/posts/:postId/restore",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "serviceAssertionRequired": false,
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "unresolved",
+          "evidenceStrength": "none"
+        }
+      },
+      "ownership": {
+        "rule": "unresolved",
+        "evidenceStrength": "none"
+      },
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "unresolved"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "id": "GET /v1/admin/content/stories",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "serviceAssertionRequired": false,
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "unresolved",
+          "evidenceStrength": "none"
+        }
+      },
+      "ownership": {
+        "rule": "unresolved",
+        "evidenceStrength": "none"
+      },
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "unresolved"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "GET /v1/admin/content/stories/:itemId",
@@ -4044,47 +3769,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -4093,7 +3803,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "04b1725354074b3b0105a591656beaf75f7f2efd032f4554fa0b348b9cb57466"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/stories/:itemId/remove",
@@ -4101,47 +3811,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -4150,7 +3845,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/content/stories/:itemId/restore",
@@ -4158,47 +3853,32 @@
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "ownership": {
-        "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": true,
-        "actorScoped": false,
-        "workspaceScoped": false,
-        "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "rule": "unresolved",
+        "evidenceStrength": "none"
       },
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -4207,7 +3887,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b853db42e0cc616b5a304eafed48bed8767caaa6a81f1c0a3e3951c77747ee99"
+      "sourceContractSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     {
       "id": "POST /v1/admin/developer/accounts/:accountId/profile",
@@ -22856,6 +22536,63 @@
       },
       "contract": null,
       "sourceContractSha256": "5642dc0d4e55fcfeeee4f9decce5bdf750997f4ff7e6abdaaccf1b4a0c83d6f4"
+    },
+    {
+      "id": "POST /v1/channels/:channelId/messages/:messageId/view",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": false,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [
+          "{channelId: string"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "82db576af274e82dbb283ad77538d8950f0b4c6241bbe866bbf34b7fd42f89db"
     },
     {
       "id": "GET /v1/collect/links",

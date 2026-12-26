@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
 
 /**
- * GreenField M1 principals: the portable identity column (migration 192).
+ * GreenField M1 principals: the portable identity column (migration 193).
  *
  * Format frozen by Andrei 2026-12-14 (D02 DESIGN Q6/Q4):
  * gf-principal:<uuidv7>, minted in application code by

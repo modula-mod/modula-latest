@@ -22,7 +22,7 @@ This typechecks the template, builds production Metro and web bundles, and exerc
 
 ## Staging configuration
 
-First reconcile migration 192 from the principals branch with current main and check that 193 is free. Apply the normal migration runner through `193_studio_rn_packages` on a disposable database before any rollout. The migration permits the release-bound React Native inventory in MPS. Its down migration refuses if such rows remain. Preserve published evidence and use a forward fix in that case.
+First reconcile migration 193 from the principals branch with current main and check that 194 is free. Apply the normal migration runner through `194_studio_rn_packages` on a disposable database before any rollout. The migration permits the release-bound React Native inventory in MPS. Its down migration refuses if such rows remain. Preserve published evidence and use a forward fix in that case.
 
 The API needs a read-only mount of the reviewed checklist.json, with its path in `MODULA_STUDIO_TEMPLATE_FILE` and the lowercase digest in `MODULA_STUDIO_TEMPLATE_SHA256`. Missing or changed bytes disable creation. Private preparation requires publisher access and makes no GitHub request.
 
