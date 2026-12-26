@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T11:04:12.034Z",
+  "capturedAt": "2026-12-26T15:56:26.410Z",
   "source": {
-    "branch": "feat/channels-notifications-1225",
-    "headAtCapture": "3125d44fd5467e827fda6ca9b9551aef39d2fc55",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "0254ef37ff8461edd50a38726e54c163902aed7f98baf2bcdada84760c744b16"
+    "branch": "fix/admin-content-atlas-20261225",
+    "headAtCapture": "351375a011eb70c7990981128048f9ce0922107b",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "3f0f3eff2ba22f9e2fd0414ef8c39d6a51a04c6ac00a2a0e73fe0b7278d728d1"
   },
   "runtimeRoutes": [
     {
@@ -7640,6 +7640,69 @@
     },
     {
       "method": "POST",
+      "url": "/v1/intelligence/gaia/query",
+      "path": "/v1/intelligence/gaia/query",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/gaia/memory",
+      "path": "/v1/intelligence/gaia/memory",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/gaia/memory",
+      "path": "/v1/intelligence/gaia/memory",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/intelligence/missions",
       "path": "/v1/intelligence/missions",
       "prefix": "",
@@ -7750,6 +7813,24 @@
       "method": "HEAD",
       "url": "/v1/intelligence/missions/:missionId/decisions",
       "path": "/v1/intelligence/missions/:missionId/decisions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -8631,6 +8712,79 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 2000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/knowledge/pipeline/:runId",
+      "path": "/v1/intelligence/knowledge/pipeline/:runId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runId"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/knowledge/pipeline/:runId",
+      "path": "/v1/intelligence/knowledge/pipeline/:runId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runId"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
             }
           }
         }

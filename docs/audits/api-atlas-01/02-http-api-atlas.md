@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-26T11:04:12.034Z for branch `feat/channels-notifications-1225`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-26T15:56:26.410Z for branch `fix/admin-content-atlas-20261225`; this does not claim deployment.
 
-- Runtime method routes: 2000
-- Application routes: 1413
-- Automatically generated HEAD routes: 586
+- Runtime method routes: 2014
+- Application routes: 1422
+- Automatically generated HEAD routes: 591
 - Framework CORS routes: 1
 - Source-only: 0
-- Runtime-only: 22
-- Reconciliation: `2000 = 1413 application + 587 framework-derived`
+- Runtime-only: 0
+- Reconciliation: `2014 = 1422 application + 592 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,10 +17,10 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 1391 |
+| yes | yes | not yet | candidate-registered | 1422 |
 | yes | no | no | source-only | 0 |
-| no | yes | not yet | dynamically registered / investigate | 22 |
-| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 587 |
+| no | yes | not yet | dynamically registered / investigate | 0 |
+| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 592 |
 
 ## Error contract
 
@@ -87,28 +87,28 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Admin | POST | `/v1/admin/commerce/entitlements/:entitlementId/transitions` | ADMIN | none | `services/greenfield-api/src/entitlements/routes.ts:35` | candidate-registered-not-production-probed |
 | Admin | PUT | `/v1/admin/commerce/offers/:offerId` | ADMIN | none | `services/greenfield-api/src/entitlements/routes.ts:33` | candidate-registered-not-production-probed |
 | Admin | PUT | `/v1/admin/commerce/quotas/:quotaPolicyId` | ADMIN | none | `services/greenfield-api/src/entitlements/routes.ts:36` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/content/channels` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/content/channels/:channelId` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/channels/:channelId/remove` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/channels/:channelId/restore` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Comments | GET | `/v1/admin/content/comments` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Comments | GET | `/v1/admin/content/comments/:commentId` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Comments | POST | `/v1/admin/content/comments/:commentId/remove` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Comments | POST | `/v1/admin/content/comments/:commentId/restore` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/content/communities` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/content/communities/:communityId` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/communities/:communityId/feature` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/communities/:communityId/remove` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/communities/:communityId/restore` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/communities/:communityId/unfeature` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/content/posts` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/content/posts/:postId` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/posts/:postId/remove` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/posts/:postId/restore` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/content/stories` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/content/stories/:itemId` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/stories/:itemId/remove` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/content/stories/:itemId/restore` | ADMIN | none | unmatched | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/content/channels` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:166` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/content/channels/:channelId` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:167` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/channels/:channelId/remove` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:168` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/channels/:channelId/restore` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:169` | candidate-registered-not-production-probed |
+| Comments | GET | `/v1/admin/content/comments` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:149` | candidate-registered-not-production-probed |
+| Comments | GET | `/v1/admin/content/comments/:commentId` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:155` | candidate-registered-not-production-probed |
+| Comments | POST | `/v1/admin/content/comments/:commentId/remove` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:156` | candidate-registered-not-production-probed |
+| Comments | POST | `/v1/admin/content/comments/:commentId/restore` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:157` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/content/communities` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:172` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/content/communities/:communityId` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:178` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/communities/:communityId/feature` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:179` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/communities/:communityId/remove` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:181` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/communities/:communityId/restore` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:182` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/communities/:communityId/unfeature` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:180` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/content/posts` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:143` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/content/posts/:postId` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:144` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/posts/:postId/remove` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:145` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/posts/:postId/restore` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:146` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/content/stories` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:160` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/content/stories/:itemId` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:161` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/stories/:itemId/remove` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:162` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/content/stories/:itemId/restore` | ADMIN | none | `services/greenfield-api/src/app/register-admin-content-routes.ts:163` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/developer/accounts/:accountId/profile` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:65` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/developer/accounts/lookup` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:63` | candidate-registered-not-production-probed |
 | Admin | PUT | `/v1/admin/developer/build-services/:serviceId` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:80` | candidate-registered-not-production-probed |
@@ -751,7 +751,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/in-mail/folders` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:900` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/in-mail/folders/:id` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:925` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/in-mail/folders/:id` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:912` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/approvals` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:44` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/approvals` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:119` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/intelligence/autonomy-grants` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/governance/routes.ts:68` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/intelligence/autonomy-grants` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/governance/routes.ts:66` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/intelligence/autonomy-grants/:grantId/revoke` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/governance/routes.ts:70` | candidate-registered-not-production-probed |
@@ -766,33 +766,42 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Intelligence | POST | `/v1/intelligence/circuits/:circuitId/reuse` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/circuits/routes.ts:99` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/intelligence/circuits/:circuitId/revisions` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/circuits/routes.ts:94` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/intelligence/circuits/:circuitId/validate` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/circuits/routes.ts:95` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/knowledge/claims` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:52` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/knowledge/claims` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:44` | candidate-registered-not-production-probed |
-| Intelligence | DELETE | `/v1/intelligence/knowledge/claims/:claimId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:68` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/knowledge/claims/:claimId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:60` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/assess` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:94` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/challenge` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:97` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/knowledge/claims/:claimId/events` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:76` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/evidence` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:93` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/promote` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:96` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/quarantine` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:98` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/reject` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:99` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/supersede` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:100` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/validate` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:95` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/missions` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:25` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/missions` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:16` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/missions/:missionId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:53` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/missions/:missionId/approvals` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:96` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/missions/:missionId/approvals/:approvalId/approve` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:110` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/missions/:missionId/approvals/:approvalId/reject` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:117` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/missions/:missionId/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:67` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/missions/:missionId/decisions` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:89` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/gaia/memory` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:45` | candidate-registered-not-production-probed |
+| Intelligence | DELETE | `/v1/intelligence/gaia/memory/:kind/:key` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:79` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/gaia/memory/:kind/:key` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:55` | candidate-registered-not-production-probed |
+| Intelligence | PUT | `/v1/intelligence/gaia/memory/:kind/:key` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:67` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/gaia/query` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:31` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/knowledge/claims` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:80` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/claims` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:72` | candidate-registered-not-production-probed |
+| Intelligence | DELETE | `/v1/intelligence/knowledge/claims/:claimId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:96` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/knowledge/claims/:claimId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:88` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/assess` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:122` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/challenge` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:125` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/knowledge/claims/:claimId/events` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:104` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/evidence` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:121` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/promote` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:124` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/quarantine` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:126` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/reject` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:127` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/supersede` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:128` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/claims/:claimId/validate` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:123` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/knowledge/pipeline` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:56` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/knowledge/pipeline` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:48` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/knowledge/pipeline/:runId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/knowledge/routes.ts:64` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/missions` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:100` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/missions` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:91` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/missions/:missionId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:128` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/missions/:missionId/approvals` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:178` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/missions/:missionId/approvals/:approvalId/approve` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:192` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/missions/:missionId/approvals/:approvalId/reject` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:199` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/missions/:missionId/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:142` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/missions/:missionId/decisions` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:164` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/intelligence/missions/:missionId/erasure` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/ledger-privacy/routes.ts:55` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/intelligence/missions/:missionId/erasure` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/ledger-privacy/routes.ts:52` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/missions/:missionId/evidence` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:103` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/missions/:missionId/ledger` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:74` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/missions/:missionId/proposals/:proposalId/execute` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:124` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/missions/:missionId/start` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:60` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/missions/:missionId/evidence` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:185` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/missions/:missionId/ledger` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:149` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/missions/:missionId/plan-claims` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:171` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/missions/:missionId/proposals/:proposalId/execute` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:206` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/missions/:missionId/start` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:135` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/intelligence/nodus/kaizen/applied` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:167` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/intelligence/nodus/kaizen/dataset-candidates` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:173` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/intelligence/nodus/kaizen/friction` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:93` | candidate-registered-not-production-probed |
@@ -4055,44 +4064,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/channels`
 - Public URL: `https://api.modula.digital/v1/admin/content/channels`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:166`
+- Handler: inline
+- Controller/service calls: `service.listChannels`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `greenfield_broadcast_channels`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4104,44 +4113,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/channels/:channelId`
 - Public URL: `https://api.modula.digital/v1/admin/content/channels/:channelId`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:167`
+- Handler: inline
+- Controller/service calls: `service.getChannel`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `greenfield_broadcast_channels`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4153,44 +4162,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/channels/:channelId/remove`
 - Public URL: `https://api.modula.digital/v1/admin/content/channels/:channelId/remove`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:168`
+- Handler: inline
+- Controller/service calls: `service.removeChannel`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_broadcast_channels`
+- Database writes: `greenfield_broadcast_channels`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4202,44 +4211,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/channels/:channelId/restore`
 - Public URL: `https://api.modula.digital/v1/admin/content/channels/:channelId/restore`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:169`
+- Handler: inline
+- Controller/service calls: `service.restoreChannel`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_broadcast_channels`
+- Database writes: `greenfield_broadcast_channels`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4251,44 +4260,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/comments`
 - Public URL: `https://api.modula.digital/v1/admin/content/comments`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:149`
+- Handler: inline
+- Controller/service calls: `service.listComments`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `greenfield_comments`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Comments
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4300,44 +4309,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/comments/:commentId`
 - Public URL: `https://api.modula.digital/v1/admin/content/comments/:commentId`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:155`
+- Handler: inline
+- Controller/service calls: `service.getComment`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `greenfield_comments`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Comments
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4349,44 +4358,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/comments/:commentId/remove`
 - Public URL: `https://api.modula.digital/v1/admin/content/comments/:commentId/remove`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:156`
+- Handler: inline
+- Controller/service calls: `service.removeComment`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_comments`
+- Database writes: `greenfield_comments`, `posts`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Comments
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4398,44 +4407,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/comments/:commentId/restore`
 - Public URL: `https://api.modula.digital/v1/admin/content/comments/:commentId/restore`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:157`
+- Handler: inline
+- Controller/service calls: `service.restoreComment`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_comments`
+- Database writes: `greenfield_comments`, `posts`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Comments
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4447,44 +4456,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/communities`
 - Public URL: `https://api.modula.digital/v1/admin/content/communities`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:172`
+- Handler: inline
+- Controller/service calls: `service.listCommunities`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `greenfield_communities`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4496,44 +4505,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/communities/:communityId`
 - Public URL: `https://api.modula.digital/v1/admin/content/communities/:communityId`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:178`
+- Handler: inline
+- Controller/service calls: `service.getCommunity`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `greenfield_communities`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4545,44 +4554,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/communities/:communityId/feature`
 - Public URL: `https://api.modula.digital/v1/admin/content/communities/:communityId/feature`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:179`
+- Handler: inline
+- Controller/service calls: `service.setCommunityFeatured`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_communities`
+- Database writes: `greenfield_communities`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4594,44 +4603,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/communities/:communityId/remove`
 - Public URL: `https://api.modula.digital/v1/admin/content/communities/:communityId/remove`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:181`
+- Handler: inline
+- Controller/service calls: `service.removeCommunity`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_communities`
+- Database writes: `greenfield_communities`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4643,44 +4652,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/communities/:communityId/restore`
 - Public URL: `https://api.modula.digital/v1/admin/content/communities/:communityId/restore`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:182`
+- Handler: inline
+- Controller/service calls: `service.restoreCommunity`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_communities`
+- Database writes: `greenfield_communities`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4692,44 +4701,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/communities/:communityId/unfeature`
 - Public URL: `https://api.modula.digital/v1/admin/content/communities/:communityId/unfeature`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:180`
+- Handler: inline
+- Controller/service calls: `service.setCommunityFeatured`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_communities`
+- Database writes: `greenfield_communities`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4741,44 +4750,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/posts`
 - Public URL: `https://api.modula.digital/v1/admin/content/posts`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:143`
+- Handler: inline
+- Controller/service calls: `service.listPosts`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `posts`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4790,44 +4799,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/posts/:postId`
 - Public URL: `https://api.modula.digital/v1/admin/content/posts/:postId`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:144`
+- Handler: inline
+- Controller/service calls: `service.getPost`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `posts`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4839,44 +4848,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/posts/:postId/remove`
 - Public URL: `https://api.modula.digital/v1/admin/content/posts/:postId/remove`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:145`
+- Handler: inline
+- Controller/service calls: `service.removePost`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `posts`
+- Database writes: `posts`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4888,44 +4897,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/posts/:postId/restore`
 - Public URL: `https://api.modula.digital/v1/admin/content/posts/:postId/restore`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:146`
+- Handler: inline
+- Controller/service calls: `service.restorePost`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `posts`
+- Database writes: `posts`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4937,44 +4946,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/stories`
 - Public URL: `https://api.modula.digital/v1/admin/content/stories`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:160`
+- Handler: inline
+- Controller/service calls: `service.listStoryItems`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `greenfield_story_items`
 - Database writes: none observed
-- Storage: none observed
+- Storage: `host bind mount: /var/lib/modula/greenfield-media`
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -4986,44 +4995,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/stories/:itemId`
 - Public URL: `https://api.modula.digital/v1/admin/content/stories/:itemId`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:161`
+- Handler: inline
+- Controller/service calls: `service.getStoryItem`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
-- Database reads: none observed
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `greenfield_story_items`
 - Database writes: none observed
-- Storage: none observed
+- Storage: `host bind mount: /var/lib/modula/greenfield-media`
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -5035,44 +5044,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/stories/:itemId/remove`
 - Public URL: `https://api.modula.digital/v1/admin/content/stories/:itemId/remove`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:162`
+- Handler: inline
+- Controller/service calls: `service.removeStoryItem`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
-- Storage: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_story_items`
+- Database writes: `greenfield_story_items`
+- Storage: `host bind mount: /var/lib/modula/greenfield-media`
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -5084,44 +5093,44 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/content/stories/:itemId/restore`
 - Public URL: `https://api.modula.digital/v1/admin/content/stories/:itemId/restore`
 - API version: v1
-- Source file: UNMATCHED
-- Handler: unresolved
-- Controller/service calls: none observed
-- Authentication: unknown
+- Source file: `services/greenfield-api/src/app/register-admin-content-routes.ts:163`
+- Handler: inline
+- Controller/service calls: `service.restoreStoryItem`
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
-- Ownership rule: unresolved
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: none observed
+- Request params: `Record<string, string>`
 - Request query: none observed
 - Request body: none observed
-- Pagination: unresolved
+- Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
-- Database reads: none observed
-- Database writes: none observed
-- Storage: none observed
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_story_items`
+- Database writes: `greenfield_story_items`
+- Storage: `host bind mount: /var/lib/modula/greenfield-media`
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/admin-content.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: unknown
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
-- Contract pagination/filtering: unresolved
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
-- Notes: Runtime route has no matched static route; investigate dynamic/plugin registration.
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 
@@ -36591,7 +36600,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/approvals`
 - Public URL: `https://api.modula.digital/v1/intelligence/approvals`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:44`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:119`
 - Handler: inline
 - Controller/service calls: `intelligence.approvalsQueue`
 - Authentication: greenfield bearer access session
@@ -37319,6 +37328,251 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>GET /v1/intelligence/gaia/memory</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: GET
+- Effective route: `/v1/intelligence/gaia/memory`
+- Public URL: `https://api.modula.digital/v1/intelligence/gaia/memory`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:45`
+- Handler: inline
+- Controller/service calls: `gaiaMemory.list`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: `{kind?: unknown} | undefined)?.kind`
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `intelligence_gaia_memories`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/gaia-memory.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>DELETE /v1/intelligence/gaia/memory/:kind/:key</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: DELETE
+- Effective route: `/v1/intelligence/gaia/memory/:kind/:key`
+- Public URL: `https://api.modula.digital/v1/intelligence/gaia/memory/:kind/:key`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:79`
+- Handler: inline
+- Controller/service calls: `gaiaMemory.forget`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: `{kind: string`
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: none observed
+- Database writes: `intelligence_gaia_memories`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/gaia-memory.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>GET /v1/intelligence/gaia/memory/:kind/:key</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: GET
+- Effective route: `/v1/intelligence/gaia/memory/:kind/:key`
+- Public URL: `https://api.modula.digital/v1/intelligence/gaia/memory/:kind/:key`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:55`
+- Handler: inline
+- Controller/service calls: `gaiaMemory.recall`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: `{kind: string`
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `intelligence_gaia_memories`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/gaia-memory.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>PUT /v1/intelligence/gaia/memory/:kind/:key</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: PUT
+- Effective route: `/v1/intelligence/gaia/memory/:kind/:key`
+- Public URL: `https://api.modula.digital/v1/intelligence/gaia/memory/:kind/:key`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:67`
+- Handler: inline
+- Controller/service calls: `gaiaMemory.remember`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: `{kind: string`
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: none observed
+- Database writes: `intelligence_gaia_memories`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/gaia-memory.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/intelligence/gaia/query</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: POST
+- Effective route: `/v1/intelligence/gaia/query`
+- Public URL: `https://api.modula.digital/v1/intelligence/gaia/query`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:31`
+- Handler: inline
+- Controller/service calls: `gaiaQuery.query`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: none observed
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/gaia-memory.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
 <summary><code>GET /v1/intelligence/knowledge/claims</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Intelligence
@@ -37326,7 +37580,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:52`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:80`
 - Handler: inline
 - Controller/service calls: `knowledge.listClaims`
 - Authentication: greenfield bearer access session
@@ -37349,7 +37603,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37375,7 +37629,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:44`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:72`
 - Handler: inline
 - Controller/service calls: `knowledge.createClaim`
 - Authentication: greenfield bearer access session
@@ -37398,7 +37652,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37424,7 +37678,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:68`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:96`
 - Handler: inline
 - Controller/service calls: `knowledge.deleteClaim`
 - Authentication: greenfield bearer access session
@@ -37447,7 +37701,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37473,7 +37727,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:60`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:88`
 - Handler: inline
 - Controller/service calls: `knowledge.getClaim`
 - Authentication: greenfield bearer access session
@@ -37496,7 +37750,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37522,7 +37776,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId/assess`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId/assess`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:94`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:122`
 - Handler: inline
 - Controller/service calls: `knowledge.assess`
 - Authentication: greenfield bearer access session
@@ -37545,7 +37799,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37571,7 +37825,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId/challenge`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId/challenge`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:97`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:125`
 - Handler: inline
 - Controller/service calls: `knowledge.challenge`
 - Authentication: greenfield bearer access session
@@ -37594,7 +37848,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37620,7 +37874,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId/events`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId/events`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:76`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:104`
 - Handler: inline
 - Controller/service calls: `knowledge.events`
 - Authentication: greenfield bearer access session
@@ -37643,7 +37897,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37669,7 +37923,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId/evidence`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId/evidence`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:93`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:121`
 - Handler: inline
 - Controller/service calls: `knowledge.addEvidence`
 - Authentication: greenfield bearer access session
@@ -37692,7 +37946,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37718,7 +37972,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId/promote`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId/promote`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:96`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:124`
 - Handler: inline
 - Controller/service calls: `knowledge.promote`
 - Authentication: greenfield bearer access session
@@ -37741,7 +37995,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37767,7 +38021,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId/quarantine`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId/quarantine`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:98`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:126`
 - Handler: inline
 - Controller/service calls: `knowledge.quarantine`
 - Authentication: greenfield bearer access session
@@ -37790,7 +38044,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37816,7 +38070,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId/reject`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId/reject`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:99`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:127`
 - Handler: inline
 - Controller/service calls: `knowledge.reject`
 - Authentication: greenfield bearer access session
@@ -37839,7 +38093,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37865,7 +38119,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId/supersede`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId/supersede`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:100`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:128`
 - Handler: inline
 - Controller/service calls: `knowledge.supersede`
 - Authentication: greenfield bearer access session
@@ -37888,7 +38142,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37914,7 +38168,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/knowledge/claims/:claimId/validate`
 - Public URL: `https://api.modula.digital/v1/intelligence/knowledge/claims/:claimId/validate`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:95`
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:123`
 - Handler: inline
 - Controller/service calls: `knowledge.validate`
 - Authentication: greenfield bearer access session
@@ -37937,7 +38191,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-knowledge.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -37956,6 +38210,153 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>GET /v1/intelligence/knowledge/pipeline</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: GET
+- Effective route: `/v1/intelligence/knowledge/pipeline`
+- Public URL: `https://api.modula.digital/v1/intelligence/knowledge/pipeline`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:56`
+- Handler: inline
+- Controller/service calls: `pipeline.listRuns`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `intelligence_aki_pipeline_runs`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/intelligence/knowledge/pipeline</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: POST
+- Effective route: `/v1/intelligence/knowledge/pipeline`
+- Public URL: `https://api.modula.digital/v1/intelligence/knowledge/pipeline`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:48`
+- Handler: inline
+- Controller/service calls: `pipeline.run`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `201`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: none observed
+- Database writes: `intelligence_aki_pipeline_runs`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 201; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>GET /v1/intelligence/knowledge/pipeline/:runId</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: GET
+- Effective route: `/v1/intelligence/knowledge/pipeline/:runId`
+- Public URL: `https://api.modula.digital/v1/intelligence/knowledge/pipeline/:runId`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/knowledge/routes.ts:64`
+- Handler: inline
+- Controller/service calls: `pipeline.getRun`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: `{runId: string}).runId), request.id))`
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `intelligence_aki_pipeline_runs`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/aki-pipeline.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
 <summary><code>GET /v1/intelligence/missions</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Intelligence
@@ -37963,7 +38364,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:25`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:100`
 - Handler: inline
 - Controller/service calls: `intelligence.listMissions`, `intelligence.listMissionsPage`
 - Authentication: greenfield bearer access session
@@ -37986,7 +38387,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: PASS (401)
 - Status: candidate-registered-not-production-probed
@@ -38012,7 +38413,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:16`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:91`
 - Handler: inline
 - Controller/service calls: `intelligence.createMission`
 - Authentication: greenfield bearer access session
@@ -38035,7 +38436,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38061,7 +38462,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:53`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:128`
 - Handler: inline
 - Controller/service calls: `intelligence.detail`
 - Authentication: greenfield bearer access session
@@ -38084,7 +38485,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38110,7 +38511,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId/approvals`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/approvals`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:96`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:178`
 - Handler: inline
 - Controller/service calls: `intelligence.approvals`
 - Authentication: greenfield bearer access session
@@ -38133,7 +38534,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38159,7 +38560,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId/approvals/:approvalId/approve`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/approvals/:approvalId/approve`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:110`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:192`
 - Handler: inline
 - Controller/service calls: `intelligence.approve`
 - Authentication: greenfield bearer access session
@@ -38182,7 +38583,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38208,7 +38609,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId/approvals/:approvalId/reject`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/approvals/:approvalId/reject`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:117`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:199`
 - Handler: inline
 - Controller/service calls: `intelligence.reject`
 - Authentication: greenfield bearer access session
@@ -38231,7 +38632,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38257,7 +38658,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId/cancel`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/cancel`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:67`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:142`
 - Handler: inline
 - Controller/service calls: `cancelRuntime.cancel`, `intelligence.redactIfErased`
 - Authentication: greenfield bearer access session
@@ -38280,7 +38681,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38306,7 +38707,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId/decisions`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/decisions`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:89`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:164`
 - Handler: inline
 - Controller/service calls: `intelligence.decisions`
 - Authentication: greenfield bearer access session
@@ -38329,7 +38730,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38378,7 +38779,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38427,7 +38828,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38453,7 +38854,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId/evidence`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/evidence`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:103`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:185`
 - Handler: inline
 - Controller/service calls: `intelligence.evidence`
 - Authentication: greenfield bearer access session
@@ -38476,7 +38877,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38502,7 +38903,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId/ledger`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/ledger`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:74`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:149`
 - Handler: inline
 - Controller/service calls: `intelligence.ledger`, `intelligence.ledgerPage`
 - Authentication: greenfield bearer access session
@@ -38525,7 +38926,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38544,6 +38945,55 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>GET /v1/intelligence/missions/:missionId/plan-claims</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: GET
+- Effective route: `/v1/intelligence/missions/:missionId/plan-claims`
+- Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/plan-claims`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:171`
+- Handler: inline
+- Controller/service calls: `intelligence.planClaims`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `its`, `the`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
 <summary><code>POST /v1/intelligence/missions/:missionId/proposals/:proposalId/execute</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Intelligence
@@ -38551,7 +39001,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId/proposals/:proposalId/execute`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/proposals/:proposalId/execute`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:124`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:206`
 - Handler: inline
 - Controller/service calls: `intelligence.execute`
 - Authentication: greenfield bearer access session
@@ -38574,7 +39024,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -38600,7 +39050,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/missions/:missionId/start`
 - Public URL: `https://api.modula.digital/v1/intelligence/missions/:missionId/start`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/routes.ts:60`
+- Source file: `services/greenfield-api/src/intelligence/routes.ts:135`
 - Handler: inline
 - Controller/service calls: `intelligence.start`
 - Authentication: greenfield bearer access session
@@ -38623,7 +39073,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
+- Tests: `services/greenfield-api/tests/gai01.contract.test.ts`, `services/greenfield-api/tests/gai01.integration.test.ts`, `services/greenfield-api/tests/gaia-query.integration.test.ts`, `services/greenfield-api/tests/intelligence-cancel.test.ts`, `services/greenfield-api/tests/intelligence-circuits.test.ts`, `services/greenfield-api/tests/intelligence-governance-tiers.test.ts`, `services/greenfield-api/tests/intelligence-ledger-privacy.test.ts`, `services/greenfield-api/tests/intelligence-ui-readiness.test.ts`, `services/greenfield-api/tests/plan-claims.integration.test.ts`, `services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed

@@ -12357,6 +12357,64 @@
       "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
     ]
   },
+  "GET /v1/intelligence/gaia/memory": {
+    "reads": [
+      "intelligence_gaia_memories"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-memory.ts#list"
+    ]
+  },
+  "DELETE /v1/intelligence/gaia/memory/:kind/:key": {
+    "reads": [],
+    "writes": [
+      "intelligence_gaia_memories"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-memory.ts#forget"
+    ]
+  },
+  "GET /v1/intelligence/gaia/memory/:kind/:key": {
+    "reads": [
+      "intelligence_gaia_memories"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-memory.ts#recall"
+    ]
+  },
+  "PUT /v1/intelligence/gaia/memory/:kind/:key": {
+    "reads": [],
+    "writes": [
+      "intelligence_gaia_memories"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-memory.ts#remember"
+    ]
+  },
+  "POST /v1/intelligence/gaia/query": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-query-service.ts#query"
+    ]
+  },
   "GET /v1/intelligence/knowledge/claims": {
     "reads": [
       "greenfield_developer_organisation_memberships",
@@ -12697,6 +12755,42 @@
       "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
     ]
   },
+  "GET /v1/intelligence/knowledge/pipeline": {
+    "reads": [
+      "intelligence_aki_pipeline_runs"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/pipeline.ts#listRuns"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/pipeline": {
+    "reads": [],
+    "writes": [
+      "intelligence_aki_pipeline_runs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/pipeline.ts#run"
+    ]
+  },
+  "GET /v1/intelligence/knowledge/pipeline/:runId": {
+    "reads": [
+      "intelligence_aki_pipeline_runs"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/pipeline.ts#getRun"
+    ]
+  },
   "GET /v1/intelligence/missions": {
     "reads": [],
     "writes": [],
@@ -12834,6 +12928,19 @@
     "evidence": [
       "services/greenfield-api/src/intelligence/service.ts#ledger",
       "services/greenfield-api/src/intelligence/service.ts#ledgerPage"
+    ]
+  },
+  "GET /v1/intelligence/missions/:missionId/plan-claims": {
+    "reads": [
+      "its",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/service.ts#planClaims"
     ]
   },
   "POST /v1/intelligence/missions/:missionId/proposals/:proposalId/execute": {

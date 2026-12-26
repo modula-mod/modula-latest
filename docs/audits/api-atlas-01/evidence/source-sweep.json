@@ -262,21 +262,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 675,
+      "line": 682,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 703,
+      "line": 710,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 705,
+      "line": 712,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -1505,6 +1505,41 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!isFoundryGateId(key)) throw new Error(`Unknown promotion gate: ${key}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/gaia-query.ts",
+      "line": 20,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* over stub internals: its agent panel was hardcoded at 0.9 confidence,"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/gaia-query.ts",
+      "line": 20,
+      "marker": "hardcoded",
+      "classification": "implementation-word-review",
+      "excerpt": "* over stub internals: its agent panel was hardcoded at 0.9 confidence,"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/model-completion-port.ts",
+      "line": 113,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`GAIA model completion did not complete: ${result.failureCode ?? result.status}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/model-completion-port.ts",
+      "line": 124,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('GAIA model completion returned no output')"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/plan-claims.ts",
+      "line": 15,
+      "marker": "mock",
+      "classification": "implementation-word-review",
+      "excerpt": "* it ran on the mock-auth governance surface and never touched a real"
     },
     {
       "file": "services/greenfield-api/src/mail/newsroom.ts",
@@ -4653,21 +4688,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 675,
+      "line": 682,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 703,
+      "line": 710,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 705,
+      "line": 712,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -5896,6 +5931,41 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!isFoundryGateId(key)) throw new Error(`Unknown promotion gate: ${key}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/gaia-query.ts",
+      "line": 20,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* over stub internals: its agent panel was hardcoded at 0.9 confidence,"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/gaia-query.ts",
+      "line": 20,
+      "marker": "hardcoded",
+      "classification": "implementation-word-review",
+      "excerpt": "* over stub internals: its agent panel was hardcoded at 0.9 confidence,"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/model-completion-port.ts",
+      "line": 113,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`GAIA model completion did not complete: ${result.failureCode ?? result.status}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/model-completion-port.ts",
+      "line": 124,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('GAIA model completion returned no output')"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/plan-claims.ts",
+      "line": 15,
+      "marker": "mock",
+      "classification": "implementation-word-review",
+      "excerpt": "* it ran on the mock-auth governance surface and never touched a real"
     },
     {
       "file": "services/greenfield-api/src/mail/newsroom.ts",
