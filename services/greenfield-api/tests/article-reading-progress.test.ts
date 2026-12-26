@@ -10,7 +10,7 @@ import {migrateUp} from '../src/database/migrate.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Articles A-S5 (migration 197): per-reader reading progress + author
+// Articles A-S5 (migration 199): per-reader reading progress + author
 // stats. This reverses the finds 425/426 decision not to record reading
 // progress, on Andrei's explicit instruction of 2026-12-25. Covered:
 // upsert semantics (furthest only moves forward, seconds accumulate),
@@ -125,9 +125,9 @@ describeIfDb('Articles A-S5 reading progress + author stats', () => {
   const report = (user: User, postId: string, payload: Record<string, unknown>) =>
     authed(user, 'PUT', `/v1/posts/${postId}/reading-progress`, payload)
 
-  it('applies migration 197 and creates greenfield_article_reading_progress', async () => {
+  it('applies migration 199 and creates greenfield_article_reading_progress', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('197')
+    expect(version.value).toBe('199')
     const table = await db.selectFrom('greenfield_article_reading_progress').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })

@@ -2987,7 +2987,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
-  // Articles A-S5 (migration 197): reading progress + author stats.
+  // Articles A-S5 (migration 199): reading progress + author stats.
   // This reverses the finds 425/426 decision not to record reading
   // progress, on Andrei's explicit instruction of 2026-12-25. Signed-in
   // readers only — there is no anonymous progress. A reader writes and

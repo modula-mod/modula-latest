@@ -122,7 +122,7 @@ describeIfDb('Articles A-S2 tags and series', () => {
 
   it('applies migration 197 and creates the tag and series tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('198')
+    expect(version.value).toBe('199')
     for (const table of ['greenfield_post_article_tags', 'greenfield_article_series', 'greenfield_article_series_items'] as const) {
       const row = await db.selectFrom(table).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(row.count)).toBeGreaterThanOrEqual(0)

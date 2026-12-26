@@ -39,7 +39,7 @@ import {PostRepository} from '../posts/repository.js'
  * deleted, hidden, or by an identity the viewer blocked, was blocked
  * by, or muted, drops out instead of being resurrected from history.
  *
- * Amendment (Articles A-S5, migration 197, 2026-12-25): the 426 half of
+ * Amendment (Articles A-S5, migration 199, 2026-12-25): the 426 half of
  * the no-recording decision above was reversed for ARTICLE READING
  * PROGRESS ONLY, on Andrei's explicit instruction of 2026-12-25
  * (17:10 GMT, main chat). Signed-in readers' clients now report

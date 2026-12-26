@@ -21,7 +21,7 @@ export const ARTICLE_FINISH_PROGRESS_THRESHOLD = 0.95
 export const ARTICLE_READING_DELTA_MAX_SECONDS = 3600
 
 /**
- * Article reading progress + author stats (A-S5, migration 197).
+ * Article reading progress + author stats (A-S5, migration 199).
  *
  * This reverses the finds 425/426 decision not to record reading
  * progress (src/domains/reading/service.ts), on Andrei's explicit

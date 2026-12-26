@@ -132,7 +132,7 @@ describeIfDb('Articles A-S1 contract completion', () => {
   it('applies migration 196 (schema tip 198 with A-S2 and A-S4 stacked)', async () => {
     const version = await db.selectFrom('schema_metadata').select('value')
       .where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('198')
+    expect(version.value).toBe('199')
   })
 
   it('carries the subtitle through create, the full read, the summary and a patch', async () => {

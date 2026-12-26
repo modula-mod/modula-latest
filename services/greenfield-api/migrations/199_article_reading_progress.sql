@@ -1,4 +1,4 @@
--- 197_article_reading_progress
+-- 199_article_reading_progress
 --
 -- Articles A-S5: per-reader reading progress + author reading stats.
 --
@@ -35,8 +35,8 @@
 -- recorded row for the article/author) so clients can say "tracking
 -- started <date>" instead of showing a flat zero past.
 --
--- This slice does NOT build on A-S4's view-count table (migration 195,
--- PR #666, not on main): these stats stand on this table alone.
+-- This slice does NOT build on A-S4's view-count table (migration 198,
+-- PR #666): these stats stand on this table alone.
 
 CREATE TABLE greenfield_article_reading_progress (
   reader_actor_id TEXT NOT NULL REFERENCES actors(id) ON DELETE CASCADE,
@@ -64,5 +64,5 @@ REVOKE ALL ON greenfield_article_reading_progress FROM PUBLIC, modula_api, modul
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_article_reading_progress TO modula_api;
 GRANT SELECT ON greenfield_article_reading_progress TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '197')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '199')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

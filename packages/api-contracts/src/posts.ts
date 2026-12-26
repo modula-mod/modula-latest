@@ -450,7 +450,7 @@ export type PostArticlePatchInput = {
 }
 
 /**
- * Article reading progress (A-S5, migration 197). This reverses the
+ * Article reading progress (A-S5, migration 199). This reverses the
  * finds 425/426 decision not to record reading progress, on Andrei's
  * explicit instruction of 2026-12-25. Signed-in readers only: there is
  * no anonymous progress. A reader can only ever write or read back
