@@ -922,6 +922,7 @@ describeIfDb('Broadcast channels P4', () => {
     await runChannelFanOut('poll', channelId, pollMessageId, poll.json().data.id)
     expect(await channelNotifications(highlights.actorId, pollMessageId)).toHaveLength(1)
     expect(await channelNotifications(all.actorId, pollMessageId)).toHaveLength(1)
+  })
 
   it('pins one announcement per channel: owner-only, pinned first, pinning replaces (migration 191)', async () => {
     const owner = await createVerifiedUser(`chan-pin-owner-${suffix}`, 'Pin Owner')
