@@ -5,13 +5,29 @@ import type {AppConfig} from '../config/index.js'
 import type {GreenfieldSessionService} from '../sessions/service.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 import {createGreenfieldCancelRuntime, sessionPrincipal} from './mission-cancel.js'
+import {GaiaQueryService} from './gaia-query-service.js'
 import {GovernedIntelligenceService} from './service.js'
 
 type RouteConfig = Record<string, unknown>
 
 export async function registerIntelligenceRoutes(app: FastifyInstance, db: ModulaDb, sessions: GreenfieldSessionService, routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig}, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'> & {intelligence?: AppConfig['intelligence']}) {
   const intelligence = new GovernedIntelligenceService(db, config)
+  const gaiaQuery = new GaiaQueryService(db, config)
   const cancelRuntime = createGreenfieldCancelRuntime(db)
+
+  // The GAIA query loop: one message, one governed mission, and the
+  // projection of its record. Confirmation/execution of anything it
+  // proposes stays on the mission approvals/execute endpoints below.
+  app.post('/v1/intelligence/gaia/query', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const body = record(request.body)
+      const message = typeof body.message === 'string' ? body.message : ''
+      const contextSource = typeof body.contextSource === 'string' ? body.contextSource : undefined
+      return reply.send(successEnvelope(await gaiaQuery.query(auth.accountId, {message, contextSource}), request.id))
+    } catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
 
   app.post('/v1/intelligence/missions', routeConfig.writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply, sessions)
