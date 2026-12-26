@@ -759,4 +759,79 @@ describeIfDb('Broadcast channels P4', () => {
     // The header naming your own primary is the primary, and works.
     expect((await authed(stranger, 'POST', `/v1/channels/${channelId}/messages/${messageId}/react`, {type: 'like'}, acting(stranger.actorId))).statusCode).toBe(200)
   })
+
+  it('pins one announcement per channel: owner-only, pinned first, pinning replaces (migration 191)', async () => {
+    const owner = await createVerifiedUser(`chan-pin-owner-${suffix}`, 'Pin Owner')
+    const follower = await createVerifiedUser(`chan-pin-fan-${suffix}`, 'Pin Fan')
+    const stranger = await createVerifiedUser(`chan-pin-stranger-${suffix}`, 'Pin Stranger')
+    const channelId = await makeChannel(owner)
+    const first = await makeMessage(owner, channelId, {kind: 'text', text: 'First announcement'})
+    const second = await makeMessage(owner, channelId, {kind: 'text', text: 'Second announcement'})
+    const third = await makeMessage(owner, channelId, {kind: 'text', text: 'Third announcement'})
+
+    // Fresh messages are unpinned, listed newest-first.
+    const initial = await anon('GET', `/v1/channels/${channelId}/messages`)
+    expect(initial.statusCode, initial.body).toBe(200)
+    expect(initial.json().data.items.map((m: any) => m.id)).toEqual([third, second, first])
+    expect(initial.json().data.items.every((m: any) => m.pinnedAt === null)).toBe(true)
+
+    // Followers and strangers cannot pin or unpin: an owner manage action.
+    expect((await authed(follower, 'POST', `/v1/channels/${channelId}/follow`)).statusCode).toBe(200)
+    expect((await authed(follower, 'POST', `/v1/channels/${channelId}/messages/${first}/pin`)).statusCode).toBe(403)
+    expect((await authed(stranger, 'POST', `/v1/channels/${channelId}/messages/${first}/pin`)).statusCode).toBe(403)
+    expect((await authed(follower, 'DELETE', `/v1/channels/${channelId}/messages/${first}/pin`)).statusCode).toBe(403)
+
+    // The owner pins the oldest announcement; it now leads the list.
+    const pinned = await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${first}/pin`)
+    expect(pinned.statusCode, pinned.body).toBe(200)
+    expect(pinned.json().data.id).toBe(first)
+    expect(typeof pinned.json().data.pinnedAt).toBe('string')
+    const afterPin = await anon('GET', `/v1/channels/${channelId}/messages`)
+    expect(afterPin.json().data.items.map((m: any) => m.id)).toEqual([first, third, second])
+
+    // Pinning a second announcement replaces the first pin (single-pin).
+    const repinned = await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${second}/pin`)
+    expect(repinned.statusCode, repinned.body).toBe(200)
+    const afterRepin = await anon('GET', `/v1/channels/${channelId}/messages`)
+    const items = afterRepin.json().data.items
+    expect(items.map((m: any) => m.id)).toEqual([second, third, first])
+    expect(items.filter((m: any) => m.pinnedAt !== null).map((m: any) => m.id)).toEqual([second])
+
+    // Paging across the pin boundary: page 1 is the pin plus the newest,
+    // page 2 continues newest-first with no repeats.
+    const page1 = await anon('GET', `/v1/channels/${channelId}/messages?limit=2`)
+    expect(page1.json().data.items.map((m: any) => m.id)).toEqual([second, third])
+    expect(page1.json().data.hasMore).toBe(true)
+    const page2 = await anon('GET', `/v1/channels/${channelId}/messages?limit=2&cursor=${page1.json().data.nextCursor}`)
+    expect(page2.json().data.items.map((m: any) => m.id)).toEqual([first])
+    expect(page2.json().data.hasMore).toBe(false)
+
+    // Unpinning restores plain newest-first order; unpin is idempotent.
+    const unpinned = await authed(owner, 'DELETE', `/v1/channels/${channelId}/messages/${second}/pin`)
+    expect(unpinned.statusCode, unpinned.body).toBe(200)
+    expect(unpinned.json().data.pinnedAt).toBeNull()
+    expect((await authed(owner, 'DELETE', `/v1/channels/${channelId}/messages/${second}/pin`)).statusCode).toBe(200)
+    const afterUnpin = await anon('GET', `/v1/channels/${channelId}/messages`)
+    expect(afterUnpin.json().data.items.map((m: any) => m.id)).toEqual([third, second, first])
+  })
+
+  it('refuses to pin a deleted or other-channel announcement (migration 191)', async () => {
+    const owner = await createVerifiedUser(`chan-pin2-owner-${suffix}`, 'Pin Two Owner')
+    const channelId = await makeChannel(owner)
+    const otherChannelId = await makeChannel(owner)
+    const messageId = await makeMessage(owner, channelId, {kind: 'text', text: 'Pin me not'})
+    const otherMessageId = await makeMessage(owner, otherChannelId, {kind: 'text', text: 'Other channel'})
+
+    // A message id under the wrong channel is a 404, not a cross-channel pin.
+    expect((await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${otherMessageId}/pin`)).statusCode).toBe(404)
+
+    // A deleted announcement cannot be pinned; deleting a pinned
+    // announcement clears the pin so a new one can be pinned after it.
+    const pinned = await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${messageId}/pin`)
+    expect(pinned.statusCode, pinned.body).toBe(200)
+    expect((await authed(owner, 'DELETE', `/v1/channels/${channelId}/messages/${messageId}`)).statusCode).toBe(200)
+    expect((await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${messageId}/pin`)).statusCode).toBe(404)
+    const replacement = await makeMessage(owner, channelId, {kind: 'text', text: 'Replacement'})
+    expect((await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${replacement}/pin`)).statusCode).toBe(200)
+  })
 })

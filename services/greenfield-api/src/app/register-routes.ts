@@ -92,6 +92,9 @@ import {registerPhase6sRoutes} from './register-phase6s-routes.js'
 import {registerPhase7fStoriesRoutes} from './register-phase7f-stories-routes.js'
 import {registerReelsRoutes} from './register-reels-routes.js'
 import {registerAdminPushRoutes} from './register-admin-push-routes.js'
+import {registerAdminRegistryRoutes} from './register-admin-registry-routes.js'
+import {registerAdminContentRoutes} from './register-admin-content-routes.js'
+import {registerAdminCoreRoutes} from './register-admin-core-routes.js'
 import {registerDirectoryRoutes} from '../directory/routes.js'
 import {registerPushRoutes} from './register-push-routes.js'
 import {registerAdminPushRulesRoutes} from './register-admin-push-rules-routes.js'
@@ -2378,8 +2381,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   // ones, not a new policy:
   //   content (post/delete a message, create/cancel a poll) — the owner
   //     or any live Admin/Editor, exactly like post create/delete;
-  //   manage (create a channel, edit its title/description/icon) — the
-  //     owner or an Admin, the requireManager line updatePage uses;
+  //   manage (create a channel, edit its title/description/icon, pin
+  //     or unpin an announcement — migration 191) — the owner or an
+  //     Admin, the requireManager line updatePage uses;
   //   delete the channel itself — the owning account only, like
   //     deletePage. An identity the caller owns outright (their own
   //     organisation/team/secondary identity) is the owner at every line.
@@ -2603,6 +2607,46 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(deleted, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to delete channel message')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages/:messageId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const pinned = await channels.pinMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(pinned, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to pin channel message')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId/messages/:messageId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const unpinned = await channels.unpinMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(unpinned, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unpin channel message')
     }
   })
 
@@ -4284,6 +4328,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
   await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
   await registerAdminPushRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminRegistryRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminContentRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminCoreRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerDirectoryRoutes(app, db, config, greenfieldSessions)
   await registerAdminPushRulesRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerMolibooRoutes(app, db, config, {feedConfig, writeConfig})

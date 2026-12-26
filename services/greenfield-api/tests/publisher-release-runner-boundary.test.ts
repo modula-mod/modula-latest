@@ -1020,7 +1020,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
       expect(restoredTip.rows[0]?.id).toBe('132_greenfield_news_items')
       expect(restoredVersion.rows[0]?.value).toBe('132')
       await scratch.end()
-      // 188, 189, 190 and 192 sit above the forward-only 187 boundary and are reversible.
+      // 188, 189, 190, 191 and 192 sit above the forward-only 187 boundary and are reversible.
       // Exercise their rollback only on this scratch schema and prove that
       // 187 still rejects rollback; the shared primary database is untouched.
       for (const migration of await listMigrationFiles()) {
@@ -1043,7 +1043,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
           .toBe('187_founder_signing_approval')
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
           .toBe('187')
-        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines', '192_channel_message_views'])
+        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines', '191_channel_message_pin', '192_channel_message_views'])
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
           .toBe('192')
       } finally {

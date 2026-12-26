@@ -239,6 +239,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '188_hint_reveals_note_placements',
       '189_collect_links',
       '190_taught_routines',
+      '191_channel_message_pin',
       '192_channel_message_views',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
@@ -775,6 +776,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '188_hint_reveals_note_placements',
       '189_collect_links',
       '190_taught_routines',
+      '191_channel_message_pin',
       '192_channel_message_views',
     ])
     const status = await migrateStatus(qaUrl)
