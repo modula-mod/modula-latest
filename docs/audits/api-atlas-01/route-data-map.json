@@ -13019,6 +13019,14 @@
       "services/greenfield-api/src/intelligence/kaizen/service.ts#submitFriction"
     ]
   },
+  "POST /v1/intelligence/nodus/kaizen/gate/evaluate": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
   "GET /v1/intelligence/nodus/kaizen/proposals": {
     "reads": [
       "nodus_kaizen_proposals"

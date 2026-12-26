@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-26T16:08:02.377Z for branch `fix/admin-content-atlas-20261225`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-26T16:13:42.766Z for branch `fix/admin-content-atlas-20261225`; this does not claim deployment.
 
-- Runtime method routes: 2014
-- Application routes: 1422
+- Runtime method routes: 2015
+- Application routes: 1423
 - Automatically generated HEAD routes: 591
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `2014 = 1422 application + 592 framework-derived`
+- Reconciliation: `2015 = 1423 application + 592 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,7 +17,7 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 1422 |
+| yes | yes | not yet | candidate-registered | 1423 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
 | framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 592 |
@@ -802,15 +802,16 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Intelligence | GET | `/v1/intelligence/missions/:missionId/plan-claims` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:171` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/intelligence/missions/:missionId/proposals/:proposalId/execute` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:206` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/intelligence/missions/:missionId/start` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/routes.ts:135` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/nodus/kaizen/applied` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:167` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/nodus/kaizen/dataset-candidates` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:173` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/nodus/kaizen/friction` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:93` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/nodus/kaizen/proposals` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:112` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/nodus/kaizen/proposals/:proposalId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:122` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/nodus/kaizen/proposals/:proposalId/approve` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:135` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/intelligence/nodus/kaizen/proposals/:proposalId/reject` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:148` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/intelligence/nodus/kaizen/settings` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:65` | candidate-registered-not-production-probed |
-| Intelligence | PUT | `/v1/intelligence/nodus/kaizen/settings` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:71` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/nodus/kaizen/applied` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:180` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/nodus/kaizen/dataset-candidates` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:186` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/nodus/kaizen/friction` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:94` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/nodus/kaizen/gate/evaluate` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:117` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/nodus/kaizen/proposals` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:125` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/nodus/kaizen/proposals/:proposalId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:135` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/nodus/kaizen/proposals/:proposalId/approve` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:148` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/intelligence/nodus/kaizen/proposals/:proposalId/reject` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:161` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/intelligence/nodus/kaizen/settings` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:66` | candidate-registered-not-production-probed |
+| Intelligence | PUT | `/v1/intelligence/nodus/kaizen/settings` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/kaizen/routes.ts:72` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/intelligence/nodus/releases` | PUBLIC | none | `services/greenfield-api/src/app/nodus-model-releases.ts:589` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/intelligence/nodus/releases/:version` | PUBLIC | none | `services/greenfield-api/src/app/nodus-model-releases.ts:608` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/intelligence/nodus/releases/:version/files/*` | PUBLIC | none | `services/greenfield-api/src/app/nodus-model-releases.ts:635` | candidate-registered-not-production-probed |
@@ -39099,7 +39100,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/nodus/kaizen/applied`
 - Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/applied`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:167`
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:180`
 - Handler: inline
 - Controller/service calls: `kaizen.getAppliedState`
 - Authentication: greenfield bearer access session
@@ -39148,7 +39149,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/nodus/kaizen/dataset-candidates`
 - Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/dataset-candidates`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:173`
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:186`
 - Handler: inline
 - Controller/service calls: `kaizen.listDatasetCandidates`
 - Authentication: greenfield bearer access session
@@ -39197,7 +39198,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/nodus/kaizen/friction`
 - Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/friction`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:93`
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:94`
 - Handler: inline
 - Controller/service calls: `kaizen.submitFriction`
 - Authentication: greenfield bearer access session
@@ -39239,6 +39240,55 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>POST /v1/intelligence/nodus/kaizen/gate/evaluate</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Intelligence
+- Method: POST
+- Effective route: `/v1/intelligence/nodus/kaizen/gate/evaluate`
+- Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/gate/evaluate`
+- API version: v1
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:117`
+- Handler: inline
+- Controller/service calls: none observed
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: not evident in the route handler; inspect downstream service
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: none observed
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/kaizen-gates.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Intelligence
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
 <summary><code>GET /v1/intelligence/nodus/kaizen/proposals</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Intelligence
@@ -39246,7 +39296,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/nodus/kaizen/proposals`
 - Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/proposals`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:112`
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:125`
 - Handler: inline
 - Controller/service calls: `kaizen.listProposals`
 - Authentication: greenfield bearer access session
@@ -39269,7 +39319,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/nodus-kaizen.test.ts`
+- Tests: `services/greenfield-api/tests/kaizen-gates.integration.test.ts`, `services/greenfield-api/tests/nodus-kaizen.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39295,7 +39345,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/nodus/kaizen/proposals/:proposalId`
 - Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/proposals/:proposalId`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:122`
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:135`
 - Handler: inline
 - Controller/service calls: `kaizen.getProposal`
 - Authentication: greenfield bearer access session
@@ -39318,7 +39368,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/nodus-kaizen.test.ts`
+- Tests: `services/greenfield-api/tests/kaizen-gates.integration.test.ts`, `services/greenfield-api/tests/nodus-kaizen.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39344,7 +39394,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`
 - Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:135`
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:148`
 - Handler: inline
 - Controller/service calls: `kaizen.approveProposal`
 - Authentication: greenfield bearer access session
@@ -39367,7 +39417,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/nodus-kaizen.test.ts`
+- Tests: `services/greenfield-api/tests/kaizen-gates.integration.test.ts`, `services/greenfield-api/tests/nodus-kaizen.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39393,7 +39443,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/nodus/kaizen/proposals/:proposalId/reject`
 - Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/proposals/:proposalId/reject`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:148`
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:161`
 - Handler: inline
 - Controller/service calls: `kaizen.rejectProposal`
 - Authentication: greenfield bearer access session
@@ -39416,7 +39466,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/nodus-kaizen.test.ts`
+- Tests: `services/greenfield-api/tests/kaizen-gates.integration.test.ts`, `services/greenfield-api/tests/nodus-kaizen.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39442,7 +39492,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/nodus/kaizen/settings`
 - Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/settings`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:65`
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:66`
 - Handler: inline
 - Controller/service calls: `kaizen.getSettings`
 - Authentication: greenfield bearer access session
@@ -39491,7 +39541,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/intelligence/nodus/kaizen/settings`
 - Public URL: `https://api.modula.digital/v1/intelligence/nodus/kaizen/settings`
 - API version: v1
-- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:71`
+- Source file: `services/greenfield-api/src/intelligence/kaizen/routes.ts:72`
 - Handler: inline
 - Controller/service calls: `kaizen.updateSettings`
 - Authentication: greenfield bearer access session

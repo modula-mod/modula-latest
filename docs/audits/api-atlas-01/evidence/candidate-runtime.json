@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T16:08:02.377Z",
+  "capturedAt": "2026-12-26T16:13:42.766Z",
   "source": {
     "branch": "fix/admin-content-atlas-20261225",
-    "headAtCapture": "e67ef399bf55b044bc25369b885b6773adcf670e",
+    "headAtCapture": "e1ea40e5d511cc78888fb608a6f248df364c58df",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "d96a7c05af92310533e889a772bbff0bfb79917d4f8a7c46e042785f83d27ac3"
+    "apiSourceSha256": "a7f230c6ac0cf8725dff2996f5b7a1f2cbeb7875f4d24d93b193211c102bac21"
   },
   "runtimeRoutes": [
     {
@@ -8271,6 +8271,15 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "path": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
