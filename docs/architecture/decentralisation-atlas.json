@@ -5,8 +5,8 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "fdc96bdef08285f5b00db1faf856393433bb7236",
-    "migrationTip": "191_greenfield_principals",
+    "migrationsTreeSha": "a64d7d3817860f0c7b162c037b2fb16b84160a2a",
+    "migrationTip": "191_channel_message_pin",
     "migrationCount": 191,
     "counts": {
       "tables": 599,
@@ -57,7 +57,7 @@
         "system": 4
       },
       "withRowLevel": 52,
-      "withNeedsDecision": 8,
+      "withNeedsDecision": 9,
       "writerFromFallback": 67
     },
     "sources": [
@@ -191,17 +191,18 @@
       ]
     },
     "principal-format": {
-      "question": "How are handles qualified after a move? (The principal format itself is decided.)",
+      "question": "What is the exact portable principal format, and how are handles qualified after a move?",
       "decided": [
         "principal_id is the stable global portable identity, distinct from node-local account_id (V2 greenfield.protocol.identity).",
         "account_id is node-local and may differ after relocation.",
-        "ADR-007: no custom DID method for account IDs; the principal format must reconcile with that (D02).",
-        "Format frozen by Andrei 2026-12-14: gf-principal:<uuidv7> (M1, migration 191; immutable, tombstoned on deletion, no node identity can resolve it yet)."
+        "ADR-007: no custom DID method for account IDs; the principal format must reconcile with that (D02)."
       ],
       "open": [
+        "Exact principal format (D02 design work).",
         "Handles: portable, node-qualified, or re-issued (V2: may need qualification or collision resolution; not guaranteed globally unchanged)."
       ],
       "tables": [
+        "greenfield_accounts",
         "greenfield_handles"
       ]
     }
@@ -891,7 +892,8 @@
       "replication": "metadata-only",
       "classificationRule": "R-accounts",
       "classificationSource": "rule",
-      "notes": "Identity metadata may move as the principal mapping. The node-local account_id is NOT portable; principal_id (gf-principal:<uuidv7>, frozen 2026-12-14, migration 191) is the stable global identity, immutable once assigned and tombstoned on deletion. No node identity can resolve it yet."
+      "needsDecision": "principal-format",
+      "notes": "Identity metadata may move as the principal mapping. The node-local account_id is NOT portable (V2: principal_id is the stable global identity; exact format is D02)."
     },
     {
       "table": "greenfield_active_assembly_profile",

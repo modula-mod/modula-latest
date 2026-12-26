@@ -75,7 +75,7 @@ Format: `gf-principal:<uuidv7>`.
   It never changes — not on handle change, not on relocation, not on
   re-registration. (Format frozen by Andrei 2026-12-14. Minting at
   registration, the `principal_id` column and the existing-account backfill
-  are M1, migration 191; see docs/architecture/greenfield-principals-m1.md.
+  are M1, migration 192; see docs/architecture/greenfield-principals-m1.md.
   No delegation can be signed until a production node identity exists.)
 - Validation: prefix + strict UUIDv7 shape (version nibble `7`, variant
   `8`/`9`/`a`/`b`). Anything else rejects.
