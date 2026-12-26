@@ -98,7 +98,12 @@ export type BroadcastChannelReactionSummary = {
  * not stored — the stored kind is the media kind). `text` is the message
  * text for a text message, or an optional caption for a media message.
  * `reactions` is the summary for the message; `poll` is null unless a
- * poll is attached.
+ * poll is attached. `pinnedAt` is the pin timestamp (migration 191) or
+ * null: at most one announcement per channel is pinned, pinning another
+ * announcement replaces the pin, and the message list returns the
+ * pinned announcement first, then the rest newest-first. Pin and unpin
+ * are owner manage actions:
+ * POST / DELETE /v1/channels/:channelId/messages/:messageId/pin.
  */
 export type BroadcastChannelMessageDto = {
   id: string
@@ -109,6 +114,7 @@ export type BroadcastChannelMessageDto = {
   media: BroadcastChannelMediaDto | null
   poll: BroadcastChannelPollDto | null
   reactions: BroadcastChannelReactionSummary
+  pinnedAt: string | null
   version: number
   createdAt: string
   updatedAt: string

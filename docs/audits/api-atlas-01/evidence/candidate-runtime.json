@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-25T23:29:36.859Z",
+  "capturedAt": "2026-12-26T10:38:43.854Z",
   "source": {
-    "branch": "feature/studio-package-release-20261221",
-    "headAtCapture": "cf9c326fb94f7a7cc31e95a14b6ce19349315d2b",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "c9ad4fa125b68525c36d3928cbadaeda0b319be999702fbd38cf8953467fc77f"
+    "branch": "fix/admin-content-atlas-20261225",
+    "headAtCapture": "413a6b6f62fe48ac66e20f7d24e37edd1ec0a845",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "e5ab9ab7daef84aa8be489181a68308786b2bbb4103297fd0c9b7a0b73c312bc"
   },
   "runtimeRoutes": [
     {
@@ -11608,6 +11608,24 @@
       "method": "DELETE",
       "url": "/v1/channels/:channelId/messages/:messageId",
       "path": "/v1/channels/:channelId/messages/:messageId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -29145,24 +29163,6 @@
       "method": "POST",
       "url": "/v1/admin/signing/grants/:grantId/revoke",
       "path": "/v1/admin/signing/grants/:grantId/revoke",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/publisher/studio/prepare",
-      "path": "/v1/publisher/studio/prepare",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/publisher/studio/submit",
-      "path": "/v1/publisher/studio/submit",
       "prefix": "",
       "schema": null,
       "config": null,
