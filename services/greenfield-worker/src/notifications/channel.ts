@@ -12,20 +12,18 @@ type ChannelMessageRow = {
   kind: 'text' | 'photo' | 'video' | 'voice'
   text: string | null
   media_kind: 'photo' | 'video' | 'voice' | null
+  pinned_at: Date | null
   deleted_at: Date | null
 }
 
 /**
- * S1 dependency (pinned announcements): slice S1 adds
- * `pinned_at` to greenfield_broadcast_channel_messages in migration 191.
- * That migration is a separate PR and is NOT in this tree, so there is no
- * pinned column to read yet and every message reads as unpinned. The
- * highlights rule routes through this single helper on purpose: when S1
- * lands, this becomes `return message.pinned_at != null` (plus the column
- * on the worker Database type) and nothing else in the fan-out changes.
+ * S1 dependency (pinned announcements): slice S1 added
+ * `pinned_at` to greenfield_broadcast_channel_messages in migration 191,
+ * which has now landed on main, so the helper reads the real column. The
+ * highlights rule routes through this single helper on purpose.
  */
-function isPinned(_message: ChannelMessageRow): boolean {
-  return false
+function isPinned(message: ChannelMessageRow): boolean {
+  return message.pinned_at != null
 }
 
 /**
