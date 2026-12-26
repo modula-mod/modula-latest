@@ -13,7 +13,7 @@ import type {ModulaWorkerDb} from '../database.js'
  * stay in step: a scheduled post must publish exactly what a direct post
  * with the same payload would have produced.
  *
- * A-S1 (migration 193): the scheduled scope now includes long posts and
+ * A-S1 (migration 196): the scheduled scope now includes long posts and
  * articles. The API validated and normalized the article payload when
  * the schedule was created; publishing re-derives the plain-text body,
  * word count and reading time from the stored blocks (the local mirror

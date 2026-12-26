@@ -1,4 +1,4 @@
--- 193_articles_drafts_scheduling_subtitle: Articles programme slice A-S1
+-- 196_articles_drafts_scheduling_subtitle: Articles programme slice A-S1
 -- (contract completion).
 --
 -- Three changes:
@@ -22,10 +22,10 @@
 --      greenfield_post_articles (migration 156 granted it SELECT only);
 --      the article row is inserted in the same transaction as the post.
 --
--- Migration number coordination: main tip is 190; 191 is claimed by a
--- parked branch, 192 is left for the concurrent Channels Wave 1
--- programme, and 193 is the Articles A-S1 number (194/195/196 are
--- reserved for the sibling Articles slices).
+-- Migration number coordination: authored as 193 on a tip-190 base and
+-- renumbered to 196 when it landed, after 191 (channel message pin),
+-- 192 (channel message views), 193 (channel notification preferences),
+-- 194 (GAIA memory) and 195 (AKI pipeline runs) reached main first.
 
 ALTER TABLE greenfield_post_articles
   ADD COLUMN subtitle TEXT CHECK (subtitle IS NULL OR char_length(subtitle) <= 280);
@@ -56,5 +56,5 @@ ALTER TABLE greenfield_scheduled_posts
 
 GRANT INSERT ON greenfield_post_articles TO modula_worker;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '193')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '196')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

@@ -11,7 +11,7 @@ import {publishDueScheduledPosts} from '../../greenfield-worker/src/scheduled-po
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Articles A-S1 (contract completion, migration 193):
+// Articles A-S1 (contract completion, migration 196):
 //   * subtitle is a real field of the article contract (create, read,
 //     summary, patch set/clear, 280-character cap);
 //   * server post drafts carry full article payloads and kind 'long',
@@ -129,10 +129,10 @@ describeIfDb('Articles A-S1 contract completion', () => {
 
   const future = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString()
 
-  it('applies migration 193 as the schema tip', async () => {
+  it('applies migration 196 as the schema tip', async () => {
     const version = await db.selectFrom('schema_metadata').select('value')
       .where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('193')
+    expect(version.value).toBe('196')
   })
 
   it('carries the subtitle through create, the full read, the summary and a patch', async () => {

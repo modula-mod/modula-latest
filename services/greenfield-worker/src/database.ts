@@ -107,7 +107,7 @@ export interface Database {
     owner_actor_id: string
     idempotency_key: string | null
     text: string
-    // A-S1 (migration 193): long-form shape + the stored article payload.
+    // A-S1 (migration 196): long-form shape + the stored article payload.
     kind: 'text' | 'long' | 'article'
     article: unknown
     feed: 'following' | 'forYou' | 'modules'
@@ -132,7 +132,7 @@ export interface Database {
     position: number
     created_at: Date
   }
-  // A-S1 (migration 193): the worker inserts the article row when a
+  // A-S1 (migration 196): the worker inserts the article row when a
   // scheduled article fires. The full row shape lives in the API's
   // services/greenfield-api/src/database/types.ts.
   greenfield_post_articles: {
