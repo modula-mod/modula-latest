@@ -870,6 +870,20 @@
       "excerpt": "// or capability to allow, confirmed or otherwise. The old stub"
     },
     {
+      "file": "services/greenfield-api/src/domains/posts/series.ts",
+      "line": 56,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* placeholder), and prev/next navigation in the article payload is"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/posts/series.ts",
+      "line": 96,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!created) throw new Error('Failed to load created series')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
       "line": 368,
       "marker": "throw new Error",
@@ -1533,6 +1547,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('GAIA model completion returned no output')"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/plan-claims.ts",
+      "line": 15,
+      "marker": "mock",
+      "classification": "implementation-word-review",
+      "excerpt": "* it ran on the mock-auth governance surface and never touched a real"
     },
     {
       "file": "services/greenfield-api/src/mail/newsroom.ts",
@@ -5289,6 +5310,20 @@
       "excerpt": "// or capability to allow, confirmed or otherwise. The old stub"
     },
     {
+      "file": "services/greenfield-api/src/domains/posts/series.ts",
+      "line": 56,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* placeholder), and prev/next navigation in the article payload is"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/posts/series.ts",
+      "line": 96,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!created) throw new Error('Failed to load created series')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
       "line": 368,
       "marker": "throw new Error",
@@ -5952,6 +5987,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('GAIA model completion returned no output')"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/plan-claims.ts",
+      "line": 15,
+      "marker": "mock",
+      "classification": "implementation-word-review",
+      "excerpt": "* it ran on the mock-auth governance surface and never touched a real"
     },
     {
       "file": "services/greenfield-api/src/mail/newsroom.ts",

@@ -129,10 +129,10 @@ describeIfDb('Articles A-S1 contract completion', () => {
 
   const future = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString()
 
-  it('applies migration 196 as the schema tip', async () => {
+  it('applies migration 196 (schema tip 197 with A-S2 stacked)', async () => {
     const version = await db.selectFrom('schema_metadata').select('value')
       .where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('196')
+    expect(version.value).toBe('197')
   })
 
   it('carries the subtitle through create, the full read, the summary and a patch', async () => {
