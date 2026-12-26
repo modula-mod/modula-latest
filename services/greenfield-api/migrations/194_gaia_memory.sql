@@ -1,4 +1,4 @@
--- 191_gaia_memory (OpenWeb→Greenfield intelligence port, slice 3)
+-- 194_gaia_memory (OpenWeb→Greenfield intelligence port, slice 3)
 -- DB-backed GAIA memory, replacing the Python fork's /tmp JSON files
 -- (open_webui/gaia/memory_manager.py: short_term_memory.json and
 -- long_term_memory.json on local disk — lost on restart, shared across
@@ -23,5 +23,5 @@ REVOKE ALL ON intelligence_gaia_memories FROM PUBLIC, modula_api, modula_worker;
 GRANT SELECT, INSERT, UPDATE, DELETE ON intelligence_gaia_memories TO modula_api;
 GRANT SELECT ON intelligence_gaia_memories TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '191')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '194')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
