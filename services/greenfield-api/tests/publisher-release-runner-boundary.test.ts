@@ -1032,6 +1032,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
       }
       expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('192_channel_message_views')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('192_channel_message_views')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('191_channel_message_pin')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('190_taught_routines')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('189_collect_links')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('188_hint_reveals_note_placements')
