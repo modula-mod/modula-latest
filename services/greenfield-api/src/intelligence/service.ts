@@ -7,7 +7,7 @@ import type {AppConfig} from '../config/index.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {getOrCreateGreenfieldMissionRuntime} from './mission-runtime-binding.js'
 import {sessionPrincipal} from './mission-cancel.js'
-import {createGovernedIntelligenceRouter, selectGovernedIntelligenceProvider} from './provider-selection.js'
+import {createGovernedIntelligenceRouter, governedPlannerId, selectGovernedIntelligenceProvider} from './provider-selection.js'
 import {IntelligenceRepository} from './repository.js'
 import type {GreenfieldMissionRuntimeStore} from './mission-runtime-store.js'
 import type {MissionRuntime} from '@modula/mar-runtime'
@@ -31,9 +31,11 @@ export class GovernedIntelligenceService {
   private readonly store: GreenfieldMissionRuntimeStore
 
   private readonly governanceEnabled: boolean
+  private readonly modelPlannerEnabled: boolean
 
   constructor(private readonly db: ModulaDb, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'> & {intelligence?: AppConfig['intelligence']}, options?: {providers?: IntelligenceProviderRegistry}) {
     this.governanceEnabled = config?.intelligence?.governanceEnabled ?? false
+    this.modelPlannerEnabled = config?.intelligence?.modelPlannerEnabled ?? false
     this.repository = new IntelligenceRepository(db)
     this.router = createGovernedIntelligenceRouter(options?.providers).router
     const bound = getOrCreateGreenfieldMissionRuntime(db, config, {providers: options?.providers})
@@ -153,7 +155,7 @@ export class GovernedIntelligenceService {
   async start(accountId: string, missionId: string) {
     const mission = await this.repository.ownedMission(accountId, missionId)
     if (mission.status !== 'draft') throw new IntelligenceError('INVALID_MISSION_STATE', 'Only a draft mission can start planning')
-    const selection = await selectGovernedIntelligenceProvider(this.router)
+    const selection = await selectGovernedIntelligenceProvider(this.router, governedPlannerId(this.modelPlannerEnabled))
     this.store.setPlanningSelection(selection)
     try {
       await this.runtime.start(this.principal(accountId, mission), missionId)
