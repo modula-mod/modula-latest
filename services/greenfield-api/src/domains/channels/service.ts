@@ -4,6 +4,8 @@ import type {
   BroadcastChannelDto,
   BroadcastChannelFollowState,
   BroadcastChannelMessageDto,
+  BroadcastChannelNotificationLevel,
+  BroadcastChannelNotificationPreference,
   BroadcastChannelMessageViewState,
   BroadcastChannelPollDto,
   BroadcastChannelReactionType,
@@ -96,6 +98,14 @@ export type ChannelMessageCreateInput = {
 }
 
 export type ChannelPollCreateInput = PostPollCreateInput
+
+/** Partial update: an omitted field keeps its current value. */
+export type ChannelNotificationPreferenceInput = {
+  level?: BroadcastChannelNotificationLevel
+  muted?: boolean
+}
+
+export const CHANNEL_NOTIFICATION_LEVELS = ['all', 'highlights', 'none'] as const
 export type ChannelPollPatchInput = PostPollPatchInput
 
 export type ChannelRequestContext = {
@@ -370,9 +380,66 @@ export class BroadcastChannelService {
 
   async followState(channelId: string, actorId: string): Promise<BroadcastChannelFollowState> {
     const counts = await this.channelCounts([channelId])
-    const followed = await this.db.selectFrom('greenfield_broadcast_channel_follows').select('channel_id')
+    const followed = await this.db.selectFrom('greenfield_broadcast_channel_follows')
+      .select(['channel_id', 'notification_level', 'muted'])
       .where('channel_id', '=', channelId).where('actor_id', '=', actorId).executeTakeFirst()
-    return {channelId, followed: Boolean(followed), followerCount: counts.get(channelId)?.followers ?? 0}
+    return {
+      channelId,
+      followed: Boolean(followed),
+      followerCount: counts.get(channelId)?.followers ?? 0,
+      notificationPreference: followed ? toNotificationPreference(channelId, followed) : null,
+    }
+  }
+
+  // -- Notification preferences (migration 193) ---------------------------
+  //
+  // The preference lives on the follows row, so it exists only for
+  // followers: a non-follower (including the owner, who cannot follow
+  // their own channel) gets FORBIDDEN, the same line react/vote draw.
+  // An invisible channel (blocked/muted owner) still reads NOT_FOUND via
+  // loadVisibleChannel, exactly like follow/unfollow.
+
+  async getNotificationPreference(
+    channelId: string,
+    actorId: string,
+  ): Promise<BroadcastChannelNotificationPreference> {
+    await this.loadVisibleChannel(channelId, actorId)
+    const follow = await this.db.selectFrom('greenfield_broadcast_channel_follows')
+      .select(['notification_level', 'muted'])
+      .where('channel_id', '=', channelId).where('actor_id', '=', actorId).executeTakeFirst()
+    if (!follow) throw domainError('FORBIDDEN', 'Only channel followers have a notification preference')
+    return toNotificationPreference(channelId, follow)
+  }
+
+  async setNotificationPreference(
+    accountId: string,
+    actorId: string,
+    channelId: string,
+    input: ChannelNotificationPreferenceInput,
+    context: ChannelRequestContext = {},
+  ): Promise<BroadcastChannelNotificationPreference> {
+    await this.loadVisibleChannel(channelId, actorId)
+    if (input.level !== undefined) assertEnum(input.level, CHANNEL_NOTIFICATION_LEVELS, 'level')
+    if (input.muted !== undefined && typeof input.muted !== 'boolean') {
+      throw domainError('VALIDATION_FAILED', 'muted must be a boolean')
+    }
+    let updated: BroadcastChannelNotificationPreference | undefined
+    await this.db.transaction().execute(async trx => {
+      await advisoryLock(trx, `channel-follow:${channelId}:${actorId}`)
+      const existing = await trx.selectFrom('greenfield_broadcast_channel_follows')
+        .select(['notification_level', 'muted'])
+        .where('channel_id', '=', channelId).where('actor_id', '=', actorId).executeTakeFirst()
+      if (!existing) throw domainError('FORBIDDEN', 'Only channel followers can set a notification preference')
+      const level = input.level ?? existing.notification_level
+      const muted = input.muted ?? existing.muted
+      await trx.updateTable('greenfield_broadcast_channel_follows').set({notification_level: level, muted})
+        .where('channel_id', '=', channelId).where('actor_id', '=', actorId).execute()
+      await new AuditRepository(trx).append('channel.notification-preference-updated', {level, muted}, {
+        type: 'broadcastChannelFollow', id: `${channelId}:${actorId}`, actorId,
+      }, auditContext(context, accountId))
+      updated = {channelId, level, muted}
+    })
+    return updated!
   }
 
   // -- Messages -----------------------------------------------------------
@@ -825,10 +892,13 @@ export class BroadcastChannelService {
     if (rows.length === 0) return []
     const ids = rows.map(row => row.channel_id)
     const counts = await this.channelCounts(ids)
-    const followed = viewerActorId
-      ? new Set((await this.db.selectFrom('greenfield_broadcast_channel_follows').select('channel_id')
-          .where('channel_id', 'in', ids).where('actor_id', '=', viewerActorId).execute()).map(row => row.channel_id))
-      : new Set<string>()
+    const viewerFollows = viewerActorId
+      ? await this.db.selectFrom('greenfield_broadcast_channel_follows')
+          .select(['channel_id', 'notification_level', 'muted'])
+          .where('channel_id', 'in', ids).where('actor_id', '=', viewerActorId).execute()
+      : []
+    const followed = new Set(viewerFollows.map(row => row.channel_id))
+    const viewerPreferences = new Map(viewerFollows.map(row => [row.channel_id, toNotificationPreference(row.channel_id, row)]))
     const ownerIds = [...new Set(rows.map(row => row.owner_actor_id))]
     const handles = new Map((await this.db.selectFrom('profiles').select(['actor_id', 'handle'])
       .where('actor_id', 'in', ownerIds).where('deleted_at', 'is', null).execute()).map(row => [row.actor_id, row.handle]))
@@ -845,6 +915,7 @@ export class BroadcastChannelService {
         messageCount: count.messages,
         followed: followed.has(row.channel_id),
         owned: viewerActorId !== null && viewerActorId === row.owner_actor_id,
+        notificationPreference: viewerPreferences.get(row.channel_id) ?? null,
         version: row.version,
         createdAt: row.created_at.toISOString(),
         updatedAt: row.updated_at.toISOString(),
@@ -1124,6 +1195,13 @@ function normalizeMessageMedia(
     throw domainError('VALIDATION_FAILED', 'Voice notes require media.durationSeconds')
   }
   return {kind, url, mimeType, durationSeconds}
+}
+
+function toNotificationPreference(
+  channelId: string,
+  row: {notification_level: BroadcastChannelNotificationLevel; muted: boolean},
+): BroadcastChannelNotificationPreference {
+  return {channelId, level: row.notification_level, muted: row.muted}
 }
 
 /**
