@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T10:14:37.031Z",
+  "capturedAt": "2026-12-26T10:48:10.237Z",
   "source": {
-    "branch": "feat/channels-view-counts-1225",
-    "headAtCapture": "ab1a6ac827667ab667ab0261629047d04df487d1",
-    "worktreeDirtyAtCapture": true,
+    "branch": "fix/admin-content-atlas-20261225",
+    "headAtCapture": "97c41aed0174241aa97432e0986617e8a71702ae",
+    "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "dfab05d8e18b62c118f222e6ec1f7ef3e71587758837175e6ce65766e6f0e910"
   },
   "runtimeRoutes": [

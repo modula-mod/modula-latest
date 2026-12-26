@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/channels-view-counts-1225",
+      "branch": "fix/admin-content-atlas-20261225",
       "sourceSha256": "dfab05d8e18b62c118f222e6ec1f7ef3e71587758837175e6ce65766e6f0e910",
-      "capturedAt": "2026-12-26T10:14:37.031Z",
+      "capturedAt": "2026-12-26T10:48:10.237Z",
       "routeCount": 1997
     },
     "status": "PASS"
@@ -18,9 +18,9 @@
   "reconciliation": {
     "runtimeMethodRoutes": 1997,
     "applicationRuntimeRoutes": 1411,
-    "mappedApplicationRoutes": 1389,
-    "runtimeOnlyRoutes": 22,
-    "sourceRoutes": 1389,
+    "mappedApplicationRoutes": 1411,
+    "runtimeOnlyRoutes": 0,
+    "sourceRoutes": 1411,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 586,
     "frameworkRoutes": [
@@ -9442,26 +9442,35 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/channels",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 166
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.listChannels"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -9472,7 +9481,12 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -9484,15 +9498,20 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_broadcast_channels"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#listChannels"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9501,16 +9520,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -9521,37 +9542,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/channels/:channelId",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 167
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.getChannel"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -9563,15 +9600,20 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_broadcast_channels"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#getChannel"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9580,16 +9622,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -9600,37 +9644,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/channels/:channelId/remove",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 168
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.removeChannel"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -9643,16 +9703,23 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_broadcast_channels"
+        ],
+        "writes": [
+          "greenfield_broadcast_channels"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#removeChannel"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9661,16 +9728,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -9681,37 +9750,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/channels/:channelId/restore",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 169
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.restoreChannel"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -9724,16 +9809,23 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_broadcast_channels"
+        ],
+        "writes": [
+          "greenfield_broadcast_channels"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#restoreChannel"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9742,16 +9834,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -9762,26 +9856,35 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/comments",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 149
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.listComments"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -9792,7 +9895,12 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -9804,15 +9912,20 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_comments"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#listComments"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9821,16 +9934,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -9841,37 +9956,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/comments/:commentId",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 155
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.getComment"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -9883,15 +10014,20 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_comments"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#getComment"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9900,16 +10036,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -9920,37 +10058,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/comments/:commentId/remove",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 156
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.removeComment"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -9963,16 +10117,24 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_comments"
+        ],
+        "writes": [
+          "greenfield_comments",
+          "posts"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#removeComment"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9981,16 +10143,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10001,37 +10165,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/comments/:commentId/restore",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 157
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.restoreComment"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10044,16 +10224,24 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_comments"
+        ],
+        "writes": [
+          "greenfield_comments",
+          "posts"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#restoreComment"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10062,16 +10250,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10082,26 +10272,35 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 172
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.listCommunities"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -10112,7 +10311,12 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10124,15 +10328,20 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_communities"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#listCommunities"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10141,16 +10350,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10161,37 +10372,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 178
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.getCommunity"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10203,15 +10430,20 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_communities"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#getCommunity"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10220,16 +10452,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10240,37 +10474,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId/feature",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 179
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.setCommunityFeatured"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10283,16 +10533,23 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_communities"
+        ],
+        "writes": [
+          "greenfield_communities"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#setCommunityFeatured"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10301,16 +10558,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10321,37 +10580,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId/remove",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 181
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.removeCommunity"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10364,16 +10639,23 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_communities"
+        ],
+        "writes": [
+          "greenfield_communities"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#removeCommunity"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10382,16 +10664,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10402,37 +10686,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId/restore",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 182
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.restoreCommunity"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10445,16 +10745,23 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_communities"
+        ],
+        "writes": [
+          "greenfield_communities"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#restoreCommunity"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10463,16 +10770,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10483,37 +10792,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId/unfeature",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 180
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.setCommunityFeatured"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10526,16 +10851,23 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_communities"
+        ],
+        "writes": [
+          "greenfield_communities"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#setCommunityFeatured"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10544,16 +10876,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10564,26 +10898,35 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/posts",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 143
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.listPosts"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -10594,7 +10937,12 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10606,15 +10954,20 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "posts"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#listPosts"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10623,16 +10976,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10643,37 +10998,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/posts/:postId",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 144
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.getPost"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10685,15 +11056,20 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "posts"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#getPost"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10702,16 +11078,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10722,37 +11100,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/posts/:postId/remove",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 145
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.removePost"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10765,16 +11159,23 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "posts"
+        ],
+        "writes": [
+          "posts"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#removePost"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10783,16 +11184,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10803,37 +11206,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/posts/:postId/restore",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 146
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.restorePost"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10846,16 +11265,23 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "posts"
+        ],
+        "writes": [
+          "posts"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#restorePost"
+        ],
+        "confidence": "method-level-static"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10864,16 +11290,18 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10884,26 +11312,35 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/stories",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 160
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.listStoryItems"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -10914,7 +11351,12 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -10926,33 +11368,42 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_story_items"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#listStoryItems"
+        ],
+        "confidence": "method-level-static"
       },
-      "storage": [],
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -10963,37 +11414,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/stories/:itemId",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 161
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.getStoryItem"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -11005,33 +11472,42 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_story_items"
+        ],
         "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#getStoryItem"
+        ],
+        "confidence": "method-level-static"
       },
-      "storage": [],
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -11042,37 +11518,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/stories/:itemId/remove",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 162
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.removeStoryItem"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -11085,34 +11577,45 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_story_items"
+        ],
+        "writes": [
+          "greenfield_story_items"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#removeStoryItem"
+        ],
+        "confidence": "method-level-static"
       },
-      "storage": [],
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -11123,37 +11626,53 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/stories/:itemId/restore",
       "apiVersion": "v1",
-      "source": null,
-      "handler": "unresolved",
-      "controllerServices": [],
-      "authentication": "unknown",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
+        "line": 163
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.restoreStoryItem"
+      ],
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "unknown",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "unresolved",
-          "evidenceStrength": "none"
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [],
+        "params": [
+          "Record<string, string>"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "unresolved"
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
         }
       },
       "response": {
@@ -11166,34 +11685,45 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [],
-        "writes": [],
-        "evidence": [],
-        "confidence": "unresolved"
+        "reads": [
+          "greenfield_story_items"
+        ],
+        "writes": [
+          "greenfield_story_items"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/admin/content-service.ts#restoreStoryItem"
+        ],
+        "confidence": "method-level-static"
       },
-      "storage": [],
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/admin-content.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
-      "sourceRegistration": false,
+      "sourceRegistration": true,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
       "contract": null
     },
     {
@@ -168279,30 +168809,7 @@
     }
   ],
   "sourceOnly": [],
-  "runtimeOnly": [
-    "GET /v1/admin/content/channels",
-    "GET /v1/admin/content/channels/:channelId",
-    "POST /v1/admin/content/channels/:channelId/remove",
-    "POST /v1/admin/content/channels/:channelId/restore",
-    "GET /v1/admin/content/comments",
-    "GET /v1/admin/content/comments/:commentId",
-    "POST /v1/admin/content/comments/:commentId/remove",
-    "POST /v1/admin/content/comments/:commentId/restore",
-    "GET /v1/admin/content/communities",
-    "GET /v1/admin/content/communities/:communityId",
-    "POST /v1/admin/content/communities/:communityId/feature",
-    "POST /v1/admin/content/communities/:communityId/remove",
-    "POST /v1/admin/content/communities/:communityId/restore",
-    "POST /v1/admin/content/communities/:communityId/unfeature",
-    "GET /v1/admin/content/posts",
-    "GET /v1/admin/content/posts/:postId",
-    "POST /v1/admin/content/posts/:postId/remove",
-    "POST /v1/admin/content/posts/:postId/restore",
-    "GET /v1/admin/content/stories",
-    "GET /v1/admin/content/stories/:itemId",
-    "POST /v1/admin/content/stories/:itemId/remove",
-    "POST /v1/admin/content/stories/:itemId/restore"
-  ],
+  "runtimeOnly": [],
   "tables": [
     {
       "name": "activity_items",
@@ -178244,6 +178751,10 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/admin/content/channels",
+        "GET /v1/admin/content/channels/:channelId",
+        "POST /v1/admin/content/channels/:channelId/remove",
+        "POST /v1/admin/content/channels/:channelId/restore",
         "GET /v1/admin/overview",
         "GET /v1/channels",
         "POST /v1/channels",
@@ -178275,6 +178786,8 @@
         "GET /v1/pages/:actorId/communities"
       ],
       "routeWrites": [
+        "POST /v1/admin/content/channels/:channelId/remove",
+        "POST /v1/admin/content/channels/:channelId/restore",
         "POST /v1/channels",
         "DELETE /v1/channels/:channelId",
         "PATCH /v1/channels/:channelId",
@@ -179816,6 +180329,10 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "GET /v1/admin/content/comments",
+        "GET /v1/admin/content/comments/:commentId",
+        "POST /v1/admin/content/comments/:commentId/remove",
+        "POST /v1/admin/content/comments/:commentId/restore",
         "POST /v1/admin/moderation/reports/:reportId/actions",
         "POST /v1/admin/ops/policy/evaluate",
         "GET /v1/admin/overview",
@@ -179856,6 +180373,8 @@
       ],
       "routeWrites": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "POST /v1/admin/content/comments/:commentId/remove",
+        "POST /v1/admin/content/comments/:commentId/restore",
         "POST /v1/admin/moderation/reports/:reportId/actions",
         "DELETE /v1/comments/:commentId",
         "PATCH /v1/comments/:commentId",
@@ -180039,6 +180558,12 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/admin/content/communities",
+        "GET /v1/admin/content/communities/:communityId",
+        "POST /v1/admin/content/communities/:communityId/feature",
+        "POST /v1/admin/content/communities/:communityId/remove",
+        "POST /v1/admin/content/communities/:communityId/restore",
+        "POST /v1/admin/content/communities/:communityId/unfeature",
         "POST /v1/admin/ops/policy/evaluate",
         "GET /v1/admin/overview",
         "POST /v1/collect/submissions",
@@ -180080,6 +180605,10 @@
         "GET /v1/profiles/:handle/topics"
       ],
       "routeWrites": [
+        "POST /v1/admin/content/communities/:communityId/feature",
+        "POST /v1/admin/content/communities/:communityId/remove",
+        "POST /v1/admin/content/communities/:communityId/restore",
+        "POST /v1/admin/content/communities/:communityId/unfeature",
         "POST /v1/communities",
         "PATCH /v1/communities/:communityId",
         "POST /v1/communities/:communityId/blueprint/create",
@@ -212124,6 +212653,10 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/admin/content/stories",
+        "GET /v1/admin/content/stories/:itemId",
+        "POST /v1/admin/content/stories/:itemId/remove",
+        "POST /v1/admin/content/stories/:itemId/restore",
         "GET /v1/admin/overview",
         "POST /v1/collect/submissions",
         "GET /v1/creator/insights",
@@ -212154,6 +212687,8 @@
         "GET /v1/stories/rail"
       ],
       "routeWrites": [
+        "POST /v1/admin/content/stories/:itemId/remove",
+        "POST /v1/admin/content/stories/:itemId/restore",
         "POST /v1/admin/moderation/reports/:reportId/actions",
         "POST /v1/stories",
         "DELETE /v1/stories/items/:itemId",
@@ -220072,6 +220607,10 @@
       ],
       "routeReads": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "GET /v1/admin/content/posts",
+        "GET /v1/admin/content/posts/:postId",
+        "POST /v1/admin/content/posts/:postId/remove",
+        "POST /v1/admin/content/posts/:postId/restore",
         "POST /v1/admin/ops/policy/evaluate",
         "GET /v1/admin/overview",
         "POST /v1/auth/preview/session",
@@ -220161,6 +220700,10 @@
       ],
       "routeWrites": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "POST /v1/admin/content/comments/:commentId/remove",
+        "POST /v1/admin/content/comments/:commentId/restore",
+        "POST /v1/admin/content/posts/:postId/remove",
+        "POST /v1/admin/content/posts/:postId/restore",
         "POST /v1/admin/moderation/reports/:reportId/actions",
         "DELETE /v1/comments/:commentId",
         "POST /v1/comments/:commentId/replies",
