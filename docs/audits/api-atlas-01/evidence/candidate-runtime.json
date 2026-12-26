@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-25T23:28:28.271Z",
+  "capturedAt": "2026-12-26T10:38:43.854Z",
   "source": {
     "branch": "fix/admin-content-atlas-20261225",
-    "headAtCapture": "c44fcebe066a73e9f93e89574cd32fd061777308",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8d91c9e4f27593939fd7aec5464e51c483a8a368c9d0188061d399cd31f63b1f"
+    "headAtCapture": "413a6b6f62fe48ac66e20f7d24e37edd1ec0a845",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "e5ab9ab7daef84aa8be489181a68308786b2bbb4103297fd0c9b7a0b73c312bc"
   },
   "runtimeRoutes": [
     {
@@ -11608,6 +11608,24 @@
       "method": "DELETE",
       "url": "/v1/channels/:channelId/messages/:messageId",
       "path": "/v1/channels/:channelId/messages/:messageId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
       "prefix": "",
       "schema": null,
       "config": null,

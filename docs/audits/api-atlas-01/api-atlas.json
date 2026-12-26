@@ -9,18 +9,18 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "fix/admin-content-atlas-20261225",
-      "sourceSha256": "8d91c9e4f27593939fd7aec5464e51c483a8a368c9d0188061d399cd31f63b1f",
-      "capturedAt": "2026-12-25T23:28:28.271Z",
-      "routeCount": 1994
+      "sourceSha256": "e5ab9ab7daef84aa8be489181a68308786b2bbb4103297fd0c9b7a0b73c312bc",
+      "capturedAt": "2026-12-26T10:38:43.854Z",
+      "routeCount": 1996
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1994,
-    "applicationRuntimeRoutes": 1408,
-    "mappedApplicationRoutes": 1408,
+    "runtimeMethodRoutes": 1996,
+    "applicationRuntimeRoutes": 1410,
+    "mappedApplicationRoutes": 1410,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1408,
+    "sourceRoutes": 1410,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 586,
     "frameworkRoutes": [
@@ -2956,7 +2956,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1994 = 1408 application + 586 framework-derived"
+    "equation": "1996 = 1410 application + 586 framework-derived"
   },
   "routes": [
     {
@@ -6445,7 +6445,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3410
+        "line": 3451
       },
       "handler": "inline",
       "controllerServices": [
@@ -6563,7 +6563,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3420
+        "line": 3461
       },
       "handler": "inline",
       "controllerServices": [
@@ -8198,7 +8198,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3558
+        "line": 3599
       },
       "handler": "inline",
       "controllerServices": [
@@ -16997,7 +16997,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3247
+        "line": 3288
       },
       "handler": "inline",
       "controllerServices": [
@@ -17105,7 +17105,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3267
+        "line": 3308
       },
       "handler": "inline",
       "controllerServices": [
@@ -17213,7 +17213,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3278
+        "line": 3319
       },
       "handler": "inline",
       "controllerServices": [
@@ -17327,7 +17327,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3296
+        "line": 3337
       },
       "handler": "inline",
       "controllerServices": [
@@ -20195,7 +20195,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3872
+        "line": 3913
       },
       "handler": "inline",
       "controllerServices": [
@@ -20304,7 +20304,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3864
+        "line": 3905
       },
       "handler": "inline",
       "controllerServices": [],
@@ -20404,7 +20404,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4166
+        "line": 4207
       },
       "handler": "inline",
       "controllerServices": [],
@@ -20506,7 +20506,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3856
+        "line": 3897
       },
       "handler": "inline",
       "controllerServices": [],
@@ -20606,7 +20606,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4010
+        "line": 4051
       },
       "handler": "inline",
       "controllerServices": [
@@ -20714,7 +20714,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4020
+        "line": 4061
       },
       "handler": "inline",
       "controllerServices": [
@@ -20825,7 +20825,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4133
+        "line": 4174
       },
       "handler": "inline",
       "controllerServices": [
@@ -20938,7 +20938,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4108
+        "line": 4149
       },
       "handler": "inline",
       "controllerServices": [
@@ -21050,7 +21050,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4153
+        "line": 4194
       },
       "handler": "inline",
       "controllerServices": [
@@ -21159,7 +21159,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3989
+        "line": 4030
       },
       "handler": "inline",
       "controllerServices": [
@@ -21264,7 +21264,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3927
+        "line": 3968
       },
       "handler": "inline",
       "controllerServices": [],
@@ -21364,7 +21364,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3898
+        "line": 3939
       },
       "handler": "inline",
       "controllerServices": [
@@ -21476,7 +21476,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3892
+        "line": 3933
       },
       "handler": "inline",
       "controllerServices": [
@@ -21578,7 +21578,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4078
+        "line": 4119
       },
       "handler": "inline",
       "controllerServices": [
@@ -21717,7 +21717,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3943
+        "line": 3984
       },
       "handler": "inline",
       "controllerServices": [
@@ -21826,7 +21826,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3884
+        "line": 3925
       },
       "handler": "inline",
       "controllerServices": [],
@@ -21924,7 +21924,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4043
+        "line": 4084
       },
       "handler": "inline",
       "controllerServices": [
@@ -22024,7 +22024,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4065
+        "line": 4106
       },
       "handler": "inline",
       "controllerServices": [
@@ -22128,7 +22128,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4000
+        "line": 4041
       },
       "handler": "inline",
       "controllerServices": [
@@ -22228,7 +22228,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4033
+        "line": 4074
       },
       "handler": "inline",
       "controllerServices": [
@@ -22328,7 +22328,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4053
+        "line": 4094
       },
       "handler": "inline",
       "controllerServices": [
@@ -31077,7 +31077,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3719
+        "line": 3760
       },
       "handler": "inline",
       "controllerServices": [
@@ -31184,7 +31184,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3784
+        "line": 3825
       },
       "handler": "inline",
       "controllerServices": [
@@ -31299,7 +31299,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3796
+        "line": 3837
       },
       "handler": "inline",
       "controllerServices": [
@@ -31410,7 +31410,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3808
+        "line": 3849
       },
       "handler": "inline",
       "controllerServices": [
@@ -31519,7 +31519,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3831
+        "line": 3872
       },
       "handler": "inline",
       "controllerServices": [
@@ -31624,7 +31624,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3751
+        "line": 3792
       },
       "handler": "inline",
       "controllerServices": [
@@ -31747,7 +31747,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3726
+        "line": 3767
       },
       "handler": "inline",
       "controllerServices": [
@@ -31860,7 +31860,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3817
+        "line": 3858
       },
       "handler": "inline",
       "controllerServices": [
@@ -31965,7 +31965,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3824
+        "line": 3865
       },
       "handler": "inline",
       "controllerServices": [
@@ -45765,7 +45765,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2454
+        "line": 2455
       },
       "handler": "inline",
       "controllerServices": [
@@ -45874,7 +45874,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2435
+        "line": 2436
       },
       "handler": "inline",
       "controllerServices": [
@@ -45991,7 +45991,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2500
+        "line": 2501
       },
       "handler": "inline",
       "controllerServices": [
@@ -46103,7 +46103,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2470
+        "line": 2471
       },
       "handler": "inline",
       "controllerServices": [
@@ -46213,7 +46213,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2480
+        "line": 2481
       },
       "handler": "inline",
       "controllerServices": [
@@ -46442,7 +46442,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2539
+        "line": 2540
       },
       "handler": "inline",
       "controllerServices": [
@@ -46556,7 +46556,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2520
+        "line": 2521
       },
       "handler": "inline",
       "controllerServices": [
@@ -46670,7 +46670,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2558
+        "line": 2559
       },
       "handler": "inline",
       "controllerServices": [
@@ -46785,7 +46785,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2571
+        "line": 2572
       },
       "handler": "inline",
       "controllerServices": [
@@ -46908,7 +46908,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2591
+        "line": 2592
       },
       "handler": "inline",
       "controllerServices": [
@@ -47013,6 +47013,250 @@
       "contract": null
     },
     {
+      "id": "DELETE /v1/channels/:channelId/messages/:messageId/pin",
+      "domain": "Platform",
+      "method": "DELETE",
+      "effectiveRoute": "/v1/channels/:channelId/messages/:messageId/pin",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/channels/:channelId/messages/:messageId/pin",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-routes.ts",
+        "line": 2632
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "channels.unpinMessage"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{channelId: string"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "greenfield_broadcast_channel_message_reactions",
+          "greenfield_broadcast_channel_messages",
+          "greenfield_broadcast_channel_poll_options",
+          "greenfield_broadcast_channel_poll_votes",
+          "greenfield_broadcast_channel_polls",
+          "greenfield_broadcast_channels"
+        ],
+        "writes": [
+          "greenfield_broadcast_channel_messages"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/channels/service.ts#accountIdForActor",
+          "services/greenfield-api/src/domains/channels/service.ts#loadOwnedChannel",
+          "services/greenfield-api/src/domains/channels/service.ts#loadOwnedMessage",
+          "services/greenfield-api/src/domains/channels/service.ts#messageDtoFor",
+          "services/greenfield-api/src/domains/channels/service.ts#messageDtos",
+          "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
+          "services/greenfield-api/src/domains/channels/service.ts#publish",
+          "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries",
+          "services/greenfield-api/src/domains/channels/service.ts#unpinMessage"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/greenfield-api/src/domains/channels/portable-feeds.ts"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/broadcast-channels.test.ts",
+          "services/greenfield-api/tests/channel-portable-feeds.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/channels/:channelId/messages/:messageId/pin",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/channels/:channelId/messages/:messageId/pin",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/channels/:channelId/messages/:messageId/pin",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-routes.ts",
+        "line": 2612
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "channels.pinMessage"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{channelId: string"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "greenfield_broadcast_channel_message_reactions",
+          "greenfield_broadcast_channel_messages",
+          "greenfield_broadcast_channel_poll_options",
+          "greenfield_broadcast_channel_poll_votes",
+          "greenfield_broadcast_channel_polls",
+          "greenfield_broadcast_channels"
+        ],
+        "writes": [
+          "greenfield_broadcast_channel_messages"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/channels/service.ts#accountIdForActor",
+          "services/greenfield-api/src/domains/channels/service.ts#loadOwnedChannel",
+          "services/greenfield-api/src/domains/channels/service.ts#loadOwnedMessage",
+          "services/greenfield-api/src/domains/channels/service.ts#messageDtoFor",
+          "services/greenfield-api/src/domains/channels/service.ts#messageDtos",
+          "services/greenfield-api/src/domains/channels/service.ts#pinMessage",
+          "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
+          "services/greenfield-api/src/domains/channels/service.ts#publish",
+          "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/greenfield-api/src/domains/channels/portable-feeds.ts"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/broadcast-channels.test.ts",
+          "services/greenfield-api/tests/channel-portable-feeds.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "GET /v1/channels/:channelId/messages/:messageId/poll",
       "domain": "Platform",
       "method": "GET",
@@ -47022,7 +47266,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2662
+        "line": 2703
       },
       "handler": "inline",
       "controllerServices": [
@@ -47133,7 +47377,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2693
+        "line": 2734
       },
       "handler": "inline",
       "controllerServices": [
@@ -47256,7 +47500,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2642
+        "line": 2683
       },
       "handler": "inline",
       "controllerServices": [
@@ -47380,7 +47624,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2672
+        "line": 2713
       },
       "handler": "inline",
       "controllerServices": [
@@ -47501,7 +47745,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2611
+        "line": 2652
       },
       "handler": "inline",
       "controllerServices": [
@@ -47625,7 +47869,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2632
+        "line": 2673
       },
       "handler": "inline",
       "controllerServices": [
@@ -53394,7 +53638,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2826
+        "line": 2867
       },
       "handler": "inline",
       "controllerServices": [
@@ -53507,7 +53751,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2784
+        "line": 2825
       },
       "handler": "inline",
       "controllerServices": [
@@ -53613,7 +53857,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2810
+        "line": 2851
       },
       "handler": "inline",
       "controllerServices": [
@@ -53733,7 +53977,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2794
+        "line": 2835
       },
       "handler": "inline",
       "controllerServices": [
@@ -53858,7 +54102,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2761
+        "line": 2802
       },
       "handler": "inline",
       "controllerServices": [
@@ -53962,7 +54206,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2772
+        "line": 2813
       },
       "handler": "inline",
       "controllerServices": [
@@ -66363,7 +66607,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3553
+        "line": 3594
       },
       "handler": "inline",
       "controllerServices": [
@@ -66484,7 +66728,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3639
+        "line": 3680
       },
       "handler": "inline",
       "controllerServices": [
@@ -73338,7 +73582,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3066
+        "line": 3107
       },
       "handler": "inline",
       "controllerServices": [
@@ -73446,7 +73690,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3042
+        "line": 3083
       },
       "handler": "inline",
       "controllerServices": [
@@ -73555,7 +73799,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3054
+        "line": 3095
       },
       "handler": "inline",
       "controllerServices": [
@@ -80650,7 +80894,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3596
+        "line": 3637
       },
       "handler": "inline",
       "controllerServices": [
@@ -80759,7 +81003,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3627
+        "line": 3668
       },
       "handler": "inline",
       "controllerServices": [
@@ -80867,7 +81111,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3615
+        "line": 3656
       },
       "handler": "inline",
       "controllerServices": [
@@ -80975,7 +81219,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3585
+        "line": 3626
       },
       "handler": "inline",
       "controllerServices": [
@@ -90429,7 +90673,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 4201
+        "line": 4242
       },
       "handler": "inline",
       "controllerServices": [],
@@ -94685,7 +94929,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3683
+        "line": 3724
       },
       "handler": "inline",
       "controllerServices": [
@@ -94784,7 +95028,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3707
+        "line": 3748
       },
       "handler": "inline",
       "controllerServices": [
@@ -94887,7 +95131,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3694
+        "line": 3735
       },
       "handler": "inline",
       "controllerServices": [
@@ -114270,7 +114514,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3526
+        "line": 3567
       },
       "handler": "inline",
       "controllerServices": [
@@ -136196,7 +136440,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3314
+        "line": 3355
       },
       "handler": "inline",
       "controllerServices": [
@@ -136321,7 +136565,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3356
+        "line": 3397
       },
       "handler": "inline",
       "controllerServices": [
@@ -136446,7 +136690,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3386
+        "line": 3427
       },
       "handler": "inline",
       "controllerServices": [
@@ -136572,7 +136816,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3335
+        "line": 3376
       },
       "handler": "inline",
       "controllerServices": [
@@ -136690,7 +136934,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3376
+        "line": 3417
       },
       "handler": "inline",
       "controllerServices": [
@@ -136794,7 +137038,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3400
+        "line": 3441
       },
       "handler": "inline",
       "controllerServices": [
@@ -136902,7 +137146,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3344
+        "line": 3385
       },
       "handler": "inline",
       "controllerServices": [
@@ -138402,7 +138646,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2847
+        "line": 2888
       },
       "handler": "inline",
       "controllerServices": [
@@ -138568,7 +138812,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2857
+        "line": 2898
       },
       "handler": "inline",
       "controllerServices": [
@@ -139116,7 +139360,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2736
+        "line": 2777
       },
       "handler": "inline",
       "controllerServices": [
@@ -139282,7 +139526,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2720
+        "line": 2761
       },
       "handler": "inline",
       "controllerServices": [
@@ -139466,7 +139710,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2751
+        "line": 2792
       },
       "handler": "inline",
       "controllerServices": [
@@ -145000,7 +145244,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2873
+        "line": 2914
       },
       "handler": "inline",
       "controllerServices": [
@@ -145349,7 +145593,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2937
+        "line": 2978
       },
       "handler": "inline",
       "controllerServices": [
@@ -145523,7 +145767,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2962
+        "line": 3003
       },
       "handler": "inline",
       "controllerServices": [
@@ -146036,7 +146280,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2920
+        "line": 2961
       },
       "handler": "inline",
       "controllerServices": [
@@ -146213,7 +146457,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2882
+        "line": 2923
       },
       "handler": "inline",
       "controllerServices": [
@@ -146384,7 +146628,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2904
+        "line": 2945
       },
       "handler": "inline",
       "controllerServices": [
@@ -146714,7 +146958,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3161
+        "line": 3202
       },
       "handler": "inline",
       "controllerServices": [
@@ -146881,7 +147125,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3145
+        "line": 3186
       },
       "handler": "inline",
       "controllerServices": [
@@ -147052,7 +147296,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3003
+        "line": 3044
       },
       "handler": "inline",
       "controllerServices": [
@@ -147233,7 +147477,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2978
+        "line": 3019
       },
       "handler": "inline",
       "controllerServices": [
@@ -147414,7 +147658,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3191
+        "line": 3232
       },
       "handler": "inline",
       "controllerServices": [
@@ -147581,7 +147825,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3176
+        "line": 3217
       },
       "handler": "inline",
       "controllerServices": [
@@ -147749,7 +147993,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3078
+        "line": 3119
       },
       "handler": "inline",
       "controllerServices": [
@@ -147898,7 +148142,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3130
+        "line": 3171
       },
       "handler": "inline",
       "controllerServices": [
@@ -148011,7 +148255,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3113
+        "line": 3154
       },
       "handler": "inline",
       "controllerServices": [
@@ -148127,7 +148371,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3130
+        "line": 3171
       },
       "handler": "inline",
       "controllerServices": [
@@ -148239,7 +148483,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3113
+        "line": 3154
       },
       "handler": "inline",
       "controllerServices": [
@@ -148354,7 +148598,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3028
+        "line": 3069
       },
       "handler": "inline",
       "controllerServices": [
@@ -151770,7 +152014,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3563
+        "line": 3604
       },
       "handler": "inline",
       "controllerServices": [
@@ -158219,7 +158463,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3206
+        "line": 3247
       },
       "handler": "inline",
       "controllerServices": [
@@ -158353,7 +158597,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3226
+        "line": 3267
       },
       "handler": "inline",
       "controllerServices": [],
@@ -158449,7 +158693,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3236
+        "line": 3277
       },
       "handler": "inline",
       "controllerServices": [
@@ -159849,7 +160093,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3436
+        "line": 3477
       },
       "handler": "inline",
       "controllerServices": [
@@ -159961,7 +160205,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3473
+        "line": 3514
       },
       "handler": "inline",
       "controllerServices": [
@@ -160066,7 +160310,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3453
+        "line": 3494
       },
       "handler": "inline",
       "controllerServices": [
@@ -160167,7 +160411,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3463
+        "line": 3504
       },
       "handler": "inline",
       "controllerServices": [
@@ -160270,7 +160514,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3484
+        "line": 3525
       },
       "handler": "inline",
       "controllerServices": [
@@ -160370,7 +160614,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3494
+        "line": 3535
       },
       "handler": "inline",
       "controllerServices": [
@@ -160475,7 +160719,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3515
+        "line": 3556
       },
       "handler": "inline",
       "controllerServices": [
@@ -160579,7 +160823,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3504
+        "line": 3545
       },
       "handler": "inline",
       "controllerServices": [
@@ -160688,7 +160932,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3445
+        "line": 3486
       },
       "handler": "inline",
       "controllerServices": [
@@ -166775,7 +167019,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3651
+        "line": 3692
       },
       "handler": "inline",
       "controllerServices": [
@@ -166873,7 +167117,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3660
+        "line": 3701
       },
       "handler": "inline",
       "controllerServices": [
@@ -166974,7 +167218,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 3669
+        "line": 3710
       },
       "handler": "inline",
       "controllerServices": [
@@ -168782,6 +169026,8 @@
         "PATCH /v1/channels/:channelId",
         "POST /v1/channels/:channelId/messages",
         "DELETE /v1/channels/:channelId/messages/:messageId",
+        "DELETE /v1/channels/:channelId/messages/:messageId/pin",
+        "POST /v1/channels/:channelId/messages/:messageId/pin",
         "PATCH /v1/channels/:channelId/messages/:messageId/poll",
         "POST /v1/channels/:channelId/messages/:messageId/poll",
         "POST /v1/channels/:channelId/messages/:messageId/poll/vote",
@@ -178133,6 +178379,8 @@
       "routeReads": [
         "GET /v1/channels/:channelId/messages",
         "POST /v1/channels/:channelId/messages",
+        "DELETE /v1/channels/:channelId/messages/:messageId/pin",
+        "POST /v1/channels/:channelId/messages/:messageId/pin",
         "POST /v1/channels/:channelId/messages/:messageId/react",
         "GET /v1/channels/:channelId/messages/:messageId/reactions"
       ],
@@ -178176,6 +178424,8 @@
         "GET /v1/channels/:channelId/messages",
         "POST /v1/channels/:channelId/messages",
         "DELETE /v1/channels/:channelId/messages/:messageId",
+        "DELETE /v1/channels/:channelId/messages/:messageId/pin",
+        "POST /v1/channels/:channelId/messages/:messageId/pin",
         "GET /v1/channels/:channelId/messages/:messageId/poll",
         "PATCH /v1/channels/:channelId/messages/:messageId/poll",
         "POST /v1/channels/:channelId/messages/:messageId/poll",
@@ -178186,7 +178436,9 @@
       ],
       "routeWrites": [
         "POST /v1/channels/:channelId/messages",
-        "DELETE /v1/channels/:channelId/messages/:messageId"
+        "DELETE /v1/channels/:channelId/messages/:messageId",
+        "DELETE /v1/channels/:channelId/messages/:messageId/pin",
+        "POST /v1/channels/:channelId/messages/:messageId/pin"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -178216,6 +178468,8 @@
       "routeReads": [
         "GET /v1/channels/:channelId/messages",
         "POST /v1/channels/:channelId/messages",
+        "DELETE /v1/channels/:channelId/messages/:messageId/pin",
+        "POST /v1/channels/:channelId/messages/:messageId/pin",
         "GET /v1/channels/:channelId/messages/:messageId/poll",
         "PATCH /v1/channels/:channelId/messages/:messageId/poll",
         "POST /v1/channels/:channelId/messages/:messageId/poll",
@@ -178253,6 +178507,8 @@
       "routeReads": [
         "GET /v1/channels/:channelId/messages",
         "POST /v1/channels/:channelId/messages",
+        "DELETE /v1/channels/:channelId/messages/:messageId/pin",
+        "POST /v1/channels/:channelId/messages/:messageId/pin",
         "GET /v1/channels/:channelId/messages/:messageId/poll",
         "PATCH /v1/channels/:channelId/messages/:messageId/poll",
         "POST /v1/channels/:channelId/messages/:messageId/poll",
@@ -178290,6 +178546,8 @@
       "routeReads": [
         "GET /v1/channels/:channelId/messages",
         "POST /v1/channels/:channelId/messages",
+        "DELETE /v1/channels/:channelId/messages/:messageId/pin",
+        "POST /v1/channels/:channelId/messages/:messageId/pin",
         "GET /v1/channels/:channelId/messages/:messageId/poll",
         "PATCH /v1/channels/:channelId/messages/:messageId/poll",
         "POST /v1/channels/:channelId/messages/:messageId/poll",
@@ -178349,6 +178607,8 @@
         "GET /v1/channels/:channelId/messages",
         "POST /v1/channels/:channelId/messages",
         "DELETE /v1/channels/:channelId/messages/:messageId",
+        "DELETE /v1/channels/:channelId/messages/:messageId/pin",
+        "POST /v1/channels/:channelId/messages/:messageId/pin",
         "GET /v1/channels/:channelId/messages/:messageId/poll",
         "PATCH /v1/channels/:channelId/messages/:messageId/poll",
         "POST /v1/channels/:channelId/messages/:messageId/poll",
