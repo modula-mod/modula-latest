@@ -62,6 +62,28 @@ export type ModelCompletionPortDeps = {
     correlationId: string
     request: StructuredCompletionRequest
   }) => Promise<GreenfieldAIExecutionResult>
+  /**
+   * Optional trace sink (port slice 6): receives one content-free trace
+   * per completion attempt — provider/model identifiers, whether a
+   * fallback target served, latency and outcome. Never the prompt,
+   * never the output. A throwing sink cannot break a completion.
+   */
+  onTrace?: (trace: ModelCompletionTrace) => void
+}
+
+export type ModelCompletionTrace = {
+  providerId?: string
+  modelId?: string
+  /** True when the executing target differs from the resolved primary. */
+  fallbackUsed: boolean
+  latencyMs: number
+  outcome: 'completed' | 'failed'
+  failureCode?: string
+}
+
+function fallbackUsed(result: GreenfieldAIExecutionResult): boolean {
+  if (!result.providerId || !result.routing) return false
+  return result.providerId !== result.routing.providerId || result.modelId !== result.routing.modelId
 }
 
 /**
@@ -73,14 +95,37 @@ export class GatewayModelCompletionPort {
   constructor(private readonly deps: ModelCompletionPortDeps) {}
 
   async complete(accountId: string, correlationId: string, request: StructuredCompletionRequest): Promise<string> {
-    await this.deps.ensureRegistered()
-    const result = await this.deps.execute({accountId, correlationId, request})
-    if (result.status !== 'completed') {
-      throw new Error(`GAIA model completion did not complete: ${result.failureCode ?? result.status}`)
+    const startedAt = Date.now()
+    let traced = false
+    const trace = (partial: Omit<ModelCompletionTrace, 'latencyMs'>) => {
+      traced = true
+      try {
+        this.deps.onTrace?.({latencyMs: Math.max(0, Date.now() - startedAt), ...partial})
+      } catch {
+        // Tracing is observability; it never breaks a completion.
+      }
     }
-    if (result.structured) return JSON.stringify(result.structured)
-    if (result.output?.trim()) return result.output
-    throw new Error('GAIA model completion returned no output')
+    try {
+      await this.deps.ensureRegistered()
+      const result = await this.deps.execute({accountId, correlationId, request})
+      if (result.status !== 'completed') {
+        trace({providerId: result.providerId, modelId: result.modelId, fallbackUsed: fallbackUsed(result), outcome: 'failed', failureCode: result.failureCode ?? result.status})
+        throw new Error(`GAIA model completion did not complete: ${result.failureCode ?? result.status}`)
+      }
+      if (result.structured) {
+        trace({providerId: result.providerId, modelId: result.modelId, fallbackUsed: fallbackUsed(result), outcome: 'completed'})
+        return JSON.stringify(result.structured)
+      }
+      if (result.output?.trim()) {
+        trace({providerId: result.providerId, modelId: result.modelId, fallbackUsed: fallbackUsed(result), outcome: 'completed'})
+        return result.output
+      }
+      trace({providerId: result.providerId, modelId: result.modelId, fallbackUsed: fallbackUsed(result), outcome: 'failed', failureCode: 'COMPLETION_NO_OUTPUT'})
+      throw new Error('GAIA model completion returned no output')
+    } catch (error) {
+      if (!traced) trace({fallbackUsed: false, outcome: 'failed', failureCode: 'COMPLETION_ERROR'})
+      throw error
+    }
   }
 }
 
@@ -89,11 +134,12 @@ export class GatewayModelCompletionPort {
  * The GAIA plan prompt is registered idempotently on first use, the same
  * self-registration pattern the in-feed assistant uses for its prompts.
  */
-export function createGatewayModelCompletionPort(db: ModulaDb, config: AppConfig): GatewayModelCompletionPort {
+export function createGatewayModelCompletionPort(db: ModulaDb, config: AppConfig, onTrace?: (trace: ModelCompletionTrace) => void): GatewayModelCompletionPort {
   const repository = new GreenfieldAIRepository(db)
   const runtime = new GreenfieldAIProviderRuntimeService(db, config)
   let registered = false
   return new GatewayModelCompletionPort({
+    ...(onTrace ? {onTrace} : {}),
     ensureRegistered: async () => {
       if (registered) return
       await repository.registerPromptIfAbsent({

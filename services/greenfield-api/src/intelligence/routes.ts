@@ -16,7 +16,7 @@ export async function registerIntelligenceRoutes(app: FastifyInstance, db: Modul
   // app config (and therefore the AI gateway's own config) is in hand. The
   // shared mission runtime reads the installation at plan time.
   if (config?.intelligence?.modelPlannerEnabled) {
-    installGovernedModelPlanner(db, {enabled: true, port: createGatewayModelCompletionPort(db, config)})
+    installGovernedModelPlanner(db, {enabled: true, createPort: onTrace => createGatewayModelCompletionPort(db, config, onTrace)})
   }
   const intelligence = new GovernedIntelligenceService(db, config)
   const cancelRuntime = createGreenfieldCancelRuntime(db)
