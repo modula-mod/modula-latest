@@ -93,6 +93,13 @@ export async function registerIntelligenceRoutes(app: FastifyInstance, db: Modul
     catch (error) { return sendIntelligenceError(reply, error, request.id) }
   })
 
+  app.get('/v1/intelligence/missions/:missionId/plan-claims', routeConfig.profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try { return reply.send(successEnvelope(await intelligence.planClaims(auth.accountId, param(request, 'missionId')), request.id)) }
+    catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
   app.get('/v1/intelligence/missions/:missionId/approvals', routeConfig.profileConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply, sessions)
     if (!auth) return
