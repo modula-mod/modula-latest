@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T16:18:10.699Z",
+  "capturedAt": "2026-12-26T16:56:56.575Z",
   "source": {
-    "branch": "gf-principals-m1-1214",
-    "headAtCapture": "9502e38c2515cc32ebb37e11977d4fa5cf6021f4",
+    "branch": "feat/articles-s4-view-counts-1225",
+    "headAtCapture": "a859ec2e4da6aa141794efd3c6d9cc9ece4673da",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "707936d9e536a3abf11d183658e07bb822ee358c8255747ec4103916a13dcb89"
+    "apiSourceSha256": "a642a6dc4d84acfe12ce0b430d97efa3706b228a2434f19cfee22f51d381cd11"
   },
   "runtimeRoutes": [
     {
@@ -12228,6 +12228,96 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId/article",
       "path": "/v1/posts/:postId/article",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/article-series",
+      "path": "/v1/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/article-series/:seriesId/items",
+      "path": "/v1/article-series/:seriesId/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
       "prefix": "",
       "schema": null,
       "config": null,

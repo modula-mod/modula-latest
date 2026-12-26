@@ -2350,6 +2350,34 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_article_views: {
+    view_id: string
+    post_id: string
+    viewer_key: string
+    viewed_date: Date
+    created_at: Date
+  }
+  greenfield_post_article_tags: {
+    post_id: string
+    tag: string
+    created_at: Date
+  }
+  greenfield_article_series: {
+    series_id: string
+    author_actor_id: string
+    title: string
+    description: string | null
+    version: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_article_series_items: {
+    series_id: string
+    post_id: string
+    position: number
+    created_at: Date
+  }
   greenfield_saved_collections: {
     collection_id: string
     owner_actor_id: string

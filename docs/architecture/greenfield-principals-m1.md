@@ -6,7 +6,7 @@ accounts that predate it.
 
 ## What exists
 
-- Migration 197 (provisional slot, see below) adds nullable unique
+- Migration 199 (provisional slot, see below) adds nullable unique
   `greenfield_accounts.principal_id` with the frozen-format check, plus
   `principal_tombstoned_at`. Expand-only: the migration mints nothing.
 - Database immutability: an assigned principal can never change or be
@@ -44,8 +44,8 @@ accounts that predate it.
 
 ## Migration slot
 
-At 3abed10b the ledger ends at `196_articles_drafts_scheduling_subtitle`. This branch proposes
-`197_greenfield_principals` immediately after it. Other unmerged branches
+At 42c97951 the ledger ends at `198_article_view_counts`. This branch proposes
+`199_greenfield_principals` immediately after it. Other unmerged branches
 can propose overlapping slots. Reconcile the order before landing.
 Recheck the migration directory, exact ledger, rollback sequence and
 workflow tip whenever the base changes. The rollback rehearsal uses a
