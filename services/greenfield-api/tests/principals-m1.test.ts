@@ -92,10 +92,10 @@ describeIfDb('GreenField M1 principals (migration 193)', () => {
       .executeTakeFirstOrThrow()
   }
 
-  it('is expand-only: schema 193, nullable unique column, format enforced', async () => {
+  it('is expand-only: schema 194, nullable unique column, format enforced', async () => {
     const version = await db.selectFrom('schema_metadata').select('value')
       .where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('193')
+    expect(version.value).toBe('194')
     const columns = await sql<{column_name: string; is_nullable: string}>`
       SELECT column_name, is_nullable FROM information_schema.columns
       WHERE table_name = 'greenfield_accounts'

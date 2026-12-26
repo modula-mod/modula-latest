@@ -8,19 +8,19 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "gf-principals-m1-1214",
-      "sourceSha256": "97593786bc2b30fbc99ce9891bef70bf935aeed07df4c8028abf69400208443c",
-      "capturedAt": "2026-12-26T10:48:55.423Z",
-      "routeCount": 1997
+      "branch": "feature/studio-package-release-20261221",
+      "sourceSha256": "c7c9f35f57402dbb0755ba6558b8340ff87b32fbce9f4b124898439d73650ef4",
+      "capturedAt": "2026-12-26T10:51:11.299Z",
+      "routeCount": 1999
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1997,
-    "applicationRuntimeRoutes": 1411,
-    "mappedApplicationRoutes": 1411,
+    "runtimeMethodRoutes": 1999,
+    "applicationRuntimeRoutes": 1413,
+    "mappedApplicationRoutes": 1413,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1411,
+    "sourceRoutes": 1413,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 586,
     "frameworkRoutes": [
@@ -2956,7 +2956,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1997 = 1411 application + 586 framework-derived"
+    "equation": "1999 = 1413 application + 586 framework-derived"
   },
   "routes": [
     {
@@ -118292,6 +118292,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -118460,6 +118461,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -118633,6 +118635,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -118807,6 +118810,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -118982,6 +118986,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -119140,6 +119145,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -119301,6 +119307,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -119465,6 +119472,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -119619,6 +119627,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -119779,6 +119788,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -119933,6 +119943,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -120095,6 +120106,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -120257,6 +120269,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -120419,6 +120432,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -120585,6 +120599,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -120746,6 +120761,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -120917,6 +120933,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -121085,6 +121102,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -121242,6 +121260,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -121409,6 +121428,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -121587,6 +121607,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -121749,6 +121770,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -121904,6 +121926,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -122082,6 +122105,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -122246,6 +122270,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -122406,6 +122431,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -122569,6 +122595,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -122732,6 +122759,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -122896,6 +122924,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -123068,6 +123097,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -123230,6 +123260,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -123434,6 +123465,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -123596,6 +123628,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -123772,6 +123805,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -123942,6 +123976,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -124106,6 +124141,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -124280,6 +124316,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -124448,6 +124485,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -124615,6 +124653,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -124774,6 +124813,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -124944,6 +124984,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -125108,6 +125149,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -125270,6 +125312,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -125429,6 +125472,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -125614,6 +125658,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -125795,6 +125840,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -125953,6 +125999,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -126139,6 +126186,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -126299,6 +126347,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -126474,6 +126523,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -126644,6 +126694,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -126816,6 +126867,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -126988,6 +127040,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -127160,6 +127213,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -127323,6 +127377,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -127508,6 +127563,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -127671,6 +127727,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -127833,6 +127890,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -127993,6 +128051,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -128152,6 +128211,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -128323,6 +128383,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -128482,6 +128543,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -128639,6 +128701,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -128806,6 +128869,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -128997,6 +129061,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -129162,6 +129227,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -129322,6 +129388,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -129480,6 +129547,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -129653,6 +129721,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -129808,6 +129877,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -129972,6 +130042,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -130126,6 +130197,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -130285,6 +130357,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -130474,6 +130547,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -130647,6 +130721,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -130806,6 +130881,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -130958,6 +131034,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -131116,6 +131193,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -131276,6 +131354,7 @@
           "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
@@ -149153,7 +149232,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 89
+        "line": 105
       },
       "handler": "inline",
       "controllerServices": [
@@ -149264,7 +149343,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 90
+        "line": 106
       },
       "handler": "inline",
       "controllerServices": [
@@ -149378,7 +149457,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 92
+        "line": 108
       },
       "handler": "inline",
       "controllerServices": [
@@ -149487,7 +149566,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 94
+        "line": 110
       },
       "handler": "inline",
       "controllerServices": [
@@ -149598,7 +149677,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 98
+        "line": 114
       },
       "handler": "inline",
       "controllerServices": [
@@ -149710,7 +149789,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 93
+        "line": 109
       },
       "handler": "inline",
       "controllerServices": [
@@ -149816,7 +149895,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 91
+        "line": 107
       },
       "handler": "inline",
       "controllerServices": [
@@ -149926,7 +150005,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 103
+        "line": 119
       },
       "handler": "inline",
       "controllerServices": [
@@ -150028,7 +150107,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 129
+        "line": 145
       },
       "handler": "inline",
       "controllerServices": [
@@ -150134,7 +150213,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 104
+        "line": 120
       },
       "handler": "inline",
       "controllerServices": [
@@ -150235,7 +150314,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 123
+        "line": 139
       },
       "handler": "inline",
       "controllerServices": [
@@ -150341,7 +150420,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 133
+        "line": 149
       },
       "handler": "inline",
       "controllerServices": [
@@ -150449,7 +150528,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 117
+        "line": 133
       },
       "handler": "inline",
       "controllerServices": [
@@ -150558,7 +150637,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 105
+        "line": 121
       },
       "handler": "inline",
       "controllerServices": [
@@ -150657,7 +150736,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/publisher/routes.ts",
-        "line": 106
+        "line": 122
       },
       "handler": "inline",
       "controllerServices": [
@@ -150726,6 +150805,218 @@
           "services/greenfield-api/src/publisher/release-job-service.ts#requirePublisher",
           "services/greenfield-api/src/publisher/release-job-service.ts#startFetching",
           "services/greenfield-api/src/publisher/release-job-service.ts#validate"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/publisher/studio/prepare",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/publisher/studio/prepare",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/publisher/studio/prepare",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/publisher/routes.ts",
+        "line": 98
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "studio.run"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_developer_products",
+          "greenfield_developer_source_connections",
+          "greenfield_publisher_release_jobs"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/publisher/studio-release.ts#binding",
+          "services/greenfield-api/src/publisher/studio-release.ts#run"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/publisher/studio/submit",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/publisher/studio/submit",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/publisher/studio/submit",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/publisher/routes.ts",
+        "line": 101
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "studio.run"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_developer_products",
+          "greenfield_developer_source_connections",
+          "greenfield_publisher_release_jobs"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/publisher/studio-release.ts#binding",
+          "services/greenfield-api/src/publisher/studio-release.ts#run"
         ],
         "confidence": "method-level-static"
       },
@@ -155376,7 +155667,8 @@
           "services/greenfield-api/src/modules/distribution-service.ts"
         ],
         "tests": [
-          "services/greenfield-api/tests/finds-185-201-quota-deprecations.test.ts"
+          "services/greenfield-api/tests/finds-185-201-quota-deprecations.test.ts",
+          "services/greenfield-api/tests/publisher-console.release-jobs.test.ts"
         ]
       },
       "automatedTest": true,
@@ -185037,7 +185329,8 @@
         "services/greenfield-api/src/developers/service.ts",
         "services/greenfield-api/src/domains/newsroom/service.ts",
         "services/greenfield-api/src/publisher/release-job-service.ts",
-        "services/greenfield-api/src/publisher/signing-authority.ts"
+        "services/greenfield-api/src/publisher/signing-authority.ts",
+        "services/greenfield-api/src/publisher/studio-release.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/account-data/service.ts",
@@ -185071,7 +185364,9 @@
         "POST /v1/publisher/modules/:moduleId/release-jobs",
         "GET /v1/publisher/modules/:moduleId/signing-identities",
         "GET /v1/publisher/modules/:moduleId/versions",
-        "POST /v1/publisher/release-jobs/:jobId/sign"
+        "POST /v1/publisher/release-jobs/:jobId/sign",
+        "POST /v1/publisher/studio/prepare",
+        "POST /v1/publisher/studio/submit"
       ],
       "routeWrites": [
         "POST /v1/account/data-requests/:requestId/advance",
@@ -185805,7 +186100,8 @@
         "services/greenfield-api/src/developers/publisher-governance-service.ts",
         "services/greenfield-api/src/developers/service.ts",
         "services/greenfield-api/src/publisher/release-job-service.ts",
-        "services/greenfield-api/src/publisher/signing-authority.ts"
+        "services/greenfield-api/src/publisher/signing-authority.ts",
+        "services/greenfield-api/src/publisher/studio-release.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/developers/service.ts"
@@ -185824,7 +186120,9 @@
         "GET /v1/publisher/modules/:moduleId/release-jobs",
         "POST /v1/publisher/modules/:moduleId/release-jobs",
         "GET /v1/publisher/modules/:moduleId/signing-identities",
-        "GET /v1/publisher/modules/:moduleId/versions"
+        "GET /v1/publisher/modules/:moduleId/versions",
+        "POST /v1/publisher/studio/prepare",
+        "POST /v1/publisher/studio/submit"
       ],
       "routeWrites": [
         "POST /v1/developer/products/:productId/sources"
@@ -200688,6 +200986,7 @@
       "sourceReads": [
         "services/greenfield-api/src/app/register-routes.ts",
         "services/greenfield-api/src/developers/admin-account-overview-service.ts",
+        "services/greenfield-api/src/developers/install-entitlement-service.ts",
         "services/greenfield-api/src/domains/account-export/service.ts",
         "services/greenfield-api/src/domains/admin/core-service.ts",
         "services/greenfield-api/src/domains/admin/registry-service.ts",
@@ -200730,6 +201029,7 @@
         "services/greenfield-api/src/modules/runtime2-service.ts",
         "services/greenfield-api/src/modules/uninstall-service.ts",
         "services/greenfield-api/src/product-standard/ingest-service.ts",
+        "services/greenfield-api/src/product-standard/rn-inventory.ts",
         "services/greenfield-api/src/providers/service.ts",
         "services/greenfield-api/src/publisher/release-job-processor.ts",
         "services/greenfield-api/src/publisher/release-job-service.ts",
@@ -204407,6 +204707,7 @@
       ],
       "migrationIntroduced": "054_greenfield_mps_v1_product_contract.sql",
       "sourceReads": [
+        "services/greenfield-api/src/developers/install-entitlement-service.ts",
         "services/greenfield-api/src/domains/module-update-feed/service.ts",
         "services/greenfield-api/src/domains/product-page/service.ts",
         "services/greenfield-api/src/modules/distribution-service.ts",
@@ -207561,9 +207862,11 @@
       "timestamps": [],
       "migrationIntroduced": "085_publisher_release_console.sql",
       "sourceReads": [
+        "services/greenfield-api/src/developers/install-entitlement-service.ts",
         "services/greenfield-api/src/publisher/human-release-approval-service.ts",
         "services/greenfield-api/src/publisher/release-job-core.ts",
-        "services/greenfield-api/src/publisher/release-job-service.ts"
+        "services/greenfield-api/src/publisher/release-job-service.ts",
+        "services/greenfield-api/src/publisher/studio-release.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/publisher/release-job-core.ts",
@@ -207581,7 +207884,9 @@
         "POST /v1/publisher/modules/:moduleId/release-jobs",
         "GET /v1/publisher/modules/:moduleId/versions",
         "POST /v1/publisher/release-jobs/:jobId/cancel",
-        "POST /v1/publisher/release-jobs/:jobId/sign"
+        "POST /v1/publisher/release-jobs/:jobId/sign",
+        "POST /v1/publisher/studio/prepare",
+        "POST /v1/publisher/studio/submit"
       ],
       "routeWrites": [
         "POST /v1/publisher/modules/:moduleId/release-jobs"
@@ -209753,6 +210058,7 @@
         "services/greenfield-api/src/modules/artifact-closure-service.ts",
         "services/greenfield-api/src/modules/distribution-service.ts",
         "services/greenfield-api/src/modules/gubic-service.ts",
+        "services/greenfield-api/src/product-standard/rn-inventory.ts",
         "services/greenfield-worker/src/modules/extension-job-handler.ts"
       ],
       "sourceWrites": [
@@ -209867,6 +210173,7 @@
         "services/greenfield-api/src/modules/registry-presentation-service.ts",
         "services/greenfield-api/src/modules/registry-service.ts",
         "services/greenfield-api/src/product-standard/ingest-service.ts",
+        "services/greenfield-api/src/product-standard/rn-inventory.ts",
         "services/greenfield-worker/src/modules/extension-job-handler.ts"
       ],
       "sourceWrites": [

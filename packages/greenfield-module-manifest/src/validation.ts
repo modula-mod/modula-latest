@@ -1243,7 +1243,12 @@ function validateExtensionProduct(
   rejectUnknown(value, '$.extensionProduct', ['version', 'kind', 'targets', 'extensionPoints', 'contributions', 'retention', 'graphPolicy'], add)
   if (!isSemver(value.version)) add('$.extensionProduct.version', 'INVALID_SEMVER', 'extensionProduct version must be semantic')
   const kind = String(value.kind)
-  if (!EXTENSION_PRODUCT_KINDS.has(kind)) add('$.extensionProduct.kind', 'INVALID_EXTENSION_PRODUCT_KIND', 'Unsupported extension product kind')
+  // GreenField migration 172 also supports standalone panels. A standalone
+  // panel cannot request host extension capabilities through the adapter.
+  if (kind === 'panel' && [value.targets, value.extensionPoints, value.contributions].some(rows => !Array.isArray(rows) || rows.length)) {
+    add('$.extensionProduct', 'INVALID_PANEL_ADAPTER', 'Standalone panels cannot target or extend other products')
+  }
+  if (kind !== 'panel' && !EXTENSION_PRODUCT_KINDS.has(kind)) add('$.extensionProduct.kind', 'INVALID_EXTENSION_PRODUCT_KIND', 'Unsupported extension product kind')
 
   if (!Array.isArray(value.targets) || value.targets.length > 40) {
     add('$.extensionProduct.targets', 'INVALID_EXTENSION_TARGETS', 'targets must be a bounded array')

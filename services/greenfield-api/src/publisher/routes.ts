@@ -1,3 +1,5 @@
+import {requireStepUp} from '../auth/step-up/http.js'
+import {StudioReleaseService} from './studio-release.js'
 import type {ApiErrorCode} from '@modula/api-contracts'
 import {PUBLISHER_CONSOLE_ERROR_HTTP_STATUS, type PublisherConsoleErrorCode} from '@modula/greenfield-module-registry-contracts'
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
@@ -17,6 +19,7 @@ export type PublisherConsoleTestOptions = {
   githubReleaseSource?: GithubReleaseSource
   publisher?: ReleasePublisher
   signingProvider?: PublisherSigningProvider
+  studioTransport?: typeof fetch
 }
 
 type RouteConfig = Record<string, unknown>
@@ -41,7 +44,7 @@ function releaseJobBody(request: FastifyRequest, allowedKeys: readonly string[])
 /**
  * BUILDER-01 publisher Module Release Console. Every route authenticates the
  * session and then checks publisher access for the specific module/job. No
- * admin-handle authority, no in-request downloads, no publication in-request.
+ * admin-handle authority or direct registry publication. Studio reads back its private prerelease.
  */
 export async function registerPublisherConsoleRoutes(
   app: FastifyInstance,
@@ -64,11 +67,12 @@ export async function registerPublisherConsoleRoutes(
     return reply.code(status).send(failureEnvelope(ENVELOPE_CODE_BY_STATUS[status] ?? 'SERVER_ERROR', message, request.id, {details: {...details, publisherConsoleCode: code}}))
   }
 
-  const handle = (fn: (accountId: string, request: FastifyRequest) => Promise<{status?: number; data: unknown}>) => async (request: FastifyRequest, reply: FastifyReply) => {
+  const handle = (fn: (accountId: string, request: FastifyRequest) => Promise<{status?: number; data: unknown}>, sensitive = false) => async (request: FastifyRequest, reply: FastifyReply) => {
     const header = request.headers.authorization
     const token = typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7).trim() : ''
     const auth = token ? await sessions.resolveAccess(token) : null
     if (!auth) return send(reply, request, 'UNAUTHENTICATED', 'Authentication required')
+    if (sensitive && !requireStepUp('signing_authorization_admin', auth, reply, request.id)) return
     try {
       const result = await fn(auth.accountId, request)
       return reply.code(result.status ?? 200).send(successEnvelope(result.data, request.id))
@@ -85,6 +89,18 @@ export async function registerPublisherConsoleRoutes(
     const value = Array.isArray(raw) ? raw[0] : raw
     return typeof value === 'string' && value.trim() ? value.trim() : null
   }
+
+  const studio = new StudioReleaseService(db, config, service, source, options?.studioTransport)
+  const studioWrite = {
+    ...routeConfig.writeConfig, bodyLimit: 16_384,
+    ...(config.rateLimitEnabled ? {config: {rateLimit: {max: 10, timeWindow: '1 minute'}}} : {}),
+  }
+  app.post('/v1/publisher/studio/prepare', studioWrite, handle(async (accountId, request) => ({
+    data: await studio.run(accountId, releaseJobBody(request, ['recipe', 'beta']), false),
+  })))
+  app.post('/v1/publisher/studio/submit', studioWrite, handle(async (accountId, request) => ({
+    status: 202, data: await studio.run(accountId, releaseJobBody(request, ['recipe', 'beta', 'reviewSha256']), true),
+  }), true))
 
   app.get('/v1/publisher/modules', routeConfig.profileConfig, handle(async accountId => ({data: await service.listModules(accountId)})))
   app.get('/v1/publisher/modules/:moduleId', routeConfig.profileConfig, handle(async (accountId, request) => ({data: await service.moduleDetail(accountId, String(params(request).moduleId))})))

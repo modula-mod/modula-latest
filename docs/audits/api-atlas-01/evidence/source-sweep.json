@@ -1997,6 +1997,13 @@
       "excerpt": "if (result.rows[0]?.identity_id !== identityId) throw new Error('Signing identity authority returned an inconsistent identity')"
     },
     {
+      "file": "services/greenfield-api/src/publisher/studio-package.ts",
+      "line": 52,
+      "marker": "TODO",
+      "classification": "source-marker-review",
+      "excerpt": "if (input.notes.length < 20 || /generated|not published|TODO|scaffold/i.test(input.notes)) return invalid('Describe this beta in at least 20 characters')"
+    },
+    {
       "file": "services/greenfield-api/src/publisher/trust-verifier-main.ts",
       "line": 6,
       "marker": "throw new Error",
@@ -6414,6 +6421,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (result.rows[0]?.identity_id !== identityId) throw new Error('Signing identity authority returned an inconsistent identity')"
+    },
+    {
+      "file": "services/greenfield-api/src/publisher/studio-package.ts",
+      "line": 52,
+      "marker": "TODO",
+      "classification": "source-marker-review",
+      "excerpt": "if (input.notes.length < 20 || /generated|not published|TODO|scaffold/i.test(input.notes)) return invalid('Describe this beta in at least 20 characters')"
     },
     {
       "file": "services/greenfield-api/src/publisher/trust-verifier-main.ts",

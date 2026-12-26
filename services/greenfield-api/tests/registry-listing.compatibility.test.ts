@@ -164,6 +164,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '191_channel_message_pin',
       '192_channel_message_views',
       '193_greenfield_principals',
+      '194_studio_rn_packages',
     ])
 
     const created = await createServer(loadConfig())

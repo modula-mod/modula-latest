@@ -127,6 +127,11 @@ export class PublisherReleaseJobProcessor {
     const namespace = await this.db.selectFrom('greenfield_publisher_namespaces').select(['publisher_id', 'verified_at', 'revoked_at'])
       .where('namespace', '=', getNamespacePrefix(canonical)).executeTakeFirst()
     const ownershipProblems: string[] = []
+    // Validation runs after upload. Never present changed bytes as the
+    // package confirmed in Studio, even before independent approval.
+    if (job.idempotency_key?.startsWith('studio:') && job.idempotency_key.split(':')[1] !== verified.packageSha256) {
+      ownershipProblems.push('The Studio archive changed after submission')
+    }
     if (canonical !== job.module_id || manifest.moduleId !== verified.productId) ownershipProblems.push(`release identity ${verified.productId} is not module ${job.module_id}`)
     if (manifest.publisher.publisherId !== job.publisher_id) ownershipProblems.push(`release publisher ${manifest.publisher.publisherId} is not ${job.publisher_id}`)
     if (!namespace || namespace.revoked_at || namespace.publisher_id !== job.publisher_id) ownershipProblems.push(`namespace ${getNamespacePrefix(canonical)} is not held by ${job.publisher_id}`)
@@ -160,6 +165,7 @@ export class PublisherReleaseJobProcessor {
     set('manifest_digest', verified.checks.includes('adapterManifest.sha256') && verified.checks.includes('productManifest.sha256') ? 'passed' : 'failed',
       `adapter ${verified.evidence.manifestSha256}; product ${verified.evidence.productManifestSha256}`)
     if (verified.frontend) set('frontend_digest', verified.checks.includes('frontend.sha256') ? 'passed' : 'failed', `sha256 ${verified.evidence.frontendSha256}`)
+    else if (verified.checks.includes('reactNative.bundles')) set('frontend_digest', 'passed', 'Verified iOS, Android and web bundles in the pinned package')
     else set('frontend_digest', 'skipped', 'release has no frontend artifact')
 
     // 7. independent signature verification: statement rebuilt from verified facts only.
