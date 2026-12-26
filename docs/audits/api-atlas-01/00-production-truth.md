@@ -56,7 +56,7 @@ flowchart TD
 ## Versions and migration truth
 
 - Applied migrations: 73; latest `073_backup_sequence_acl_defaults` at 2026-10-14T01:27:28.538373+00:00.
-- Git up migrations: 197; latest `197_article_tags_series.sql`. No missing, extra, duplicate-numbered or out-of-order production migration was found.
+- Git up migrations: 198; latest `198_article_view_counts.sql`. No missing, extra, duplicate-numbered or out-of-order production migration was found.
 - Production runtime routes: 630; excluded automatic production framework routes: 184. Candidate route counts, when present, are reported only in the HTTP atlas and do not alter deployment truth.
 
 ## Safe configuration
