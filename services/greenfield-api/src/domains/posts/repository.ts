@@ -1,4 +1,4 @@
-import type {PostContentDto, PostParentPreview, SocialPostDto} from '@modula/api-contracts'
+import type {PostArticleSeriesRefDto, PostContentDto, PostParentPreview, SocialPostDto} from '@modula/api-contracts'
 import {toDto as attachmentDto} from '../attachments/service.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
@@ -664,6 +664,49 @@ export class PostRepository {
   }
 
   /**
+   * A-S2: articles carrying one author-supplied tag, newest first — the
+   * browse surface behind GET /v1/articles?tag=. Public articles only,
+   * like every other listing in this repository (profile posts, custom
+   * feeds): a listing never widens an article's audience, so
+   * followers-only / only-me articles appear here for nobody, the
+   * author included — they stay reachable through the article read and
+   * series reads, where the post read policy decides per viewer.
+   */
+  async listArticlesByTag(
+    tag: string,
+    limit: number,
+    cursor: string | null,
+    viewerActorId: string | null = null,
+  ): Promise<SocialPostDto[]> {
+    let query = this.db
+      .selectFrom('posts')
+      .innerJoin('greenfield_post_article_tags as articleTag', 'articleTag.post_id', 'posts.id')
+      .selectAll('posts')
+      .where('articleTag.tag', '=', tag)
+      .where('posts.kind', '=', 'article')
+      .where('posts.audience', '=', 'public')
+      .where('posts.deleted_at', 'is', null)
+      .orderBy('posts.created_at', 'desc')
+      .orderBy('posts.id', 'desc')
+      .limit(limit + 1)
+    if (cursor) {
+      const parts = cursor.split('|')
+      const [createdAt, id] = parts as [string, string]
+      if (parts.length !== 2 || !createdAt || !id || Number.isNaN(new Date(createdAt).getTime())) {
+        throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+      }
+      query = query.where(({eb, or, and}) =>
+        or([
+          eb('posts.created_at', '<', new Date(createdAt)),
+          and([eb('posts.created_at', '=', new Date(createdAt)), eb('posts.id', '<', id)]),
+        ]),
+      )
+    }
+    const rows = await query.execute()
+    return this.hydrateMany(rows, viewerActorId)
+  }
+
+  /**
    * Profile Replies (SERVER-REQUIREMENTS §5.1): the author's comments,
    * newest first, projected into the post-card shape the profile shelf
    * already renders. Replies live only as comments — `posts` has no
@@ -1055,6 +1098,37 @@ export class PostRepository {
     const headerById = new Map(headerRows.map(row => [row.attachment_id, row]))
     const articleByPost = new Map(articleRows.map(row => [row.post_id, row]))
 
+    // A-S2 (migration 197): article tags + series memberships ride the
+    // same batched hydration. Series refs here carry membership +
+    // position only; prev/next navigation is computed per-viewer on the
+    // full article read (PostArticleService), never in a list payload.
+    const [tagRows, seriesMembershipRows] = await Promise.all([
+      articleIds.length > 0
+        ? this.db.selectFrom('greenfield_post_article_tags').select(['post_id', 'tag']).where('post_id', 'in', articleIds).orderBy('tag', 'asc').execute()
+        : Promise.resolve([]),
+      articleIds.length > 0
+        ? this.db
+            .selectFrom('greenfield_article_series_items as item')
+            .innerJoin('greenfield_article_series as series', 'series.series_id', 'item.series_id')
+            .select(['item.post_id', 'series.series_id', 'series.title', 'item.position', 'series.created_at as series_created_at'])
+            .where('item.post_id', 'in', articleIds)
+            .where('series.deleted_at', 'is', null)
+            .execute()
+        : Promise.resolve([]),
+    ])
+    const tagsByPost = new Map<string, string[]>()
+    for (const tagRow of tagRows) tagsByPost.set(tagRow.post_id, [...(tagsByPost.get(tagRow.post_id) ?? []), tagRow.tag])
+    const seriesByPost = new Map<string, PostArticleSeriesRefDto[]>()
+    const membershipsByPost = new Map<string, typeof seriesMembershipRows>()
+    for (const membership of seriesMembershipRows) {
+      membershipsByPost.set(membership.post_id, [...(membershipsByPost.get(membership.post_id) ?? []), membership])
+    }
+    for (const [postId, memberships] of membershipsByPost) {
+      seriesByPost.set(postId, memberships
+        .sort((a, b) => a.series_created_at.getTime() - b.series_created_at.getTime() || a.series_id.localeCompare(b.series_id))
+        .map(membership => ({seriesId: membership.series_id, title: membership.title, position: membership.position})))
+    }
+
     // Quotes: the links and quoted rows are batched, but the read policy
     // is still evaluated (and audited) once per quoting row, in input
     // order, and only for rows whose own author is readable, exactly as
@@ -1130,6 +1204,8 @@ export class PostRepository {
           quotedPost: quote?.quotedPost,
           article,
           headerImageUrl: header ? attachmentDto(header, this.publicApiUrl).originalURL : undefined,
+          tags: tagsByPost.get(row.id) ?? [],
+          seriesRefs: seriesByPost.get(row.id) ?? [],
         }),
       }
     })
@@ -1146,8 +1222,10 @@ export class PostRepository {
     quotedPost: SocialPostDto | null | undefined
     article: Database['greenfield_post_articles'] | undefined
     headerImageUrl: string | undefined
+    tags: string[]
+    seriesRefs: PostArticleSeriesRefDto[]
   }): SocialPostDto {
-    const {author, media, content, viewerReaction, saved, reposted, quotedPost, article, headerImageUrl} = parts
+    const {author, media, content, viewerReaction, saved, reposted, quotedPost, article, headerImageUrl, tags, seriesRefs} = parts
     const base = {
       id: row.id,
       author,
@@ -1231,10 +1309,13 @@ export class PostRepository {
         text: excerptFor(article.body_text),
         article: {
           title: article.title,
+          ...(article.subtitle ? {subtitle: article.subtitle} : {}),
           headerImageUrl,
           excerpt: excerptFor(article.body_text),
           readingTimeMinutes: article.reading_time_minutes,
           wordCount: article.word_count,
+          tags,
+          ...(seriesRefs.length > 0 ? {series: seriesRefs} : {}),
         },
       }
     }
