@@ -5,11 +5,19 @@ import type {AppConfig} from '../config/index.js'
 import type {GreenfieldSessionService} from '../sessions/service.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 import {createGreenfieldCancelRuntime, sessionPrincipal} from './mission-cancel.js'
+import {installGovernedModelPlanner} from './mission-runtime-binding.js'
+import {createGatewayModelCompletionPort} from './model-completion-port.js'
 import {GovernedIntelligenceService} from './service.js'
 
 type RouteConfig = Record<string, unknown>
 
-export async function registerIntelligenceRoutes(app: FastifyInstance, db: ModulaDb, sessions: GreenfieldSessionService, routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig}, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'> & {intelligence?: AppConfig['intelligence']}) {
+export async function registerIntelligenceRoutes(app: FastifyInstance, db: ModulaDb, sessions: GreenfieldSessionService, routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig}, config?: AppConfig) {
+  // Model-backed GAIA planning is installed at registration, when the full
+  // app config (and therefore the AI gateway's own config) is in hand. The
+  // shared mission runtime reads the installation at plan time.
+  if (config?.intelligence?.modelPlannerEnabled) {
+    installGovernedModelPlanner(db, {enabled: true, port: createGatewayModelCompletionPort(db, config)})
+  }
   const intelligence = new GovernedIntelligenceService(db, config)
   const cancelRuntime = createGreenfieldCancelRuntime(db)
 
