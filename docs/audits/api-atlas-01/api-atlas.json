@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/admin-content-atlas-20261225",
-      "sourceSha256": "3f0f3eff2ba22f9e2fd0414ef8c39d6a51a04c6ac00a2a0e73fe0b7278d728d1",
-      "capturedAt": "2026-12-26T15:56:26.410Z",
-      "routeCount": 2014
+      "branch": "feat/articles-s1-contract-1225",
+      "sourceSha256": "ac07dba38b2f516741c5ccfbaa4fe4bf48f6f508f18f755df8801fbee045ee75",
+      "capturedAt": "2026-12-26T15:25:58.538Z",
+      "routeCount": 2012
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 2014,
-    "applicationRuntimeRoutes": 1422,
-    "mappedApplicationRoutes": 1422,
-    "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1422,
+    "runtimeMethodRoutes": 2012,
+    "applicationRuntimeRoutes": 1421,
+    "mappedApplicationRoutes": 1399,
+    "runtimeOnlyRoutes": 22,
+    "sourceRoutes": 1399,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 592,
+    "explicitlyExcludedFrameworkRoutes": 591,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -727,11 +727,6 @@
       {
         "method": "HEAD",
         "path": "/v1/intelligence/missions/:missionId/decisions",
-        "reason": "Fastify automatic HEAD companion for GET"
-      },
-      {
-        "method": "HEAD",
-        "path": "/v1/intelligence/missions/:missionId/plan-claims",
         "reason": "Fastify automatic HEAD companion for GET"
       },
       {
@@ -2986,7 +2981,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "2014 = 1422 application + 592 framework-derived"
+    "equation": "2012 = 1421 application + 591 framework-derived"
   },
   "routes": [
     {
@@ -4305,6 +4300,7 @@
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/phase7l.profile-update.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -4830,6 +4826,7 @@
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/phase7l.profile-update.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -5048,6 +5045,7 @@
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/phase7l.profile-update.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -7679,6 +7677,7 @@
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/phase7l.profile-update.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -8173,6 +8172,7 @@
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/phase7l.profile-update.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -9472,35 +9472,26 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/channels",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 166
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.listChannels"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
@@ -9511,12 +9502,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -9528,20 +9514,15 @@
         200
       ],
       "expectedErrors": [
-        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_broadcast_channels"
-        ],
+        "reads": [],
         "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#listChannels"
-        ],
-        "confidence": "method-level-static"
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9550,18 +9531,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -9572,53 +9551,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/channels/:channelId",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 167
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.getChannel"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -9630,20 +9593,15 @@
         200
       ],
       "expectedErrors": [
-        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_broadcast_channels"
-        ],
+        "reads": [],
         "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#getChannel"
-        ],
-        "confidence": "method-level-static"
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9652,18 +9610,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -9674,53 +9630,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/channels/:channelId/remove",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 168
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.removeChannel"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -9733,23 +9673,16 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_broadcast_channels"
-        ],
-        "writes": [
-          "greenfield_broadcast_channels"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#removeChannel"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9758,18 +9691,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -9780,53 +9711,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/channels/:channelId/restore",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 169
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.restoreChannel"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -9839,23 +9754,16 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_broadcast_channels"
-        ],
-        "writes": [
-          "greenfield_broadcast_channels"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#restoreChannel"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9864,18 +9772,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -9886,35 +9792,26 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/comments",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 149
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.listComments"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
@@ -9925,12 +9822,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -9942,20 +9834,15 @@
         200
       ],
       "expectedErrors": [
-        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_comments"
-        ],
+        "reads": [],
         "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#listComments"
-        ],
-        "confidence": "method-level-static"
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -9964,18 +9851,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -9986,53 +9871,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/comments/:commentId",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 155
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.getComment"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10044,20 +9913,15 @@
         200
       ],
       "expectedErrors": [
-        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_comments"
-        ],
+        "reads": [],
         "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#getComment"
-        ],
-        "confidence": "method-level-static"
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10066,18 +9930,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -10088,53 +9950,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/comments/:commentId/remove",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 156
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.removeComment"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10147,24 +9993,16 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_comments"
-        ],
-        "writes": [
-          "greenfield_comments",
-          "posts"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#removeComment"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10173,18 +10011,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -10195,53 +10031,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/comments/:commentId/restore",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 157
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.restoreComment"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10254,24 +10074,16 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_comments"
-        ],
-        "writes": [
-          "greenfield_comments",
-          "posts"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#restoreComment"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10280,18 +10092,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -10302,35 +10112,26 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 172
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.listCommunities"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
@@ -10341,12 +10142,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10358,20 +10154,15 @@
         200
       ],
       "expectedErrors": [
-        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_communities"
-        ],
+        "reads": [],
         "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#listCommunities"
-        ],
-        "confidence": "method-level-static"
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10380,18 +10171,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -10402,53 +10191,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 178
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.getCommunity"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10460,20 +10233,15 @@
         200
       ],
       "expectedErrors": [
-        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_communities"
-        ],
+        "reads": [],
         "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#getCommunity"
-        ],
-        "confidence": "method-level-static"
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10482,18 +10250,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -10504,53 +10270,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId/feature",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 179
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.setCommunityFeatured"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10563,23 +10313,16 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_communities"
-        ],
-        "writes": [
-          "greenfield_communities"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#setCommunityFeatured"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10588,18 +10331,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -10610,53 +10351,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId/remove",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 181
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.removeCommunity"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10669,23 +10394,16 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_communities"
-        ],
-        "writes": [
-          "greenfield_communities"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#removeCommunity"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10694,18 +10412,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -10716,53 +10432,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId/restore",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 182
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.restoreCommunity"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10775,23 +10475,16 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_communities"
-        ],
-        "writes": [
-          "greenfield_communities"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#restoreCommunity"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10800,18 +10493,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -10822,53 +10513,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/communities/:communityId/unfeature",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 180
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.setCommunityFeatured"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10881,23 +10556,16 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_communities"
-        ],
-        "writes": [
-          "greenfield_communities"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#setCommunityFeatured"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -10906,18 +10574,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -10928,35 +10594,26 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/posts",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 143
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.listPosts"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
@@ -10967,12 +10624,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -10984,20 +10636,15 @@
         200
       ],
       "expectedErrors": [
-        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [
-          "posts"
-        ],
+        "reads": [],
         "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#listPosts"
-        ],
-        "confidence": "method-level-static"
+        "evidence": [],
+        "confidence": "unresolved"
       },
       "storage": [],
       "eventsProduced": [],
@@ -11006,18 +10653,16 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -11028,349 +10673,26 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/posts/:postId",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 144
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.getPost"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
-        "moduleInstallationRequired": false,
-        "modulePermissionRequired": false,
-        "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
-        }
-      },
-      "rateLimit": null,
-      "request": {
-        "params": [
-          "Record<string, string>"
-        ],
-        "query": [],
-        "body": [],
-        "explicitFastifySchema": true,
-        "manualValidationObserved": false,
-        "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
-        }
-      },
-      "response": {
-        "explicitFastifySchema": false,
-        "schema": null,
-        "envelope": "Greenfield success/failure envelope (statically inferred)"
-      },
-      "successCodes": [
-        200
-      ],
-      "expectedErrors": [
-        401,
-        403,
-        404,
-        500
-      ],
-      "data": {
-        "reads": [
-          "posts"
-        ],
-        "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#getPost"
-        ],
-        "confidence": "method-level-static"
-      },
-      "storage": [],
-      "eventsProduced": [],
-      "jobsProduced": [],
-      "externalIntegrations": [],
-      "callers": {
-        "clients": [],
-        "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
-      },
-      "automatedTest": true,
-      "runtimeRegistration": true,
-      "sourceRegistration": true,
-      "publicEdge": false,
-      "featureState": "enabled",
-      "liveProbe": null,
-      "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
-      "contract": null
-    },
-    {
-      "id": "POST /v1/admin/content/posts/:postId/remove",
-      "domain": "Admin",
-      "method": "POST",
-      "effectiveRoute": "/v1/admin/content/posts/:postId/remove",
-      "routePrefix": "/",
-      "publicUrl": "https://api.modula.digital/v1/admin/content/posts/:postId/remove",
-      "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 145
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.removePost"
-      ],
-      "authentication": "greenfield bearer access session",
-      "authorization": {
-        "visibility": "ADMIN",
-        "anonymousAllowed": false,
-        "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
-        "verifiedEmailRequired": false,
-        "adminRequired": true,
-        "capabilities": [],
-        "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
-        }
-      },
-      "rateLimit": null,
-      "request": {
-        "params": [
-          "Record<string, string>"
-        ],
-        "query": [],
-        "body": [],
-        "explicitFastifySchema": true,
-        "manualValidationObserved": false,
-        "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
-        }
-      },
-      "response": {
-        "explicitFastifySchema": false,
-        "schema": null,
-        "envelope": "Greenfield success/failure envelope (statically inferred)"
-      },
-      "successCodes": [
-        200
-      ],
-      "expectedErrors": [
-        400,
-        401,
-        403,
-        404,
-        409,
-        500
-      ],
-      "data": {
-        "reads": [
-          "posts"
-        ],
-        "writes": [
-          "posts"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#removePost"
-        ],
-        "confidence": "method-level-static"
-      },
-      "storage": [],
-      "eventsProduced": [],
-      "jobsProduced": [],
-      "externalIntegrations": [],
-      "callers": {
-        "clients": [],
-        "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
-      },
-      "automatedTest": true,
-      "runtimeRegistration": true,
-      "sourceRegistration": true,
-      "publicEdge": false,
-      "featureState": "enabled",
-      "liveProbe": null,
-      "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
-      "contract": null
-    },
-    {
-      "id": "POST /v1/admin/content/posts/:postId/restore",
-      "domain": "Admin",
-      "method": "POST",
-      "effectiveRoute": "/v1/admin/content/posts/:postId/restore",
-      "routePrefix": "/",
-      "publicUrl": "https://api.modula.digital/v1/admin/content/posts/:postId/restore",
-      "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 146
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.restorePost"
-      ],
-      "authentication": "greenfield bearer access session",
-      "authorization": {
-        "visibility": "ADMIN",
-        "anonymousAllowed": false,
-        "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
-        "verifiedEmailRequired": false,
-        "adminRequired": true,
-        "capabilities": [],
-        "serviceOperations": [],
-        "moduleInstallationRequired": false,
-        "modulePermissionRequired": false,
-        "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
-        }
-      },
-      "rateLimit": null,
-      "request": {
-        "params": [
-          "Record<string, string>"
-        ],
-        "query": [],
-        "body": [],
-        "explicitFastifySchema": true,
-        "manualValidationObserved": false,
-        "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
-        }
-      },
-      "response": {
-        "explicitFastifySchema": false,
-        "schema": null,
-        "envelope": "Greenfield success/failure envelope (statically inferred)"
-      },
-      "successCodes": [
-        200
-      ],
-      "expectedErrors": [
-        400,
-        401,
-        403,
-        404,
-        409,
-        500
-      ],
-      "data": {
-        "reads": [
-          "posts"
-        ],
-        "writes": [
-          "posts"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#restorePost"
-        ],
-        "confidence": "method-level-static"
-      },
-      "storage": [],
-      "eventsProduced": [],
-      "jobsProduced": [],
-      "externalIntegrations": [],
-      "callers": {
-        "clients": [],
-        "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
-      },
-      "automatedTest": true,
-      "runtimeRegistration": true,
-      "sourceRegistration": true,
-      "publicEdge": false,
-      "featureState": "enabled",
-      "liveProbe": null,
-      "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
-      "contract": null
-    },
-    {
-      "id": "GET /v1/admin/content/stories",
-      "domain": "Admin",
-      "method": "GET",
-      "effectiveRoute": "/v1/admin/content/stories",
-      "routePrefix": "/",
-      "publicUrl": "https://api.modula.digital/v1/admin/content/stories",
-      "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 160
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.listStoryItems"
-      ],
-      "authentication": "greenfield bearer access session",
-      "authorization": {
-        "visibility": "ADMIN",
-        "anonymousAllowed": false,
-        "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
-        "verifiedEmailRequired": false,
-        "adminRequired": true,
-        "capabilities": [],
-        "serviceOperations": [],
-        "moduleInstallationRequired": false,
-        "modulePermissionRequired": false,
-        "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
@@ -11381,12 +10703,7 @@
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -11398,42 +10715,274 @@
         200
       ],
       "expectedErrors": [
-        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_story_items"
-        ],
+        "reads": [],
         "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#listStoryItems"
-        ],
-        "confidence": "method-level-static"
+        "evidence": [],
+        "confidence": "unresolved"
       },
-      "storage": [
-        "host bind mount: /var/lib/modula/greenfield-media"
-      ],
+      "storage": [],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/admin/content/posts/:postId/remove",
+      "domain": "Admin",
+      "method": "POST",
+      "effectiveRoute": "/v1/admin/content/posts/:postId/remove",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/content/posts/:postId/remove",
+      "apiVersion": "v1",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "serviceAssertionRequired": false,
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "unresolved",
+          "evidenceStrength": "none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "unresolved"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": []
+      },
+      "automatedTest": false,
+      "runtimeRegistration": true,
+      "sourceRegistration": false,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/admin/content/posts/:postId/restore",
+      "domain": "Admin",
+      "method": "POST",
+      "effectiveRoute": "/v1/admin/content/posts/:postId/restore",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/content/posts/:postId/restore",
+      "apiVersion": "v1",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "serviceAssertionRequired": false,
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "unresolved",
+          "evidenceStrength": "none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "unresolved"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": []
+      },
+      "automatedTest": false,
+      "runtimeRegistration": true,
+      "sourceRegistration": false,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/admin/content/stories",
+      "domain": "Admin",
+      "method": "GET",
+      "effectiveRoute": "/v1/admin/content/stories",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/content/stories",
+      "apiVersion": "v1",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "serviceAssertionRequired": false,
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "unresolved",
+          "evidenceStrength": "none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "unresolved"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": []
+      },
+      "automatedTest": false,
+      "runtimeRegistration": true,
+      "sourceRegistration": false,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -11444,53 +10993,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/stories/:itemId",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 161
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.getStoryItem"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -11502,42 +11035,33 @@
         200
       ],
       "expectedErrors": [
-        401,
         403,
         404,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_story_items"
-        ],
+        "reads": [],
         "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#getStoryItem"
-        ],
-        "confidence": "method-level-static"
+        "evidence": [],
+        "confidence": "unresolved"
       },
-      "storage": [
-        "host bind mount: /var/lib/modula/greenfield-media"
-      ],
+      "storage": [],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -11548,53 +11072,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/stories/:itemId/remove",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 162
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.removeStoryItem"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -11607,45 +11115,34 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_story_items"
-        ],
-        "writes": [
-          "greenfield_story_items"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#removeStoryItem"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
-      "storage": [
-        "host bind mount: /var/lib/modula/greenfield-media"
-      ],
+      "storage": [],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -11656,53 +11153,37 @@
       "routePrefix": "/",
       "publicUrl": "https://api.modula.digital/v1/admin/content/stories/:itemId/restore",
       "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/app/register-admin-content-routes.ts",
-        "line": 163
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "service.restoreStoryItem"
-      ],
-      "authentication": "greenfield bearer access session",
+      "source": null,
+      "handler": "unresolved",
+      "controllerServices": [],
+      "authentication": "unknown",
       "authorization": {
         "visibility": "ADMIN",
         "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
+        "sessionRequired": false,
+        "sessionKind": "unknown",
         "verifiedEmailRequired": false,
         "adminRequired": true,
         "capabilities": [],
         "serviceOperations": [],
+        "serviceAssertionRequired": false,
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "rule": "unresolved",
+          "evidenceStrength": "none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "Record<string, string>"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
+          "style": "unresolved"
         }
       },
       "response": {
@@ -11715,45 +11196,34 @@
       ],
       "expectedErrors": [
         400,
-        401,
         403,
         404,
         409,
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_story_items"
-        ],
-        "writes": [
-          "greenfield_story_items"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/domains/admin/content-service.ts#restoreStoryItem"
-        ],
-        "confidence": "method-level-static"
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "unresolved"
       },
-      "storage": [
-        "host bind mount: /var/lib/modula/greenfield-media"
-      ],
+      "storage": [],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
       "callers": {
         "clients": [],
         "server": [],
-        "tests": [
-          "services/greenfield-api/tests/admin-content.test.ts"
-        ]
+        "tests": []
       },
-      "automatedTest": true,
+      "automatedTest": false,
       "runtimeRegistration": true,
-      "sourceRegistration": true,
+      "sourceRegistration": false,
       "publicEdge": false,
       "featureState": "enabled",
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "notes": "Runtime route has no matched static route; investigate dynamic/plugin registration.",
       "contract": null
     },
     {
@@ -32221,6 +31691,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form-render.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -32354,6 +31825,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form-render.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -32483,6 +31955,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form-render.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -32620,6 +32093,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form-render.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -32746,6 +32220,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form-render.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -32883,6 +32358,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form-render.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -33003,6 +32479,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form-render.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -33123,6 +32600,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form-render.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -33247,6 +32725,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts"
@@ -33381,6 +32860,7 @@
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/post04.attachments.test.ts"
@@ -54677,7 +54157,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 100
+        "line": 113
       },
       "handler": "inline",
       "controllerServices": [],
@@ -87663,7 +87143,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -87792,7 +87271,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -87898,7 +87376,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -87922,7 +87399,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/routes.ts",
-        "line": 178
+        "line": 171
       },
       "handler": "inline",
       "controllerServices": [
@@ -88004,7 +87481,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -88028,7 +87504,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/routes.ts",
-        "line": 192
+        "line": 185
       },
       "handler": "inline",
       "controllerServices": [
@@ -88113,7 +87589,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -88137,7 +87612,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/routes.ts",
-        "line": 199
+        "line": 192
       },
       "handler": "inline",
       "controllerServices": [
@@ -88222,7 +87697,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -88331,7 +87805,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -88437,7 +87910,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -88546,7 +88018,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -88659,7 +88130,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -88683,7 +88153,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/routes.ts",
-        "line": 185
+        "line": 178
       },
       "handler": "inline",
       "controllerServices": [
@@ -88765,7 +88235,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -88875,116 +88344,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
-          "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
-        ]
-      },
-      "automatedTest": true,
-      "runtimeRegistration": true,
-      "sourceRegistration": true,
-      "publicEdge": false,
-      "featureState": "enabled",
-      "liveProbe": null,
-      "status": "candidate-registered-not-production-probed",
-      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
-      "contract": null
-    },
-    {
-      "id": "GET /v1/intelligence/missions/:missionId/plan-claims",
-      "domain": "Intelligence",
-      "method": "GET",
-      "effectiveRoute": "/v1/intelligence/missions/:missionId/plan-claims",
-      "routePrefix": "/",
-      "publicUrl": "https://api.modula.digital/v1/intelligence/missions/:missionId/plan-claims",
-      "apiVersion": "v1",
-      "source": {
-        "file": "services/greenfield-api/src/intelligence/routes.ts",
-        "line": 171
-      },
-      "handler": "inline",
-      "controllerServices": [
-        "intelligence.planClaims"
-      ],
-      "authentication": "greenfield bearer access session",
-      "authorization": {
-        "visibility": "AUTHENTICATED",
-        "anonymousAllowed": false,
-        "optionalSession": false,
-        "sessionRequired": true,
-        "sessionKind": "greenfield bearer access session",
-        "serviceAssertionRequired": false,
-        "verifiedEmailRequired": false,
-        "adminRequired": false,
-        "capabilities": [],
-        "serviceOperations": [],
-        "moduleInstallationRequired": false,
-        "modulePermissionRequired": false,
-        "ownership": {
-          "rule": "authenticated account id is passed into the service/repository scope",
-          "accountScoped": true,
-          "actorScoped": false,
-          "workspaceScoped": false,
-          "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
-        }
-      },
-      "rateLimit": null,
-      "request": {
-        "params": [],
-        "query": [],
-        "body": [],
-        "explicitFastifySchema": false,
-        "manualValidationObserved": false,
-        "pagination": {
-          "style": "none observed",
-          "defaultPageSize": null,
-          "maximumPageSize": null,
-          "nextCursor": false,
-          "previousCursor": false,
-          "stability": "not a list or unpaginated"
-        }
-      },
-      "response": {
-        "explicitFastifySchema": false,
-        "schema": null,
-        "envelope": "Greenfield success/failure envelope (statically inferred)"
-      },
-      "successCodes": [
-        200
-      ],
-      "expectedErrors": [
-        401,
-        404,
-        500
-      ],
-      "data": {
-        "reads": [
-          "its",
-          "the"
-        ],
-        "writes": [],
-        "evidence": [
-          "services/greenfield-api/src/intelligence/service.ts#planClaims"
-        ],
-        "confidence": "method-level-static"
-      },
-      "storage": [],
-      "eventsProduced": [],
-      "jobsProduced": [],
-      "externalIntegrations": [],
-      "callers": {
-        "clients": [],
-        "server": [],
-        "tests": [
-          "services/greenfield-api/tests/gai01.contract.test.ts",
-          "services/greenfield-api/tests/gai01.integration.test.ts",
-          "services/greenfield-api/tests/gaia-query.integration.test.ts",
-          "services/greenfield-api/tests/intelligence-cancel.test.ts",
-          "services/greenfield-api/tests/intelligence-circuits.test.ts",
-          "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
-          "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
-          "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -89008,7 +88367,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/routes.ts",
-        "line": 206
+        "line": 199
       },
       "handler": "inline",
       "controllerServices": [
@@ -89095,7 +88454,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -89205,7 +88563,6 @@
           "services/greenfield-api/tests/intelligence-governance-tiers.test.ts",
           "services/greenfield-api/tests/intelligence-ledger-privacy.test.ts",
           "services/greenfield-api/tests/intelligence-ui-readiness.test.ts",
-          "services/greenfield-api/tests/plan-claims.integration.test.ts",
           "services/greenfield-api/tests/synthetic-module-intelligence.integration.test.ts"
         ]
       },
@@ -97746,7 +97103,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 77
+        "line": 90
       },
       "handler": "inline",
       "controllerServices": [
@@ -97853,7 +97210,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 88
+        "line": 101
       },
       "handler": "inline",
       "controllerServices": [
@@ -97967,7 +97324,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 134
+        "line": 147
       },
       "handler": "inline",
       "controllerServices": [
@@ -98079,7 +97436,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 107
+        "line": 120
       },
       "handler": "inline",
       "controllerServices": [
@@ -98189,7 +97546,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 116
+        "line": 129
       },
       "handler": "inline",
       "controllerServices": [
@@ -98307,7 +97664,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 148
+        "line": 161
       },
       "handler": "inline",
       "controllerServices": [
@@ -98418,7 +97775,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 162
+        "line": 175
       },
       "handler": "inline",
       "controllerServices": [
@@ -98535,7 +97892,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 178
+        "line": 191
       },
       "handler": "inline",
       "controllerServices": [
@@ -98648,7 +98005,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 193
+        "line": 206
       },
       "handler": "inline",
       "controllerServices": [
@@ -98765,7 +98122,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 214
+        "line": 227
       },
       "handler": "inline",
       "controllerServices": [
@@ -99007,7 +98364,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 241
+        "line": 254
       },
       "handler": "inline",
       "controllerServices": [
@@ -99091,6 +98448,7 @@
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -99114,7 +98472,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 252
+        "line": 265
       },
       "handler": "inline",
       "controllerServices": [
@@ -99207,6 +98565,7 @@
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -99230,7 +98589,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 293
+        "line": 310
       },
       "handler": "inline",
       "controllerServices": [
@@ -99322,6 +98681,7 @@
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -99345,7 +98705,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 267
+        "line": 280
       },
       "handler": "inline",
       "controllerServices": [
@@ -99432,6 +98792,7 @@
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -99455,7 +98816,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 276
+        "line": 289
       },
       "handler": "inline",
       "controllerServices": [
@@ -99550,6 +98911,7 @@
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -99573,7 +98935,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-collections-drafts-routes.ts",
-        "line": 306
+        "line": 323
       },
       "handler": "inline",
       "controllerServices": [
@@ -99667,6 +99029,7 @@
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -113443,7 +112806,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 129
+        "line": 142
       },
       "handler": "inline",
       "controllerServices": [
@@ -113523,6 +112886,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -113546,7 +112910,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 116
+        "line": 129
       },
       "handler": "inline",
       "controllerServices": [
@@ -113635,6 +112999,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -113658,7 +113023,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 164
+        "line": 182
       },
       "handler": "inline",
       "controllerServices": [
@@ -113746,6 +113111,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -113769,7 +113135,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 140
+        "line": 153
       },
       "handler": "inline",
       "controllerServices": [
@@ -113852,6 +113218,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -113875,7 +113242,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 149
+        "line": 162
       },
       "handler": "inline",
       "controllerServices": [
@@ -113967,6 +113334,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -113990,7 +113358,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 191
+        "line": 209
       },
       "handler": "inline",
       "controllerServices": [
@@ -114080,6 +113448,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -114103,7 +113472,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 178
+        "line": 196
       },
       "handler": "inline",
       "controllerServices": [
@@ -114192,6 +113561,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts"
         ]
       },
@@ -139372,7 +138742,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -139413,6 +138785,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -139544,7 +138917,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -139585,6 +138960,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -139718,7 +139094,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -139759,6 +139137,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -139898,7 +139277,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -139939,6 +139320,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -140064,7 +139446,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -140105,6 +139489,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -140246,7 +139631,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -140287,6 +139674,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -140416,7 +139804,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -140457,6 +139847,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -140612,7 +140003,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -140653,6 +140046,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -140778,7 +140172,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -140819,6 +140215,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -140962,7 +140359,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -141003,6 +140402,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -141128,7 +140528,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -141169,6 +140571,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -141205,7 +140608,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 209
+        "line": 227
       },
       "handler": "inline",
       "controllerServices": [
@@ -141296,7 +140699,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -141337,6 +140742,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -141464,7 +140870,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -141505,6 +140913,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -141647,7 +141056,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -141688,6 +141099,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -141843,7 +141255,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -141884,6 +141298,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -142039,7 +141454,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -142080,6 +141497,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -142207,7 +141625,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -142248,6 +141668,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -142379,7 +141800,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -142420,6 +141843,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -142553,7 +141977,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -142594,6 +142020,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -142720,7 +142147,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -142761,6 +142190,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -142903,7 +142333,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -142944,6 +142376,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -143087,7 +142520,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -143128,6 +142563,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -143266,7 +142702,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -143307,6 +142745,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -143448,7 +142887,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -143489,6 +142930,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -143619,7 +143061,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -143660,6 +143104,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -143795,7 +143240,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -143836,6 +143283,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -143973,7 +143421,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -144014,6 +143464,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -144138,7 +143589,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -144179,6 +143632,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -144302,7 +143756,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -144343,6 +143799,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -144476,7 +143933,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -144517,6 +143976,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -144672,7 +144132,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -144713,6 +144175,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -144868,7 +144331,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -144909,6 +144374,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -145064,7 +144530,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -145105,6 +144573,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -145260,7 +144729,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -145301,6 +144772,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -145432,7 +144904,9 @@
           "services/greenfield-api/src/domains/comments/live.ts",
           "services/greenfield-api/src/domains/comments/service.ts",
           "services/greenfield-api/src/domains/discovery/related-posts.ts",
+          "services/greenfield-api/src/domains/drafts/service.ts",
           "services/greenfield-api/src/domains/messaging/realtime-hub.ts",
+          "services/greenfield-api/src/domains/posts/article-content.ts",
           "services/greenfield-api/src/domains/posts/articles.ts",
           "services/greenfield-api/src/domains/posts/repository.ts",
           "services/greenfield-api/src/domains/posts/writes.ts"
@@ -145473,6 +144947,7 @@
           "services/greenfield-api/tests/notification-fallback-groups.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -162571,6 +162046,7 @@
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/phase7l.profile-update.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -162830,6 +162306,7 @@
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/phase7l.profile-update.test.ts",
+          "services/greenfield-api/tests/post-articles-s1-contract.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
           "services/greenfield-api/tests/post-polls.test.ts",
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
@@ -170015,7 +169492,30 @@
     }
   ],
   "sourceOnly": [],
-  "runtimeOnly": [],
+  "runtimeOnly": [
+    "GET /v1/admin/content/channels",
+    "GET /v1/admin/content/channels/:channelId",
+    "POST /v1/admin/content/channels/:channelId/remove",
+    "POST /v1/admin/content/channels/:channelId/restore",
+    "GET /v1/admin/content/comments",
+    "GET /v1/admin/content/comments/:commentId",
+    "POST /v1/admin/content/comments/:commentId/remove",
+    "POST /v1/admin/content/comments/:commentId/restore",
+    "GET /v1/admin/content/communities",
+    "GET /v1/admin/content/communities/:communityId",
+    "POST /v1/admin/content/communities/:communityId/feature",
+    "POST /v1/admin/content/communities/:communityId/remove",
+    "POST /v1/admin/content/communities/:communityId/restore",
+    "POST /v1/admin/content/communities/:communityId/unfeature",
+    "GET /v1/admin/content/posts",
+    "GET /v1/admin/content/posts/:postId",
+    "POST /v1/admin/content/posts/:postId/remove",
+    "POST /v1/admin/content/posts/:postId/restore",
+    "GET /v1/admin/content/stories",
+    "GET /v1/admin/content/stories/:itemId",
+    "POST /v1/admin/content/stories/:itemId/remove",
+    "POST /v1/admin/content/stories/:itemId/restore"
+  ],
   "tables": [
     {
       "name": "activity_items",
@@ -179975,10 +179475,6 @@
       ],
       "jobWrites": [],
       "routeReads": [
-        "GET /v1/admin/content/channels",
-        "GET /v1/admin/content/channels/:channelId",
-        "POST /v1/admin/content/channels/:channelId/remove",
-        "POST /v1/admin/content/channels/:channelId/restore",
         "GET /v1/admin/overview",
         "GET /v1/channels",
         "POST /v1/channels",
@@ -180012,8 +179508,6 @@
         "GET /v1/pages/:actorId/communities"
       ],
       "routeWrites": [
-        "POST /v1/admin/content/channels/:channelId/remove",
-        "POST /v1/admin/content/channels/:channelId/restore",
         "POST /v1/channels",
         "DELETE /v1/channels/:channelId",
         "PATCH /v1/channels/:channelId",
@@ -181555,10 +181049,6 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/account/data-requests/:requestId/advance",
-        "GET /v1/admin/content/comments",
-        "GET /v1/admin/content/comments/:commentId",
-        "POST /v1/admin/content/comments/:commentId/remove",
-        "POST /v1/admin/content/comments/:commentId/restore",
         "POST /v1/admin/moderation/reports/:reportId/actions",
         "POST /v1/admin/ops/policy/evaluate",
         "GET /v1/admin/overview",
@@ -181599,8 +181089,6 @@
       ],
       "routeWrites": [
         "POST /v1/account/data-requests/:requestId/advance",
-        "POST /v1/admin/content/comments/:commentId/remove",
-        "POST /v1/admin/content/comments/:commentId/restore",
         "POST /v1/admin/moderation/reports/:reportId/actions",
         "DELETE /v1/comments/:commentId",
         "PATCH /v1/comments/:commentId",
@@ -181784,12 +181272,6 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
-        "GET /v1/admin/content/communities",
-        "GET /v1/admin/content/communities/:communityId",
-        "POST /v1/admin/content/communities/:communityId/feature",
-        "POST /v1/admin/content/communities/:communityId/remove",
-        "POST /v1/admin/content/communities/:communityId/restore",
-        "POST /v1/admin/content/communities/:communityId/unfeature",
         "POST /v1/admin/ops/policy/evaluate",
         "GET /v1/admin/overview",
         "POST /v1/collect/submissions",
@@ -181831,10 +181313,6 @@
         "GET /v1/profiles/:handle/topics"
       ],
       "routeWrites": [
-        "POST /v1/admin/content/communities/:communityId/feature",
-        "POST /v1/admin/content/communities/:communityId/remove",
-        "POST /v1/admin/content/communities/:communityId/restore",
-        "POST /v1/admin/content/communities/:communityId/unfeature",
         "POST /v1/communities",
         "PATCH /v1/communities/:communityId",
         "POST /v1/communities/:communityId/blueprint/create",
@@ -206977,10 +206455,13 @@
         "services/greenfield-api/src/domains/posts/repository.ts"
       ],
       "sourceWrites": [
-        "services/greenfield-api/src/domains/posts/articles.ts"
+        "services/greenfield-api/src/domains/posts/articles.ts",
+        "services/greenfield-worker/src/scheduled-posts/publish.ts"
       ],
       "jobReads": [],
-      "jobWrites": [],
+      "jobWrites": [
+        "services/greenfield-worker/src/scheduled-posts/publish.ts"
+      ],
       "routeReads": [
         "POST /v1/collect/submissions",
         "GET /v1/feed/profile/:profileId",
@@ -213879,10 +213360,6 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
-        "GET /v1/admin/content/stories",
-        "GET /v1/admin/content/stories/:itemId",
-        "POST /v1/admin/content/stories/:itemId/remove",
-        "POST /v1/admin/content/stories/:itemId/restore",
         "GET /v1/admin/overview",
         "POST /v1/collect/submissions",
         "GET /v1/creator/insights",
@@ -213913,8 +213390,6 @@
         "GET /v1/stories/rail"
       ],
       "routeWrites": [
-        "POST /v1/admin/content/stories/:itemId/remove",
-        "POST /v1/admin/content/stories/:itemId/restore",
         "POST /v1/admin/moderation/reports/:reportId/actions",
         "POST /v1/stories",
         "DELETE /v1/stories/items/:itemId",
@@ -221906,10 +221381,6 @@
       ],
       "routeReads": [
         "POST /v1/account/data-requests/:requestId/advance",
-        "GET /v1/admin/content/posts",
-        "GET /v1/admin/content/posts/:postId",
-        "POST /v1/admin/content/posts/:postId/remove",
-        "POST /v1/admin/content/posts/:postId/restore",
         "POST /v1/admin/ops/policy/evaluate",
         "GET /v1/admin/overview",
         "POST /v1/auth/preview/session",
@@ -221999,10 +221470,6 @@
       ],
       "routeWrites": [
         "POST /v1/account/data-requests/:requestId/advance",
-        "POST /v1/admin/content/comments/:commentId/remove",
-        "POST /v1/admin/content/comments/:commentId/restore",
-        "POST /v1/admin/content/posts/:postId/remove",
-        "POST /v1/admin/content/posts/:postId/restore",
         "POST /v1/admin/moderation/reports/:reportId/actions",
         "DELETE /v1/comments/:commentId",
         "POST /v1/comments/:commentId/replies",

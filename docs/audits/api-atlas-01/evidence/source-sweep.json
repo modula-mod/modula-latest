@@ -654,14 +654,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/service.ts",
-      "line": 154,
+      "line": 173,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!draft.publishedPostId) throw new Error('Published draft is missing its post identity')"
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/service.ts",
-      "line": 185,
+      "line": 209,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
@@ -1533,13 +1533,6 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('GAIA model completion returned no output')"
-    },
-    {
-      "file": "services/greenfield-api/src/intelligence/plan-claims.ts",
-      "line": 15,
-      "marker": "mock",
-      "classification": "implementation-word-review",
-      "excerpt": "* it ran on the mock-auth governance surface and never touched a real"
     },
     {
       "file": "services/greenfield-api/src/mail/newsroom.ts",
@@ -5080,14 +5073,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/service.ts",
-      "line": 154,
+      "line": 173,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!draft.publishedPostId) throw new Error('Published draft is missing its post identity')"
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/service.ts",
-      "line": 185,
+      "line": 209,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
@@ -5959,13 +5952,6 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('GAIA model completion returned no output')"
-    },
-    {
-      "file": "services/greenfield-api/src/intelligence/plan-claims.ts",
-      "line": 15,
-      "marker": "mock",
-      "classification": "implementation-word-review",
-      "excerpt": "* it ran on the mock-auth governance surface and never touched a real"
     },
     {
       "file": "services/greenfield-api/src/mail/newsroom.ts",

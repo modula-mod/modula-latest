@@ -5,9 +5,9 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "c0c3475f1e38afd0ff8c41133ab88e106b380174",
-    "migrationTip": "195_aki_pipeline_runs",
-    "migrationCount": 195,
+    "migrationsTreeSha": "530fa19e55d6e2836efc603f6610c96ce2bf1135",
+    "migrationTip": "196_articles_drafts_scheduling_subtitle",
+    "migrationCount": 196,
     "counts": {
       "tables": 602,
       "byPrivacy": {
@@ -22,9 +22,9 @@
         "non-replicable": 344
       },
       "byWriter": {
-        "greenfield-api": 467,
+        "greenfield-api": 466,
         "greenfield-worker": 27,
-        "api+worker": 69,
+        "api+worker": 70,
         "system": 39
       },
       "byOwner": {
@@ -4958,7 +4958,7 @@
       "introducedIn": "156_p12_long_form_posts.sql",
       "source": "migration",
       "owner": "social",
-      "writer": "greenfield-api",
+      "writer": "api+worker",
       "writerSource": "api-atlas-usage",
       "privacy": "public",
       "replication": "replicable",
