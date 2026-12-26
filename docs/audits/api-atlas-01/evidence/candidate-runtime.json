@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T15:25:58.538Z",
+  "capturedAt": "2026-12-26T16:13:42.766Z",
   "source": {
-    "branch": "feat/articles-s1-contract-1225",
-    "headAtCapture": "957c0871061a2003723c1e006517063cf6359732",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ac07dba38b2f516741c5ccfbaa4fe4bf48f6f508f18f755df8801fbee045ee75"
+    "branch": "fix/admin-content-atlas-20261225",
+    "headAtCapture": "e1ea40e5d511cc78888fb608a6f248df364c58df",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "a7f230c6ac0cf8725dff2996f5b7a1f2cbeb7875f4d24d93b193211c102bac21"
   },
   "runtimeRoutes": [
     {
@@ -7998,6 +7998,24 @@
     },
     {
       "method": "GET",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/intelligence/missions/:missionId/approvals",
       "path": "/v1/intelligence/missions/:missionId/approvals",
       "prefix": "",
@@ -8253,6 +8271,15 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "path": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

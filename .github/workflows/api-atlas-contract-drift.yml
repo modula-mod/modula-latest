@@ -54,6 +54,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: modula-latest/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - run: node --test tools/api-atlas/lib.test.mjs
       - run: pnpm api:atlas:verify
       - run: pnpm api:atlas:secrets
       - name: Require committed contract updates
@@ -1552,6 +1553,20 @@ jobs:
           --outputFile.json=/tmp/finds-185-201-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/finds-185-201-vitest.json
           tests/finds-185-201-quota-deprecations.test.ts
+      - name: Admin permissions, moderation and audit on an isolated database (20 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_admin_checks
+          MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+        run: |
+          set -euo pipefail
+          createdb --maintenance-db="$MODULA_TEST_DATABASE_ADMIN_URL" --owner=modula_migrator modula_admin_checks
+          trap 'dropdb --maintenance-db="$MODULA_TEST_DATABASE_ADMIN_URL" modula_admin_checks' EXIT
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run tests/admin-core.test.ts tests/admin-content.test.ts tests/admin-registry.test.ts \
+            --maxWorkers=1 --no-file-parallelism --reporter=default --reporter=json \
+            --outputFile.json=/tmp/admin-checks-vitest.json
+          node scripts/assert-vitest-db-suites-ran.mjs /tmp/admin-checks-vitest.json tests/admin-core.test.ts tests/admin-content.test.ts tests/admin-registry.test.ts
+          node -e "const r=require('/tmp/admin-checks-vitest.json');
+            if(r.numTotalTests!==20 || r.numPassedTests!==20 || r.numPendingTests || r.numFailedTests) process.exit(1)"
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
