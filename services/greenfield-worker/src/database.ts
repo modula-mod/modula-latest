@@ -565,7 +565,7 @@ export interface Database {
     id: string
     recipient_actor_id: string
     actor_id: string | null
-    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live'
+    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live' | 'channel'
     category: NotificationCategory
     channels: unknown
     dedupe_key: string | null
@@ -792,6 +792,65 @@ export interface Database {
     id: string
     follower_actor_id: string
     followed_actor_id: string
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  mutes: {
+    id: string
+    muter_actor_id: string
+    muted_actor_id: string
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channels: {
+    channel_id: string
+    owner_actor_id: string
+    owner_account_id: string
+    title: string
+    description: string
+    icon: string | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channel_follows: {
+    channel_id: string
+    actor_id: string
+    account_id: string
+    created_at: Date
+    notification_level: 'all' | 'highlights' | 'none'
+    muted: boolean
+  }
+  greenfield_broadcast_channel_messages: {
+    message_id: string
+    channel_id: string
+    author_actor_id: string
+    kind: 'text' | 'photo' | 'video' | 'voice'
+    text: string | null
+    media_url: string | null
+    media_kind: 'photo' | 'video' | 'voice' | null
+    media_mime_type: string | null
+    media_duration_seconds: number | null
+    pinned_at: Date | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channel_polls: {
+    poll_id: string
+    message_id: string
+    creator_actor_id: string
+    question: string | null
+    closes_at: Date
+    allow_vote_changes: boolean
+    results_visibility: 'always' | 'afterVote' | 'afterClose'
+    status: 'open' | 'cancelled'
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
