@@ -152,7 +152,7 @@ describeIfDb('Broadcast channels P4', () => {
     return authed(user, 'POST', `/v1/channels/${channelId}/messages/${messageId}/poll`, pollBody(body))
   }
 
-  it('applies migration 143 (tip 160) and creates the broadcast-channel tables', async () => {
+  it('applies migration 143 (tip 192) and creates the broadcast-channel tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
     expect(version.value).toBe('193')
     for (const table of [
@@ -160,6 +160,7 @@ describeIfDb('Broadcast channels P4', () => {
       'greenfield_broadcast_channel_follows',
       'greenfield_broadcast_channel_messages',
       'greenfield_broadcast_channel_message_reactions',
+      'greenfield_broadcast_channel_message_views',
       'greenfield_broadcast_channel_polls',
       'greenfield_broadcast_channel_poll_options',
       'greenfield_broadcast_channel_poll_votes',
@@ -395,6 +396,86 @@ describeIfDb('Broadcast channels P4', () => {
     const summary = await anon('GET', `/v1/channels/${channelId}/messages/${messageId}/reactions`)
     expect(summary.statusCode).toBe(200)
     expect(summary.json().data.total).toBe(0)
+  })
+
+  // Announcement views (migration 192): the story-views dedupe — one
+  // count per authenticated viewer, repeats idempotent, anonymous reads
+  // record nothing, and the count is visible only to the owner.
+  it('counts announcement views once per viewer and shows the count only to the owner', async () => {
+    const owner = await createVerifiedUser(`chan-view-owner-${suffix}`, 'Channel View Owner')
+    const follower = await createVerifiedUser(`chan-view-follower-${suffix}`, 'Channel View Follower')
+    const otherViewer = await createVerifiedUser(`chan-view-other-${suffix}`, 'Channel View Other')
+    const channelId = await makeChannel(owner)
+    const messageId = await makeMessage(owner, channelId)
+    expect((await authed(follower, 'POST', `/v1/channels/${channelId}/follow`)).statusCode).toBe(200)
+
+    // Anonymous views are not recorded: the endpoint requires a session.
+    const anonView = await anon('POST', `/v1/channels/${channelId}/messages/${messageId}/view`)
+    expect(anonView.statusCode).toBe(401)
+
+    // First view counts; the recording follower does not see the count.
+    const first = await authed(follower, 'POST', `/v1/channels/${channelId}/messages/${messageId}/view`)
+    expect(first.statusCode, first.body).toBe(200)
+    expect(first.json().data).toMatchObject({channelId, messageId, viewed: true, counted: true, viewCount: null})
+
+    // A repeat view by the same viewer does not double-count.
+    const repeat = await authed(follower, 'POST', `/v1/channels/${channelId}/messages/${messageId}/view`)
+    expect(repeat.statusCode, repeat.body).toBe(200)
+    expect(repeat.json().data.counted).toBe(false)
+
+    // A different viewer accumulates (viewing does not require following).
+    const second = await authed(otherViewer, 'POST', `/v1/channels/${channelId}/messages/${messageId}/view`)
+    expect(second.statusCode, second.body).toBe(200)
+    expect(second.json().data.counted).toBe(true)
+
+    // The owner sees the accumulated count in the message payload...
+    const ownerList = await authed(owner, 'GET', `/v1/channels/${channelId}/messages`)
+    expect(ownerList.json().data.items[0].viewCount).toBe(2)
+    // ...followers and anonymous readers do not.
+    const followerList = await authed(follower, 'GET', `/v1/channels/${channelId}/messages`)
+    expect(followerList.json().data.items[0].viewCount).toBeNull()
+    const anonList = await anon('GET', `/v1/channels/${channelId}/messages`)
+    expect(anonList.json().data.items[0].viewCount).toBeNull()
+
+    // The owner recording a view of their own announcement counts too
+    // and sees the updated count in the response.
+    const ownView = await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${messageId}/view`)
+    expect(ownView.statusCode, ownView.body).toBe(200)
+    expect(ownView.json().data).toMatchObject({counted: true, viewCount: 3})
+  })
+
+  it('refuses views for missing, foreign-channel and deleted messages', async () => {
+    const owner = await createVerifiedUser(`chan-view404-owner-${suffix}`, 'Channel View 404 Owner')
+    const viewer = await createVerifiedUser(`chan-view404-viewer-${suffix}`, 'Channel View 404 Viewer')
+    const channelId = await makeChannel(owner)
+    const otherChannelId = await makeChannel(owner, {title: 'Other channel'})
+    const messageId = await makeMessage(owner, channelId)
+
+    const missingChannel = await authed(viewer, 'POST', `/v1/channels/${randomUUID()}/messages/${messageId}/view`)
+    expect(missingChannel.statusCode).toBe(404)
+    const missingMessage = await authed(viewer, 'POST', `/v1/channels/${channelId}/messages/${randomUUID()}/view`)
+    expect(missingMessage.statusCode).toBe(404)
+    // The message exists, but not in this channel.
+    const foreign = await authed(viewer, 'POST', `/v1/channels/${otherChannelId}/messages/${messageId}/view`)
+    expect(foreign.statusCode).toBe(404)
+
+    expect((await authed(owner, 'DELETE', `/v1/channels/${channelId}/messages/${messageId}`)).statusCode).toBe(200)
+    const deleted = await authed(viewer, 'POST', `/v1/channels/${channelId}/messages/${messageId}/view`)
+    expect(deleted.statusCode).toBe(404)
+    const rows = await db.selectFrom('greenfield_broadcast_channel_message_views').selectAll().where('message_id', '=', messageId).execute()
+    expect(rows).toHaveLength(0)
+  })
+
+  it('refuses to record a view under a non-primary acting identity', async () => {
+    const owner = await createVerifiedUser(`chan-viewact-owner-${suffix}`, 'Channel View Acting Owner')
+    const org = await createPageIdentity(owner, `chan-viewact-page-${suffix}`)
+    const channelId = await makeChannel(owner)
+    const messageId = await makeMessage(owner, channelId)
+    const refused = await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${messageId}/view`, undefined, acting(org.actorId))
+    expect(refused.statusCode).toBe(403)
+    expect(refused.json().error.code).toBe('FORBIDDEN')
+    const rows = await db.selectFrom('greenfield_broadcast_channel_message_views').selectAll().where('message_id', '=', messageId).execute()
+    expect(rows).toHaveLength(0)
   })
 
   it('creates a channel poll reusing the P6 X model and hides results before voting', async () => {
@@ -841,5 +922,79 @@ describeIfDb('Broadcast channels P4', () => {
     await runChannelFanOut('poll', channelId, pollMessageId, poll.json().data.id)
     expect(await channelNotifications(highlights.actorId, pollMessageId)).toHaveLength(1)
     expect(await channelNotifications(all.actorId, pollMessageId)).toHaveLength(1)
+
+  it('pins one announcement per channel: owner-only, pinned first, pinning replaces (migration 191)', async () => {
+    const owner = await createVerifiedUser(`chan-pin-owner-${suffix}`, 'Pin Owner')
+    const follower = await createVerifiedUser(`chan-pin-fan-${suffix}`, 'Pin Fan')
+    const stranger = await createVerifiedUser(`chan-pin-stranger-${suffix}`, 'Pin Stranger')
+    const channelId = await makeChannel(owner)
+    const first = await makeMessage(owner, channelId, {kind: 'text', text: 'First announcement'})
+    const second = await makeMessage(owner, channelId, {kind: 'text', text: 'Second announcement'})
+    const third = await makeMessage(owner, channelId, {kind: 'text', text: 'Third announcement'})
+
+    // Fresh messages are unpinned, listed newest-first.
+    const initial = await anon('GET', `/v1/channels/${channelId}/messages`)
+    expect(initial.statusCode, initial.body).toBe(200)
+    expect(initial.json().data.items.map((m: any) => m.id)).toEqual([third, second, first])
+    expect(initial.json().data.items.every((m: any) => m.pinnedAt === null)).toBe(true)
+
+    // Followers and strangers cannot pin or unpin: an owner manage action.
+    expect((await authed(follower, 'POST', `/v1/channels/${channelId}/follow`)).statusCode).toBe(200)
+    expect((await authed(follower, 'POST', `/v1/channels/${channelId}/messages/${first}/pin`)).statusCode).toBe(403)
+    expect((await authed(stranger, 'POST', `/v1/channels/${channelId}/messages/${first}/pin`)).statusCode).toBe(403)
+    expect((await authed(follower, 'DELETE', `/v1/channels/${channelId}/messages/${first}/pin`)).statusCode).toBe(403)
+
+    // The owner pins the oldest announcement; it now leads the list.
+    const pinned = await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${first}/pin`)
+    expect(pinned.statusCode, pinned.body).toBe(200)
+    expect(pinned.json().data.id).toBe(first)
+    expect(typeof pinned.json().data.pinnedAt).toBe('string')
+    const afterPin = await anon('GET', `/v1/channels/${channelId}/messages`)
+    expect(afterPin.json().data.items.map((m: any) => m.id)).toEqual([first, third, second])
+
+    // Pinning a second announcement replaces the first pin (single-pin).
+    const repinned = await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${second}/pin`)
+    expect(repinned.statusCode, repinned.body).toBe(200)
+    const afterRepin = await anon('GET', `/v1/channels/${channelId}/messages`)
+    const items = afterRepin.json().data.items
+    expect(items.map((m: any) => m.id)).toEqual([second, third, first])
+    expect(items.filter((m: any) => m.pinnedAt !== null).map((m: any) => m.id)).toEqual([second])
+
+    // Paging across the pin boundary: page 1 is the pin plus the newest,
+    // page 2 continues newest-first with no repeats.
+    const page1 = await anon('GET', `/v1/channels/${channelId}/messages?limit=2`)
+    expect(page1.json().data.items.map((m: any) => m.id)).toEqual([second, third])
+    expect(page1.json().data.hasMore).toBe(true)
+    const page2 = await anon('GET', `/v1/channels/${channelId}/messages?limit=2&cursor=${page1.json().data.nextCursor}`)
+    expect(page2.json().data.items.map((m: any) => m.id)).toEqual([first])
+    expect(page2.json().data.hasMore).toBe(false)
+
+    // Unpinning restores plain newest-first order; unpin is idempotent.
+    const unpinned = await authed(owner, 'DELETE', `/v1/channels/${channelId}/messages/${second}/pin`)
+    expect(unpinned.statusCode, unpinned.body).toBe(200)
+    expect(unpinned.json().data.pinnedAt).toBeNull()
+    expect((await authed(owner, 'DELETE', `/v1/channels/${channelId}/messages/${second}/pin`)).statusCode).toBe(200)
+    const afterUnpin = await anon('GET', `/v1/channels/${channelId}/messages`)
+    expect(afterUnpin.json().data.items.map((m: any) => m.id)).toEqual([third, second, first])
+  })
+
+  it('refuses to pin a deleted or other-channel announcement (migration 191)', async () => {
+    const owner = await createVerifiedUser(`chan-pin2-owner-${suffix}`, 'Pin Two Owner')
+    const channelId = await makeChannel(owner)
+    const otherChannelId = await makeChannel(owner)
+    const messageId = await makeMessage(owner, channelId, {kind: 'text', text: 'Pin me not'})
+    const otherMessageId = await makeMessage(owner, otherChannelId, {kind: 'text', text: 'Other channel'})
+
+    // A message id under the wrong channel is a 404, not a cross-channel pin.
+    expect((await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${otherMessageId}/pin`)).statusCode).toBe(404)
+
+    // A deleted announcement cannot be pinned; deleting a pinned
+    // announcement clears the pin so a new one can be pinned after it.
+    const pinned = await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${messageId}/pin`)
+    expect(pinned.statusCode, pinned.body).toBe(200)
+    expect((await authed(owner, 'DELETE', `/v1/channels/${channelId}/messages/${messageId}`)).statusCode).toBe(200)
+    expect((await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${messageId}/pin`)).statusCode).toBe(404)
+    const replacement = await makeMessage(owner, channelId, {kind: 'text', text: 'Replacement'})
+    expect((await authed(owner, 'POST', `/v1/channels/${channelId}/messages/${replacement}/pin`)).statusCode).toBe(200)
   })
 })

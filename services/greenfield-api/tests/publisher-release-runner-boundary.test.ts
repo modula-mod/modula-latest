@@ -1020,7 +1020,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
       expect(restoredTip.rows[0]?.id).toBe('132_greenfield_news_items')
       expect(restoredVersion.rows[0]?.value).toBe('132')
       await scratch.end()
-      // 188, 189, 190 and 193 sit above the forward-only 187 boundary and are reversible.
+      // 188, 189, 190, 191, 192 and 193 sit above the forward-only 187 boundary and are reversible.
       // Exercise their rollback only on this scratch schema and prove that
       // 187 still rejects rollback; the shared primary database is untouched.
       for (const migration of await listMigrationFiles()) {
@@ -1032,6 +1032,8 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
       }
       expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('193_channel_notification_preferences')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('193_channel_notification_preferences')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('192_channel_message_views')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('191_channel_message_pin')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('190_taught_routines')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('189_collect_links')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('188_hint_reveals_note_placements')
@@ -1043,7 +1045,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
           .toBe('187_founder_signing_approval')
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
           .toBe('187')
-        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines', '193_channel_notification_preferences'])
+        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines', '191_channel_message_pin', '192_channel_message_views', '193_channel_notification_preferences'])
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
           .toBe('193')
       } finally {
