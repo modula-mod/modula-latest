@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "a64d7d3817860f0c7b162c037b2fb16b84160a2a",
+    "migrationsTreeSha": "7687672e899b76a54f644ad7977b2b4db0cb09b4",
     "migrationTip": "193_channel_notification_preferences",
-    "migrationCount": 191,
+    "migrationCount": 193,
     "counts": {
-      "tables": 599,
+      "tables": 600,
       "byPrivacy": {
         "public": 107,
-        "account-private": 290,
+        "account-private": 291,
         "secret": 31,
         "internal": 171
       },
       "byReplication": {
         "replicable": 164,
         "metadata-only": 94,
-        "non-replicable": 341
+        "non-replicable": 342
       },
       "byWriter": {
-        "greenfield-api": 464,
+        "greenfield-api": 465,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -51,7 +51,7 @@
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 105,
+        "social": 106,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -1384,6 +1384,19 @@
       "classificationRule": "R-broadcast-channel-message-reactions",
       "classificationSource": "rule",
       "notes": "Reaction existence may move as metadata; the reaction is visible only to the channel owner and the reactor."
+    },
+    {
+      "table": "greenfield_broadcast_channel_message_views",
+      "introducedIn": "192_channel_message_views.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-broadcast-channel-message-views",
+      "classificationSource": "rule",
+      "notes": "Who viewed a channel announcement is private; only the aggregate count is exposed, and only to the channel owner."
     },
     {
       "table": "greenfield_broadcast_channel_messages",
