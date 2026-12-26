@@ -1,4 +1,4 @@
--- 192_aki_pipeline_runs (OpenWeb→Greenfield intelligence port, slice 4)
+-- 195_aki_pipeline_runs (OpenWeb→Greenfield intelligence port, slice 4)
 -- Persisted proof artifacts for AKI claim-pipeline runs: the source
 -- text's hash, the per-claim decomposition + AKI assessment results and
 -- a summary, written atomically when a run completes. The claims
@@ -21,5 +21,5 @@ REVOKE ALL ON intelligence_aki_pipeline_runs FROM PUBLIC, modula_api, modula_wor
 GRANT SELECT, INSERT, UPDATE, DELETE ON intelligence_aki_pipeline_runs TO modula_api;
 GRANT SELECT ON intelligence_aki_pipeline_runs TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '192')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '195')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
