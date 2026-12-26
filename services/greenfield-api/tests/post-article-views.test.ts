@@ -127,7 +127,7 @@ describeIfDb('Articles A-S4 article view counts', () => {
 
   it('applies migration 198 and creates greenfield_article_views', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('198')
+    expect(version.value).toBe('199')
     const table = await db.selectFrom('greenfield_article_views').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })

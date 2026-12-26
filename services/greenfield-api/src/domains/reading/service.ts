@@ -38,6 +38,17 @@ import {PostRepository} from '../posts/repository.js'
  * through PostRepository.getById, so a post since made private,
  * deleted, hidden, or by an identity the viewer blocked, was blocked
  * by, or muted, drops out instead of being resurrected from history.
+ *
+ * Amendment (Articles A-S5, migration 199, 2026-12-25): the 426 half of
+ * the no-recording decision above was reversed for ARTICLE READING
+ * PROGRESS ONLY, on Andrei's explicit instruction of 2026-12-25
+ * (17:10 GMT, main chat). Signed-in readers' clients now report
+ * per-article progress to greenfield_article_reading_progress, and
+ * authors get aggregates over it (domains/posts/reading-progress.ts).
+ * This History hub still does not list a Reading section — the
+ * progress rows back resume and author stats, not a history list — so
+ * the section stays unavailable here, with the reason below stating
+ * exactly that. Watching progress is still recorded nowhere.
  */
 
 export type HistorySection = 'saved' | 'liked' | 'watching' | 'reading'
@@ -48,7 +59,7 @@ const SECTIONS = {
   saved: {available: true},
   liked: {available: true},
   watching: {available: false, reason: 'modula does not record watching progress'},
-  reading: {available: false, reason: 'modula does not record reading progress'},
+  reading: {available: false, reason: 'modula does not record reading history (article progress is kept per article, not as a history list)'},
 } as const
 
 type Cursor = {at: Date; id: string}
