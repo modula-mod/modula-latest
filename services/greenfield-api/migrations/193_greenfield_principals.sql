@@ -1,4 +1,4 @@
--- 192_greenfield_principals (GreenField M1, PROVISIONAL slot -- see the PR
+-- 193_greenfield_principals (GreenField M1, PROVISIONAL slot -- see the PR
 -- body): the portable principal column, expand-only.
 --
 -- Format frozen by Andrei 2026-12-14 (D02 DESIGN Q6/Q4): gf-principal:<uuidv7>
@@ -61,5 +61,5 @@ CREATE TRIGGER greenfield_accounts_principal_immutable
   BEFORE INSERT OR UPDATE ON greenfield_accounts
   FOR EACH ROW EXECUTE FUNCTION greenfield_accounts_principal_immutable();
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '192')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '193')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

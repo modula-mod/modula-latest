@@ -1,5 +1,5 @@
 /**
- * Assign GreenField principals (migration 192) to accounts that predate
+ * Assign GreenField principals (migration 193) to accounts that predate
  * the column. Dry-run is the default and writes nothing; --apply is a
  * production write when pointed at production and needs its own explicit
  * go. Idempotent: only NULL principal_id rows are assigned, an assigned

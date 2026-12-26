@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T10:38:43.854Z",
+  "capturedAt": "2026-12-26T10:14:37.031Z",
   "source": {
-    "branch": "fix/admin-content-atlas-20261225",
-    "headAtCapture": "413a6b6f62fe48ac66e20f7d24e37edd1ec0a845",
+    "branch": "feat/channels-view-counts-1225",
+    "headAtCapture": "ab1a6ac827667ab667ab0261629047d04df487d1",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "e5ab9ab7daef84aa8be489181a68308786b2bbb4103297fd0c9b7a0b73c312bc"
+    "apiSourceSha256": "dfab05d8e18b62c118f222e6ec1f7ef3e71587758837175e6ce65766e6f0e910"
   },
   "runtimeRoutes": [
     {
@@ -11635,6 +11635,15 @@
       "method": "POST",
       "url": "/v1/channels/:channelId/messages/:messageId/react",
       "path": "/v1/channels/:channelId/messages/:messageId/react",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/view",
+      "path": "/v1/channels/:channelId/messages/:messageId/view",
       "prefix": "",
       "schema": null,
       "config": null,
