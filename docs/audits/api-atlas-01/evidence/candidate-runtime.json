@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T16:18:29.935Z",
+  "capturedAt": "2026-12-26T16:56:56.575Z",
   "source": {
-    "branch": "feature/studio-package-release-20261221",
-    "headAtCapture": "89f448ce89a22f847bd25b54549e360dc2f5b027",
+    "branch": "feat/articles-s4-view-counts-1225",
+    "headAtCapture": "a859ec2e4da6aa141794efd3c6d9cc9ece4673da",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fb754bfd60aaa5d5f1eb875ed4da9491bf4e545aa8954782ef2bc8fd349e26da"
+    "apiSourceSha256": "a642a6dc4d84acfe12ce0b430d97efa3706b228a2434f19cfee22f51d381cd11"
   },
   "runtimeRoutes": [
     {
@@ -12228,6 +12228,96 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId/article",
       "path": "/v1/posts/:postId/article",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/article-series",
+      "path": "/v1/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/article-series/:seriesId/items",
+      "path": "/v1/article-series/:seriesId/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -29540,24 +29630,6 @@
       "method": "POST",
       "url": "/v1/admin/signing/grants/:grantId/revoke",
       "path": "/v1/admin/signing/grants/:grantId/revoke",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/publisher/studio/prepare",
-      "path": "/v1/publisher/studio/prepare",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/publisher/studio/submit",
-      "path": "/v1/publisher/studio/submit",
       "prefix": "",
       "schema": null,
       "config": null,
