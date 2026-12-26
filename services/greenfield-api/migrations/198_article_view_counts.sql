@@ -1,4 +1,4 @@
--- 195_article_view_counts
+-- 198_article_view_counts
 --
 -- Articles A-S4: server-side article view counting. Until now nothing in
 -- the posts domain recorded that an article was read at all, so an author
@@ -49,11 +49,11 @@
 -- NO BACKFILL: there is no history to recover. Counts are zero before
 -- the first recorded row after this migration lands.
 --
--- COORDINATION: migration number 195 is reserved for this slice
--- (Articles A-S4). 191 is claimed by a parked branch, 192 is left for
--- Channels Wave 1, 193/194/196 are reserved for sibling Articles
--- slices. If a sibling lands first, this migration renumbers at merge
--- time (the repo's established pattern — P12 went 150 -> 156).
+-- COORDINATION: this slice was numbered 195 while in flight and was
+-- renumbered to 198 at merge time (the repo's established pattern —
+-- P12 went 150 -> 156): 191-193 landed with Channels, 194/195 with
+-- the intelligence slices, 196 (A-S1) and 197 (A-S2) with the sibling
+-- Articles slices.
 
 CREATE TABLE greenfield_article_views (
   view_id TEXT PRIMARY KEY,
@@ -69,5 +69,5 @@ CREATE INDEX greenfield_article_views_viewer_day_idx ON greenfield_article_views
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_article_views TO modula_api;
 GRANT SELECT ON greenfield_article_views TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '195')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '198')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

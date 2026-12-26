@@ -47,7 +47,7 @@ function domainError(code: string, message: string): Error & {code: string} {
  * refuses article posts and points at PATCH /v1/posts/:id/article.
  *
  * Reads through getArticle also record an aggregate view count
- * (A-S4, migration 195 — see recordArticleView) and expose the total
+ * (A-S4, migration 198 — see recordArticleView) and expose the total
  * to the author only, as PostArticleDto.viewCount.
  */
 export class PostArticleService {
@@ -92,7 +92,7 @@ export class PostArticleService {
   }
 
   /**
-   * Article view counting (A-S4, migration 195) — an aggregate counter
+   * Article view counting (A-S4, migration 198) — an aggregate counter
    * only, following the codebase's existing view-tracking pattern
    * (greenfield_creator_post_views, migration 134):
    *

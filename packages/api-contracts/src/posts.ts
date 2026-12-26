@@ -423,7 +423,7 @@ export type PostArticleDto = PostArticleSummaryDto & {
   /** Server-rendered from the blocks (escaped, http(s) links only). */
   renderedHtml: string
   /**
-   * A-S4 (migration 195): total recorded views of this article,
+   * A-S4 (migration 198): total recorded views of this article,
    * deduplicated to one view per viewer per UTC day, with the author's
    * own views never recorded. Present ONLY when the viewer is the
    * article's author — view counts are author-private, unlike the

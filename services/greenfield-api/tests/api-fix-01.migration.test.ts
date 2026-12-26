@@ -246,6 +246,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '195_aki_pipeline_runs',
       '196_articles_drafts_scheduling_subtitle',
       '197_article_tags_series',
+      '198_article_view_counts',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -788,6 +789,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '195_aki_pipeline_runs',
       '196_articles_drafts_scheduling_subtitle',
       '197_article_tags_series',
+      '198_article_view_counts',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])

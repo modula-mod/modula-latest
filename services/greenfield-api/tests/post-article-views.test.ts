@@ -10,7 +10,7 @@ import {migrateUp} from '../src/database/migrate.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Articles A-S4 (migration 195): server-side article view counts.
+// Articles A-S4 (migration 198): server-side article view counts.
 // A read of GET /v1/posts/:postId/article records one deduped view per
 // viewer per UTC day (signed-in by actor, anonymous by hashed
 // ip + user-agent), the author's own views are never recorded, and the
@@ -125,9 +125,9 @@ describeIfDb('Articles A-S4 article view counts', () => {
     return db.selectFrom('greenfield_article_views').selectAll().where('post_id', '=', postId).execute()
   }
 
-  it('applies migration 195 and creates greenfield_article_views', async () => {
+  it('applies migration 198 and creates greenfield_article_views', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('195')
+    expect(version.value).toBe('198')
     const table = await db.selectFrom('greenfield_article_views').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })
