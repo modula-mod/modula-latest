@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T16:56:56.575Z",
+  "capturedAt": "2026-12-26T21:37:20.418Z",
   "source": {
-    "branch": "feat/articles-s4-view-counts-1225",
-    "headAtCapture": "a859ec2e4da6aa141794efd3c6d9cc9ece4673da",
+    "branch": "feature/studio-package-release-20261221",
+    "headAtCapture": "a7d7134c28eb13238ef4559d41fdb6f88cec234c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a642a6dc4d84acfe12ce0b430d97efa3706b228a2434f19cfee22f51d381cd11"
+    "apiSourceSha256": "4ccb8636aabacd85b56df3fd6d33eb7c69823a53c5d2f5d88d0be4879c5294ad"
   },
   "runtimeRoutes": [
     {
@@ -29630,6 +29630,24 @@
       "method": "POST",
       "url": "/v1/admin/signing/grants/:grantId/revoke",
       "path": "/v1/admin/signing/grants/:grantId/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/publisher/studio/prepare",
+      "path": "/v1/publisher/studio/prepare",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/publisher/studio/submit",
+      "path": "/v1/publisher/studio/submit",
       "prefix": "",
       "schema": null,
       "config": null,
