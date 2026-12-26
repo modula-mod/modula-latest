@@ -1563,6 +1563,13 @@
       "excerpt": "throw new Error('GAIA model completion returned no output')"
     },
     {
+      "file": "services/greenfield-api/src/intelligence/plan-claims.ts",
+      "line": 15,
+      "marker": "mock",
+      "classification": "implementation-word-review",
+      "excerpt": "* it ran on the mock-auth governance surface and never touched a real"
+    },
+    {
       "file": "services/greenfield-api/src/mail/newsroom.ts",
       "line": 109,
       "marker": "throw new Error",
@@ -6015,6 +6022,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('GAIA model completion returned no output')"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/plan-claims.ts",
+      "line": 15,
+      "marker": "mock",
+      "classification": "implementation-word-review",
+      "excerpt": "* it ran on the mock-auth governance surface and never touched a real"
     },
     {
       "file": "services/greenfield-api/src/mail/newsroom.ts",

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T15:25:58.538Z",
+  "capturedAt": "2026-12-26T16:09:01.252Z",
   "source": {
-    "branch": "feat/articles-s1-contract-1225",
-    "headAtCapture": "957c0871061a2003723c1e006517063cf6359732",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ac07dba38b2f516741c5ccfbaa4fe4bf48f6f508f18f755df8801fbee045ee75"
+    "branch": "feature/studio-package-release-20261221",
+    "headAtCapture": "048ed51512ae96ac0b542c89ad80de4d83ed0824",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "549aa6119dfb9fca2acb373549623fe4ce803037b00ec24fa0884b4e49e5ccea"
   },
   "runtimeRoutes": [
     {
@@ -7991,6 +7991,24 @@
       "method": "HEAD",
       "url": "/v1/intelligence/missions/:missionId/decisions",
       "path": "/v1/intelligence/missions/:missionId/decisions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -29513,6 +29531,24 @@
       "method": "POST",
       "url": "/v1/admin/signing/grants/:grantId/revoke",
       "path": "/v1/admin/signing/grants/:grantId/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/publisher/studio/prepare",
+      "path": "/v1/publisher/studio/prepare",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/publisher/studio/submit",
+      "path": "/v1/publisher/studio/submit",
       "prefix": "",
       "schema": null,
       "config": null,
