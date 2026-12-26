@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T15:25:58.538Z",
+  "capturedAt": "2026-12-26T16:08:43.661Z",
   "source": {
-    "branch": "feat/articles-s1-contract-1225",
-    "headAtCapture": "957c0871061a2003723c1e006517063cf6359732",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ac07dba38b2f516741c5ccfbaa4fe4bf48f6f508f18f755df8801fbee045ee75"
+    "branch": "gf-principals-m1-1214",
+    "headAtCapture": "3c0290a1c251697500d9e56228e5a7fa8a53b3eb",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "c1540f818e6d6347f8ad3aabafac0ebfb1e5a0f1b34f342117de9765fcefd99d"
   },
   "runtimeRoutes": [
     {
@@ -7991,6 +7991,24 @@
       "method": "HEAD",
       "url": "/v1/intelligence/missions/:missionId/decisions",
       "path": "/v1/intelligence/missions/:missionId/decisions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
       "prefix": "",
       "schema": null,
       "config": null,
