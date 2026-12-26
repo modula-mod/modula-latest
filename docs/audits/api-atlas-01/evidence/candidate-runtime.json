@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T10:14:37.031Z",
+  "capturedAt": "2026-12-26T10:48:55.423Z",
   "source": {
-    "branch": "feat/channels-view-counts-1225",
-    "headAtCapture": "ab1a6ac827667ab667ab0261629047d04df487d1",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "dfab05d8e18b62c118f222e6ec1f7ef3e71587758837175e6ce65766e6f0e910"
+    "branch": "gf-principals-m1-1214",
+    "headAtCapture": "2b394435ff5fd751c3b36dac787e7dd6e15f9f72",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "97593786bc2b30fbc99ce9891bef70bf935aeed07df4c8028abf69400208443c"
   },
   "runtimeRoutes": [
     {
