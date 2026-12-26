@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T16:09:01.252Z",
+  "capturedAt": "2026-12-26T16:18:29.935Z",
   "source": {
     "branch": "feature/studio-package-release-20261221",
-    "headAtCapture": "048ed51512ae96ac0b542c89ad80de4d83ed0824",
+    "headAtCapture": "89f448ce89a22f847bd25b54549e360dc2f5b027",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "549aa6119dfb9fca2acb373549623fe4ce803037b00ec24fa0884b4e49e5ccea"
+    "apiSourceSha256": "fb754bfd60aaa5d5f1eb875ed4da9491bf4e545aa8954782ef2bc8fd349e26da"
   },
   "runtimeRoutes": [
     {
@@ -8271,6 +8271,15 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "path": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
