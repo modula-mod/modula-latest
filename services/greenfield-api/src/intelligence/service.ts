@@ -6,10 +6,12 @@ import type {Database} from '../database/types.js'
 import type {AppConfig} from '../config/index.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {getOrCreateGreenfieldMissionRuntime} from './mission-runtime-binding.js'
+import type {GaiaPlanStep} from '@modula/intelligence-contracts'
+import {projectPlanClaims} from './plan-claims.js'
 import {sessionPrincipal} from './mission-cancel.js'
 import {createGovernedIntelligenceRouter, governedPlannerId, selectGovernedIntelligenceProvider} from './provider-selection.js'
 import {IntelligenceRepository} from './repository.js'
-import type {GreenfieldMissionRuntimeStore} from './mission-runtime-store.js'
+import {GreenfieldMissionRuntimeStore} from './mission-runtime-store.js'
 import type {MissionRuntime} from '@modula/mar-runtime'
 import {redactedPayload, redactMission} from './ledger-privacy/redact.js'
 
@@ -142,6 +144,48 @@ export class GovernedIntelligenceService {
 
   decisions(accountId: string, missionId: string) {
     return this.repository.decisions(accountId, missionId)
+  }
+
+  /** Per-step plan claims with their AKI status (port slice 5). */
+  async planClaims(accountId: string, missionId: string) {
+    const detail = await this.repository.detail(accountId, missionId)
+    // A tombstoned (erased) mission answers from its redacted record
+    // only: no plan is loaded, so every claim degrades to the declined
+    // shape over redacted text. Otherwise the steps come from the
+    // runtime store's plan, which joins each step to its proposal.
+    if (detail.erasure) {
+      return {
+        missionId,
+        claims: projectPlanClaims({
+          mission: detail.mission,
+          // Repository step DTOs carry no proposal link; with the
+          // payloads erased there is nothing more to claim than the
+          // redacted step text itself.
+          steps: detail.steps.map(step => ({
+            id: step.id,
+            order: step.order,
+            description: step.description,
+            capability: 'redacted',
+            dependencies: [],
+            state: step.state,
+          }) as unknown as GaiaPlanStep),
+          proposals: detail.proposals,
+          akiDecisions: detail.akiDecisions,
+          governorDecisions: detail.governorDecisions,
+        }),
+      }
+    }
+    const plan = await new GreenfieldMissionRuntimeStore(this.db).readPlan(missionId)
+    return {
+      missionId,
+      claims: projectPlanClaims({
+        mission: detail.mission,
+        steps: plan?.steps ?? [],
+        proposals: detail.proposals,
+        akiDecisions: detail.akiDecisions,
+        governorDecisions: detail.governorDecisions,
+      }),
+    }
   }
 
   approvals(accountId: string, missionId: string) {
