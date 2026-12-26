@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T10:48:10.237Z",
+  "capturedAt": "2026-12-26T11:04:12.034Z",
   "source": {
-    "branch": "fix/admin-content-atlas-20261225",
-    "headAtCapture": "97c41aed0174241aa97432e0986617e8a71702ae",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "dfab05d8e18b62c118f222e6ec1f7ef3e71587758837175e6ce65766e6f0e910"
+    "branch": "feat/channels-notifications-1225",
+    "headAtCapture": "3125d44fd5467e827fda6ca9b9551aef39d2fc55",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "0254ef37ff8461edd50a38726e54c163902aed7f98baf2bcdada84760c744b16"
   },
   "runtimeRoutes": [
     {
@@ -11572,6 +11572,33 @@
       "method": "DELETE",
       "url": "/v1/channels/:channelId/follow",
       "path": "/v1/channels/:channelId/follow",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/channels/:channelId/notification-preference",
+      "path": "/v1/channels/:channelId/notification-preference",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/channels/:channelId/notification-preference",
+      "path": "/v1/channels/:channelId/notification-preference",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/channels/:channelId/notification-preference",
+      "path": "/v1/channels/:channelId/notification-preference",
       "prefix": "",
       "schema": null,
       "config": null,

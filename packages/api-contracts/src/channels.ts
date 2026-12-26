@@ -44,15 +44,41 @@ export type BroadcastChannelDto = {
   messageCount: number
   followed: boolean
   owned: boolean
+  /**
+   * The viewer's per-channel notification preference (migration 193),
+   * present only when the viewer follows the channel; null for
+   * non-followers, the owner and anonymous viewers, so clients can render
+   * the level/mute state without an extra call.
+   */
+  notificationPreference: BroadcastChannelNotificationPreference | null
   version: number
   createdAt: string
   updatedAt: string
+}
+
+/**
+ * Per-follower channel notification preference (migration 193, stored on
+ * the follows row). `level` decides which announcements notify:
+ * 'all' — every announcement; 'highlights' — only pinned, poll or media
+ * (photo/video/voice) announcements, never plain text; 'none' — never.
+ * `muted` is the channel mute state: it suppresses ALL notifications
+ * while set, whatever the level, and unmuting restores the level — which
+ * is why mute is a separate flag and not folded into level 'none'.
+ */
+export type BroadcastChannelNotificationLevel = 'all' | 'highlights' | 'none'
+
+export type BroadcastChannelNotificationPreference = {
+  channelId: string
+  level: BroadcastChannelNotificationLevel
+  muted: boolean
 }
 
 export type BroadcastChannelFollowState = {
   channelId: string
   followed: boolean
   followerCount: number
+  /** The viewer's notification preference when following; null when not following. */
+  notificationPreference: BroadcastChannelNotificationPreference | null
 }
 
 export type BroadcastChannelMediaDto = {

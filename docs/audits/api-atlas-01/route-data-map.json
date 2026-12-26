@@ -6904,6 +6904,37 @@
       "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
     ]
   },
+  "GET /v1/channels/:channelId/notification-preference": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/service.ts#getNotificationPreference",
+      "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel"
+    ]
+  },
+  "PUT /v1/channels/:channelId/notification-preference": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [
+      "channel",
+      "greenfield_broadcast_channel_follows"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
+      "services/greenfield-api/src/domains/channels/service.ts#setNotificationPreference"
+    ]
+  },
   "GET /v1/collect/links": {
     "reads": [
       "greenfield_collect_links"
