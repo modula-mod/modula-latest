@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T16:08:43.661Z",
+  "capturedAt": "2026-12-26T16:18:10.699Z",
   "source": {
     "branch": "gf-principals-m1-1214",
-    "headAtCapture": "3c0290a1c251697500d9e56228e5a7fa8a53b3eb",
+    "headAtCapture": "9502e38c2515cc32ebb37e11977d4fa5cf6021f4",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "c1540f818e6d6347f8ad3aabafac0ebfb1e5a0f1b34f342117de9765fcefd99d"
+    "apiSourceSha256": "707936d9e536a3abf11d183658e07bb822ee358c8255747ec4103916a13dcb89"
   },
   "runtimeRoutes": [
     {
@@ -8271,6 +8271,15 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "path": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

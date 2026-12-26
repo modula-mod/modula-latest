@@ -9,18 +9,18 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "gf-principals-m1-1214",
-      "sourceSha256": "c1540f818e6d6347f8ad3aabafac0ebfb1e5a0f1b34f342117de9765fcefd99d",
-      "capturedAt": "2026-12-26T16:08:43.661Z",
-      "routeCount": 2014
+      "sourceSha256": "707936d9e536a3abf11d183658e07bb822ee358c8255747ec4103916a13dcb89",
+      "capturedAt": "2026-12-26T16:18:10.699Z",
+      "routeCount": 2015
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 2014,
-    "applicationRuntimeRoutes": 1422,
-    "mappedApplicationRoutes": 1422,
+    "runtimeMethodRoutes": 2015,
+    "applicationRuntimeRoutes": 1423,
+    "mappedApplicationRoutes": 1423,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1422,
+    "sourceRoutes": 1423,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 592,
     "frameworkRoutes": [
@@ -2986,7 +2986,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "2014 = 1422 application + 592 framework-derived"
+    "equation": "2015 = 1423 application + 592 framework-derived"
   },
   "routes": [
     {
@@ -89249,7 +89249,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
-        "line": 167
+        "line": 180
       },
       "handler": "inline",
       "controllerServices": [
@@ -89351,7 +89351,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
-        "line": 173
+        "line": 186
       },
       "handler": "inline",
       "controllerServices": [
@@ -89450,7 +89450,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
-        "line": 93
+        "line": 94
       },
       "handler": "inline",
       "controllerServices": [
@@ -89554,6 +89554,101 @@
       "contract": null
     },
     {
+      "id": "POST /v1/intelligence/nodus/kaizen/gate/evaluate",
+      "domain": "Intelligence",
+      "method": "POST",
+      "effectiveRoute": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
+        "line": 117
+      },
+      "handler": "inline",
+      "controllerServices": [],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "not evident in the route handler; inspect downstream service",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [],
+        "evidence": [],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/kaizen-gates.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "GET /v1/intelligence/nodus/kaizen/proposals",
       "domain": "Intelligence",
       "method": "GET",
@@ -89563,7 +89658,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
-        "line": 112
+        "line": 125
       },
       "handler": "inline",
       "controllerServices": [
@@ -89639,6 +89734,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/kaizen-gates.integration.test.ts",
           "services/greenfield-api/tests/nodus-kaizen.test.ts"
         ]
       },
@@ -89662,7 +89758,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
-        "line": 122
+        "line": 135
       },
       "handler": "inline",
       "controllerServices": [
@@ -89738,6 +89834,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/kaizen-gates.integration.test.ts",
           "services/greenfield-api/tests/nodus-kaizen.test.ts"
         ]
       },
@@ -89761,7 +89858,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
-        "line": 135
+        "line": 148
       },
       "handler": "inline",
       "controllerServices": [
@@ -89852,6 +89949,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/kaizen-gates.integration.test.ts",
           "services/greenfield-api/tests/nodus-kaizen.test.ts"
         ]
       },
@@ -89875,7 +89973,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
-        "line": 148
+        "line": 161
       },
       "handler": "inline",
       "controllerServices": [
@@ -89957,6 +90055,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/kaizen-gates.integration.test.ts",
           "services/greenfield-api/tests/nodus-kaizen.test.ts"
         ]
       },
@@ -89980,7 +90079,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
-        "line": 65
+        "line": 66
       },
       "handler": "inline",
       "controllerServices": [
@@ -90079,7 +90178,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/intelligence/kaizen/routes.ts",
-        "line": 71
+        "line": 72
       },
       "handler": "inline",
       "controllerServices": [
