@@ -12,5 +12,5 @@ ALTER TABLE greenfield_broadcast_channel_follows
   DROP COLUMN IF EXISTS muted,
   DROP COLUMN IF EXISTS notification_level;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '190')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '192')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
