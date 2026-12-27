@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/studio-from-main-20261227",
-      "sourceSha256": "ab05f1cc8ccf09026fc461745d1aca547f80a01d74adbe079555a11c6eb9865c",
-      "capturedAt": "2026-12-27T11:08:15.109Z",
+      "branch": "feature/studio-package-release-20261221",
+      "sourceSha256": "49dd5401aad5d9206fd38312c0f9d2f2bfda4e11d37d1eba6f48182f068ea715",
+      "capturedAt": "2026-12-27T21:31:22.848Z",
       "routeCount": 2027
     },
     "status": "PASS"

@@ -18,7 +18,10 @@ export type StudioRecipe = {
   title: string; items: string[]; repository: string; contact: string; notes: string
 }
 
-export function parseStudioRecipe(value: unknown): StudioRecipe {
+// The Debug host requires three numeric components. Only an unsigned,
+// private preview can use this reserved version. All release calls stay beta-only.
+const betaVersion = /^(?:0|[1-9]\d{0,6})(?:\.(?:0|[1-9]\d{0,6})){2}-beta\.(?:0|[1-9]\d{0,6})$/
+export function parseStudioRecipe(value: unknown, channel: 'private' | 'beta' = 'beta'): StudioRecipe {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid('Enter package details')
   const obj = value as Record<string, unknown>
   const field = (key: string, limit: number, pattern: RegExp) => {
@@ -39,13 +42,14 @@ export function parseStudioRecipe(value: unknown): StudioRecipe {
     kind: obj.kind, repository, items: obj.items.slice(),
     productId: field('productId', 96, /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$/),
     publisherId: field('publisherId', 96, /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/),
-    version: field('version', 42, /^(?:0|[1-9]\d{0,6})(?:\.(?:0|[1-9]\d{0,6})){2}-beta\.(?:0|[1-9]\d{0,6})$/),
+    version: channel === 'private' && obj.version === '0.0.0' ? '0.0.0' : field('version', 42, betaVersion),
     title: field('title', 72, text), contact: field('contact', 180, /^[^\p{C}]*$/u),
     notes: field('notes', 500, /^[^\p{C}]*$/u),
   }
 }
 
 export function checkBeta(input: StudioRecipe) {
+  if (!betaVersion.test(input.version)) return invalid('Choose a beta version before preparing a release')
   if (!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i.test(input.contact) || /example\.(com|org|net)/i.test(input.contact)) {
     return invalid('Supply a real HTTPS page with support, privacy, documentation and contact details')
   }

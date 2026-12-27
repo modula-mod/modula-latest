@@ -85,6 +85,8 @@ Issue a short-lived GitHub App installation credential limited to the selected p
 
 ## Try it in an isolated environment
 
+For a private iPhone checklist only, enable **iPhone test build**. The private preparation endpoint accepts the reserved version `0.0.0` and returns only the development archive and its checksum. There is no release adapter, publication receipt, signing request or GitHub write. The release parser rejects that version even with a valid beta digest. Turn off the option to return to the original beta details and build a separate candidate.
+
 1. Under **My publishing** on the signing site or **Developer Studio** on iOS, choose **Create a module or panel**. Use your publisher, a new product ID, a repository, version such as 0.1.0-beta.1 and up to 32 items. Only include content suitable for the MIT licence. Build privately, download and check the unsigned .modula file.
 2. Choose **Set up this product**. Create a Private product for owners or Beta for testers with install codes. Connect the repository, verify control, request activation and obtain a valid publisher grant. The verified source must match the configured private repository and default branch.
 3. Enter an HTTPS support and privacy page and meaningful release notes. Check the beta candidate, confirm your identity and compare the tag, revision and archive SHA-256 before submitting. Private staging creates an unsigned prerelease visible to repository readers. The tag pins the source baseline. The package includes the recipe and a template digest. It does not claim that arbitrary repository code was compiled.

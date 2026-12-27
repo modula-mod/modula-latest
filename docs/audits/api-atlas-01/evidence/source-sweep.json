@@ -2047,7 +2047,7 @@
     },
     {
       "file": "services/greenfield-api/src/publisher/studio-package.ts",
-      "line": 52,
+      "line": 56,
       "marker": "TODO",
       "classification": "source-marker-review",
       "excerpt": "if (input.notes.length < 20 || /generated|not published|TODO|scaffold/i.test(input.notes)) return invalid('Describe this beta in at least 20 characters')"
@@ -6522,7 +6522,7 @@
     },
     {
       "file": "services/greenfield-api/src/publisher/studio-package.ts",
-      "line": 52,
+      "line": 56,
       "marker": "TODO",
       "classification": "source-marker-review",
       "excerpt": "if (input.notes.length < 20 || /generated|not published|TODO|scaffold/i.test(input.notes)) return invalid('Describe this beta in at least 20 characters')"

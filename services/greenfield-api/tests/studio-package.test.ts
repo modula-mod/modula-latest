@@ -19,6 +19,25 @@ describe('Studio package boundaries', () => {
     }
   })
 
+  it('reserves 0.0.0 for private iPhone testing without creating release material', () => {
+    for (const kind of ['module', 'panel']) {
+      const input = {...recipe, kind, version: '0.0.0'}
+      expect(() => parseStudioRecipe(input)).toThrow()
+      expect(() => parseStudioRecipe({...input, version: '1.0.0'}, 'private')).toThrow()
+      const preview = parseStudioRecipe(input, 'private')
+      expect(() => buildStudioPackage(preview, studioFixture(), source)).toThrow()
+      const {archive, packageBytes, provenance} = buildStudioPackage(preview, studioFixture())
+      expect(packageBytes).toBeNull()
+      expect(provenance).toBeNull()
+      const files = readTarGz(archive, {maxUncompressedBytes: 16 * 1024 * 1024})
+      expect(files.has('module.manifest.json')).toBe(false)
+      const product = JSON.parse(files.get('modula.product.json')!.toString())
+      expect(product.identity).toMatchObject({kind, status: 'development', visibility: 'private', version: '0.0.0'})
+      expect(product.release.channel).toBe('development')
+      expect(product.source.releaseTag).toBeUndefined()
+    }
+  })
+
   it('refuses a panel adapter that requests a host or contributes to another product', () => {
     const {packageBytes} = buildStudioPackage(parseStudioRecipe(recipe), studioFixture(), source)
     const members = readTarGz(packageBytes!, {maxUncompressedBytes: 16 * 1024 * 1024})

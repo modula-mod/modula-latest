@@ -1031,6 +1031,13 @@ describeIfDb('BUILDER-01 publisher release console', () => {
           expect((await api(owner.token, 'POST', prepare, request)).statusCode).toBeGreaterThanOrEqual(400)
           studio.privacy(true)
         } else {
+          const device = {recipe: {...recipe, version: '0.0.0'}, beta: false}
+          const preview = await api(owner.token, 'POST', prepare, device)
+          expect(preview.statusCode).toBe(200)
+          expect(Object.keys(preview.json().data).sort()).toEqual(['archive', 'sha256'])
+          expect((await api(otherPublisher.token, 'POST', prepare, device)).statusCode).toBe(403)
+          expect((await api(owner.token, 'POST', prepare, {...device, beta: true})).statusCode).toBe(400)
+          expect(studio.writes()).toBe(before)
           const panel = await api(owner.token, 'POST', prepare, {recipe: {...recipe, kind: 'panel'}, beta: false})
           expect(panel.statusCode, panel.body.slice(0, 280)).toBe(200)
           expect(panel.json().data.reviewSha256).toBeUndefined()
@@ -1055,6 +1062,14 @@ describeIfDb('BUILDER-01 publisher release console', () => {
         expect(weak.json()).toMatchObject({ok: false, error: {code: 'STEP_UP_REQUIRED'}})
         await setupDb.updateTable('greenfield_sessions').set({authentication_strength: 'strong', recent_authentication_at: new Date()})
           .where('account_id', '=', owner.accountId).execute()
+        if (!fromMain) {
+          // A fresh step-up and a genuine reviewed beta digest cannot promote 0.0.0.
+          const device = {recipe: {...recipe, version: '0.0.0'}}
+          for (const beta of [true, false]) {
+            const refused = await api(owner.token, 'POST', submit, {...device, beta, reviewSha256})
+            expect(refused.statusCode).toBe(400)
+          }
+        }
         if (fromMain) {
           expect(result.json().data.commit).toEqual(BUILDER_TEST_COMMIT)
           const direct = await api(owner.token, 'POST', '/v1/publisher/modules/' + productId + '/release-jobs',

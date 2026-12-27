@@ -136,7 +136,7 @@ export class StudioReleaseService {
       if (!bound) return mainChanged()
       return job.state === 'created' ? this.jobs.validate(accountId, job.jobId) : job
     }
-    const input = parseStudioRecipe(body.recipe)
+    const input = parseStudioRecipe(body.recipe, !submit && body.beta === false ? 'private' : 'beta')
     if (typeof body.beta !== 'boolean' || (submit && (!body.beta || typeof body.reviewSha256 !== 'string'))) {
       return consoleError('INVALID_REQUEST', 'Choose private or review beta before submitting')
     }

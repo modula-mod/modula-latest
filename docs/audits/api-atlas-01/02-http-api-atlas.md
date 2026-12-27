@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-27T11:08:15.109Z for branch `feature/studio-from-main-20261227`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-27T21:31:22.848Z for branch `feature/studio-package-release-20261221`; this does not claim deployment.
 
 - Runtime method routes: 2027
 - Application routes: 1432
