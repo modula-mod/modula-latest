@@ -135,7 +135,7 @@ export function buildStudioPackage(input: StudioRecipe, template: Buffer, source
   return {archive, packageBytes, packageFile, provenance, releaseTag, frontendSha256}
 }
 
-function releaseAdapter(input: StudioRecipe, source: Source, releaseTag: string, releaseAssetName: string) {
+export function releaseAdapter(input: Pick<StudioRecipe, 'version' | 'publisherId' | 'productId' | 'title' | 'notes' | 'repository' | 'kind'>, source: Source, releaseTag: string, releaseAssetName: string) {
   const {version, publisherId, productId, title, notes, repository} = input
   const manifest = {
     manifestVersion: 2, standardVersion: '2.1.0', sectionVersions: createDefaultModuleSectionVersions(),

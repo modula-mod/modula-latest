@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto'
+import {readTarGz} from '../../src/lib/tar-gz.js'
 import {readFileSync} from 'node:fs'
 import {studioDigest} from '../../src/publisher/studio-package.js'
 import {BUILDER_TEST_COMMIT, BUILDER_TEST_REPOSITORY, type FixtureGithubSource} from './builder-release-fixture.js'
@@ -42,10 +44,15 @@ export function studioGitHub(source: FixtureGithubSource) {
   let bytes = new Map<string, Buffer>()
   let writes = 0
   let privateRepo = true
+  let main: ReturnType<typeof mainTransport> | undefined
   const transport: typeof fetch = async (target, init) => {
     const url = new URL(String(target))
     const path = url.pathname.slice(('/repos/' + BUILDER_TEST_REPOSITORY).length)
     if (!url.pathname.startsWith('/repos/' + BUILDER_TEST_REPOSITORY) || init?.redirect !== 'error') throw Error('Wrong source')
+    if (main) {
+      if (init.method !== 'GET') throw Error('Read-only repository')
+      return main.read(path, privateRepo)
+    }
     if (!path) return Response.json({full_name: BUILDER_TEST_REPOSITORY, id: 7654321, private: privateRepo, default_branch: 'main'})
     if (path === '/commits/main') return Response.json({sha: BUILDER_TEST_COMMIT})
     if (path.startsWith('/releases/tags/')) {
@@ -74,5 +81,28 @@ export function studioGitHub(source: FixtureGithubSource) {
     }
     throw Error('Unexpected request')
   }
-  return {transport, writes: () => writes, privacy: (value: boolean) => { privateRepo = value }}
+  return {transport, setMain: (value?: ReturnType<typeof mainTransport>) => { main = value }, writes: () => writes, privacy: (value: boolean) => { privateRepo = value }}
+}
+
+// A real Git blob identity for each file. No release tag, assets or legacy release source.
+export function mainTransport(archive: Buffer) {
+  const files = readTarGz(archive, {maxUncompressedBytes: 50_000_000})
+  const blobs = new Map<string, Buffer>()
+  const tree = [...files].map(([path, bytes]) => {
+    const sha = createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex')
+    blobs.set(sha, bytes)
+    return {path, type: 'blob', mode: '100644', size: bytes.length, sha}
+  })
+  const ref = {type: 'commit', sha: BUILDER_TEST_COMMIT}
+  const treeSha = 'b'.repeat(40)
+  return {ref, tree, blobs, read(path: string, privateRepo: boolean) {
+    if (!path) return Response.json({full_name: BUILDER_TEST_REPOSITORY, id: 7654321, private: privateRepo, archived: false, default_branch: 'main'})
+    if (path === '/git/ref/heads/main') return Response.json({ref: 'refs/heads/main', object: ref})
+    if (path === '/git/commits/' + ref.sha) return Response.json({sha: ref.sha, tree: {sha: treeSha}})
+    if (path === '/git/trees/' + treeSha) return Response.json({sha: treeSha, truncated: false, tree})
+    const sha = path.split('/').at(-1)!
+    const bytes = blobs.get(sha)
+    if (!bytes || path !== '/git/blobs/' + sha) throw Error('Unexpected request')
+    return Response.json({sha, size: bytes.length, encoding: 'base64', content: bytes.toString('base64')})
+  }}
 }

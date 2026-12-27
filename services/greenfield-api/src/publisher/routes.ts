@@ -96,10 +96,10 @@ export async function registerPublisherConsoleRoutes(
     ...(config.rateLimitEnabled ? {config: {rateLimit: {max: 10, timeWindow: '1 minute'}}} : {}),
   }
   app.post('/v1/publisher/studio/prepare', studioWrite, handle(async (accountId, request) => ({
-    data: await studio.run(accountId, releaseJobBody(request, ['recipe', 'beta']), false),
+    data: await studio.run(accountId, releaseJobBody(request, ['recipe', 'mainProductId', 'beta']), false),
   })))
   app.post('/v1/publisher/studio/submit', studioWrite, handle(async (accountId, request) => ({
-    status: 202, data: await studio.run(accountId, releaseJobBody(request, ['recipe', 'beta', 'reviewSha256']), true),
+    status: 202, data: await studio.run(accountId, releaseJobBody(request, ['recipe', 'mainProductId', 'beta', 'reviewSha256']), true),
   }), true))
 
   app.get('/v1/publisher/modules', routeConfig.profileConfig, handle(async accountId => ({data: await service.listModules(accountId)})))
@@ -154,7 +154,7 @@ export async function registerPublisherConsoleRoutes(
   // Same source as HTTP listing, same database queue as HTTP validate/publish.
   // Production keeps its separate runner process and default publishRelease.
   return options ? new PublisherReleaseJobRunner(db, new PublisherReleaseJobProcessor(db, {
-    source, config, githubEnabled: config.moduleGithubSyncEnabled, publish: options.publisher,
+    source, config, studioTransport: options.studioTransport, githubEnabled: config.moduleGithubSyncEnabled, publish: options.publisher,
     signingProvider: options.signingProvider,
   }), {workerId: 'publisher-console-test-runner'}) : undefined
 }

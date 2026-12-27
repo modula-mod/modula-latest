@@ -6,6 +6,7 @@ import {GreenfieldGithubReleaseSyncService, type GithubReleaseSource} from '../m
 import {consoleError, PublisherConsoleError} from './release-job-core.js'
 import type {PublisherReleaseConsoleService} from './release-job-service.js'
 import {PublisherOnlineSigningAuthority} from './signing-authority.js'
+import {mainChanged, prepareMainBuild} from './studio-main.js'
 import {buildStudioPackage, checkBeta, parseStudioRecipe, studioDigest, studioTemplate, type StudioRecipe} from './studio-package.js'
 
 type Target = {publisherId: string; productId: string; repository: string; repositoryId: string
@@ -118,6 +119,23 @@ export class StudioReleaseService {
   }
 
   async run(accountId: string, body: Record<string, unknown>, submit: boolean) {
+    if (Object.hasOwn(body, 'mainProductId')) {
+      if (Object.hasOwn(body, 'recipe') || typeof body.beta !== 'boolean' ||
+          (submit && (!body.beta || typeof body.reviewSha256 !== 'string'))) {
+        return consoleError('INVALID_REQUEST', 'Choose one source and review the exact beta before submission')
+      }
+      const sync = new GreenfieldGithubReleaseSyncService(this.db, this.reader)
+      const result = await prepareMainBuild(this.db, this.config, sync, accountId, body.mainProductId, body.beta, this.transport)
+      if (!submit) return {...result.summary, archive: result.archive.toString('base64')}
+      if (!result.verified || body.reviewSha256 !== result.reviewSha256) return mainChanged()
+      const {repository, productId, releaseTag} = result.verified
+      const {job} = await this.jobs.createMainJob(accountId, productId, repository, releaseTag, result.key)
+      const bound = await this.db.selectFrom('greenfield_publisher_release_jobs').select('job_id')
+        .where('job_id', '=', job.jobId).where('created_by_account_id', '=', accountId)
+        .where('idempotency_key', '=', result.key).executeTakeFirst()
+      if (!bound) return mainChanged()
+      return job.state === 'created' ? this.jobs.validate(accountId, job.jobId) : job
+    }
     const input = parseStudioRecipe(body.recipe)
     if (typeof body.beta !== 'boolean' || (submit && (!body.beta || typeof body.reviewSha256 !== 'string'))) {
       return consoleError('INVALID_REQUEST', 'Choose private or review beta before submitting')

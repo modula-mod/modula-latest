@@ -296,6 +296,29 @@ export class GreenfieldGithubReleaseSyncService {
     if (!packageAsset) throw moduleError('VALIDATION_FAILED', `Release is missing package ${provenance.packageFile}`)
     if (packageAsset.digest && packageAsset.digest !== `sha256:${provenance.packageChecksum}`) throw moduleError('VALIDATION_FAILED', 'GitHub asset digest does not match the provenance package checksum')
     const packageBytes = await this.source.downloadAsset(packageAsset, GITHUB_SYNC_LIMITS.maxPackageBytes)
+    return this.verifyPackage(repository, releaseTag, provenance, packageBytes, checks)
+  }
+
+  /** For the release preparer only. Never accept these bytes from an HTTP upload
+   * or a sync request. Its read-only builder independently observed main. */
+  verifyMainBuild(input: {repository: string; releaseTag: string; commit: string; provenance: Buffer; packageBytes: Buffer}) {
+    const {repository, releaseTag, commit, packageBytes} = input
+    const provenance = parseProvenance(input.provenance)
+    if (provenance.signature || provenance.repository !== repository || provenance.releaseTag !== releaseTag ||
+        provenance.releaseCommit !== commit || !/^modula-main-[a-f0-9]{40}-[a-f0-9]{64}$/.test(releaseTag) ||
+        !releaseTag.startsWith('modula-main-' + commit + '-') || packageBytes.length > GITHUB_SYNC_LIMITS.maxPackageBytes ||
+        input.provenance.length > GITHUB_SYNC_LIMITS.maxProvenanceBytes) {
+      throw moduleError('VALIDATION_FAILED', 'Main build provenance mismatch')
+    }
+    const result = this.verifyPackage(repository, releaseTag, provenance, packageBytes, ['provenance.identity', 'main.commit'])
+    if (!result.checks.includes('reactNative.bundles') || releaseChannelFromMps(result.mpsBytes) !== 'beta' ||
+        JSON.parse(result.mpsBytes.toString()).source.commit !== commit) {
+      throw moduleError('VALIDATION_FAILED', 'Expected a main-bound React Native beta')
+    }
+    return result
+  }
+
+  private verifyPackage(repository: string, releaseTag: string, provenance: Provenance, packageBytes: Buffer, checks: string[]): VerifiedGithubRelease {
     const packageSha256 = sha256(packageBytes)
     if (packageSha256 !== provenance.packageChecksum) throw moduleError('VALIDATION_FAILED', 'Release package checksum does not match provenance')
     checks.push('package.sha256')

@@ -1,8 +1,8 @@
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {studioFixture, studioGitHub} from './helpers/studio-fixture.js'
-import {studioDigest} from '../src/publisher/studio-package.js'
+import {mainTransport, studioFixture, studioGitHub} from './helpers/studio-fixture.js'
+import {buildStudioPackage, studioDigest} from '../src/publisher/studio-package.js'
 import {randomUUID} from 'node:crypto'
 import pg from 'pg'
 import {sql} from 'kysely'
@@ -987,7 +987,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
         .toContain('publication_authorized')
     })
 
-    it.each(['module', 'panel'])('prepares, stages and independently verifies an RN %s through the authenticated Studio routes', async kind => {
+    it.each([["module", false], ["panel", false], ["module", true], ["panel", true]] as const)('verifies, publishes and installs an RN %s through Studio (from main %s)', async (kind, fromMain) => {
       const productId = kind === 'module' ? BUILDER_TEST_MODULE_ID : BUILDER_TEST_MODULE_ID + '-panel'
       const before = studio.writes()
       const dir = mkdtempSync(join(tmpdir(), 'studio-release-'))
@@ -996,34 +996,48 @@ describeIfDb('BUILDER-01 publisher release console', () => {
       const target = {repositoryId: '7654321', repository: BUILDER_TEST_REPOSITORY, productId,
         publisherId: BUILDER_TEST_PUBLISHER_ID, templateSha256, tokenFile: join(dir, 'token'), licenceEvidence: 'studio-disposable-licence'}
       writeFileSync(target.tokenFile, 'studio-disposable-token')
-      writeFileSync(join(dir, 'targets'), JSON.stringify([target]))
+      writeFileSync(join(dir, 'targets'), JSON.stringify([{...target, kind, allowBeta: true, firstParty: false}]))
       writeFileSync(join(dir, 'template'), template)
       const env: Record<string, string> = {MODULA_STUDIO_TEMPLATE_FILE: join(dir, 'template'), MODULA_STUDIO_TEMPLATE_SHA256: templateSha256,
-        MODULA_STUDIO_TARGETS_FILE: join(dir, 'targets'), MODULA_ONLINE_SIGNING_ENABLED: 'true'}
+        MODULA_STUDIO_MAIN_TARGETS_FILE: join(dir, 'targets'), MODULA_STUDIO_TARGETS_FILE: join(dir, 'targets'), MODULA_ONLINE_SIGNING_ENABLED: 'true'}
       const old = Object.entries(env).map(([name]) => [name, process.env[name]] as const)
       Object.assign(process.env, env)
       try {
         const recipe = {productId, publisherId: BUILDER_TEST_PUBLISHER_ID,
           title: 'Weekend packing', kind, repository: BUILDER_TEST_REPOSITORY, items: ['Lunch', 'Tickets'],
-          version: '2.0.0-beta.1', notes: 'Check the essentials for a weekend outdoors.', contact: 'https://modula.digital'}
+          version: fromMain ? '2.0.0-beta.2' : '2.0.0-beta.1', notes: 'Check the essentials for a weekend outdoors.', contact: 'https://modula.digital'}
         const prepare = '/v1/publisher/studio/prepare'
         const submit = '/v1/publisher/studio/submit'
-        const request = {recipe, beta: true}
+        const tree = mainTransport(buildStudioPackage(recipe, template, {
+          commit: BUILDER_TEST_COMMIT, firstParty: false, licenceEvidence: target.licenceEvidence,
+        }).archive)
+        if (fromMain) studio.setMain(tree)
+        const request = fromMain ? {mainProductId: productId, beta: true} : {recipe, beta: true}
         expect((await api(null, 'POST', prepare, request)).statusCode).toBe(401)
         expect((await api(otherPublisher.token, 'POST', prepare, request)).statusCode).toBe(403)
-        const panel = await api(owner.token, 'POST', prepare, {recipe: {...recipe, kind: 'panel'}, beta: false})
-        expect(panel.statusCode, panel.body.slice(0, 280)).toBe(200)
-        expect(panel.json().data.reviewSha256).toBeUndefined()
-        expect((await api(owner.token, 'POST', prepare, {recipe: {...recipe, kind: kind === 'panel' ? 'module' : 'panel'}, beta: true})).statusCode).toBe(403)
-        studio.privacy(false)
-        expect((await api(owner.token, 'POST', prepare, request)).statusCode).toBeGreaterThanOrEqual(400)
-        studio.privacy(true)
-        const pin = process.env.MODULA_STUDIO_TEMPLATE_SHA256
-        process.env.MODULA_STUDIO_TEMPLATE_SHA256 = 'f'.repeat(64)
-        try {
-          const staleTemplate = await api(owner.token, 'POST', prepare, request)
-          expect(staleTemplate.json().error.details.publisherConsoleCode).toBe('SIGNING_NOT_CONFIGURED')
-        } finally { process.env.MODULA_STUDIO_TEMPLATE_SHA256 = pin }
+        if (fromMain) {
+          expect((await api(owner.token, 'POST', prepare, {...request, recipe})).statusCode).toBe(400)
+          const local = await api(owner.token, 'POST', prepare, {...request, beta: false})
+          expect(local.statusCode, local.body.slice(0, 340)).toBe(200)
+          expect(local.json().data.reviewSha256).toBeUndefined()
+          studio.privacy(false)
+          expect((await api(owner.token, 'POST', prepare, request)).statusCode).toBeGreaterThanOrEqual(400)
+          studio.privacy(true)
+        } else {
+          const panel = await api(owner.token, 'POST', prepare, {recipe: {...recipe, kind: 'panel'}, beta: false})
+          expect(panel.statusCode, panel.body.slice(0, 280)).toBe(200)
+          expect(panel.json().data.reviewSha256).toBeUndefined()
+          expect((await api(owner.token, 'POST', prepare, {recipe: {...recipe, kind: kind === 'panel' ? 'module' : 'panel'}, beta: true})).statusCode).toBe(403)
+          studio.privacy(false)
+          expect((await api(owner.token, 'POST', prepare, request)).statusCode).toBeGreaterThanOrEqual(400)
+          studio.privacy(true)
+          const pin = process.env.MODULA_STUDIO_TEMPLATE_SHA256
+          process.env.MODULA_STUDIO_TEMPLATE_SHA256 = 'f'.repeat(64)
+          try {
+            const staleTemplate = await api(owner.token, 'POST', prepare, request)
+            expect(staleTemplate.json().error.details.publisherConsoleCode).toBe('SIGNING_NOT_CONFIGURED')
+          } finally { process.env.MODULA_STUDIO_TEMPLATE_SHA256 = pin }
+        }
         const result = await api(owner.token, 'POST', prepare, request)
         expect(result.statusCode, result.body.slice(0, 280)).toBe(200)
         const {reviewSha256, packageSha256} = result.json().data
@@ -1034,7 +1048,17 @@ describeIfDb('BUILDER-01 publisher release console', () => {
         expect(weak.json()).toMatchObject({ok: false, error: {code: 'STEP_UP_REQUIRED'}})
         await setupDb.updateTable('greenfield_sessions').set({authentication_strength: 'strong', recent_authentication_at: new Date()})
           .where('account_id', '=', owner.accountId).execute()
-        expect((await api(owner.token, 'POST', submit, {...send, recipe: {...recipe, items: ['Changed']}})).statusCode).toBe(409)
+        if (fromMain) {
+          expect(result.json().data.commit).toEqual(BUILDER_TEST_COMMIT)
+          const direct = await api(owner.token, 'POST', '/v1/publisher/modules/' + productId + '/release-jobs',
+            {sourceRepository: BUILDER_TEST_REPOSITORY, releaseTag: result.json().data.releaseTag})
+          expect(consoleCode(direct)).toBe('INVALID_SOURCE_RELEASE')
+          tree.ref.sha = 'e'.repeat(40)
+          expect((await api(owner.token, 'POST', submit, send)).statusCode).toBe(409)
+          tree.ref.sha = BUILDER_TEST_COMMIT
+        } else {
+          expect((await api(owner.token, 'POST', submit, {...send, recipe: {...recipe, items: ['Changed']}})).statusCode).toBe(409)
+        }
         expect(studio.writes()).toBe(before)
         const submitted = await api(owner.token, 'POST', submit, send)
         expect(submitted.statusCode, submitted.body.slice(0, 340)).toBe(202)
@@ -1045,7 +1069,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
         expect(approved.preview.digests.package).toBe(packageSha256)
         const replay = await api(owner.token, 'POST', submit, send)
         expect(replay.json().data).toMatchObject({jobId, state: 'ready_for_signing'})
-        expect(studio.writes()).toBe(before + 1)
+        expect(studio.writes()).toBe(fromMain ? before : before + 1)
         const sign = await api(owner.token, 'POST', '/v1/publisher/release-jobs/' + jobId + '/sign', {})
         expect(sign.statusCode, sign.body.slice(0, 320)).toBe(202)
         await drain()
@@ -1085,6 +1109,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
         expect(studioDigest(download.rawPayload)).toBe(packageSha256)
         expect(requestLogs.join('')).not.toContain('studio-disposable-token')
       } finally {
+        studio.setMain()
         studio.privacy(true)
         for (const [name, value] of old) {
           if (value === undefined) delete process.env[name]

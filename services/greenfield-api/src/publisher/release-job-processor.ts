@@ -21,7 +21,9 @@ import {ModuleDomainError} from '../modules/module-errors.js'
 import {GreenfieldModulePermissionService} from '../modules/permission-service.js'
 import {GreenfieldModuleReleaseService} from '../modules/release-service.js'
 import {GreenfieldPublisherSigningKeyService, approvalFactsSha256, buildPublisherReleaseApprovalFacts, buildPublisherReleaseStatement, normalizeSignatureInput, statementBytes, type PublisherReleaseApprovalFacts} from '../modules/release-signing.js'
-import {appendLog, appendSigningAudit, isUniqueViolation, loadJob, transitionJob, type ReleaseJobRow} from './release-job-core.js'
+import {mainChanged, prepareMainBuild} from './studio-main.js'
+import {mainPrefix} from './studio-main-source.js'
+import {PublisherConsoleError, appendLog, appendSigningAudit, isUniqueViolation, loadJob, transitionJob, type ReleaseJobRow} from './release-job-core.js'
 import {PublisherConsoleError} from './release-job-core.js'
 import {PublisherOnlineSigningAuthority} from './signing-authority.js'
 import {SigningProviderError, type PublisherSigningProvider} from './signing-provider.js'
@@ -35,6 +37,7 @@ export type ReleasePublisher = (moduleId: string, version: string) => Promise<Gr
 
 export type ReleaseJobProcessorDeps = {
   source: GithubReleaseSource
+  studioTransport?: typeof fetch
   config?: AppConfig
   githubEnabled?: boolean
   publish?: ReleasePublisher
@@ -65,6 +68,18 @@ export class PublisherReleaseJobProcessor {
     this.publishFn = deps.publish ?? ((moduleId, version) => this.releases.publishRelease(moduleId, version))
   }
 
+  private async fetchCandidate(job: ReleaseJobRow): Promise<VerifiedGithubRelease> {
+    if (!job.release_tag.startsWith(mainPrefix)) {
+      return this.sync.fetchVerified({repository: job.source_repository, releaseTag: job.release_tag})
+    }
+    if (!this.deps.config || !job.created_by_account_id) return mainChanged()
+    const {verified, key} = await prepareMainBuild(this.db, this.deps.config, this.sync,
+      job.created_by_account_id, job.module_id, true, this.deps.studioTransport)
+    if (!verified || key !== job.idempotency_key || verified.repository !== job.source_repository ||
+        verified.releaseTag !== job.release_tag || verified.manifest.publisher.publisherId !== job.publisher_id) return mainChanged()
+    return verified
+  }
+
   // ---- validate ----------------------------------------------------------
 
   async validate(jobId: string): Promise<PublisherReleaseJobState | null> {
@@ -77,11 +92,14 @@ export class PublisherReleaseJobProcessor {
     if (this.deps.githubEnabled === false) {
       return this.finish(job, ['fetching'], 'failed', {error: {code: 'GITHUB_UNAVAILABLE', message: 'GitHub release sync is disabled in this environment'}}, 'error', 'fetch', 'GitHub release sync is disabled')
     }
-    await appendLog(this.db, jobId, 'info', 'fetch', `Fetching ${job.source_repository}@${job.release_tag} (provenance, tag commit, package digest)`)
+    await appendLog(this.db, jobId, 'info', 'fetch', `Fetching ${job.source_repository}@${job.release_tag} (provenance, source commit, package digest)`)
     let verified: VerifiedGithubRelease
     try {
-      verified = await this.sync.fetchVerified({repository: job.source_repository, releaseTag: job.release_tag})
+      verified = await this.fetchCandidate(job)
     } catch (error) {
+      if (error instanceof PublisherConsoleError && error.code !== 'GITHUB_UNAVAILABLE') {
+        return this.finish(job, ['fetching'], 'failed', {error: {code: error.code, message: error.message}}, 'error', 'fetch', error.message)
+      }
       if (error instanceof ModuleDomainError) {
         const code = error.code === 'NOT_FOUND' ? 'INVALID_SOURCE_RELEASE' : 'VALIDATION_FAILED'
         return this.finish(job, ['fetching'], 'failed', {error: {code, message: error.message.slice(0, 1000)}}, 'error', 'fetch', `Fetch failed: ${error.message}`)
@@ -139,13 +157,14 @@ export class PublisherReleaseJobProcessor {
     catch { ownershipProblems.push('job creator no longer has publisher access') }
     set('ownership', ownershipProblems.length ? 'failed' : 'passed', ownershipProblems.join('; ') || undefined, ownershipProblems.length ? 'FORBIDDEN_NOT_PUBLISHER' : undefined)
 
-    // 2. source commit + tag
+    // 2. source commit and release reference
+    const fromMain = job.release_tag.startsWith(mainPrefix)
     const sourceProblems: string[] = []
     if (verified.repository.toLowerCase() !== job.source_repository.toLowerCase()) sourceProblems.push('repository mismatch')
     if (verified.releaseTag !== job.release_tag) sourceProblems.push('release tag mismatch')
-    if (!manifest.source.releaseTag || manifest.source.releaseTag !== job.release_tag) sourceProblems.push('manifest source.releaseTag must equal the GitHub release tag')
-    if (!/^[0-9a-f]{40}$/.test(verified.releaseCommit) || !verified.checks.includes('tag.commit')) sourceProblems.push('tag commit not verified')
-    set('source', sourceProblems.length ? 'failed' : 'passed', sourceProblems.join('; ') || `tag ${job.release_tag} -> ${verified.releaseCommit}`, sourceProblems.length ? 'INVALID_SOURCE_RELEASE' : undefined)
+    if (!manifest.source.releaseTag || manifest.source.releaseTag !== job.release_tag) sourceProblems.push('manifest source.releaseTag must equal the release reference')
+    if (!/^[0-9a-f]{40}$/.test(verified.releaseCommit) || !verified.checks.includes(fromMain ? 'main.commit' : 'tag.commit')) sourceProblems.push('source commit not verified')
+    set('source', sourceProblems.length ? 'failed' : 'passed', sourceProblems.join('; ') || `${fromMain ? 'main build' : 'tag'} ${job.release_tag} -> ${verified.releaseCommit}`, sourceProblems.length ? 'INVALID_SOURCE_RELEASE' : undefined)
 
     // 3. immutable version uniqueness
     const existing = await this.releases.getRelease(verified.productId, verified.version)
@@ -341,7 +360,7 @@ export class PublisherReleaseJobProcessor {
 
       // Fetch again at execution time. A mutable tag, artifact, manifest or
       // frontend produces a different approval digest and invalidates consent.
-      const verified = await this.sync.fetchVerified({repository: job.source_repository, releaseTag: job.release_tag})
+      const verified = await this.fetchCandidate(job)
       const freshFacts = approvalFactsForVerified(verified)
       const freshApprovalSha256 = approvalFactsSha256(freshFacts)
       if (freshApprovalSha256 !== approvalSha256) {
