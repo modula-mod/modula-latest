@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T21:37:20.418Z",
+  "capturedAt": "2026-12-27T11:08:15.109Z",
   "source": {
-    "branch": "feature/studio-package-release-20261221",
-    "headAtCapture": "a7d7134c28eb13238ef4559d41fdb6f88cec234c",
+    "branch": "feature/studio-from-main-20261227",
+    "headAtCapture": "19b6d177f76168a06b648a016b74478159343549",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "4ccb8636aabacd85b56df3fd6d33eb7c69823a53c5d2f5d88d0be4879c5294ad"
+    "apiSourceSha256": "ab05f1cc8ccf09026fc461745d1aca547f80a01d74adbe079555a11c6eb9865c"
   },
   "runtimeRoutes": [
     {

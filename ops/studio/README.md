@@ -1,6 +1,43 @@
-# Studio checklist packages
+# Studio packages
 
 The signing site and iOS Developer Studio accept the same bounded input. One template produces an interactive React Native checklist as a module or standalone panel. Checklist state lasts for one session. The builder supplies content, never JavaScript, credentials or build commands. The server does not run code from the chosen repository.
+
+## Build an existing module or panel from main
+
+This path needs the same Studio schema through `200_studio_rn_packages` on this branch. It adds no further migration. Use the existing verified source, activation, online signing and publication authorities. No GitHub Releases permission, writable checkout, template or GitHub write token is needed. The checklist staging configuration below is separate.
+
+1. Connect the product to its private GitHub repository, verify control and approve activation. Use an active Private or Beta product. The repository must have `main` as its default branch.
+2. Commit `modula.product.json` at the root, MPS 1.1 React Native files with the pinned SDK version, iOS, Android and web bundles, and all inventoried assets and schemas. Run Metro and build dependencies in a separate isolated builder. The Studio packager treats these files as data. It reads regular Git blobs only, with up to 96 inventoried paths, 12 MB per file and 42 MB total. It rejects symlinks, LFS pointers, executable files, partial trees and unexpected digests.
+3. For each product, configure one entry in an operator-managed JSON array. Replace every example value. Mount the array and a short-lived repository-scoped GitHub App installation token with read-only Contents access on the API and release preparer only. Set `MODULA_STUDIO_MAIN_TARGETS_FILE` to the absolute path to this array in both processes. Keep the token file separate from the checklist token. Do not mount either file in the signing runner. An omitted or ambiguous entry disables the build.
+
+```json
+[
+  {
+    "productId": "example.tools.notes",
+    "publisherId": "example",
+    "kind": "module",
+    "repository": "example/tools",
+    "repositoryId": "12345",
+    "tokenFile": "/run/secrets/studio-main-read",
+    "firstParty": false,
+    "allowBeta": false
+  }
+]
+```
+
+4. Use **My publishing → Release jobs → Build from main** on the signing site, or select the product in iOS Developer Studio. The authenticated request is `POST /v1/publisher/studio/prepare` with `{"mainProductId":"example.tools.notes","beta":false}`. Save the unsigned private package and check the returned commit and archive hash. Only the server chooses the repository and branch.
+5. Enable `allowBeta` and provide an operator-reviewed `licenceEvidence` identifier for a qualifying product. `firstParty` must match the independent signing authority. Keep repository reading and online signing enabled on both processes. Beta is limited to frontend-only modules or panels with no extra capabilities or permissions, explicit beta visibility and status, a version ending in `-beta.N`, release notes, final assets, a screenshot and support links. Development builds cannot be promoted in this flow.
+6. Review a new prepare response with `beta` true. Submit the same fields plus the returned `reviewSha256` to `POST /v1/publisher/studio/submit` with recent strong authentication. Supplying a recipe, commit, token or archive is invalid. The internal `modula-main-<commit>-<digest>` reference is reserved. The public job creator refuses it. No GitHub tag is created.
+7. The API rechecks the HEAD and binding. The queue preparer reads and packages the same commit independently before storing an immutable candidate. A changed input, authority or digest fails closed. Review the exact release package, obtain independent approval, sign, verify and publish through the normal job. Later commits never change an approved artifact. The .modula download and the release .tgz use different archive roots and have different digests. Check the installed .tgz against the approved package digest.
+
+To disable new preparations remove the product mapping from both readers. For an existing candidate use the governed cancel or revoke controls. Removing the mapping alone cannot revoke signed content. Verify on disposable infrastructure first.
+
+```sh
+pnpm --filter @modula/greenfield-api... build
+CI=true pnpm --filter @modula/greenfield-api exec vitest run tests/studio-main.test.ts tests/studio-package.test.ts tests/rn-frontend-server.test.ts --maxWorkers=1 --no-file-parallelism
+```
+
+Run `tests/publisher-console.release-jobs.test.ts` with the migration-validation workflow's restricted accounts on an isolated PostgreSQL instance. The two main-source cases use a Git object fixture and must publish and install without GitHub writes. Keep the two original prerelease cases enabled as a compatibility check.
 
 ## Prepare a template outside the API
 

@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-26T21:37:20.418Z for branch `feature/studio-package-release-20261221`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-27T11:08:15.109Z for branch `feature/studio-from-main-20261227`; this does not claim deployment.
 
 - Runtime method routes: 2027
 - Application routes: 1432
@@ -63331,7 +63331,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_developer_products`, `greenfield_developer_source_connections`, `greenfield_module_releases`, `greenfield_module_versions`, `greenfield_publisher_release_jobs`
+- Database reads: `greenfield_developer_products`, `greenfield_developer_source_connections`, `greenfield_module_releases`, `greenfield_module_versions`, `greenfield_publisher_release_jobs`, `main`
 - Database writes: `greenfield_publisher_release_jobs`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed
