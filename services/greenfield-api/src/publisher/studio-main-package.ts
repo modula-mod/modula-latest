@@ -29,12 +29,21 @@ export async function buildMainPackage(target: MainTarget, snapshot: MainSnapsho
       raw.source.releaseTag || raw.source.releaseAssetName || raw.release?.signature) {
     return invalid('Source is bound to another release')
   }
+  // Both Developer Studio clients require an explicit SDK version, even
+  // for bundles that currently import only React and React Native.
+  const sdk = raw.frontend.reactNative.versions.moduleSdk
+  if (typeof sdk !== 'string' || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(sdk)) {
+    return invalid('Rebuild with a versioned module SDK for the Studio host')
+  }
   const {version, displayName: title} = product
   const channel = raw.release?.channel
   const notes = raw.release?.notes
+  if (!['development', 'beta'].includes(channel)) return invalid('Choose a development or beta manifest')
   if (beta && (!target.allowBeta || channel !== 'beta' || raw.identity.status !== 'beta' || raw.identity.visibility !== 'beta' ||
       !/^\d+\.\d+\.\d+-beta\.\d+$/.test(version) || typeof notes !== 'string' || notes.length < 20 ||
       product.presentationAssets.some(a => a.developmentAsset || !a.sha256) ||
+      !product.presentationAssets.some(a => a.role === 'product.icon') ||
+      !product.presentationAssets.some(a => a.role === 'product.cover') ||
       !product.presentationAssets.some(a => a.role === 'product.screenshot') ||
       !['privacy', 'support', 'documentation', 'publisherContact', 'securityContact'].every(k =>
         typeof raw.support?.[k] === 'string' && /^https:\/\/[a-z\d.-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i.test(raw.support[k]) &&
@@ -58,7 +67,9 @@ export async function buildMainPackage(target: MainTarget, snapshot: MainSnapsho
   }
   for (const meta of raw.frontend.reactNative.files) include(meta.path, 'frontend/react-native/')
   for (const path of new Set(product.presentationAssets.map(a => a.path))) include(path, 'assets/')
-  for (const record of raw.backend?.records ?? []) include(record.schemaPath, 'schemas/')
+  const records = raw.backend?.records ?? []
+  if (!Array.isArray(records)) return invalid('Invalid schema inventory')
+  for (const record of records) include(record?.schemaPath, 'schemas/')
   const files = await snapshot.read([...paths])
   if (files.size !== paths.size || [...paths].some(path => !files.has(path))) return invalid('Incomplete main tree')
   if (verifyStudioInventory(product, path => files.get(path) ?? null).length) return invalid('React Native bundle or inventory mismatch')

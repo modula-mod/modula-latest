@@ -109,7 +109,7 @@ export class MainRepository {
             item.size > (path === 'modula.product.json' ? 524288 : maxFile) || (this.remaining -= item.size) < 0) {
           return consoleError('INVALID_SOURCE_RELEASE', 'Missing, unsafe or oversized file in main package inventory')
         }
-        return {path, ...item}
+        return {path, sha: item.sha, size: item.size}
       })
       // Bound concurrency and bytes independently of repository size.
       while (queue.length) {

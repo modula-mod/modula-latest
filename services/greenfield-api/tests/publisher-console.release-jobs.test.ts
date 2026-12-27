@@ -819,13 +819,20 @@ describeIfDb('BUILDER-01 publisher release console', () => {
       try {
         await sql`SELECT public.greenfield_programme_authority_set(${trustActor}, ${owner.accountId}, 'ACTIVE',
           'Disposable builder membership approval')`.execute(trust)
-        const panel = await new DeveloperService(db, loadConfig()).createProduct(owner.accountId, {
-          productId: BUILDER_TEST_MODULE_ID + '-panel', publisherId: BUILDER_TEST_PUBLISHER_ID, kind: 'panel', displayName: 'Packing panel', visibility: 'BETA',
-        })
-        await new DeveloperService(db, loadConfig()).connectSource(owner.accountId, panel.productId, {
-          provider: 'github', repository: 'https://github.com/' + BUILDER_TEST_REPOSITORY,
-        })
-        for (const productId of [BUILDER_TEST_MODULE_ID, panel.productId]) {
+        const products = [BUILDER_TEST_MODULE_ID]
+        const developer = new DeveloperService(db, loadConfig())
+        for (const suffix of ['-panel', '-main-module', '-main-panel']) {
+          const kind = suffix.endsWith('panel') ? 'panel' : 'module'
+          const product = await developer.createProduct(owner.accountId, {
+            productId: BUILDER_TEST_MODULE_ID + suffix, publisherId: BUILDER_TEST_PUBLISHER_ID,
+            kind, displayName: 'Packing ' + kind, visibility: 'BETA',
+          })
+          await developer.connectSource(owner.accountId, product.productId, {
+            provider: 'github', repository: 'https://github.com/' + BUILDER_TEST_REPOSITORY,
+          })
+          products.push(product.productId)
+        }
+        for (const productId of products) {
           const source = await db.selectFrom('greenfield_developer_source_connections')
             .select(['source_connection_id', 'product_id', 'repository', 'default_branch', 'signing_challenge'])
             .where('product_id', '=', productId).executeTakeFirstOrThrow()
@@ -988,7 +995,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
     })
 
     it.each([["module", false], ["panel", false], ["module", true], ["panel", true]] as const)('verifies, publishes and installs an RN %s through Studio (from main %s)', async (kind, fromMain) => {
-      const productId = kind === 'module' ? BUILDER_TEST_MODULE_ID : BUILDER_TEST_MODULE_ID + '-panel'
+      const productId = BUILDER_TEST_MODULE_ID + (fromMain ? '-main-' + kind : kind === 'module' ? '' : '-panel')
       const before = studio.writes()
       const dir = mkdtempSync(join(tmpdir(), 'studio-release-'))
       const template = studioFixture()
