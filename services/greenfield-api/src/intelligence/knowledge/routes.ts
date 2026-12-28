@@ -12,6 +12,7 @@ import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
 import type {ModulaDb} from '../../database/client.js'
 import type {GreenfieldSessionService} from '../../sessions/service.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../../transport/envelope.js'
+import {AkiClaimPipelineService} from './pipeline.js'
 import {IntelligenceKnowledgeService} from './service.js'
 import {KnowledgeError} from './validate.js'
 
@@ -31,6 +32,7 @@ export async function registerIntelligenceKnowledgeRoutes(
   options: {enabled: boolean},
 ): Promise<void> {
   const knowledge = new IntelligenceKnowledgeService(db)
+  const pipeline = new AkiClaimPipelineService(db)
 
   async function guard(request: FastifyRequest, reply: FastifyReply) {
     if (!options.enabled) {
@@ -40,6 +42,32 @@ export async function registerIntelligenceKnowledgeRoutes(
     }
     return requireGreenfieldAuth(request, reply, sessions)
   }
+
+  // AKI claim pipeline (port slice 4): text -> decomposed claims ->
+  // deterministic AKI assessment -> persisted proof artifact (the run).
+  app.post('/v1/intelligence/knowledge/pipeline', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await guard(request, reply)
+    if (!auth) return
+    try {
+      return reply.code(201).send(successEnvelope(await pipeline.run(auth.accountId, request.body), request.id))
+    } catch (error) { return sendKnowledgeError(reply, error, request.id) }
+  })
+
+  app.get('/v1/intelligence/knowledge/pipeline', routeConfig.profileConfig, async (request, reply) => {
+    const auth = await guard(request, reply)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await pipeline.listRuns(auth.accountId), request.id))
+    } catch (error) { return sendKnowledgeError(reply, error, request.id) }
+  })
+
+  app.get('/v1/intelligence/knowledge/pipeline/:runId', {...routeConfig.profileConfig, schema: {params: {type: 'object', additionalProperties: false, required: ['runId'], properties: {runId: uuidParam}}}}, async (request, reply) => {
+    const auth = await guard(request, reply)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await pipeline.getRun(auth.accountId, (request.params as {runId: string}).runId), request.id))
+    } catch (error) { return sendKnowledgeError(reply, error, request.id) }
+  })
 
   app.post('/v1/intelligence/knowledge/claims', routeConfig.writeConfig, async (request, reply) => {
     const auth = await guard(request, reply)

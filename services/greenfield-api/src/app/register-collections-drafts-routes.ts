@@ -28,11 +28,24 @@ const contentItems = {type: 'array', maxItems: 10, uniqueItems: false, items: {
     attachmentId: {type: 'string', format: 'uuid'}, caption: {type: 'string', maxLength: 1000},
   },
 }}
+// A-S1: the article payload gate. Coarse on purpose — the deep block
+// validation lives in the service (normalizeArticleInput), the same
+// split POST /v1/posts uses (no route schema there at all).
+const articlePayload = {type: 'object', additionalProperties: false, required: ['title', 'body'], properties: {
+  title: {type: 'string', minLength: 1, maxLength: 200},
+  subtitle: {type: ['string', 'null'], maxLength: 280},
+  headerImageAttachmentId: {type: ['string', 'null'], format: 'uuid'},
+  body: {type: 'array', minItems: 1, maxItems: 500, items: {type: 'object'}},
+}}
 const draftProperties = {
-  text: {type: 'string', maxLength: 5000}, feed: {type: 'string', enum: ['following', 'forYou', 'modules']},
+  // 10,000 is the long-post cap; the service enforces the per-kind cap
+  // (5,000 text / 10,000 long / article body rules) exactly.
+  text: {type: 'string', maxLength: 10000}, feed: {type: 'string', enum: ['following', 'forYou', 'modules']},
   audience: {type: 'string', enum: ['public', 'followers', 'private']},
   replyPermission: {type: 'string', enum: ['everyone', 'followers', 'mentioned', 'none']},
   content: contentItems, publishToAtproto: {type: 'boolean'},
+  kind: {type: 'string', enum: ['long']},
+  article: articlePayload,
 }
 
 function sendError(reply: FastifyReply, code: any, message: string, requestId: string) {
@@ -278,6 +291,10 @@ export async function registerCollectionsDraftsRoutes(
     schema: {params: draftParams, body: {type: 'object', additionalProperties: false,
       required: ['expectedVersion'], minProperties: 2, properties: {
         expectedVersion: {type: 'integer', minimum: 1}, ...draftProperties,
+        // A-S1: article: null clears the article payload (turning an
+        // article draft back into a text/long draft); the create schema
+        // only accepts a real payload.
+        article: {...articlePayload, type: ['object', 'null']},
       }}},
   }, async (request, reply) => {
     if (!mutationGate(reply, request.id)) return
