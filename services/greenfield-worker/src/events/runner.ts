@@ -15,7 +15,7 @@ import {
   skipInboxProcessing,
   startInboxProcessing,
 } from './inbox.js'
-import {errorCodeFor, isPermanentFailure, messageFor, PermanentJobError} from '../jobs/errors.js'
+import {boundedErrorCode, errorCodeFor, isPermanentFailure, messageFor, PermanentJobError} from '../jobs/errors.js'
 import {computeNextAvailableAt} from '../jobs/retry.js'
 
 export type EventSubscriberContext = {
@@ -81,8 +81,8 @@ export async function processOneEventDelivery(
     await completeInboxProcessing(db, delivery.subscriber_id, delivery.event_id)
     await completeEventDelivery(db, delivery.delivery_id, config.workerId)
   } catch (error: unknown) {
-    const code = sanitizeFailureCode(errorCodeFor(error))
-    const message = sanitizeFailureMessage(messageFor(error))
+    const code = boundedErrorCode(errorCodeFor(error))
+    const message = messageFor(error)
     await failInboxProcessing(db, delivery.subscriber_id, delivery.event_id, code)
     const permanent = isPermanentFailure(error) || delivery.attempt_count >= delivery.maximum_attempts
     if (permanent) {
@@ -227,15 +227,4 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, subscriber
   } finally {
     if (timeout) clearTimeout(timeout)
   }
-}
-
-function sanitizeFailureCode(code: string): string {
-  return code.replace(/[^A-Z0-9_.:-]/gi, '_').slice(0, 120) || 'UNKNOWN_ERROR'
-}
-
-function sanitizeFailureMessage(message: string): string {
-  return message
-    .replace(/(access|refresh|id|client)?_?token[=:\s]+[^\s,;}]+/gi, '$1_token=[redacted]')
-    .replace(/(secret|password|private_key|pkce_verifier)[=:\s]+[^\s,;}]+/gi, '$1=[redacted]')
-    .slice(0, 500)
 }

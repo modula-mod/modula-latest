@@ -9,6 +9,8 @@ export function createDb(
 ): Kysely<Database> {
   const pool = new pg.Pool({
     connectionString,
+    connectionTimeoutMillis: 10_000,
+    keepAlive: true,
     max: options.max ?? 10,
     application_name: options.applicationName ?? 'modula-api',
   })

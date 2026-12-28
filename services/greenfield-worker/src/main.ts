@@ -1,3 +1,4 @@
+import {diagnosticError} from '@modula/greenfield-contracts'
 import {loadConfig} from './config.js'
 import {createDb} from './database.js'
 import {processOneJob} from './jobs/runner.js'
@@ -37,7 +38,7 @@ const METRICS_LOG_INTERVAL_MS = 60_000
 async function main() {
   const config = loadConfig()
   const log = createLogger(config)
-  const db = createDb(config.databaseUrl, error => log.error({error: safeDatabaseError(error)}, 'database pool idle client error'))
+  const db = createDb(config.databaseUrl, error => log.error({error}, 'database pool idle client error'))
   log.info({workerId: config.workerId}, 'modula worker starting')
 
   // Mail transport startup probe: TCP-connect to the configured IMAP and
@@ -423,12 +424,7 @@ function delay(milliseconds: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, milliseconds))
 }
 
-function safeDatabaseError(error: Error) {
-  const code = (error as Error & {code?: unknown}).code
-  return {name: error.name, message: error.message, code: typeof code === 'string' ? code : null}
-}
-
 main().catch(error => {
-  console.error(error)
+  console.error('GreenField worker stopped', diagnosticError(error))
   process.exit(1)
 })

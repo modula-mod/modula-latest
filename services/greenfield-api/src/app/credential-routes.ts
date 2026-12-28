@@ -1,4 +1,5 @@
 import type {FastifyError, FastifyInstance} from 'fastify'
+import {isRateLimitResponse} from './register-plugins.js'
 import {failureEnvelope, statusForError} from '../transport/envelope.js'
 
 /**
@@ -47,12 +48,17 @@ export function isCredentialRoute(routeUrl: string | undefined): boolean {
   return CREDENTIAL_ROUTE_PREFIXES.some(prefix => routeUrl === prefix || routeUrl.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))
 }
 
-/** Adds Cache-Control: no-store and Pragma: no-cache to every response (success or error) of a credential route. */
+// Responses are private by default. Deliberately cacheable public feeds,
+// legal content and immutable artifacts keep their route-owned cache policy.
 export function registerCredentialResponseNoStore(app: FastifyInstance): void {
   app.addHook('onSend', async (request, reply, payload) => {
-    if (isCredentialRoute(request.routeOptions?.url)) {
+    const url = request.routeOptions?.url
+    const sensitive = isCredentialRoute(url) || /^\/v1\/(?:admin|developer|publisher)(?:\/|$)/.test(url ?? '')
+    if (sensitive || reply.statusCode >= 400 || reply.hasHeader('set-cookie')) {
       reply.header('Cache-Control', 'no-store')
       reply.header('Pragma', 'no-cache')
+    } else if (!reply.hasHeader('cache-control')) {
+      reply.header('Cache-Control', 'private, no-store')
     }
     return payload
   })
@@ -70,38 +76,31 @@ export function registerCredentialBodyRequired(app: FastifyInstance): void {
   })
 }
 
-/**
- * #198: an empty or unparseable JSON body on a credential route is answered in the
- * standard failure envelope as 400 VALIDATION_FAILED instead of Fastify's bare
- * default error body. Every other error keeps the default handling unchanged.
- */
+// Domain handlers own their documented responses. This final boundary handles
+// parse errors and uncaught exceptions without echoing request or provider text.
 export function registerCredentialBodyErrorEnvelope(app: FastifyInstance): void {
+  app.setNotFoundHandler((request, reply) => {
+    return reply.code(404).send(failureEnvelope('NOT_FOUND', 'Route not found', request.id))
+  })
   app.setErrorHandler((error: FastifyError, request, reply) => {
-    const bodyParseError =
-      error?.statusCode === 400 &&
-      ((typeof error.code === 'string' && error.code.startsWith('FST_ERR_CTP_')) || error instanceof SyntaxError)
-    if (bodyParseError && isCredentialRoute(request.routeOptions?.url)) {
-      return reply
-        .code(statusForError('VALIDATION_FAILED'))
-        .send(failureEnvelope('VALIDATION_FAILED', 'Request body must be a JSON object', request.id))
+    if (isRateLimitResponse(error)) return reply.code(429).send(error)
+
+    const status = error?.statusCode
+    if (typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500) {
+      const credentialBody = status === 400 && isCredentialRoute(request.routeOptions?.url)
+        && ((typeof error.code === 'string' && error.code.startsWith('FST_ERR_CTP_')) || error instanceof SyntaxError)
+      const message = credentialBody ? 'Request body must be a JSON object'
+        : status === 413 ? 'Request body is too large'
+        : status === 415 ? 'Unsupported content type'
+        : 'Request could not be accepted'
+      const code = status === 401 ? 'UNAUTHENTICATED' : status === 403 ? 'FORBIDDEN'
+        : status === 404 ? 'NOT_FOUND' : status === 429 ? 'RATE_LIMITED' : 'VALIDATION_FAILED'
+      return reply.code(status).send(failureEnvelope(code, message, request.id))
     }
-    // A thrown non-Error value that carries a numeric `statusCode` (notably the
-    // @fastify/rate-limit errorResponseBuilder envelope) must keep that status.
-    // Fastify's default error handler would honour it, but this handler's
-    // fallthrough sends the value as a normal payload, which defaults to 200 —
-    // so a rate-limited request was answered 200 with a RATE_LIMITED body.
-    // Genuine Errors are untouched: they re-enter the default handler via
-    // `reply.send(error)` and keep their status there.
-    const thrown = error as unknown as {statusCode?: unknown} | null | undefined
-    if (
-      thrown != null &&
-      typeof thrown === 'object' &&
-      !(thrown instanceof Error) &&
-      typeof thrown.statusCode === 'number' &&
-      thrown.statusCode >= 400
-    ) {
-      return reply.code(thrown.statusCode).send(error)
-    }
-    return reply.send(error)
+    request.log.error({req: request, err: error}, 'unhandled request failure')
+    const unavailable = status === 503
+    return reply.code(unavailable ? 503 : 500).send(
+      failureEnvelope('SERVER_ERROR', 'The request could not be completed', request.id, {retryable: unavailable}),
+    )
   })
 }

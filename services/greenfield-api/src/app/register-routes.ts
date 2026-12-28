@@ -235,20 +235,7 @@ function mapDomainError(reply: any, error: any, requestId: string, fallback: str
       ? reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId, {details: error.details}))
       : sendError(reply, code, error.message ?? fallback, requestId)
   }
-  const route = reply.request?.routeOptions?.url ?? reply.request?.raw?.url
-  reply.log?.error?.(
-    {
-      requestId,
-      route,
-      error: {
-        name: error?.name,
-        message: error?.message,
-        stack: error?.stack,
-        ...(error?.code !== undefined ? {code: error.code} : {}),
-      },
-    },
-    fallback,
-  )
+  reply.log?.error?.({requestId, req: reply.request, error}, fallback)
   return sendError(reply, 'SERVER_ERROR', fallback, requestId)
 }
 

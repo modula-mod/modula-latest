@@ -1632,6 +1632,8 @@ export type WorkerDb = ModulaWorkerDb
 export function createDb(connectionString: string, onPoolError?: (error: Error) => void): ModulaWorkerDb {
   const pool = new pg.Pool({
     connectionString,
+    connectionTimeoutMillis: 10_000,
+    keepAlive: true,
     max: 5,
     application_name: 'modula-worker',
   })

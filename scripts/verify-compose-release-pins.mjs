@@ -120,6 +120,9 @@ export function checkComposeReleasePins({root = '.', read = path => readFileSync
     }
   }
 
+  checkRuntimeIsolation(production, true, fail)
+  checkRuntimeIsolation(read('ops/docker/compose.preview.yml'), false, fail)
+
   const worker = serviceBlock(production, 'greenfield-worker')
   if (!worker) fail('production compose has no greenfield-worker service')
   else {
@@ -168,4 +171,42 @@ function serviceBlock(text, name) {
   const rest = text.slice(start + 1)
   const next = rest.slice(1).search(/\n {2}[a-z0-9-]+:\n|\n[a-z]/)
   return next < 0 ? rest : rest.slice(0, next + 1)
+}
+
+// Keep this a dependency-free check of the checked-in Compose layout.
+// Rehearse the effective Docker configuration separately before rollout.
+function checkRuntimeIsolation(compose, production, fail) {
+  const processes = ['greenfield-api', 'greenfield-worker']
+  if (production) processes.push('greenfield-release-preparer', 'greenfield-trust-verifier',
+    'greenfield-publication-authority', 'greenfield-signing-runner')
+  for (const name of processes) {
+    const service = serviceBlock(compose, name)
+    const scope = (production ? 'production ' : 'preview ') + name
+    if (!service) {
+      fail(scope + ' is missing')
+      continue
+    }
+    if (!/^    cap_drop: \[ALL\]$/m.test(service) || !/^      - no-new-privileges:true$/m.test(service) ||
+        /^    (?:cap_add|privileged|network_mode|user):/m.test(service) || service.includes('docker.sock')) {
+      fail(scope + ' must drop capabilities and prevent privilege escalation')
+    }
+    const runner = name === 'greenfield-signing-runner'
+    if (runner) {
+      if (!service.includes('/token:/run/signing-token:ro\n') || !service.includes('vault_signing_private\n')) {
+        fail(scope + ' requires its read-only Vault token and private network')
+      }
+    } else if (/vault_signing_private|\/run\/signing-token|signing-vault\/token|greenfield-signing-runner\.env/.test(service)) {
+      fail(scope + ' cannot use runner secrets or its private network')
+    }
+    if (name === 'greenfield-api') {
+      if (!/^    ports:\n      - '127\.0\.0\.1:4020:4020'\n(?!      -)/m.test(service)) fail(scope + ' may publish only on loopback')
+      continue
+    }
+    if (name === 'greenfield-worker') continue
+    if (!/^    read_only: true$/m.test(service) || !service.includes('/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777') ||
+        !/^    pids_limit: [1-9]\d*$/m.test(service) || !/^    mem_limit: [1-9]\d*[mg]$/m.test(service) ||
+        /^    ports:/m.test(service)) fail(scope + ' requires read-only, resource-limited isolation without published ports')
+    const files = service.match(/^    env_file:\n((?:      - [^\n]+\n)+)/m)
+    if (files?.[1].trim() !== '- /etc/modula/' + name + '.env') fail(scope + ' must use only its own env file')
+  }
 }

@@ -5,6 +5,12 @@ import type {FastifyInstance} from 'fastify'
 import type {AppConfig} from '../config/index.js'
 import {failureEnvelope} from '../transport/envelope.js'
 
+// Only errors actually emitted by the limiter may carry its public envelope.
+const limits = new WeakSet<object>()
+export function isRateLimitResponse(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && limits.has(value)
+}
+
 export async function registerPlugins(app: FastifyInstance, config: AppConfig): Promise<void> {
   app.addHook('onRequest', async (request, reply) => {
     reply.header('x-request-id', request.id)
@@ -33,8 +39,14 @@ export async function registerPlugins(app: FastifyInstance, config: AppConfig): 
 
   if (config.rateLimitEnabled) {
     await app.register(rateLimit, {
-      global: false,
-      keyGenerator: request => request.ip,
+      // Preserve explicit route budgets. Unconfigured routes get a bounded
+      // fallback per IP and route template, independent of path parameters.
+      global: true,
+      max: 120,
+      timeWindow: '1 minute',
+      keyGenerator: request => request.routeOptions.config.rateLimit
+        ? request.ip
+        : JSON.stringify([request.ip, request.routeOptions.url]),
       errorResponseBuilder: (request, context) => {
         const envelope = failureEnvelope(
           'RATE_LIMITED',
@@ -46,6 +58,7 @@ export async function registerPlugins(app: FastifyInstance, config: AppConfig): 
         // response code from error.statusCode. Keep that transport hint available to
         // Fastify without leaking it as an undocumented public envelope field.
         Object.defineProperty(envelope, 'statusCode', {value: context.statusCode, enumerable: false})
+        limits.add(envelope)
         return envelope
       },
     })

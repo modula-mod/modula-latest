@@ -83,3 +83,21 @@ export function messageFor(error: unknown): string {
   if (error instanceof Error) return error.message
   return String(error)
 }
+
+/** Retry rows and dead letters are operator diagnostics, not raw provider logs.
+ * Discard the whole message when it includes a credential, URL, address,
+ * multi-line response, private identifier or structured body. Never trim a
+ * sensitive value into a seemingly harmless prefix.
+ */
+export function safeFailureMessage(value: string): string {
+  if (!value) return 'No failure detail available'
+  if (value.length > 320 || /[\u0000-\u001f\u007f@{}=<>"'\\/?]/.test(value) ||
+      /bearer|basic\s|api[_-]?key|private[_ -]?key|secret|password|token|credential|cookie|authorization|signature|session|(?:pkce|code)[_ -]?verifier|sk-|[a-z0-9._-]{32}/i.test(value)) {
+    return 'Sensitive failure detail redacted'
+  }
+  return value
+}
+
+export function boundedErrorCode(value: string): string {
+  return /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,119}$/.test(value) ? value : 'UNKNOWN_ERROR'
+}

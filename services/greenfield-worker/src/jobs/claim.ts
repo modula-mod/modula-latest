@@ -1,3 +1,4 @@
+import {boundedErrorCode, safeFailureMessage} from './errors.js'
 import {createHash} from 'node:crypto'
 import {sql, type Selectable, type Transaction} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
@@ -287,16 +288,4 @@ async function insertRedactedFailure(
     })
     .onConflict(conflict => conflict.column('id').doNothing())
     .execute()
-}
-
-function boundedErrorCode(value: string): string {
-  const normalized = value.replace(/[^A-Za-z0-9_.:-]/g, '_').slice(0, 120)
-  return normalized || 'UNKNOWN_ERROR'
-}
-
-function safeFailureMessage(value: string): string {
-  const bounded = value.replace(/[\r\n\t]+/g, ' ').slice(0, 320)
-  return /(?:bearer\s+|api[_-]?key|secret|password|token|credential|sk-[a-z0-9])/i.test(bounded)
-    ? 'Job failed; sensitive failure detail redacted'
-    : bounded || 'Job failed without a safe error detail'
 }

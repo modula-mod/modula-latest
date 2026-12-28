@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto'
+import {isIP} from 'node:net'
 import {resolve} from 'node:path'
 import {z} from 'zod'
 import { DEFAULT_MAIL_WORDMARK_URL } from '../mail/contract.js'
@@ -50,6 +51,7 @@ const envSchema = z.object({
   MODULA_DATABASE_MIGRATOR_URL: z.string().min(1).optional(),
   MODULA_ALLOWED_ORIGINS: z.string().min(1),
   MODULA_LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  MODULA_TRUSTED_PROXY_CIDRS: z.string().optional(),
   MODULA_TRUST_PROXY: z
     .string()
     .optional()
@@ -518,6 +520,7 @@ export type AppConfig = {
   allowedOrigins: string[]
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'
   trustProxy: boolean
+  trustedProxyCidrs?: string[]
   rateLimitEnabled: boolean
   previewWritesEnabled: boolean
   productionWritesEnabled: boolean
@@ -679,7 +682,7 @@ function resolveTestInbandAuthTokens(raw: {
 }
 
 function refuse(message: string): never {
-  throw new Error(`Invalid Modula API configuration: ${message}`)
+  throw Object.assign(new Error(`Invalid Modula API configuration: ${message}`), {code: 'INVALID_CONFIGURATION'})
 }
 
 function decodeBase64Key(label: string, value: string): Buffer {
@@ -694,18 +697,49 @@ function deterministicTestKey(label: string): Buffer {
   return Buffer.from(label.padEnd(32, '#').slice(0, 32), 'utf8')
 }
 
+// CORS accepts complete HTTP origins only. In particular, an opaque origin
+// (the literal string "null") must never become an allowed credential source.
+export function parseAllowedOrigins(input: string): string[] {
+  const values = input.split(',').map(value => value.trim()).filter(Boolean)
+  if (!values.length) refuse('origin list must contain at least one origin')
+  return [...new Set(values.map(value => {
+    const origin = URL.parse(value)
+    if (!origin || !['https:', 'http:'].includes(origin.protocol) || origin.username || origin.password ||
+        origin.pathname !== '/' || origin.search || origin.hash || value.includes('*') ||
+        !/^https?:\/\/[^/?#@\\\s]+\/?$/i.test(value)) {
+      refuse('origin list must contain only explicit HTTP or HTTPS origins')
+    }
+    return origin.origin
+  }))]
+}
+
+// Walk forwarded addresses from the socket towards the client. A boolean
+// must never make the entire forwarding chain authoritative.
+export function trustedProxyNetworks(enabled: boolean, value?: string): string[] | false {
+  if (!enabled) return false
+  if (value === undefined) return ['127.0.0.1/32', '::1/128']
+  const networks = value.split(',').map(part => part.trim())
+  for (const network of networks) {
+    const [address, bits, ...extra] = network.split('/')
+    const family = isIP(address ?? '')
+    if (!family || network.includes('%') || extra.length ||
+        (bits !== undefined && (!/^[1-9]\d{0,2}$/.test(bits) || Number(bits) > (family === 4 ? 32 : 128)))) {
+      refuse('MODULA_TRUSTED_PROXY_CIDRS requires explicit IP addresses or nonzero CIDR prefixes')
+    }
+  }
+  return [...new Set(networks)]
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = envSchema.safeParse(env)
   if (!parsed.success) {
     refuse(parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; '))
   }
   const raw = parsed.data
-  const allowedOrigins = raw.MODULA_ALLOWED_ORIGINS.split(',')
-    .map(s => s.trim())
-    .filter(Boolean)
-
-  if (allowedOrigins.includes('*')) {
-    refuse('origin list must not contain *')
+  const allowedOrigins = parseAllowedOrigins(raw.MODULA_ALLOWED_ORIGINS)
+  const trustedProxyCidrs = trustedProxyNetworks(raw.MODULA_TRUST_PROXY, raw.MODULA_TRUSTED_PROXY_CIDRS)
+  if (raw.MODULA_ENVIRONMENT === 'production' && !raw.MODULA_RATE_LIMIT_ENABLED) {
+    refuse('production requires rate limiting')
   }
   if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {
     if (raw.NODE_ENV === 'production' || raw.MODULA_ENVIRONMENT === 'production' || raw.MODULA_ENVIRONMENT === 'preview') {
@@ -735,9 +769,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   // host-loopback mapping (127.0.0.1:4020->4020) can reach it. Host-level
   // exposure remains loopback-only via compose port publishing.
   if (
-    raw.MODULA_API_HOST === '0.0.0.0' &&
     raw.MODULA_ENVIRONMENT === 'production' &&
-    env.MODULA_ALLOW_DOCKER_BIND !== 'true'
+    !['127.0.0.1', '::1', 'localhost'].includes(raw.MODULA_API_HOST) &&
+    !(raw.MODULA_API_HOST === '0.0.0.0' && env.MODULA_ALLOW_DOCKER_BIND === 'true')
   ) {
     refuse('API host must bind to loopback in production unless MODULA_ALLOW_DOCKER_BIND=true')
   }
@@ -751,7 +785,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const aiBackendUrl = validateAIBackendUrl(raw.MODULA_AI_BACKEND_URL, raw.MODULA_ENVIRONMENT)
 
   const environment = raw.MODULA_ENVIRONMENT
-  if (environment !== 'development' && raw.GREENFIELD_MODULE_ALLOW_UNTRUSTED_DEVELOPMENT_RELEASES) {
+  if ((environment !== 'development' || raw.NODE_ENV === 'production') && raw.GREENFIELD_MODULE_ALLOW_UNTRUSTED_DEVELOPMENT_RELEASES) {
     refuse('GREENFIELD_MODULE_ALLOW_UNTRUSTED_DEVELOPMENT_RELEASES is only valid in development')
   }
   const mediaRoot = raw.MODULA_MEDIA_ROOT ?? (raw.NODE_ENV === 'test' ? '/tmp/modula-greenfield-test-media' : '.data/greenfield-media')
@@ -903,7 +937,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     migratorDatabaseUrl: raw.MODULA_DATABASE_MIGRATOR_URL ?? raw.MODULA_DATABASE_URL,
     allowedOrigins,
     logLevel: raw.MODULA_LOG_LEVEL,
-    trustProxy: Boolean(raw.MODULA_TRUST_PROXY),
+    trustProxy: raw.MODULA_TRUST_PROXY,
+    trustedProxyCidrs: trustedProxyCidrs || undefined,
     rateLimitEnabled: raw.MODULA_RATE_LIMIT_ENABLED !== false,
     previewWritesEnabled: Boolean(raw.MODULA_PREVIEW_WRITES_ENABLED),
     productionWritesEnabled,

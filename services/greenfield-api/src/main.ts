@@ -1,3 +1,4 @@
+import {diagnosticError} from '@modula/greenfield-contracts'
 import {loadConfig} from './config/index.js'
 import {createServer} from './app/create-server.js'
 
@@ -9,6 +10,6 @@ async function main() {
 }
 
 main().catch(error => {
-  console.error(error)
+  console.error('GreenField API stopped', diagnosticError(error))
   process.exit(1)
 })

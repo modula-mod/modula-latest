@@ -1,5 +1,6 @@
 import {createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify, type KeyObject} from 'node:crypto'
-import {readFile} from 'node:fs/promises'
+import {constants} from 'node:fs'
+import {open} from 'node:fs/promises'
 
 export type PublisherSigningProviderKind = 'VAULT_TRANSIT' | 'DISPOSABLE_TEST'
 export type PublisherSigningPurpose = 'PUBLISHER' | 'MODULA_FIRST_PARTY'
@@ -172,6 +173,72 @@ export class DisposableEd25519SigningProvider extends BasePublisherSigningProvid
   }
 }
 
+const vaultResponseLimit = 1024 * 1024
+const vaultDeadlineMs = 10_000
+
+function vaultKeyPath(identity: PublisherSigningIdentity): string {
+  const reference = identity.providerKeyRef
+  if (identity.provider !== 'VAULT_TRANSIT' || !/^[A-Za-z0-9._:/-]{3,240}$/.test(reference) ||
+      reference.split('/').some(part => !part || part === '.' || part === '..')) {
+    throw new SigningProviderError('KEY_UNAVAILABLE', 'Vault Transit key reference is invalid')
+  }
+  return encodeURIComponent(reference)
+}
+
+// Read the mounted workload credential on every operation so rotation takes
+// effect immediately. Open before inspecting, and never wait for a FIFO writer.
+async function workloadToken(path: string): Promise<string> {
+  const maxBytes = 8192
+  try {
+    const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK)
+    const bytes = Buffer.alloc(maxBytes + 1)
+    try {
+      const stat = await file.stat()
+      if (!stat.isFile() || !stat.size || stat.size > maxBytes) throw new Error()
+      const {bytesRead} = await file.read(bytes, 0, bytes.length, 0)
+      if (bytesRead !== stat.size) throw new Error()
+      const token = bytes.toString('utf8', 0, bytesRead).replace(/\r?\n$/, '')
+      if (!/^[\x21-\x7e]+$/.test(token)) throw new Error()
+      return token
+    } finally {
+      bytes.fill(0)
+      await file.close()
+    }
+  } catch {
+    throw new SigningProviderError('NOT_CONFIGURED', 'Vault workload token file is unavailable or invalid')
+  }
+}
+
+function malformedVaultResponse(): SigningProviderError {
+  return new SigningProviderError('PROVIDER_FAILURE', 'Vault signing service returned invalid data')
+}
+
+// Vault may return a long key history. Bound the decoded stream even when
+// Content-Length is missing or describes a compressed response.
+async function vaultData(response: Response): Promise<unknown> {
+  if (response.status === 204) return {}
+  const reader = response.body?.getReader()
+  if (!reader) throw malformedVaultResponse()
+  const chunks: Uint8Array[] = []
+  let length = 0
+  try {
+    if (Number(response.headers.get('content-length')) > vaultResponseLimit) throw malformedVaultResponse()
+    for (;;) {
+      const part = await reader.read()
+      if (part.done) break
+      length += part.value.byteLength
+      if (length > vaultResponseLimit) throw malformedVaultResponse()
+      chunks.push(part.value)
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined)
+    reader.releaseLock()
+  }
+  const parsed = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(Buffer.concat(chunks, length)))
+  if (!parsed?.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) throw malformedVaultResponse()
+  return parsed.data
+}
+
 export class VaultTransitEd25519SigningProvider extends BasePublisherSigningProvider {
   readonly kind = 'VAULT_TRANSIT' as const
   private readonly baseUrl: string
@@ -185,39 +252,44 @@ export class VaultTransitEd25519SigningProvider extends BasePublisherSigningProv
     fetchImpl?: typeof fetch
   }) {
     super()
-    const url = new URL(options.baseUrl)
-    if (url.protocol !== 'https:' && url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') {
-      throw new SigningProviderError('NOT_CONFIGURED', 'Vault signing provider requires HTTPS')
+    const url = URL.parse(options.baseUrl)
+    const localHTTP = url?.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+    if (!url || (url.protocol !== 'https:' && !localHTTP) || url.username || url.password ||
+        url.pathname !== '/' || !/^https?:\/\/[^/?#@\\\s]+\/?$/i.test(options.baseUrl)) {
+      throw new SigningProviderError('NOT_CONFIGURED', 'Vault requires an HTTPS origin or loopback HTTP')
     }
     if (!options.tokenFile.startsWith('/')) throw new SigningProviderError('NOT_CONFIGURED', 'Vault token must be supplied through an absolute workload token file')
-    this.baseUrl = url.toString().replace(/\/$/, '')
+    this.baseUrl = url.origin
     this.mount = (options.mount ?? 'transit').replace(/^\/+|\/+$/g, '')
+    if (this.mount.split('/').some(part => !/^[A-Za-z0-9._-]+$/.test(part) || part === '.' || part === '..')) {
+      throw new SigningProviderError('NOT_CONFIGURED', 'Vault Transit mount is invalid')
+    }
   }
 
   async getPublicKey(identity: PublisherSigningIdentity): Promise<PublisherSigningPublicKey> {
-    const data = await this.vault(`/${this.mount}/keys/${encodeURIComponent(identity.providerKeyRef)}`, {method: 'GET'}) as any
+    const data = await this.vault(`/${this.mount}/keys/${vaultKeyPath(identity)}`, {method: 'GET'}) as any
     if (String(data?.type ?? '') !== 'ed25519') throw new SigningProviderError('KEY_UNAVAILABLE', 'Vault Transit key is not Ed25519')
-    const version = Number(data?.latest_version)
+    const version = data?.latest_version
     const encoded = data?.keys?.[String(version)]?.public_key
     if (!Number.isSafeInteger(version) || version < 1 || typeof encoded !== 'string') throw new SigningProviderError('KEY_UNAVAILABLE', 'Vault Transit public key metadata is incomplete')
     const raw = Buffer.from(encoded, 'base64')
-    if (raw.length !== 32) throw new SigningProviderError('KEY_UNAVAILABLE', 'Vault Transit Ed25519 public key length is invalid')
+    if (raw.length !== 32 || raw.toString('base64') !== encoded) throw new SigningProviderError('KEY_UNAVAILABLE', 'Vault Transit Ed25519 public key length is invalid')
     const der = Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), raw])
     return publicKeyDetails(createPublicKey({key: der, format: 'der', type: 'spki'}), version)
   }
 
   async signPublisherRelease(identity: PublisherSigningIdentity, canonicalStatement: Buffer): Promise<PublisherSigningResult> {
-    const data = await this.vault(`/${this.mount}/sign/${encodeURIComponent(identity.providerKeyRef)}`, {
+    const data = await this.vault(`/${this.mount}/sign/${vaultKeyPath(identity)}`, {
       method: 'POST',
       // Vault's signature_algorithm field is RSA-only. For Ed25519, raw
       // canonical statement bytes are base64 encoded and prehashed remains
       // false so the result is standard Ed25519 (not Ed25519ph).
       body: JSON.stringify({input: canonicalStatement.toString('base64'), prehashed: false}),
     }) as any
-    const match = /^vault:v(\d+):([A-Za-z0-9+/=]+)$/.exec(String(data?.signature ?? ''))
-    if (!match) throw new SigningProviderError('PROVIDER_FAILURE', 'Vault Transit returned a malformed Ed25519 signature')
+    const match = typeof data?.signature === 'string' ? /^vault:v([1-9]\d*):([A-Za-z0-9+/=]+)$/.exec(data.signature) : null
+    if (!match || !Number.isSafeInteger(Number(match[1]))) throw new SigningProviderError('PROVIDER_FAILURE', 'Vault Transit returned a malformed Ed25519 signature')
     const bytes = Buffer.from(match[2]!, 'base64')
-    if (bytes.length !== 64) throw new SigningProviderError('PROVIDER_FAILURE', 'Vault Transit returned an invalid Ed25519 signature length')
+    if (bytes.length !== 64 || bytes.toString('base64') !== match[2]) throw new SigningProviderError('PROVIDER_FAILURE', 'Vault Transit returned an invalid Ed25519 signature length')
     return {algorithm: 'Ed25519', signature: bytes.toString('base64url'), providerKeyVersion: Number(match[1])}
   }
 
@@ -232,7 +304,7 @@ export class VaultTransitEd25519SigningProvider extends BasePublisherSigningProv
   }
 
   async rotateKey(identity: PublisherSigningIdentity): Promise<PublisherSigningRotation> {
-    await this.vault(`/${this.mount}/keys/${encodeURIComponent(identity.providerKeyRef)}/rotate`, {method: 'POST', body: '{}'})
+    await this.vault(`/${this.mount}/keys/${vaultKeyPath(identity)}/rotate`, {method: 'POST', body: '{}'})
     return {...await this.getPublicKey(identity), providerKeyRef: identity.providerKeyRef}
   }
 
@@ -244,17 +316,23 @@ export class VaultTransitEd25519SigningProvider extends BasePublisherSigningProv
   }
 
   private async vault(path: string, init: RequestInit): Promise<unknown> {
-    let token: string
-    try { token = (await readFile(this.options.tokenFile, 'utf8')).trim() } catch { throw new SigningProviderError('NOT_CONFIGURED', 'Vault workload token file is unavailable') }
-    if (!token) throw new SigningProviderError('NOT_CONFIGURED', 'Vault workload token file is empty')
+    const token = await workloadToken(this.options.tokenFile)
     const headers: Record<string, string> = {'content-type': 'application/json', 'x-vault-token': token}
     if (this.options.namespace) headers['x-vault-namespace'] = this.options.namespace
-    let response: Response
-    try { response = await (this.options.fetchImpl ?? fetch)(`${this.baseUrl}/v1${path}`, {...init, headers}) }
-    catch { throw new SigningProviderError('PROVIDER_FAILURE', 'Vault signing service is unavailable') }
-    if (!response.ok) throw new SigningProviderError(response.status === 404 || response.status === 403 ? 'KEY_UNAVAILABLE' : 'PROVIDER_FAILURE', `Vault signing service refused the operation (${response.status})`)
-    const body = await response.json() as {data?: unknown}
-    return body.data ?? {}
+    try {
+      const response = await (this.options.fetchImpl ?? fetch)(`${this.baseUrl}/v1${path}`, {
+        ...init, headers, redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(vaultDeadlineMs),
+      })
+      if (!response.ok || response.redirected) {
+        await response.body?.cancel().catch(() => undefined)
+        const denied = response.status === 404 || response.status === 403
+        throw new SigningProviderError(denied ? 'KEY_UNAVAILABLE' : 'PROVIDER_FAILURE', 'Vault signing service refused the operation')
+      }
+      return await vaultData(response)
+    } catch (error) {
+      if (error instanceof SigningProviderError) throw error
+      throw new SigningProviderError('PROVIDER_FAILURE', 'Vault signing service is unavailable')
+    }
   }
 }
 
@@ -263,6 +341,10 @@ export function vaultTransitProviderFromEnvironment(env: NodeJS.ProcessEnv = pro
   const baseUrl = env.MODULA_SIGNING_VAULT_ADDR?.trim()
   const tokenFile = env.MODULA_SIGNING_VAULT_TOKEN_FILE?.trim()
   if (!baseUrl || !tokenFile) throw new SigningProviderError('NOT_CONFIGURED', 'Vault signing is enabled but address or workload token file is missing')
+  if (URL.parse(baseUrl)?.protocol !== 'https:' &&
+      (env.MODULA_ENVIRONMENT !== 'development' || env.NODE_ENV === 'production')) {
+    throw new SigningProviderError('NOT_CONFIGURED', 'Vault requires TLS outside explicit local development')
+  }
   return new VaultTransitEd25519SigningProvider({
     baseUrl,
     tokenFile,

@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
-import {claimNextJob, completeJob, markJobRunning, reapExpiredLeases} from '../src/jobs/claim.js'
+import {claimNextJob, completeJob, deadLetterJob, markJobRunning, reapExpiredLeases, scheduleRetry} from '../src/jobs/claim.js'
 import {createDb, type ModulaWorkerDb} from '../src/database.js'
 
 describe('lease exclusivity', () => {
@@ -36,6 +36,28 @@ describeLive('lease exclusivity (live database)', () => {
       await db.deleteFrom('background_jobs').where('id', 'in', jobIds).execute()
     }
     await db.destroy()
+  })
+
+  it('removes private details from retries and their final dead letters', async () => {
+    const id = 'test-lease-private-' + randomUUID()
+    const workerId = 'worker-' + randomUUID()
+    jobIds.push(id)
+    await db.insertInto('background_jobs').values({
+      id, job_type: 'notification.create', action: 'notification.create', payload: {user: 'PRIVATE_PAYLOAD'} as never,
+      status: 'QUEUED', trace_id: id, priority: -1000, available_at: new Date(0),
+      attempt_count: 0, maximum_attempts: 2, created_at: new Date(), updated_at: new Date(),
+    }).execute()
+    const job = await claimNextJob(db, workerId, 60_000, {idPrefix: id})
+    expect(job?.id).toBe(id)
+    await scheduleRetry(db, id, workerId, new Date(0), 'ECONNRESET', 'https://test.invalid/PRIVATE_URL')
+    const row = () => db.selectFrom('background_jobs').select(['last_error', 'error_code', 'status']).where('id', '=', id).executeTakeFirstOrThrow()
+    expect(await row()).toMatchObject({status: 'RETRYING', error_code: 'ECONNRESET', last_error: 'Sensitive failure detail redacted'})
+    const claimed = await claimNextJob(db, workerId, 60_000, {idPrefix: id})
+    await deadLetterJob(db, claimed!, workerId, 'PRIVATE_ADDRESS@example.test', 'Provider failed at user@example.test', false)
+    expect(await row()).toMatchObject({status: 'DEAD_LETTER', error_code: 'UNKNOWN_ERROR', last_error: 'Sensitive failure detail redacted'})
+    const failure = await db.selectFrom('job_failures').selectAll().where('job_id', '=', id).executeTakeFirstOrThrow()
+    expect(failure.payload).toEqual({})
+    expect(JSON.stringify(failure)).not.toMatch(/PRIVATE_|@example/)
   })
 
   it('never lets two concurrent claimers lease the same job', async () => {

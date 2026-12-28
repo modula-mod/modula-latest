@@ -1,3 +1,4 @@
+import {diagnosticError} from '@modula/greenfield-contracts'
 import {createDb} from '../database/client.js'
 import {
   releaseApprovalPolicyFromEnvironment,
@@ -11,7 +12,7 @@ async function main() {
   if (!databaseUrl) throw new Error('MODULA_RELEASE_APPROVER_DATABASE_URL is required')
   const policy = releaseApprovalPolicyFromEnvironment(process.env)
   const request = releaseApprovalRequestFromArguments(process.argv.slice(2))
-  const db = createDb(databaseUrl, error => console.error('release approver database pool error', error.message), {
+  const db = createDb(databaseUrl, error => console.error('release approver database pool error', diagnosticError(error)), {
     applicationName: `modula-release-approver:${policy.policyId}`,
     max: 1,
   })
@@ -23,4 +24,7 @@ async function main() {
   }
 }
 
-void main()
+void main().catch(error => {
+  console.error('Publisher process stopped', diagnosticError(error))
+  process.exit(1)
+})

@@ -1,7 +1,8 @@
 import type {IncomingHttpHeaders} from 'node:http'
 import Fastify, {type FastifyInstance} from 'fastify'
-import type {AppConfig} from '../config/index.js'
+import {trustedProxyNetworks, type AppConfig} from '../config/env.js'
 import {createDb, type ModulaDb} from '../database/client.js'
+import {apiLoggerOptions} from '../observability/logger.js'
 import {createRequestId} from '../transport/envelope.js'
 import {registerGracefulShutdown} from './graceful-shutdown.js'
 import {registerPlugins} from './register-plugins.js'
@@ -29,56 +30,15 @@ export type CreatedServer = {
 
 export async function createServer(config: AppConfig, testOptions: CreateServerTestOptions = {}): Promise<CreatedServer> {
   const app = Fastify({
-    logger: {
-      level: config.logLevel,
-      redact: {
-        paths: [
-          'req.headers.authorization',
-          'req.headers.cookie',
-          'password',
-          'token',
-          'accessToken',
-          'refreshToken',
-          'credentials',
-          'providerCredential',
-          'apiKey',
-          'pkceVerifier',
-          'secret',
-          'clientSecret',
-          'databaseUrl',
-          'signingIdentityAuthorityDatabaseUrl',
-          'signingGrantorAndreiDatabaseUrl',
-          'signingGrantorMuseDatabaseUrl',
-          'releaseApproverHumanDatabaseUrl',
-          'releaseApproverFounderDatabaseUrl',
-          'publisherGovernanceDatabaseUrl',
-          'trustVerifierDatabaseUrl',
-          'publicationAuthorityDatabaseUrl',
-          'quarantineAuthorityDatabaseUrl',
-          'revocationAuthorityDatabaseUrl',
-          'MODULA_DATABASE_URL',
-          'MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL',
-          'MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL',
-          'MODULA_SIGNING_GRANTOR_MUSE_DATABASE_URL',
-          'MODULA_RELEASE_APPROVER_HUMAN_DATABASE_URL',
-          'MODULA_RELEASE_APPROVER_FOUNDER_DATABASE_URL',
-          'MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL',
-          'MODULA_TRUST_VERIFIER_DATABASE_URL',
-          'MODULA_PUBLICATION_AUTHORITY_DATABASE_URL',
-          'MODULA_QUARANTINE_AUTHORITY_DATABASE_URL',
-          'MODULA_REVOCATION_AUTHORITY_DATABASE_URL',
-          'connectionString',
-          'req.body.signedTransaction',
-          'req.body.signedPayload',
-        ],
-        remove: true,
-      },
-    },
-    trustProxy: config.trustProxy,
+    logger: apiLoggerOptions(config),
+    // Bound the time spent receiving a request. Streams and long polls may
+    // continue after the request is complete.
+    requestTimeout: 120_000,
+    trustProxy: config.trustProxy ? config.trustedProxyCidrs ?? trustedProxyNetworks(true) : false,
     bodyLimit: config.requestBodyLimitBytes,
     genReqId: request => requestIdFromHeaders(request.headers),
   })
-  const db = createDb(config.databaseUrl, error => app.log.error({error: safeDatabaseError(error)}, 'database pool idle client error'))
+  const db = createDb(config.databaseUrl, error => app.log.error({error}, 'database pool idle client error'))
   await registerPlugins(app, config)
   const {publisherReleaseJobRunner} = await registerRoutes(app, db, config, testOptions)
   registerGracefulShutdown(app, db, config.shutdownTimeoutMs)
@@ -93,9 +53,4 @@ export function requestIdFromHeaders(headers: IncomingHttpHeaders): string {
 
 function firstHeader(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
-}
-
-function safeDatabaseError(error: Error) {
-  const code = (error as Error & {code?: unknown}).code
-  return {name: error.name, message: error.message, code: typeof code === 'string' ? code : null}
 }

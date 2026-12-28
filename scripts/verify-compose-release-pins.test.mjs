@@ -114,3 +114,32 @@ test('a healthcheck that accepts any worker id or release fails', () => {
   const noRefusal = checkComposeReleasePins(variant({[HEALTHCHECK]: text => text.replace(/\n {2}if \(!workerId\) return done\(false,[^\n]*/, '')}))
   assert.deepEqual(noRefusal.failures, ['worker healthcheck must refuse when MODULA_WORKER_ID is unset'])
 })
+
+test('API and worker require dropped capabilities and loopback ingress', () => {
+  for (const path of [PRODUCTION_COMPOSE, 'ops/docker/compose.preview.yml']) {
+    for (const [before, after] of [
+      ['cap_drop: [ALL]', 'cap_add: [ALL]'],
+      ['no-new-privileges:true', 'no-new-privileges:false'],
+      ['127.0.0.1:4020:4020', '0.0.0.0:4020:4020'],
+    ]) {
+      const result = checkComposeReleasePins(variant({[path]: text => text.replace(before, after)}))
+      assert.ok(result.failures.some(message => message.includes('greenfield-api')), result.failures.join('\n'))
+    }
+  }
+})
+
+test('release processes retain separate credentials, resources and read-only filesystems', () => {
+  for (const [before, after] of [
+    ['read_only: true', 'read_only: false'],
+    ['size=64m', 'size=0'],
+    ['greenfield-release-preparer.env', 'greenfield-trust-verifier.env'],
+    ['greenfield-trust-verifier.env', 'greenfield-trust-verifier.env\n      - /etc/modula/greenfield-api.env'],
+    ['greenfield-publication-authority.env', 'greenfield-signing-runner.env'],
+    ['greenfield-worker.env', 'greenfield-signing-runner.env'],
+    ['/token:/run/signing-token:ro', '/token:/run/signing-token:rw'],
+    ['      - modula-production-signing-vault_signing_private', ''],
+  ]) {
+    const result = checkComposeReleasePins(variant({[PRODUCTION_COMPOSE]: text => text.replace(before, after)}))
+    assert.ok(result.failures.some(message => message.startsWith('production greenfield-')), before)
+  }
+})

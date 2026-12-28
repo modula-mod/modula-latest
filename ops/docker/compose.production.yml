@@ -98,6 +98,7 @@ services:
       interval: 15s
       timeout: 5s
       retries: 10
+    cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
 
@@ -164,26 +165,27 @@ services:
       timeout: 10s
       retries: 3
       start_period: 60s
+    cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
 
-  # Restricted publisher processes. Until now they were provisioned by hand
-  # (docker run, labels claiming com.docker.compose.service=greenfield-api)
-  # and no deploy ever recreated them, so they kept running the old image
-  # until someone ran the manual script. They run the API image and poll
-  # the database; they never serve HTTP, so the image HEALTHCHECK (which
-  # probes :4020/v1/health/live) is disabled here — without the override
-  # they report (unhealthy) forever. Everything else mirrors the manual
-  # provisioning line by line: same internal network, same role labels, same
-  # entrypoints. Each process now has its own credential file. The only other deviations are the
-  # 45s stop grace period (matching api/worker, so the SIGTERM handler can
-  # finish the current poll iteration instead of being SIGKILLed mid-step)
-  # and the modula.managed-by label, which now says compose.
+  # Restricted publishers run as the API image's unprivileged user. They
+  # poll the database without an HTTP listener. Keep credentials and network
+  # membership separate. Only the runner writes the shared health volume.
   greenfield-release-preparer:
     image: modula-greenfield-api:${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
     restart: unless-stopped
     init: true
     stop_grace_period: 45s
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 128
     env_file:
       - /etc/modula/greenfield-release-preparer.env
     command: ['node', 'dist/publisher/release-job-preparer-main.js']
@@ -203,6 +205,15 @@ services:
     restart: unless-stopped
     init: true
     stop_grace_period: 45s
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 128
     env_file:
       - /etc/modula/greenfield-trust-verifier.env
     command: ['node', 'dist/publisher/trust-verifier-main.js']
@@ -222,6 +233,15 @@ services:
     restart: unless-stopped
     init: true
     stop_grace_period: 45s
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 128
     env_file:
       - /etc/modula/greenfield-publication-authority.env
     command: ['node', 'dist/publisher/publication-authority-main.js']
@@ -241,6 +261,15 @@ services:
     restart: unless-stopped
     init: true
     stop_grace_period: 45s
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 128
     env_file:
       - /etc/modula/greenfield-signing-runner.env
     environment:

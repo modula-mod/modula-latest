@@ -203,7 +203,7 @@ export async function registerDirectoryRoutes(
     try {
       return send(reply, await run(`admin:${admin.handle}`), request.id)
     } catch (error) {
-      request.log?.error?.(error)
+      request.log?.error?.({err: error}, 'directory operation failed')
       return reply
         .code(500)
         .send(failureEnvelope('SERVER_ERROR', 'Directory request failed', request.id))
@@ -214,7 +214,7 @@ export async function registerDirectoryRoutes(
     try {
       return send(reply, await run(), request.id)
     } catch (error) {
-      request.log?.error?.(error)
+      request.log?.error?.({err: error}, 'directory operation failed')
       return reply
         .code(500)
         .send(failureEnvelope('SERVER_ERROR', 'Directory request failed', request.id))

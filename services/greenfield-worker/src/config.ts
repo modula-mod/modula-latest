@@ -232,7 +232,7 @@ export type WorkerConfig = {
 }
 
 function refuse(message: string): never {
-  throw new Error(`Invalid Modula worker configuration: ${message}`)
+  throw Object.assign(new Error(`Invalid Modula worker configuration: ${message}`), {code: 'INVALID_CONFIGURATION'})
 }
 
 function decodeBase64Key(label: string, value: string): Buffer {
@@ -265,8 +265,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
   }
 
   const environment = raw.MODULA_ENVIRONMENT
-  if (environment !== 'development' && raw.GREENFIELD_MODULE_ALLOW_UNTRUSTED_DEVELOPMENT_RELEASES) {
+  if ((environment !== 'development' || raw.NODE_ENV === 'production') && raw.GREENFIELD_MODULE_ALLOW_UNTRUSTED_DEVELOPMENT_RELEASES) {
     refuse('GREENFIELD_MODULE_ALLOW_UNTRUSTED_DEVELOPMENT_RELEASES is only valid in development')
+  }
+  if ((environment !== 'development' || raw.NODE_ENV === 'production') && raw.MODULA_ATPROTO_SSRF_ALLOW_PRIVATE_NETWORKS) {
+    refuse('MODULA_ATPROTO_SSRF_ALLOW_PRIVATE_NETWORKS is only valid in development')
   }
   const mailTransport = raw.MODULA_MAIL_TRANSPORT ?? (environment === 'production' ? 'smtp' : 'disabled')
   const mediaRoot = raw.MODULA_MEDIA_ROOT

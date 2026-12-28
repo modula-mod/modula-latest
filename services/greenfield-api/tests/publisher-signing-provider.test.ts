@@ -7,6 +7,7 @@ import {
   DisposableEd25519SigningProvider,
   SigningProviderError,
   VaultTransitEd25519SigningProvider,
+  vaultTransitProviderFromEnvironment,
   type PublisherSigningIdentity,
 } from '../src/publisher/signing-provider.js'
 
@@ -74,6 +75,9 @@ describe('publisher signing providers', () => {
     const calls: Array<{url: string; method: string; body: Record<string, unknown> | null}> = []
     const fetchImpl = async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input)
+      expect(init?.redirect).toBe('error')
+      expect(init?.credentials).toBe('omit')
+      expect(init?.signal).toBeInstanceOf(AbortSignal)
       const method = init?.method ?? 'GET'
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) as Record<string, unknown> : null
       calls.push({url, method, body})
@@ -86,7 +90,7 @@ describe('publisher signing providers', () => {
         const signature = sign(null, bytes, pair.privateKey).toString('base64')
         return new Response(JSON.stringify({data: {signature: `vault:v3:${signature}`}}), {status: 200})
       }
-      if (url.endsWith('/keys/publisher-alpha/rotate')) return new Response(JSON.stringify({data: {}}), {status: 200})
+      if (url.endsWith('/keys/publisher-alpha/rotate')) return new Response(null, {status: 204})
       return new Response(JSON.stringify({errors: ['not found']}), {status: 404})
     }
     const provider = new VaultTransitEd25519SigningProvider({baseUrl: 'https://vault.test', tokenFile, fetchImpl: fetchImpl as typeof fetch})
@@ -114,6 +118,87 @@ describe('publisher signing providers', () => {
     expect(rotated.providerKeyRef).not.toBe(current.providerKeyRef)
     expect(rotated.fingerprint).not.toBe(before.fingerprint)
     expect((await provider.getKeyState(current)).state).toBe('SUSPENDED')
+  })
+
+  it('limits Vault to its configured origin and rejects ambiguous key paths before requesting credentials', async () => {
+    const tokenFile = '/not-opened-in-this-test'
+    for (const baseUrl of ['https://user@vault.test', 'https://vault.test/prefix', 'https://vault.test?q=1', 'https://vault.test#section', 'ftp://localhost', 'invalid']) {
+      expect(() => new VaultTransitEd25519SigningProvider({baseUrl, tokenFile})).toThrow(SigningProviderError)
+    }
+    const baseUrl = 'https://vault.test/'
+    for (const mount of ['../transit', 'a//b', 'a?b', 'a#b', '', 'a/./b']) {
+      expect(() => new VaultTransitEd25519SigningProvider({baseUrl, tokenFile, mount})).toThrow(SigningProviderError)
+    }
+    const provider = new VaultTransitEd25519SigningProvider({baseUrl, tokenFile, mount: 'team/transit'})
+    for (const providerKeyRef of ['..', 'a/../b', 'a/./b', 'a%2fb', 'a?b']) {
+      await expect(provider.getPublicKey(identity({provider: 'VAULT_TRANSIT', providerKeyRef}))).rejects.toMatchObject({code: 'KEY_UNAVAILABLE'})
+    }
+  })
+
+  it('bounds response bodies and discards malformed or refused provider details', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'modula-transit-test-'))
+    temporaryDirectories.push(dir)
+    const tokenFile = join(dir, 'token')
+    await writeFile(tokenFile, 'disposable-test-token', {mode: 0o600})
+    const key = identity({provider: 'VAULT_TRANSIT', providerKeyRef: 'publisher-alpha'})
+    for (const [response, code] of [
+      [new Response('PRIVATE_DATA', {status: 403}), 'KEY_UNAVAILABLE'],
+      [new Response('PRIVATE_DATA', {status: 503}), 'PROVIDER_FAILURE'],
+      [new Response('PRIVATE_DATA', {status: 307}), 'PROVIDER_FAILURE'],
+      [new Response('{"data":"PRIVATE_DATA"}'), 'PROVIDER_FAILURE'],
+      [new Response('PRIVATE_DATA'), 'PROVIDER_FAILURE'],
+      [new Response('{"data":{}}', {headers: {'content-length': '2000000'}}), 'PROVIDER_FAILURE'],
+      [new Response(' '.repeat(1_048_577) + '{"data":{}}'), 'PROVIDER_FAILURE'],
+    ] as const) {
+      const provider = new VaultTransitEd25519SigningProvider({baseUrl: 'https://vault.test', tokenFile, fetchImpl: async () => response})
+      const failure = await provider.getPublicKey(key).catch(error => error)
+      expect(failure).toBeInstanceOf(SigningProviderError)
+      expect(failure.code).toBe(code)
+      expect(failure.message).not.toContain('PRIVATE_DATA')
+    }
+  })
+
+  it('fails closed on a malformed Transit version or noncanonical base64', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'modula-transit-test-'))
+    temporaryDirectories.push(dir)
+    const tokenFile = join(dir, 'token')
+    await writeFile(tokenFile, 'disposable-test-token', {mode: 0o600})
+    const bytes = Buffer.alloc(64).toString('base64')
+    const key = identity({provider: 'VAULT_TRANSIT', providerKeyRef: 'publisher-alpha'})
+    for (const signature of ['vault:v0:' + bytes, 'vault:v99999999999999999999:' + bytes, 'vault:v1:' + bytes + '=']) {
+      const provider = new VaultTransitEd25519SigningProvider({
+        baseUrl: 'https://vault.test', tokenFile, fetchImpl: async () => Response.json({data: {signature}}),
+      })
+      await expect(provider.signPublisherRelease(key, Buffer.from('local test'))).rejects.toMatchObject({code: 'PROVIDER_FAILURE'})
+    }
+  })
+
+  it('requires TLS even for loopback outside explicit development', () => {
+    const env = {
+      MODULA_ONLINE_SIGNING_ENABLED: 'true', MODULA_SIGNING_PROVIDER: 'vault-transit',
+      MODULA_SIGNING_VAULT_ADDR: 'http://127.0.0.1:8200', MODULA_SIGNING_VAULT_TOKEN_FILE: '/run/test-token',
+    }
+    for (const settings of [{}, {MODULA_ENVIRONMENT: 'preview'}, {MODULA_ENVIRONMENT: 'development', NODE_ENV: 'production'}]) {
+      expect(() => vaultTransitProviderFromEnvironment({...env, ...settings})).toThrow(/requires TLS/)
+    }
+    expect(vaultTransitProviderFromEnvironment({...env, MODULA_ENVIRONMENT: 'development'})).toBeInstanceOf(VaultTransitEd25519SigningProvider)
+  })
+
+  it('refuses malformed token files and mismatched provider identities before sending any request', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'modula-transit-test-'))
+    temporaryDirectories.push(dir)
+    const tokenFile = join(dir, 'token')
+    let called = false
+    const provider = new VaultTransitEd25519SigningProvider({
+      baseUrl: 'https://vault.test', tokenFile, fetchImpl: async () => { called = true; return new Response() },
+    })
+    for (const invalid of ['', 'a'.repeat(8193), 'first\nsecond', 'embedded space', 'line\rbreak']) {
+      await writeFile(tokenFile, invalid, {mode: 0o600})
+      await expect(provider.getPublicKey(identity({provider: 'VAULT_TRANSIT'}))).rejects.toMatchObject({code: 'NOT_CONFIGURED'})
+    }
+    await writeFile(tokenFile, 'test', {mode: 0o600})
+    await expect(provider.getPublicKey(identity())).rejects.toMatchObject({code: 'KEY_UNAVAILABLE'})
+    expect(called).toBe(false)
   })
 
   it('refuses non-TLS remote Vault and relative token paths', () => {

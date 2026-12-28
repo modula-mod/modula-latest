@@ -1,26 +1,25 @@
+import {diagnosticBindings, diagnosticLogEntry, diagnosticRedaction} from '@modula/greenfield-contracts'
 import pino from 'pino'
 import type {AppConfig} from '../config/index.js'
 
-export function createLogger(config: AppConfig) {
-  return pino({
+export function apiLoggerOptions(config: Pick<AppConfig, 'logLevel'>) {
+  return {
     level: config.logLevel,
-    redact: {
-      paths: [
-        'req.headers.authorization',
-        'req.headers.cookie',
-        'password',
-        'token',
-        'accessToken',
-        'refreshToken',
-        'credentials',
-        'pkceVerifier',
-        'secret',
-        'clientSecret',
-        'databaseUrl',
-        'MODULA_DATABASE_URL',
-        'connectionString',
-      ],
-      remove: true,
+    formatters: {bindings: diagnosticBindings},
+    redact: diagnosticRedaction(),
+    hooks: {
+      logMethod(args: unknown[], method: (record: object, message: string) => void) {
+        const [record, message] = diagnosticLogEntry(args)
+        method.call(this, record, message)
+      },
     },
-  })
+    // Keep the template selected above instead of Fastify's raw URL fields.
+    serializers: {
+      req: (value: {method?: string; route?: string}) => ({method: value.method, route: value.route}),
+    },
+  }
+}
+
+export function createLogger(config: AppConfig) {
+  return pino(apiLoggerOptions(config))
 }
