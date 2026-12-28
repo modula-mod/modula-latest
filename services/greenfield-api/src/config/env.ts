@@ -49,6 +49,11 @@ const envSchema = z.object({
   MODULA_WEBPUSH_VAPID_PUBLIC_KEY: z.string().optional(),
   MODULA_DATABASE_MIGRATOR_URL: z.string().min(1).optional(),
   MODULA_ALLOWED_ORIGINS: z.string().min(1),
+  // The one exact browser origin allowed a HttpOnly web refresh cookie
+  // (production: https://app.modula.digital). Unset = web cookie sessions
+  // disabled and CORS credentials stay off. Must also be in
+  // MODULA_ALLOWED_ORIGINS; validated in loadConfig, never a wildcard.
+  MODULA_WEB_SESSION_ORIGIN: z.string().min(1).optional(),
   MODULA_LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   MODULA_TRUST_PROXY: z
     .string()
@@ -193,6 +198,11 @@ const envSchema = z.object({
     .transform(v => v === 'true'),
   /** Intelligence Ledger erasure routes. Read redaction for existing tombstones is not behind this flag. Off by default. */
   MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** Model-backed GAIA planner for governed missions. Off by default; when on, mission planning runs through ModelGaiaPlanner over the account's own AI gateway provider resolution. */
+  MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED: z
     .string()
     .optional()
     .transform(v => v === 'true'),
@@ -516,6 +526,8 @@ export type AppConfig = {
   revocationAuthorityDatabaseUrl: string | null
   migratorDatabaseUrl: string
   allowedOrigins: string[]
+  /** Exact web origin for HttpOnly cookie sessions, or null when disabled. Optional so test config literals stay valid; loadConfig always sets it. */
+  webSessionOrigin?: string | null
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'
   trustProxy: boolean
   rateLimitEnabled: boolean
@@ -599,6 +611,8 @@ export type AppConfig = {
     governanceEnabled: boolean
     /** MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED, default off; erasure routes answer CAPABILITY_DISABLED while off. */
     ledgerPrivacyEnabled: boolean
+    /** MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED, default off; when on, governed mission planning uses the model-backed GAIA planner. */
+    modelPlannerEnabled: boolean
   }
   messaging: {
     /** Photo/video message kinds; voice notes are always available. */
@@ -705,6 +719,36 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   if (allowedOrigins.includes('*')) {
     refuse('origin list must not contain *')
+  }
+  // Web cookie sessions: one exact origin, fail closed on any doubt. It must
+  // be a bare origin (no path/query/credentials/trailing slash, so the Origin
+  // header comparison is exact), HTTPS outside local development, and already
+  // in the CORS allowlist -- a cookie origin CORS would refuse is a
+  // misconfiguration, not a mode to guess at.
+  let webSessionOrigin: string | null = null
+  if (raw.MODULA_WEB_SESSION_ORIGIN) {
+    const candidate = raw.MODULA_WEB_SESSION_ORIGIN.trim()
+    let parsedOrigin: URL | null = null
+    try {
+      parsedOrigin = new URL(candidate)
+    } catch {
+      parsedOrigin = null
+    }
+    if (!parsedOrigin || parsedOrigin.origin !== candidate) {
+      refuse('MODULA_WEB_SESSION_ORIGIN must be a bare origin such as https://app.modula.digital')
+    }
+    const localHttp =
+      parsedOrigin.protocol === 'http:' &&
+      (parsedOrigin.hostname === 'localhost' || parsedOrigin.hostname === '127.0.0.1') &&
+      raw.NODE_ENV !== 'production' &&
+      raw.MODULA_ENVIRONMENT === 'development'
+    if (parsedOrigin.protocol !== 'https:' && !localHttp) {
+      refuse('MODULA_WEB_SESSION_ORIGIN must be HTTPS outside local development')
+    }
+    if (!allowedOrigins.includes(candidate)) {
+      refuse('MODULA_WEB_SESSION_ORIGIN must also be in MODULA_ALLOWED_ORIGINS')
+    }
+    webSessionOrigin = candidate
   }
   if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {
     if (raw.NODE_ENV === 'production' || raw.MODULA_ENVIRONMENT === 'production' || raw.MODULA_ENVIRONMENT === 'preview') {
@@ -901,6 +945,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     revocationAuthorityDatabaseUrl: raw.MODULA_REVOCATION_AUTHORITY_DATABASE_URL ?? null,
     migratorDatabaseUrl: raw.MODULA_DATABASE_MIGRATOR_URL ?? raw.MODULA_DATABASE_URL,
     allowedOrigins,
+    webSessionOrigin,
     logLevel: raw.MODULA_LOG_LEVEL,
     trustProxy: Boolean(raw.MODULA_TRUST_PROXY),
     rateLimitEnabled: raw.MODULA_RATE_LIMIT_ENABLED !== false,
@@ -971,7 +1016,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       .map(h => h.trim().toLowerCase())
       .filter(Boolean),
     gubic: {playEnabled: Boolean(raw.MODULA_GUBIC_PLAY_ENABLED)},
-    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED), governanceEnabled: Boolean(raw.MODULA_INTELLIGENCE_GOVERNANCE_ENABLED), ledgerPrivacyEnabled: Boolean(raw.MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED)},
+    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED), governanceEnabled: Boolean(raw.MODULA_INTELLIGENCE_GOVERNANCE_ENABLED), ledgerPrivacyEnabled: Boolean(raw.MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED), modelPlannerEnabled: Boolean(raw.MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED)},
     messaging: {mediaEnabled: Boolean(raw.MODULA_MESSAGING_MEDIA_ENABLED)},
     e2ee: {enabled: Boolean(raw.MODULA_E2EE_DMS_ENABLED)},
     e2eePq: {enabled: Boolean(raw.MODULA_E2EE_PQ_ENABLED), kem: 'ML-KEM-1024' as const},

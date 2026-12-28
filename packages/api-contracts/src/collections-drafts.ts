@@ -1,4 +1,13 @@
-import type {CreatePostContentInput, FeedMode, PostAudience, PostReplyPermission, SocialPostDto} from './posts.js'
+import type {
+  CreateArticleInput,
+  CreatePostContentInput,
+  FeedMode,
+  PostAudience,
+  PostDisclosures,
+  PostReplyPermission,
+  SocialPostDto,
+  UnpublishedPostKind,
+} from './posts.js'
 
 export type SavedCollectionDto = {
   id: string
@@ -30,8 +39,17 @@ export type PostDraftDto = {
   feed: FeedMode
   audience: PostAudience
   replyPermission: PostReplyPermission
+  disclosures: PostDisclosures
   content: CreatePostContentInput[]
   publishToAtproto: boolean
+  /**
+   * A-S1: the draft's long-form shape. `'article'` drafts carry the full
+   * article payload in `article` and publish into a real article post;
+   * `'long'` drafts publish as long posts (text cap 10,000).
+   */
+  kind: UnpublishedPostKind
+  /** The full article payload; present exactly when `kind` is `'article'`. */
+  article?: CreateArticleInput
   state: PostDraftState
   publishedPostId: string | null
   version: number
@@ -45,12 +63,31 @@ export type CreatePostDraftInput = {
   feed?: FeedMode
   audience?: PostAudience
   replyPermission?: PostReplyPermission
+  disclosures?: PostDisclosures
   content?: CreatePostContentInput[]
   publishToAtproto?: boolean
+  /**
+   * A-S1 long post: `'long'` raises the draft text cap from 5,000 to
+   * 10,000 characters, mirroring CreatePostInput. Only `'long'` is
+   * client-selectable; `'article'` is derived when `article` is present.
+   */
+  kind?: 'long'
+  /**
+   * A-S1 article: when present the draft is an article draft and `text`
+   * must be empty — the article body is the content, exactly as on
+   * POST /v1/posts. Publishing the draft publishes a real article post.
+   */
+  article?: CreateArticleInput
 }
 
 export type UpdatePostDraftInput = Partial<Omit<CreatePostDraftInput, 'idempotencyKey'>> & {
   expectedVersion: number
+  /**
+   * A-S1: the long-form shape (`kind` / `article`) is patched as a pair —
+   * sending either replaces both. Pass `article: null` to turn an article
+   * draft back into a text (or, with `kind: 'long'`, long) draft.
+   */
+  article?: CreateArticleInput | null
 }
 
 /** Find 135: the full ordered set of live item ids, plus the version seen. */

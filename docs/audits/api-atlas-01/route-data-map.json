@@ -814,6 +814,18 @@
       "services/greenfield-api/src/ai/tool-broker.ts#declareTool"
     ]
   },
+  "GET /v1/admin/audit": {
+    "reads": [
+      "audit_events"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/core-service.ts#listAudit"
+    ]
+  },
   "POST /v1/admin/badges/:badgeId/grant": {
     "reads": [],
     "writes": [],
@@ -891,6 +903,296 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/entitlements/service.ts#upsertQuota"
+    ]
+  },
+  "GET /v1/admin/content/channels": {
+    "reads": [
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#listChannels"
+    ]
+  },
+  "GET /v1/admin/content/channels/:channelId": {
+    "reads": [
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#getChannel"
+    ]
+  },
+  "POST /v1/admin/content/channels/:channelId/remove": {
+    "reads": [
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [
+      "greenfield_broadcast_channels"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#removeChannel"
+    ]
+  },
+  "POST /v1/admin/content/channels/:channelId/restore": {
+    "reads": [
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [
+      "greenfield_broadcast_channels"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#restoreChannel"
+    ]
+  },
+  "GET /v1/admin/content/comments": {
+    "reads": [
+      "greenfield_comments"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#listComments"
+    ]
+  },
+  "GET /v1/admin/content/comments/:commentId": {
+    "reads": [
+      "greenfield_comments"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#getComment"
+    ]
+  },
+  "POST /v1/admin/content/comments/:commentId/remove": {
+    "reads": [
+      "greenfield_comments"
+    ],
+    "writes": [
+      "greenfield_comments",
+      "posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#removeComment"
+    ]
+  },
+  "POST /v1/admin/content/comments/:commentId/restore": {
+    "reads": [
+      "greenfield_comments"
+    ],
+    "writes": [
+      "greenfield_comments",
+      "posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#restoreComment"
+    ]
+  },
+  "GET /v1/admin/content/communities": {
+    "reads": [
+      "greenfield_communities"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#listCommunities"
+    ]
+  },
+  "GET /v1/admin/content/communities/:communityId": {
+    "reads": [
+      "greenfield_communities"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#getCommunity"
+    ]
+  },
+  "POST /v1/admin/content/communities/:communityId/feature": {
+    "reads": [
+      "greenfield_communities"
+    ],
+    "writes": [
+      "greenfield_communities"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#setCommunityFeatured"
+    ]
+  },
+  "POST /v1/admin/content/communities/:communityId/remove": {
+    "reads": [
+      "greenfield_communities"
+    ],
+    "writes": [
+      "greenfield_communities"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#removeCommunity"
+    ]
+  },
+  "POST /v1/admin/content/communities/:communityId/restore": {
+    "reads": [
+      "greenfield_communities"
+    ],
+    "writes": [
+      "greenfield_communities"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#restoreCommunity"
+    ]
+  },
+  "POST /v1/admin/content/communities/:communityId/unfeature": {
+    "reads": [
+      "greenfield_communities"
+    ],
+    "writes": [
+      "greenfield_communities"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#setCommunityFeatured"
+    ]
+  },
+  "GET /v1/admin/content/posts": {
+    "reads": [
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#listPosts"
+    ]
+  },
+  "GET /v1/admin/content/posts/:postId": {
+    "reads": [
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#getPost"
+    ]
+  },
+  "POST /v1/admin/content/posts/:postId/remove": {
+    "reads": [
+      "posts"
+    ],
+    "writes": [
+      "posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#removePost"
+    ]
+  },
+  "POST /v1/admin/content/posts/:postId/restore": {
+    "reads": [
+      "posts"
+    ],
+    "writes": [
+      "posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#restorePost"
+    ]
+  },
+  "GET /v1/admin/content/stories": {
+    "reads": [
+      "greenfield_story_items"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#listStoryItems"
+    ]
+  },
+  "GET /v1/admin/content/stories/:itemId": {
+    "reads": [
+      "greenfield_story_items"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#getStoryItem"
+    ]
+  },
+  "POST /v1/admin/content/stories/:itemId/remove": {
+    "reads": [
+      "greenfield_story_items"
+    ],
+    "writes": [
+      "greenfield_story_items"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#removeStoryItem"
+    ]
+  },
+  "POST /v1/admin/content/stories/:itemId/restore": {
+    "reads": [
+      "greenfield_story_items"
+    ],
+    "writes": [
+      "greenfield_story_items"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/content-service.ts#restoreStoryItem"
     ]
   },
   "POST /v1/admin/developer/accounts/:accountId/profile": {
@@ -2453,6 +2755,26 @@
       "services/greenfield-api/src/domains/search/service.ts#requestReindex"
     ]
   },
+  "GET /v1/admin/overview": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_broadcast_channels",
+      "greenfield_comments",
+      "greenfield_communities",
+      "greenfield_extensions",
+      "greenfield_module_releases",
+      "greenfield_story_items",
+      "posts",
+      "reports"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/core-service.ts#overview"
+    ]
+  },
   "POST /v1/admin/product-standard/ingest": {
     "reads": [
       "greenfield_accounts",
@@ -2672,6 +2994,19 @@
       "services/greenfield-api/src/premium/apple-service.ts#requireConfigured"
     ]
   },
+  "GET /v1/admin/qa/verification/appeals": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_verification_appeals"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/premium/verification-service.ts#listAppeals"
+    ]
+  },
   "POST /v1/admin/qa/verification/appeals/:appealId/transitions": {
     "reads": [
       "actors",
@@ -2708,6 +3043,23 @@
       "services/greenfield-api/src/premium/verification-service.ts#listApplications"
     ]
   },
+  "GET /v1/admin/qa/verification/applications/:applicationId": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_verification_appeals",
+      "greenfield_verification_applications",
+      "greenfield_verification_events",
+      "greenfield_verification_statuses"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/premium/verification-service.ts#getApplicationForAdmin",
+      "services/greenfield-api/src/premium/verification-service.ts#listEvents"
+    ]
+  },
   "POST /v1/admin/qa/verification/applications/:applicationId/transitions": {
     "reads": [
       "actors",
@@ -2728,6 +3080,18 @@
       "services/greenfield-api/src/premium/verification-service.ts#invalidateAccount",
       "services/greenfield-api/src/premium/verification-service.ts#me",
       "services/greenfield-api/src/premium/verification-service.ts#transition"
+    ]
+  },
+  "GET /v1/admin/qa/verification/events": {
+    "reads": [
+      "greenfield_verification_events"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/premium/verification-service.ts#listEvents"
     ]
   },
   "GET /v1/admin/qa/verification/impersonation-alerts": {
@@ -2884,6 +3248,33 @@
     "evidence": [
       "services/greenfield-api/src/modules/distribution-service.ts#orphanArtifactReport",
       "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
+    ]
+  },
+  "GET /v1/admin/registry/modules": {
+    "reads": [
+      "greenfield_extension_catalogue",
+      "greenfield_extensions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/registry-service.ts#listModules"
+    ]
+  },
+  "GET /v1/admin/registry/modules/:extensionId": {
+    "reads": [
+      "greenfield_extension_catalogue",
+      "greenfield_extensions",
+      "greenfield_module_releases"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/registry-service.ts#getModule"
     ]
   },
   "POST /v1/admin/registry/modules/import": {
@@ -3265,6 +3656,66 @@
       "services/greenfield-api/src/publisher/signing-grant-service.ts#withGrantor"
     ]
   },
+  "GET /v1/admin/users": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/core-service.ts#listUsers",
+      "services/greenfield-api/src/domains/admin/core-service.ts#primaryActor"
+    ]
+  },
+  "GET /v1/admin/users/:accountId": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_verification_statuses",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/core-service.ts#getUser"
+    ]
+  },
+  "POST /v1/admin/users/:accountId/suspend": {
+    "reads": [
+      "greenfield_accounts"
+    ],
+    "writes": [
+      "greenfield_accounts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/core-service.ts#suspend",
+      "services/greenfield-api/src/domains/admin/core-service.ts#transition"
+    ]
+  },
+  "POST /v1/admin/users/:accountId/unsuspend": {
+    "reads": [
+      "greenfield_accounts"
+    ],
+    "writes": [
+      "greenfield_accounts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/admin/core-service.ts#transition",
+      "services/greenfield-api/src/domains/admin/core-service.ts#unsuspend"
+    ]
+  },
   "POST /v1/ads/fill": {
     "reads": [
       "greenfield_module_releases"
@@ -3636,6 +4087,121 @@
     "jobs": [],
     "confidence": "unresolved",
     "evidence": []
+  },
+  "POST /v1/article-series": {
+    "reads": [
+      "greenfield_article_series"
+    ],
+    "writes": [
+      "greenfield_article_series"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/series.ts#createSeries",
+      "services/greenfield-api/src/domains/posts/series.ts#getSeriesRow",
+      "services/greenfield-api/src/domains/posts/series.ts#toDto"
+    ]
+  },
+  "DELETE /v1/article-series/:seriesId": {
+    "reads": [
+      "greenfield_article_series"
+    ],
+    "writes": [
+      "greenfield_article_series"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/series.ts#deleteSeries",
+      "services/greenfield-api/src/domains/posts/series.ts#getSeriesRow",
+      "services/greenfield-api/src/domains/posts/series.ts#requireOwnedSeries"
+    ]
+  },
+  "GET /v1/article-series/:seriesId": {
+    "reads": [
+      "greenfield_article_series",
+      "greenfield_article_series_items"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/series.ts#getSeries",
+      "services/greenfield-api/src/domains/posts/series.ts#getSeriesRow",
+      "services/greenfield-api/src/domains/posts/series.ts#toDto"
+    ]
+  },
+  "PATCH /v1/article-series/:seriesId": {
+    "reads": [
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "posts"
+    ],
+    "writes": [
+      "article",
+      "greenfield_article_series"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/series.ts#getSeriesRow",
+      "services/greenfield-api/src/domains/posts/series.ts#requireOwnedSeries",
+      "services/greenfield-api/src/domains/posts/series.ts#toDto",
+      "services/greenfield-api/src/domains/posts/series.ts#updateSeries",
+      "services/greenfield-api/src/domains/posts/series.ts#visibleItemCount"
+    ]
+  },
+  "PUT /v1/article-series/:seriesId/items": {
+    "reads": [
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_article_series",
+      "greenfield_article_series_items"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/series.ts#getSeries",
+      "services/greenfield-api/src/domains/posts/series.ts#getSeriesRow",
+      "services/greenfield-api/src/domains/posts/series.ts#requireOwnedSeries",
+      "services/greenfield-api/src/domains/posts/series.ts#setItems",
+      "services/greenfield-api/src/domains/posts/series.ts#toDto"
+    ]
+  },
+  "GET /v1/articles": {
+    "reads": [
+      "attachments",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
+      "greenfield_post_articles",
+      "greenfield_quote_posts",
+      "greenfield_reactions",
+      "post_content",
+      "post_media",
+      "post_reposts",
+      "post_saves",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateMany",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows",
+      "services/greenfield-api/src/domains/posts/repository.ts#listArticlesByTag"
+    ]
   },
   "GET /v1/atproto/connections": {
     "reads": [
@@ -5849,6 +6415,8 @@
       "greenfield_call_events",
       "greenfield_call_participants",
       "greenfield_calls",
+      "greenfield_conversation_members",
+      "greenfield_conversations",
       "profiles",
       "push_device_tokens"
     ],
@@ -5956,6 +6524,7 @@
       "blocks",
       "greenfield_accounts",
       "greenfield_call_ids",
+      "greenfield_call_links",
       "greenfield_call_participants",
       "greenfield_call_push_tokens",
       "greenfield_call_settings",
@@ -5968,6 +6537,7 @@
     "writes": [
       "greenfield_call_device_invitations",
       "greenfield_call_events",
+      "greenfield_call_links",
       "greenfield_call_participants",
       "greenfield_call_signalling_tickets",
       "greenfield_calls"
@@ -6034,6 +6604,169 @@
     "evidence": [
       "services/greenfield-api/src/domains/calls/service.ts#claimCallId",
       "services/greenfield-api/src/domains/calls/service.ts#requireEnabled"
+    ]
+  },
+  "GET /v1/calls/links": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#list"
+    ]
+  },
+  "POST /v1/calls/links": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "greenfield_call_links",
+      "greenfield_conversation_members",
+      "greenfield_conversations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#create",
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto"
+    ]
+  },
+  "DELETE /v1/calls/links/:linkId": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "greenfield_call_links",
+      "greenfield_conversation_members"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned",
+      "services/greenfield-api/src/domains/calls/call-links.ts#revoke"
+    ]
+  },
+  "PATCH /v1/calls/links/:linkId": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "call",
+      "greenfield_call_links",
+      "greenfield_conversations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned",
+      "services/greenfield-api/src/domains/calls/call-links.ts#update"
+    ]
+  },
+  "POST /v1/calls/links/:linkId/access/:actorId": {
+    "reads": [
+      "greenfield_call_link_access",
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_call_link_access",
+      "greenfield_conversation_members",
+      "lobby"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#access",
+      "services/greenfield-api/src/domains/calls/call-links.ts#admit",
+      "services/greenfield-api/src/domains/calls/call-links.ts#decide",
+      "services/greenfield-api/src/domains/calls/call-links.ts#expel",
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned"
+    ]
+  },
+  "GET /v1/calls/links/:linkId/lobby": {
+    "reads": [
+      "greenfield_call_link_access",
+      "greenfield_call_links",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#lobby",
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned",
+      "services/greenfield-api/src/domains/calls/call-links.ts#profile"
+    ]
+  },
+  "POST /v1/calls/links/:linkId/rotate": {
+    "reads": [
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "greenfield_call_links"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#owned",
+      "services/greenfield-api/src/domains/calls/call-links.ts#rotate"
+    ]
+  },
+  "POST /v1/calls/links/join": {
+    "reads": [
+      "blocks",
+      "call",
+      "greenfield_call_link_access",
+      "greenfield_call_links"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_call_link_access",
+      "greenfield_call_links",
+      "greenfield_conversation_members"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#access",
+      "services/greenfield-api/src/domains/calls/call-links.ts#admit",
+      "services/greenfield-api/src/domains/calls/call-links.ts#blockedBetween",
+      "services/greenfield-api/src/domains/calls/call-links.ts#byToken",
+      "services/greenfield-api/src/domains/calls/call-links.ts#join"
+    ]
+  },
+  "POST /v1/calls/links/resolve": {
+    "reads": [
+      "blocks",
+      "greenfield_call_link_access",
+      "greenfield_call_links",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/call-links.ts#access",
+      "services/greenfield-api/src/domains/calls/call-links.ts#blockedBetween",
+      "services/greenfield-api/src/domains/calls/call-links.ts#byToken",
+      "services/greenfield-api/src/domains/calls/call-links.ts#dto",
+      "services/greenfield-api/src/domains/calls/call-links.ts#profile",
+      "services/greenfield-api/src/domains/calls/call-links.ts#resolve"
     ]
   },
   "GET /v1/channels": {
@@ -6197,6 +6930,7 @@
   "GET /v1/channels/:channelId/messages": {
     "reads": [
       "greenfield_broadcast_channel_message_reactions",
+      "greenfield_broadcast_channel_message_views",
       "greenfield_broadcast_channel_messages",
       "greenfield_broadcast_channel_poll_options",
       "greenfield_broadcast_channel_poll_votes",
@@ -6212,13 +6946,15 @@
       "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
       "services/greenfield-api/src/domains/channels/service.ts#messageDtos",
       "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
-      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries"
+      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
     ]
   },
   "POST /v1/channels/:channelId/messages": {
     "reads": [
       "actors",
       "greenfield_broadcast_channel_message_reactions",
+      "greenfield_broadcast_channel_message_views",
       "greenfield_broadcast_channel_messages",
       "greenfield_broadcast_channel_poll_options",
       "greenfield_broadcast_channel_poll_votes",
@@ -6239,7 +6975,8 @@
       "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
       "services/greenfield-api/src/domains/channels/service.ts#postMessage",
       "services/greenfield-api/src/domains/channels/service.ts#publish",
-      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries"
+      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
     ]
   },
   "DELETE /v1/channels/:channelId/messages/:messageId": {
@@ -6260,6 +6997,66 @@
       "services/greenfield-api/src/domains/channels/service.ts#loadOwnedChannel",
       "services/greenfield-api/src/domains/channels/service.ts#loadOwnedMessage",
       "services/greenfield-api/src/domains/channels/service.ts#publish"
+    ]
+  },
+  "DELETE /v1/channels/:channelId/messages/:messageId/pin": {
+    "reads": [
+      "actors",
+      "greenfield_broadcast_channel_message_reactions",
+      "greenfield_broadcast_channel_message_views",
+      "greenfield_broadcast_channel_messages",
+      "greenfield_broadcast_channel_poll_options",
+      "greenfield_broadcast_channel_poll_votes",
+      "greenfield_broadcast_channel_polls",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [
+      "greenfield_broadcast_channel_messages"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/channels/service.ts#loadOwnedChannel",
+      "services/greenfield-api/src/domains/channels/service.ts#loadOwnedMessage",
+      "services/greenfield-api/src/domains/channels/service.ts#messageDtoFor",
+      "services/greenfield-api/src/domains/channels/service.ts#messageDtos",
+      "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
+      "services/greenfield-api/src/domains/channels/service.ts#publish",
+      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries",
+      "services/greenfield-api/src/domains/channels/service.ts#unpinMessage",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
+    ]
+  },
+  "POST /v1/channels/:channelId/messages/:messageId/pin": {
+    "reads": [
+      "actors",
+      "greenfield_broadcast_channel_message_reactions",
+      "greenfield_broadcast_channel_message_views",
+      "greenfield_broadcast_channel_messages",
+      "greenfield_broadcast_channel_poll_options",
+      "greenfield_broadcast_channel_poll_votes",
+      "greenfield_broadcast_channel_polls",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [
+      "greenfield_broadcast_channel_messages"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/channels/service.ts#loadOwnedChannel",
+      "services/greenfield-api/src/domains/channels/service.ts#loadOwnedMessage",
+      "services/greenfield-api/src/domains/channels/service.ts#messageDtoFor",
+      "services/greenfield-api/src/domains/channels/service.ts#messageDtos",
+      "services/greenfield-api/src/domains/channels/service.ts#pinMessage",
+      "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
+      "services/greenfield-api/src/domains/channels/service.ts#publish",
+      "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
     ]
   },
   "GET /v1/channels/:channelId/messages/:messageId/poll": {
@@ -6368,6 +7165,7 @@
       "actors",
       "greenfield_broadcast_channel_follows",
       "greenfield_broadcast_channel_message_reactions",
+      "greenfield_broadcast_channel_message_views",
       "greenfield_broadcast_channel_messages",
       "greenfield_broadcast_channel_poll_options",
       "greenfield_broadcast_channel_poll_votes",
@@ -6390,7 +7188,8 @@
       "services/greenfield-api/src/domains/channels/service.ts#pollDtos",
       "services/greenfield-api/src/domains/channels/service.ts#publish",
       "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries",
-      "services/greenfield-api/src/domains/channels/service.ts#setReaction"
+      "services/greenfield-api/src/domains/channels/service.ts#setReaction",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
     ]
   },
   "GET /v1/channels/:channelId/messages/:messageId/reactions": {
@@ -6408,6 +7207,56 @@
       "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
       "services/greenfield-api/src/domains/channels/service.ts#loadVisibleMessage",
       "services/greenfield-api/src/domains/channels/service.ts#reactionSummaries"
+    ]
+  },
+  "POST /v1/channels/:channelId/messages/:messageId/view": {
+    "reads": [
+      "greenfield_broadcast_channel_message_views",
+      "greenfield_broadcast_channel_messages",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [
+      "greenfield_broadcast_channel_message_views"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
+      "services/greenfield-api/src/domains/channels/service.ts#loadVisibleMessage",
+      "services/greenfield-api/src/domains/channels/service.ts#recordMessageView",
+      "services/greenfield-api/src/domains/channels/service.ts#viewCounts"
+    ]
+  },
+  "GET /v1/channels/:channelId/notification-preference": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/service.ts#getNotificationPreference",
+      "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel"
+    ]
+  },
+  "PUT /v1/channels/:channelId/notification-preference": {
+    "reads": [
+      "greenfield_broadcast_channel_follows",
+      "greenfield_broadcast_channels"
+    ],
+    "writes": [
+      "channel",
+      "greenfield_broadcast_channel_follows"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/channels/service.ts#loadVisibleChannel",
+      "services/greenfield-api/src/domains/channels/service.ts#setNotificationPreference"
     ]
   },
   "GET /v1/collect/links": {
@@ -6875,6 +7724,19 @@
       "services/greenfield-api/src/domains/communities/service.ts#update"
     ]
   },
+  "GET /v1/communities/:communityId/about": {
+    "reads": [
+      "greenfield_community_memberships",
+      "greenfield_community_rule_versions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#communityAbout"
+    ]
+  },
   "GET /v1/communities/:communityId/blueprint": {
     "reads": [
       "greenfield_communities",
@@ -7277,6 +8139,23 @@
       "services/greenfield-api/src/domains/communities/service.ts#preflightPost"
     ]
   },
+  "PUT /v1/communities/:communityId/rules": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_community_rule_versions"
+    ],
+    "writes": [
+      "grant",
+      "greenfield_community_rule_versions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#publishCommunityRules"
+    ]
+  },
   "GET /v1/communities/:communityId/settings": {
     "reads": [
       "greenfield_communities",
@@ -7662,6 +8541,7 @@
       "actors",
       "blocks",
       "greenfield_accounts",
+      "greenfield_call_links",
       "greenfield_call_participants",
       "greenfield_call_push_tokens",
       "greenfield_call_settings",
@@ -7674,6 +8554,7 @@
     "writes": [
       "greenfield_call_device_invitations",
       "greenfield_call_events",
+      "greenfield_call_links",
       "greenfield_call_participants",
       "greenfield_call_signalling_tickets",
       "greenfield_calls"
@@ -7696,6 +8577,39 @@
       "services/greenfield-api/src/domains/calls/service.ts#start",
       "services/greenfield-api/src/domains/calls/service.ts#toDto",
       "services/greenfield-api/src/domains/calls/service.ts#transition"
+    ]
+  },
+  "POST /v1/conversations/:id/checklists": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#create",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
     ]
   },
   "POST /v1/conversations/:id/disappearing": {
@@ -7833,6 +8747,260 @@
     "jobs": [],
     "confidence": "unresolved",
     "evidence": []
+  },
+  "GET /v1/conversations/:id/messages/:messageId/checklist": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#get",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "PATCH /v1/conversations/:id/messages/:messageId/checklist": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "checklist",
+      "greenfield_conversation_messages",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#checkRevision",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#update"
+    ]
+  },
+  "GET /v1/conversations/:id/messages/:messageId/checklist/history": {
+    "reads": [
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#history",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "POST /v1/conversations/:id/messages/:messageId/checklist/items": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#addItem",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#checkRevision",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "DELETE /v1/conversations/:id/messages/:messageId/checklist/items/:itemId": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#deleteItem",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#item",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "PATCH /v1/conversations/:id/messages/:messageId/checklist/items/:itemId": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#editItem",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#item",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member"
+    ]
+  },
+  "POST /v1/conversations/:id/messages/:messageId/checklist/items/:itemId/replies": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#item",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#replyToItem"
+    ]
+  },
+  "POST /v1/conversations/:id/messages/:messageId/checklist/items/:itemId/tick": {
+    "reads": [
+      "a",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_mail_messages",
+      "greenfield_message_checklist_item_replies",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "OF",
+      "greenfield_message_checklist_events",
+      "greenfield_message_checklist_items",
+      "greenfield_message_checklists"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/checklists.ts#assertSendAllowed",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#blockedSet",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#bump",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#dto",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#item",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#load",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#member",
+      "services/greenfield-api/src/domains/messaging/checklists.ts#tick"
+    ]
   },
   "GET /v1/conversations/:id/messages/:messageId/edits": {
     "reads": [],
@@ -9763,6 +10931,9 @@
   "GET /v1/feed/profile/:profileId": {
     "reads": [
       "attachments",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -11309,6 +12480,30 @@
       "services/greenfield-api/src/domains/profiles/about.ts#verificationBasis"
     ]
   },
+  "DELETE /v1/identities/me/declared-label": {
+    "reads": [],
+    "writes": [
+      "greenfield_declared_identity_labels"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#clearDeclaredLabel"
+    ]
+  },
+  "PUT /v1/identities/me/declared-label": {
+    "reads": [],
+    "writes": [
+      "greenfield_declared_identity_labels"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#setDeclaredLabel"
+    ]
+  },
   "GET /v1/identities/me/public-preview": {
     "reads": [
       "profiles"
@@ -11832,6 +13027,64 @@
       "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
     ]
   },
+  "GET /v1/intelligence/gaia/memory": {
+    "reads": [
+      "intelligence_gaia_memories"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-memory.ts#list"
+    ]
+  },
+  "DELETE /v1/intelligence/gaia/memory/:kind/:key": {
+    "reads": [],
+    "writes": [
+      "intelligence_gaia_memories"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-memory.ts#forget"
+    ]
+  },
+  "GET /v1/intelligence/gaia/memory/:kind/:key": {
+    "reads": [
+      "intelligence_gaia_memories"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-memory.ts#recall"
+    ]
+  },
+  "PUT /v1/intelligence/gaia/memory/:kind/:key": {
+    "reads": [],
+    "writes": [
+      "intelligence_gaia_memories"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-memory.ts#remember"
+    ]
+  },
+  "POST /v1/intelligence/gaia/query": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/gaia-query-service.ts#query"
+    ]
+  },
   "GET /v1/intelligence/knowledge/claims": {
     "reads": [
       "greenfield_developer_organisation_memberships",
@@ -12172,6 +13425,42 @@
       "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
     ]
   },
+  "GET /v1/intelligence/knowledge/pipeline": {
+    "reads": [
+      "intelligence_aki_pipeline_runs"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/pipeline.ts#listRuns"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/pipeline": {
+    "reads": [],
+    "writes": [
+      "intelligence_aki_pipeline_runs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/pipeline.ts#run"
+    ]
+  },
+  "GET /v1/intelligence/knowledge/pipeline/:runId": {
+    "reads": [
+      "intelligence_aki_pipeline_runs"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/pipeline.ts#getRun"
+    ]
+  },
   "GET /v1/intelligence/missions": {
     "reads": [],
     "writes": [],
@@ -12311,6 +13600,19 @@
       "services/greenfield-api/src/intelligence/service.ts#ledgerPage"
     ]
   },
+  "GET /v1/intelligence/missions/:missionId/plan-claims": {
+    "reads": [
+      "its",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/service.ts#planClaims"
+    ]
+  },
   "POST /v1/intelligence/missions/:missionId/proposals/:proposalId/execute": {
     "reads": [
       "cancelled"
@@ -12386,6 +13688,14 @@
       "services/greenfield-api/src/intelligence/kaizen/service.ts#getSettings",
       "services/greenfield-api/src/intelligence/kaizen/service.ts#submitFriction"
     ]
+  },
+  "POST /v1/intelligence/nodus/kaizen/gate/evaluate": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "GET /v1/intelligence/nodus/kaizen/proposals": {
     "reads": [
@@ -16373,6 +17683,9 @@
   "GET /v1/media/:mediaFile": {
     "reads": [
       "attachments",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -19642,6 +20955,9 @@
   "GET /v1/posts/:postId": {
     "reads": [
       "attachments",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -19686,26 +21002,37 @@
   "GET /v1/posts/:postId/article": {
     "reads": [
       "attachments",
-      "greenfield_post_articles"
+      "greenfield_article_views",
+      "greenfield_post_article_tags",
+      "greenfield_post_articles",
+      "posts"
     ],
-    "writes": [],
+    "writes": [
+      "greenfield_article_views"
+    ],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/posts/articles.ts#articleDto",
+      "services/greenfield-api/src/domains/posts/articles.ts#articleViewCount",
       "services/greenfield-api/src/domains/posts/articles.ts#attachmentUrls",
-      "services/greenfield-api/src/domains/posts/articles.ts#getArticle"
+      "services/greenfield-api/src/domains/posts/articles.ts#getArticle",
+      "services/greenfield-api/src/domains/posts/articles.ts#recordArticleView"
     ]
   },
   "PATCH /v1/posts/:postId/article": {
     "reads": [
       "actors",
       "attachments",
+      "greenfield_article_views",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "posts"
     ],
     "writes": [
+      "greenfield_article_views",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "post",
       "posts"
@@ -19716,8 +21043,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/posts/articles.ts#accountIdForActor",
       "services/greenfield-api/src/domains/posts/articles.ts#articleDto",
+      "services/greenfield-api/src/domains/posts/articles.ts#articleViewCount",
       "services/greenfield-api/src/domains/posts/articles.ts#attachmentUrls",
       "services/greenfield-api/src/domains/posts/articles.ts#getArticle",
+      "services/greenfield-api/src/domains/posts/articles.ts#recordArticleView",
       "services/greenfield-api/src/domains/posts/articles.ts#updateArticle"
     ]
   },
@@ -19889,6 +21218,9 @@
     "reads": [
       "attachments",
       "blocks",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -19923,6 +21255,9 @@
     "reads": [
       "attachments",
       "blocks",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -20209,6 +21544,9 @@
     "reads": [
       "attachments",
       "blocks",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -20243,6 +21581,9 @@
     "reads": [
       "attachments",
       "blocks",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -20277,6 +21618,9 @@
     "reads": [
       "attachments",
       "blocks",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -20311,6 +21655,9 @@
     "reads": [
       "attachments",
       "blocks",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -20541,6 +21888,23 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities"
     ]
   },
+  "GET /v1/profiles/:handle/article-series": {
+    "reads": [
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/series.ts#listForHandle",
+      "services/greenfield-api/src/domains/posts/series.ts#toDto",
+      "services/greenfield-api/src/domains/posts/series.ts#visibleItemCount"
+    ]
+  },
   "GET /v1/profiles/:handle/assemblies": {
     "reads": [
       "actors",
@@ -20656,6 +22020,9 @@
       "an",
       "attachments",
       "blocks",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -20684,6 +22051,9 @@
   "GET /v1/profiles/:handle/posts": {
     "reads": [
       "attachments",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
       "greenfield_post_articles",
       "greenfield_quote_posts",
       "greenfield_reactions",
@@ -22758,6 +24128,38 @@
       "services/greenfield-api/src/domains/search/service.ts#recordRecent"
     ]
   },
+  "DELETE /v1/search/relevance-feedback": {
+    "reads": [],
+    "writes": [
+      "greenfield_search_relevance_feedback"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#clearSearchFeedback"
+    ]
+  },
+  "POST /v1/search/relevance-feedback": {
+    "reads": [
+      "a",
+      "greenfield_accounts",
+      "greenfield_search_feedback_daily_usage",
+      "greenfield_search_relevance_feedback",
+      "search_documents",
+      "the"
+    ],
+    "writes": [
+      "greenfield_search_feedback_daily_usage",
+      "greenfield_search_relevance_feedback"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#recordSearchFeedback"
+    ]
+  },
   "GET /v1/search/saved": {
     "reads": [],
     "writes": [],
@@ -22813,27 +24215,12 @@
     ]
   },
   "POST /v1/sessions": {
-    "reads": [
-      "a",
-      "greenfield_accounts",
-      "greenfield_auth_identities",
-      "greenfield_auth_rate_limits",
-      "greenfield_password_credentials"
-    ],
-    "writes": [
-      "SET",
-      "greenfield_auth_rate_limits"
-    ],
+    "reads": [],
+    "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "partial-static",
-    "evidence": [
-      "services/greenfield-api/src/auth/password-login-throttle.ts#assertAllowed",
-      "services/greenfield-api/src/auth/password-login-throttle.ts#key",
-      "services/greenfield-api/src/auth/password-login-throttle.ts#recordFailure",
-      "services/greenfield-api/src/auth/password-login-throttle.ts#reset",
-      "services/greenfield-api/src/authentication/service.ts#login"
-    ]
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "DELETE /v1/sessions/:sessionId": {
     "reads": [
@@ -22907,17 +24294,12 @@
     ]
   },
   "POST /v1/sessions/email-code": {
-    "reads": [
-      "greenfield_accounts",
-      "greenfield_auth_identities"
-    ],
+    "reads": [],
     "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "partial-static",
-    "evidence": [
-      "services/greenfield-api/src/authentication/service.ts#loginWithEmailCode"
-    ]
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "POST /v1/sessions/email-code/request": {
     "reads": [
@@ -22953,29 +24335,12 @@
     "evidence": []
   },
   "POST /v1/sessions/passkey": {
-    "reads": [
-      "greenfield_auth_challenges",
-      "greenfield_passkeys"
-    ],
-    "writes": [
-      "greenfield_passkeys",
-      "greenfield_session_events",
-      "greenfield_session_tokens",
-      "greenfield_sessions"
-    ],
+    "reads": [],
+    "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "partial-static",
-    "evidence": [
-      "services/greenfield-api/src/auth/passkeys/service.ts#verifyAuthentication",
-      "services/greenfield-api/src/mail/service.ts#queue",
-      "services/greenfield-api/src/mail/service.ts#queueInTransaction",
-      "services/greenfield-api/src/mail/service.ts#queueNewSignIn",
-      "services/greenfield-api/src/mail/service.ts#securityUrl",
-      "services/greenfield-api/src/sessions/service.ts#hash",
-      "services/greenfield-api/src/sessions/service.ts#insertEvent",
-      "services/greenfield-api/src/sessions/service.ts#issue"
-    ]
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "POST /v1/sessions/passkey/options": {
     "reads": [
@@ -22994,17 +24359,12 @@
     ]
   },
   "POST /v1/sessions/recovery-code": {
-    "reads": [
-      "greenfield_accounts",
-      "greenfield_auth_identities"
-    ],
+    "reads": [],
     "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "partial-static",
-    "evidence": [
-      "services/greenfield-api/src/authentication/service.ts#loginWithRecoveryCode"
-    ]
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "POST /v1/sessions/refresh": {
     "reads": [
@@ -23020,6 +24380,79 @@
     "emits": [],
     "jobs": [],
     "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/sessions/service.ts#hash",
+      "services/greenfield-api/src/sessions/service.ts#insertEvent",
+      "services/greenfield-api/src/sessions/service.ts#refresh",
+      "services/greenfield-api/src/sessions/service.ts#revokeFamily"
+    ]
+  },
+  "POST /v1/sessions/web": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "DELETE /v1/sessions/web/current": {
+    "reads": [
+      "greenfield_session_tokens",
+      "greenfield_sessions"
+    ],
+    "writes": [
+      "greenfield_session_events",
+      "greenfield_session_tokens",
+      "greenfield_sessions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/sessions/service.ts#hash",
+      "services/greenfield-api/src/sessions/service.ts#insertEvent",
+      "services/greenfield-api/src/sessions/service.ts#revokeByWebRefreshToken",
+      "services/greenfield-api/src/sessions/service.ts#revokeFamily"
+    ]
+  },
+  "POST /v1/sessions/web/email-code": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "POST /v1/sessions/web/passkey": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "POST /v1/sessions/web/recovery-code": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "POST /v1/sessions/web/refresh": {
+    "reads": [
+      "greenfield_session_tokens",
+      "greenfield_sessions"
+    ],
+    "writes": [
+      "greenfield_session_events",
+      "greenfield_session_tokens",
+      "greenfield_sessions",
+      "that"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/sessions/service.ts#hash",
       "services/greenfield-api/src/sessions/service.ts#insertEvent",

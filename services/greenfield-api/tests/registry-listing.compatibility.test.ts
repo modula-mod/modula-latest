@@ -161,6 +161,18 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '188_hint_reveals_note_placements',
       '189_collect_links',
       '190_taught_routines',
+      '191_channel_message_pin',
+      '192_channel_message_views',
+      '193_channel_notification_preferences',
+      '194_gaia_memory',
+      '195_aki_pipeline_runs',
+      '196_articles_drafts_scheduling_subtitle',
+      '197_article_tags_series',
+      '198_article_view_counts',
+      '199_greenfield_principals',
+      '200_call_links_chat_checklists',
+      '201_post_disclosures',
+      '202_community_rules_search_feedback_declared_labels',
     ])
 
     const created = await createServer(loadConfig())
