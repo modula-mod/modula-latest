@@ -83,6 +83,7 @@ services:
     volumes:
       - /var/lib/modula/greenfield-media:/var/lib/modula/greenfield-media
       - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
+      - signing_health:/run/modula-signing-health:ro
     ports:
       - '127.0.0.1:4020:4020'
     depends_on:
@@ -243,9 +244,11 @@ services:
     env_file:
       - /etc/modula/greenfield-signing-runner.env
     environment:
+      MODULA_SIGNING_HEALTH_ENABLED: 'true'
       NODE_EXTRA_CA_CERTS: /run/tls/ca.crt
     command: ['node', 'dist/publisher/release-job-runner-main.js']
     volumes:
+      - signing_health:/run/modula-signing-health
       - /dev/shm/modula-production-signing-vault/token:/run/signing-token:ro
       - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
     depends_on:
@@ -268,3 +271,4 @@ networks:
 
 volumes:
   greenfield_pg_data:
+  signing_health:

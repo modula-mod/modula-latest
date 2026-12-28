@@ -171,14 +171,28 @@ export async function registerDirectoryRoutes(
     if (result.status < 400) {
       return reply.code(result.status).send(successEnvelope(result.body, requestId))
     }
-    const body = result.body as {reason?: string; detail?: string}
+    const body = result.body as {reason?: unknown; detail?: unknown}
     return reply
       .code(result.status)
       .send(
         failureEnvelope(
           errorCodeForStatus(result.status),
-          body.detail ?? body.reason ?? 'Directory request failed',
+          typeof body.detail === 'string'
+            ? body.detail
+            : typeof body.reason === 'string'
+              ? body.reason
+              : 'Directory request failed',
           requestId,
+          // The package contract is {reason, detail} on every rejection
+          // (http.ts; errors.ts AC2 names the failing step). Keep the
+          // machine-readable reason in the envelope instead of forcing
+          // callers to string-match the prose detail. This exposes
+          // nothing new: the detail was already sent, and the package
+          // already gives missing/quarantined records (and missing/used
+          // challenges) the identical reason.
+          typeof body.reason === 'string' && body.reason.length > 0
+            ? {details: {reason: body.reason}}
+            : undefined,
         ),
       )
   }

@@ -1,4 +1,4 @@
-import type {ComposerCapabilitiesDto, CreateScheduledPostInput, UpdateScheduledPostInput} from '@modula/api-contracts'
+import type {ComposerCapabilitiesDto, CreateScheduledPostInput, RetryScheduledPostInput, UpdateScheduledPostInput} from '@modula/api-contracts'
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
@@ -32,11 +32,24 @@ const contentItems = {type: 'array', maxItems: 10, uniqueItems: false, items: {
     attachmentId: {type: 'string', format: 'uuid'}, caption: {type: 'string', maxLength: 1000},
   },
 }}
+// A-S1: the article payload gate. Coarse on purpose — the deep block
+// validation lives in the service (normalizeArticleInput), the same
+// split POST /v1/posts uses (no route schema there at all).
+const articlePayload = {type: 'object', additionalProperties: false, required: ['title', 'body'], properties: {
+  title: {type: 'string', minLength: 1, maxLength: 200},
+  subtitle: {type: ['string', 'null'], maxLength: 280},
+  headerImageAttachmentId: {type: ['string', 'null'], format: 'uuid'},
+  body: {type: 'array', minItems: 1, maxItems: 500, items: {type: 'object'}},
+}}
 const scheduledProperties = {
-  text: {type: 'string', maxLength: 5000}, feed: {type: 'string', enum: ['following', 'forYou', 'modules']},
+  // 10,000 is the long-post cap; the service enforces the per-kind cap
+  // (5,000 text / 10,000 long / article body rules) exactly.
+  text: {type: 'string', maxLength: 10000}, feed: {type: 'string', enum: ['following', 'forYou', 'modules']},
   audience: {type: 'string', enum: ['public', 'followers', 'private']},
   replyPermission: {type: 'string', enum: ['everyone', 'followers', 'mentioned', 'none']},
   content: contentItems, publishToAtproto: {type: 'boolean'},
+  kind: {type: 'string', enum: ['long']},
+  article: articlePayload,
   publishAt: {type: 'string', format: 'date-time'},
   idempotencyKey: {type: 'string', maxLength: 200},
   disclosures: {type: 'object', additionalProperties: false, required: ['aiMade', 'paidPartnership'],
@@ -49,7 +62,7 @@ function sendError(reply: FastifyReply, code: any, message: string, requestId: s
 
 function mapError(reply: FastifyReply, error: unknown, requestId: string, fallback: string) {
   const code = (error as {code?: string})?.code
-  if (['VALIDATION_FAILED', 'NOT_FOUND', 'FORBIDDEN', 'CONFLICT', 'UNAUTHENTICATED', 'CAPABILITY_DISABLED'].includes(code ?? '')) {
+  if (['VALIDATION_FAILED', 'NOT_FOUND', 'FORBIDDEN', 'CONFLICT', 'REVISION_CONFLICT', 'UNAUTHENTICATED', 'CAPABILITY_DISABLED'].includes(code ?? '')) {
     return sendError(reply, code, (error as Error).message || fallback, requestId)
   }
   return sendError(reply, 'SERVER_ERROR', fallback, requestId)
@@ -74,6 +87,7 @@ function rejectUnknownBody(allowed: readonly string[]) {
  *   PATCH  /v1/me/scheduled-posts/:id          edit / reschedule while pending
  *   DELETE /v1/me/scheduled-posts/:id          cancel (?expectedVersion=N)
  *   POST   /v1/me/scheduled-posts/:id/send-now publish at once
+ *   POST   /v1/me/scheduled-posts/:id/retry    queue a failed post again (find 179)
  *   GET    /v1/posts/:postId/edits             edit history (post readers)
  *
  * Drafts live under /v1/me/drafts (migration 087) and are untouched here.
@@ -115,7 +129,7 @@ export async function registerPostComposerRoutes(
   })
 
   app.post('/v1/me/scheduled-posts', {
-    ...writeConfig, preValidation: rejectUnknownBody(['idempotencyKey', 'text', 'feed', 'audience', 'replyPermission', 'disclosures', 'content', 'publishToAtproto', 'publishAt']),
+    ...writeConfig, preValidation: rejectUnknownBody(['idempotencyKey', 'text', 'feed', 'audience', 'replyPermission', 'disclosures', 'content', 'publishToAtproto', 'kind', 'article', 'publishAt']),
     schema: {body: {type: 'object', additionalProperties: false, required: ['text', 'publishAt'], properties: scheduledProperties}},
   }, async (request, reply) => {
     if (!mutationGate(reply, request.id)) return
@@ -148,9 +162,14 @@ export async function registerPostComposerRoutes(
   })
 
   app.patch('/v1/me/scheduled-posts/:scheduledPostId', {
-    ...writeConfig, preValidation: rejectUnknownBody(['text', 'feed', 'audience', 'replyPermission', 'disclosures', 'content', 'publishToAtproto', 'publishAt', 'expectedVersion']),
+    ...writeConfig, preValidation: rejectUnknownBody(['text', 'feed', 'audience', 'replyPermission', 'disclosures', 'content', 'publishToAtproto', 'kind', 'article', 'publishAt', 'expectedVersion']),
     schema: {params: scheduledParams, body: {type: 'object', additionalProperties: false,
-      required: ['expectedVersion'], properties: {...scheduledProperties, expectedVersion: {type: 'integer', minimum: 1}}}},
+      required: ['expectedVersion'], properties: {...scheduledProperties,
+        // A-S1: article: null clears the article payload (turning a
+        // scheduled article back into a text/long scheduled post); the
+        // create schema only accepts a real payload.
+        article: {...articlePayload, type: ['object', 'null']},
+        expectedVersion: {type: 'integer', minimum: 1}}}},
   }, async (request, reply) => {
     if (!mutationGate(reply, request.id)) return
     const auth = requireCapability(request, reply, 'post:create')
@@ -189,13 +208,30 @@ export async function registerPostComposerRoutes(
     } catch (error) { return mapError(reply, error, request.id, 'Unable to send scheduled post now') }
   })
 
+  app.post('/v1/me/scheduled-posts/:scheduledPostId/retry', {
+    ...writeConfig, preValidation: rejectUnknownBody(['expectedVersion', 'publishAt']),
+    schema: {params: scheduledParams, body: {type: 'object', additionalProperties: false,
+      required: ['expectedVersion'], properties: {
+        expectedVersion: {type: 'integer', minimum: 1},
+        publishAt: {type: 'string', format: 'date-time'},
+      }}},
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    try {
+      const {scheduledPostId} = request.params as {scheduledPostId: string}
+      const retried = await scheduled.retry(auth.actorId, scheduledPostId, request.body as RetryScheduledPostInput, contextFor(request))
+      return reply.send(successEnvelope({scheduledPost: retried}, request.id))
+    } catch (error) { return mapError(reply, error, request.id, 'Unable to retry scheduled post') }
+  })
+
   app.get('/v1/posts/:postId/edits', {...profileConfig, schema: {params: postParams}}, async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     try {
       const {postId} = request.params as {postId: string}
-      const edits = await postWrites.listEdits(auth.actorId, postId)
-      return reply.send(successEnvelope({edits}, request.id))
+      return reply.send(successEnvelope(await postWrites.editHistory(auth.actorId, postId), request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to load post edit history') }
   })
 }

@@ -16,6 +16,9 @@ import {randomBytes} from 'node:crypto'
  * by envelope-level EVENT_REPLAY; a replayed POST with the same nonce is
  * caught here. The two layers are independent on purpose.
  */
+/** 16 random bytes as unpadded base64url: exactly 22 characters. */
+export const TRANSPORT_NONCE_PATTERN = /^[A-Za-z0-9_-]{22}$/
+
 export function generateTransportNonce(): string {
   return randomBytes(16).toString('base64url')
 }

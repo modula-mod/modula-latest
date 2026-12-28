@@ -327,7 +327,7 @@ export function generateForgeExtension(input: ForgeDraftInput): ForgeGeneratedCo
       target: link.target,
       route: link.route,
       label: link.label,
-      deepLink: deepLinkFor(link.target, link.route, link.context),
+      deepLink: deepLinkFor(link.target, link.route),
       ...(link.context !== undefined ? {context: {...link.context}} : {}),
     })),
   }

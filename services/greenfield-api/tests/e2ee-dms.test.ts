@@ -138,6 +138,24 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     kemSignature: fixtureSignature,
   })
 
+  async function enrol(user: User, byte: number) {
+    const upload = await authed(user, 'POST', '/v1/e2ee/keys', bundle(byte))
+    expect(upload.statusCode, upload.body).toBe(201)
+    return upload.json().data
+  }
+
+  // Enabling encryption requires an enrolled device on both sides, so a
+  // test that wants an encrypted conversation enrols both identities
+  // through the real key-server route first, exactly as clients must.
+  async function enrolBoth(a: User, b: User) {
+    await enrol(a, 11)
+    await enrol(b, 12)
+  }
+
+  const encryptionOf = async (conversationId: string) =>
+    (await db.selectFrom('greenfield_conversations').select('encryption')
+      .where('conversation_id', '=', conversationId).executeTakeFirstOrThrow()).encryption
+
   it('key server stores public material only and hands each one-time prekey out once', async () => {
     const alice = await createVerifiedUser(`alice${suffix}`)
     const bob = await createVerifiedUser(`bob${suffix}`)
@@ -180,6 +198,7 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     })
     expect(early.statusCode).toBe(403)
 
+    await enrolBoth(alice, bob)
     const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
     expect(enable.statusCode, enable.body).toBe(200)
 
@@ -248,7 +267,9 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     expect(enable.statusCode).toBe(403)
 
     const conversationId = await directConversation(alice, bob)
-    await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    await enrolBoth(alice, bob)
+    const enabled = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(enabled.statusCode, enabled.body).toBe(200)
     const disclosure = await authed(alice, 'POST', '/v1/e2ee/reports/disclosure', {
       reportedActorId: bob.actorId,
       conversationId,
@@ -266,6 +287,7 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     const alice = await createVerifiedUser(`ivan${suffix}`)
     const bob = await createVerifiedUser(`judy${suffix}`)
     const conversationId = await directConversation(alice, bob)
+    await enrolBoth(alice, bob)
     const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
     expect(enable.statusCode, enable.body).toBe(200)
     const sent = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
@@ -299,6 +321,7 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     const bob = await createVerifiedUser(`lena${suffix}`)
     const outsider = await createVerifiedUser(`mallory${suffix}`)
     const conversationId = await directConversation(alice, bob)
+    await enrolBoth(alice, bob)
     const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
     expect(enable.statusCode, enable.body).toBe(200)
     // B2: the reported actor must be the conversation counterparty (section 10.2).
@@ -343,6 +366,7 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     expect(plain.statusCode, plain.body).toBe(201)
     const plainMessageId = plain.json().data.message.id
 
+    await enrolBoth(alice, bob)
     const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
     expect(enable.statusCode, enable.body).toBe(200)
 
@@ -457,6 +481,7 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     const alice = await createVerifiedUser(`quinn${suffix}`)
     const bob = await createVerifiedUser(`rosa${suffix}`)
     const conversationId = await directConversation(alice, bob)
+    await enrolBoth(alice, bob)
     const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
     expect(enable.statusCode, enable.body).toBe(200)
 
@@ -509,5 +534,294 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     const bad = await authed(bob, 'GET', `/v1/conversations/${conversationId}/e2ee/envelopes?cursor=not-a-cursor`)
     expect(bad.statusCode, bad.body).toBe(400)
     expect(bad.json().error.code).toBe('INVALID_CURSOR')
+  })
+
+  it('enable guard: refuses until both participants have an enrolled device, and the chat stays usable plaintext', async () => {
+    const alice = await createVerifiedUser(`tara${suffix}`)
+    const bob = await createVerifiedUser(`umar${suffix}`)
+    const conversationId = await directConversation(alice, bob)
+
+    // A missing bundle keeps its 404 and gains its own code, on the
+    // consuming read and the peek alike. An actor id that does not exist
+    // gets the identical refusal, so the key server never says whether
+    // the account exists.
+    for (const url of [`/v1/e2ee/keys/${bob.actorId}`, `/v1/e2ee/keys/${bob.actorId}/peek`, `/v1/e2ee/keys/${randomUUID()}`]) {
+      const missing = await authed(alice, 'GET', url)
+      expect(missing.statusCode, missing.body).toBe(404)
+      expect(missing.json().error.code).toBe('E2EE_DEVICE_KEYS_NOT_FOUND')
+    }
+
+    // Neither side enrolled: the caller is named first, because that is
+    // the side the caller can fix. Nothing flips.
+    const neither = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(neither.statusCode, neither.body).toBe(409)
+    expect(neither.json().error.code).toBe('E2EE_SENDER_KEYS_MISSING')
+    expect(await encryptionOf(conversationId)).toBe('plaintext')
+
+    // The production trap, exactly: the caller enrolled, the recipient
+    // never has. Refused with the recipient code, the row stays plaintext,
+    // and plaintext chat still works instead of being trapped.
+    await enrol(alice, 11)
+    const refused = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(refused.statusCode, refused.body).toBe(409)
+    expect(refused.json().error.code).toBe('E2EE_RECIPIENT_KEYS_MISSING')
+    expect(await encryptionOf(conversationId)).toBe('plaintext')
+    const plain = await authed(alice, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'still plaintext'})
+    expect(plain.statusCode, plain.body).toBe(201)
+
+    // The codes are caller-relative: from the unenrolled side the same
+    // conversation refuses as sender-missing, even though the other
+    // participant has keys.
+    const reverse = await authed(bob, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(reverse.statusCode, reverse.body).toBe(409)
+    expect(reverse.json().error.code).toBe('E2EE_SENDER_KEYS_MISSING')
+    expect(await encryptionOf(conversationId)).toBe('plaintext')
+
+    // A v1 device with no KEM prekey and an exhausted one-time-prekey pool
+    // is still an enrolled device: the guard asks for a device-key row,
+    // not for optional material.
+    const {kemPublicKey: _kem, kemKeyId: _kemId, kemSignature: _kemSignature, ...v1Bundle} = bundle(12, 0)
+    const bobUpload = await authed(bob, 'POST', '/v1/e2ee/keys', v1Bundle)
+    expect(bobUpload.statusCode, bobUpload.body).toBe(201)
+
+    const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(enable.statusCode, enable.body).toBe(200)
+    expect(enable.json().data).toEqual({conversationId, encryption: 'e2ee', changed: true})
+    expect(await encryptionOf(conversationId)).toBe('e2ee')
+    // And only now does the one-way door close on plaintext.
+    const after = await authed(alice, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'must not be stored'})
+    expect(after.statusCode, after.body).toBe(409)
+    expect(after.json().error.code).toBe('CONVERSATION_ENCRYPTED')
+  })
+
+  it('enable guard: a conversation already e2ee without keys stays e2ee until a participant acts, and works once the recipient enrols', async () => {
+    const alice = await createVerifiedUser(`vera${suffix}`)
+    const bob = await createVerifiedUser(`walt${suffix}`)
+    const conversationId = await directConversation(alice, bob)
+    // The pre-guard production state, written the way the old enable left
+    // it: e2ee, with no device keys on either side.
+    await db.updateTable('greenfield_conversations').set({encryption: 'e2ee'})
+      .where('conversation_id', '=', conversationId).execute()
+
+    // Enabling again is still the idempotent success it always was, and
+    // the row does not move. Deploying the guard un-traps nothing by
+    // itself: enrolment below, or the explicit switch to standard in the
+    // switch tests, is what frees a chat like this.
+    const again = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(again.statusCode, again.body).toBe(200)
+    expect(again.json().data).toEqual({conversationId, encryption: 'e2ee', changed: false})
+    expect(await encryptionOf(conversationId)).toBe('e2ee')
+
+    // No plaintext fallback while the keys are missing.
+    const plain = await authed(alice, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'must not be stored'})
+    expect(plain.statusCode, plain.body).toBe(409)
+    expect(plain.json().error.code).toBe('CONVERSATION_ENCRYPTED')
+    const stored = await db.selectFrom('greenfield_conversation_messages').selectAll()
+      .where('conversation_id', '=', conversationId).execute()
+    expect(stored).toHaveLength(0)
+    const missing = await authed(alice, 'GET', `/v1/e2ee/keys/${bob.actorId}`)
+    expect(missing.statusCode).toBe(404)
+    expect(missing.json().error.code).toBe('E2EE_DEVICE_KEYS_NOT_FOUND')
+
+    // Enrolment is the way out: once both devices exist the bundle reads
+    // and the relay carries an envelope in the same conversation, with no
+    // server-side state change in between.
+    await enrolBoth(alice, bob)
+    const fetched = await authed(alice, 'GET', `/v1/e2ee/keys/${bob.actorId}`)
+    expect(fetched.statusCode, fetched.body).toBe(200)
+    expect(fetched.json().data.devices[0].deviceId).toBe('device-12')
+    const sent = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+      senderDeviceId: 'device-11', contentType: 'message', ciphertext: fixtureCiphertext('recovered'),
+    })
+    expect(sent.statusCode, sent.body).toBe(201)
+    const inbox = await authed(bob, 'GET', `/v1/conversations/${conversationId}/e2ee/envelopes`)
+    expect(inbox.statusCode, inbox.body).toBe(200)
+    expect(inbox.json().data.items).toHaveLength(1)
+    expect(inbox.json().data.items[0].ciphertext).toBe(fixtureCiphertext('recovered'))
+    expect(await encryptionOf(conversationId)).toBe('e2ee')
+  })
+
+  it('two identities end to end: enrol, fetch each other\'s bundle, enable, and relay envelopes both ways', async () => {
+    const alice = await createVerifiedUser(`xena${suffix}`)
+    const bob = await createVerifiedUser(`yuri${suffix}`)
+    const conversationId = await directConversation(alice, bob)
+
+    // Synthetic public material and synthetic ciphertext throughout: this
+    // proves the server contract (key server, guard, opaque relay), not
+    // the client cryptography, which only real devices can prove.
+    await enrol(alice, 21)
+    await enrol(bob, 22)
+
+    const bobsBundle = await authed(alice, 'GET', `/v1/e2ee/keys/${bob.actorId}`)
+    expect(bobsBundle.statusCode, bobsBundle.body).toBe(200)
+    expect(bobsBundle.json().data.actorId).toBe(bob.actorId)
+    expect(bobsBundle.json().data.devices[0]).toMatchObject({
+      deviceId: 'device-22',
+      identityKeyPublic: fixtureKey(22),
+      identityFingerprint: identityFingerprint(fixtureKey(22)),
+    })
+    expect(bobsBundle.json().data.devices[0].oneTimePrekey).not.toBeNull()
+    const alicesBundle = await authed(bob, 'GET', `/v1/e2ee/keys/${alice.actorId}`)
+    expect(alicesBundle.statusCode, alicesBundle.body).toBe(200)
+    expect(alicesBundle.json().data.devices[0]).toMatchObject({
+      deviceId: 'device-21',
+      identityKeyPublic: fixtureKey(21),
+      identityFingerprint: identityFingerprint(fixtureKey(21)),
+    })
+    expect(alicesBundle.json().data.devices[0].oneTimePrekey).not.toBeNull()
+
+    const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(enable.statusCode, enable.body).toBe(200)
+    expect(await encryptionOf(conversationId)).toBe('e2ee')
+
+    const sent = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+      senderDeviceId: 'device-21', contentType: 'message', ciphertext: fixtureCiphertext('alice-to-bob'),
+    })
+    expect(sent.statusCode, sent.body).toBe(201)
+    expect(sent.json().data).toMatchObject({
+      conversationId, senderActorId: alice.actorId, recipientActorId: bob.actorId,
+      senderDeviceId: 'device-21', ciphertext: fixtureCiphertext('alice-to-bob'),
+    })
+    const bobsInbox = await authed(bob, 'GET', `/v1/conversations/${conversationId}/e2ee/envelopes`)
+    expect(bobsInbox.statusCode, bobsInbox.body).toBe(200)
+    expect(bobsInbox.json().data.items.map((item: any) => item.ciphertext)).toEqual([fixtureCiphertext('alice-to-bob')])
+
+    const reply = await authed(bob, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+      senderDeviceId: 'device-22', contentType: 'message', ciphertext: fixtureCiphertext('bob-to-alice'),
+    })
+    expect(reply.statusCode, reply.body).toBe(201)
+    expect(reply.json().data).toMatchObject({senderActorId: bob.actorId, recipientActorId: alice.actorId})
+    const alicesInbox = await authed(alice, 'GET', `/v1/conversations/${conversationId}/e2ee/envelopes`)
+    expect(alicesInbox.statusCode, alicesInbox.body).toBe(200)
+    expect(alicesInbox.json().data.items.map((item: any) => item.ciphertext).sort())
+      .toEqual([fixtureCiphertext('alice-to-bob'), fixtureCiphertext('bob-to-alice')].sort())
+  })
+
+  it('mode switch: encrypted to standard and back is explicit, visible to the other participant, and keeps history', async () => {
+    const alice = await createVerifiedUser(`zara${suffix}`)
+    const bob = await createVerifiedUser(`adam${suffix}`)
+    const outsider = await createVerifiedUser(`beth${suffix}`)
+    const conversationId = await directConversation(alice, bob)
+    await enrolBoth(alice, bob)
+
+    // The client never has to guess whether this server can switch modes.
+    const caps = await authed(alice, 'GET', '/v1/messaging/capabilities')
+    expect(caps.json().data.e2ee).toMatchObject({enabled: true, modeSwitch: true})
+
+    expect((await authed(alice, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'before encryption'})).statusCode).toBe(201)
+    const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(enable.json().data).toEqual({conversationId, encryption: 'e2ee', changed: true})
+    const sent = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+      senderDeviceId: 'device-11', contentType: 'message', ciphertext: fixtureCiphertext('while-encrypted'),
+    })
+    expect(sent.statusCode, sent.body).toBe(201)
+    expect((await authed(bob, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'must not be stored'})).statusCode).toBe(409)
+
+    // The other participant hears a real switch live on the socket they
+    // already refetch on; an outsider hears nothing.
+    const open = async (user: User) => {
+      const events: any[] = []
+      const ws = await (app as any).injectWS('/v1/messaging/socket', {headers: {authorization: `Bearer ${user.accessToken}`}}, {
+        onInit: (socket: any) => socket.on('message', (data: Buffer) => events.push(JSON.parse(data.toString()))),
+      })
+      return {ws, events}
+    }
+    const waitFor = async (check: () => boolean) => {
+      for (let i = 0; i < 100 && !check(); i++) await new Promise(resolve => setTimeout(resolve, 20))
+      expect(check()).toBe(true)
+    }
+    const bobSock = await open(bob)
+    const outsiderSock = await open(outsider)
+    await waitFor(() => bobSock.events.some(e => e.type === 'hello'))
+
+    try {
+      // No session, no switch; a non-participant cannot switch or read
+      // the history, and the chat does not move for either attempt.
+      expect((await app.inject({method: 'POST', url: `/v1/conversations/${conversationId}/e2ee/disable`})).statusCode).toBe(401)
+      expect((await authed(outsider, 'POST', `/v1/conversations/${conversationId}/e2ee/disable`)).statusCode).toBe(404)
+      expect((await authed(outsider, 'GET', `/v1/conversations/${conversationId}/e2ee/events`)).statusCode).toBe(404)
+      expect(await encryptionOf(conversationId)).toBe('e2ee')
+
+      const disable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/disable`)
+      expect(disable.statusCode, disable.body).toBe(200)
+      expect(disable.json().data).toEqual({conversationId, encryption: 'plaintext', changed: true})
+      expect(await encryptionOf(conversationId)).toBe('plaintext')
+      await waitFor(() => bobSock.events.some(e => e.type === 'conversation.updated' && e.reason === 'encryption' && e.conversationId === conversationId))
+      await new Promise(resolve => setTimeout(resolve, 50))
+      expect(outsiderSock.events.some(e => e.type === 'conversation.updated')).toBe(false)
+
+      // Durable and visible after the fact, to the other participant:
+      // who switched the chat, to what, in order.
+      const history = await authed(bob, 'GET', `/v1/conversations/${conversationId}/e2ee/events`)
+      expect(history.statusCode, history.body).toBe(200)
+      expect(history.json().data.items.map((item: any) => ({encryption: item.encryption, actorId: item.actorId, conversationId: item.conversationId}))).toEqual([
+        {encryption: 'e2ee', actorId: alice.actorId, conversationId},
+        {encryption: 'plaintext', actorId: alice.actorId, conversationId},
+      ])
+      expect(history.json().data.items[1].at).toBeTruthy()
+      expect(history.json().data.items[1].eventId).toBeTruthy()
+
+      // History is not rewritten: the old envelope is still there, new
+      // envelopes are refused in standard mode, and plaintext works only
+      // now, after the explicit switch.
+      const envelopes = await authed(bob, 'GET', `/v1/conversations/${conversationId}/e2ee/envelopes`)
+      expect(envelopes.json().data.items.map((item: any) => item.ciphertext)).toEqual([fixtureCiphertext('while-encrypted')])
+      expect((await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+        senderDeviceId: 'device-11', contentType: 'message', ciphertext: fixtureCiphertext('too-late'),
+      })).statusCode).toBe(403)
+      expect((await authed(bob, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'standard again'})).statusCode).toBe(201)
+
+      // Switching to the current mode changes nothing and writes no event.
+      const again = await authed(bob, 'POST', `/v1/conversations/${conversationId}/e2ee/disable`)
+      expect(again.json().data).toEqual({conversationId, encryption: 'plaintext', changed: false})
+      expect((await authed(bob, 'GET', `/v1/conversations/${conversationId}/e2ee/events`)).json().data.items).toHaveLength(2)
+
+      // And back: either participant can choose encrypted again, the
+      // key guard still passes, plaintext closes and the relay reopens.
+      const reenable = await authed(bob, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+      expect(reenable.json().data).toEqual({conversationId, encryption: 'e2ee', changed: true})
+      expect((await authed(alice, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'must not be stored'})).statusCode).toBe(409)
+      expect((await authed(bob, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+        senderDeviceId: 'device-12', contentType: 'message', ciphertext: fixtureCiphertext('encrypted-again'),
+      })).statusCode).toBe(201)
+      const full = await authed(alice, 'GET', `/v1/conversations/${conversationId}/e2ee/events`)
+      expect(full.json().data.items.map((item: any) => item.encryption)).toEqual(['e2ee', 'plaintext', 'e2ee'])
+      expect(full.json().data.items[2].actorId).toBe(bob.actorId)
+    } finally {
+      bobSock.ws.terminate()
+      outsiderSock.ws.terminate()
+    }
+  })
+
+  it('mode switch: a chat trapped e2ee with no keys is recoverable by switching to standard, and cannot be re-trapped', async () => {
+    const alice = await createVerifiedUser(`cora${suffix}`)
+    const bob = await createVerifiedUser(`dan${suffix}`)
+    const conversationId = await directConversation(alice, bob)
+    // The pre-guard production state: e2ee, zero device keys either side.
+    await db.updateTable('greenfield_conversations').set({encryption: 'e2ee'})
+      .where('conversation_id', '=', conversationId).execute()
+    expect((await authed(alice, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'must not be stored'})).statusCode).toBe(409)
+    expect((await authed(alice, 'GET', `/v1/e2ee/keys/${bob.actorId}`)).statusCode).toBe(404)
+
+    // Either participant can free it, including the one with no keys:
+    // standard needs no key material, only the explicit call.
+    const disable = await authed(bob, 'POST', `/v1/conversations/${conversationId}/e2ee/disable`)
+    expect(disable.statusCode, disable.body).toBe(200)
+    expect(disable.json().data).toEqual({conversationId, encryption: 'plaintext', changed: true})
+    expect((await authed(alice, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'free again'})).statusCode).toBe(201)
+
+    // The switch is on the durable record. The pre-guard enable left no
+    // event and none is invented for it.
+    const history = await authed(alice, 'GET', `/v1/conversations/${conversationId}/e2ee/events`)
+    expect(history.json().data.items.map((item: any) => ({encryption: item.encryption, actorId: item.actorId})))
+      .toEqual([{encryption: 'plaintext', actorId: bob.actorId}])
+
+    // No silent fallback and no re-trap: encrypted is still refused
+    // until both enrol, and the chat stays usable standard.
+    const refused = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(refused.statusCode).toBe(409)
+    expect(refused.json().error.code).toBe('E2EE_SENDER_KEYS_MISSING')
+    expect(await encryptionOf(conversationId)).toBe('plaintext')
+    expect((await authed(bob, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'still free'})).statusCode).toBe(201)
   })
 })

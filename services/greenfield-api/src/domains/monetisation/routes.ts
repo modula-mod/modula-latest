@@ -32,7 +32,7 @@ export async function registerMonetisationRoutes(
   routeConfig: {profileConfig: Record<string, unknown>; writeConfig: Record<string, unknown>},
   options: {provider?: PaymentProvider} = {},
 ) {
-  const service = new MonetisationService(db, config.monetisation, options.provider)
+  const service = new MonetisationService(db, config.monetisation, options.provider, config.adminHandles)
   const authenticate = async (request: any, reply: any) => {
     const header = request.headers.authorization
     const auth = header?.startsWith('Bearer ') ? await sessions.resolveAccess(header.slice(7).trim()) : null

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T23:26:22.184Z",
+  "capturedAt": "2026-12-28T19:55:59.386Z",
   "source": {
-    "branch": "fix/find150a-reply-permission-1212",
-    "headAtCapture": "6c2da1eaf7b2f51543525c5084745ec980125dc2",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b07dd91316c05b4dd71b06c2bcb43503713e3b1b477e21482b8b33a3cd9b5c85"
+    "branch": "atlas/gf-502-1228b",
+    "headAtCapture": "85cae4b1c787420ff707f408d53e17def419887b",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "b4f640462055471e0dd9764e40464cbe7edd38a8a985312bd5caf480ff84d38a"
   },
   "runtimeRoutes": [
     {
@@ -66,6 +66,42 @@
       "handler": ""
     },
     {
+      "method": "PUT",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/attachments/:attachmentId/focal-point",
+      "path": "/v1/attachments/:attachmentId/focal-point",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "GET",
       "url": "/v1/attachments/:attachmentId/content",
       "path": "/v1/attachments/:attachmentId/content",
@@ -114,6 +150,213 @@
       "method": "HEAD",
       "url": "/v1/attachments/:attachmentId/preview",
       "path": "/v1/attachments/:attachmentId/preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/taught-routines",
+      "path": "/v1/intelligence/taught-routines",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/taught-routines",
+      "path": "/v1/intelligence/taught-routines",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/taught-routines",
+      "path": "/v1/intelligence/taught-routines",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/taught-routines/:routineId",
+      "path": "/v1/intelligence/taught-routines/:routineId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/taught-routines/:routineId",
+      "path": "/v1/intelligence/taught-routines/:routineId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/taught-routines/:routineId/revisions",
+      "path": "/v1/intelligence/taught-routines/:routineId/revisions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/taught-routines/:routineId/trials",
+      "path": "/v1/intelligence/taught-routines/:routineId/trials",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/taught-routines/:routineId/ready",
+      "path": "/v1/intelligence/taught-routines/:routineId/ready",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/intelligence/taught-routines/:routineId",
+      "path": "/v1/intelligence/taught-routines/:routineId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/links",
+      "path": "/v1/collect/links",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/collect/links",
+      "path": "/v1/collect/links",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/collect/links",
+      "path": "/v1/collect/links",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/links/:linkId/revoke",
+      "path": "/v1/collect/links/:linkId/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/collect/links/:linkId/submissions",
+      "path": "/v1/collect/links/:linkId/submissions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/collect/links/:linkId/submissions",
+      "path": "/v1/collect/links/:linkId/submissions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/resolve",
+      "path": "/v1/collect/resolve",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/submissions",
+      "path": "/v1/collect/submissions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/collect/submissions/mine",
+      "path": "/v1/collect/submissions/mine",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/collect/submissions/mine",
+      "path": "/v1/collect/submissions/mine",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/submissions/:submissionId/accept",
+      "path": "/v1/collect/submissions/:submissionId/accept",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/collect/submissions/:submissionId/reject",
+      "path": "/v1/collect/submissions/:submissionId/reject",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/collect/submissions/:submissionId/content",
+      "path": "/v1/collect/submissions/:submissionId/content",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/collect/submissions/:submissionId/content",
+      "path": "/v1/collect/submissions/:submissionId/content",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -834,6 +1077,44 @@
             "content": {
               "type": "array",
               "maxItems": 10
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/communities/:communityId/posts/preflight",
+      "path": "/v1/communities/:communityId/posts/preflight",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "attachmentCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
             }
           }
         }
@@ -1656,6 +1937,425 @@
     },
     {
       "method": "GET",
+      "url": "/v1/communities/:communityId/blueprint",
+      "path": "/v1/communities/:communityId/blueprint",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/blueprint",
+      "path": "/v1/communities/:communityId/blueprint",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/communities/:communityId/blueprint/create",
+      "path": "/v1/communities/:communityId/blueprint/create",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "expectedSourceVersion",
+            "expectedSettingsVersion"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 120
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "expectedSourceVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "expectedSettingsVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "includeBlockedWords": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/communities/:communityId/events/:eventId/door-list",
+      "path": "/v1/communities/:communityId/events/:eventId/door-list",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId",
+            "eventId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/events/:eventId/door-list",
+      "path": "/v1/communities/:communityId/events/:eventId/door-list",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId",
+            "eventId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/communities/:communityId/event-conflicts",
+      "path": "/v1/communities/:communityId/event-conflicts",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/event-conflicts",
+      "path": "/v1/communities/:communityId/event-conflicts",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/event-schedule",
+      "path": "/v1/me/event-schedule",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "response": {
+              "type": "string",
+              "enum": [
+                "going",
+                "interested"
+              ]
+            },
+            "includeCancelled": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/event-schedule",
+      "path": "/v1/me/event-schedule",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "response": {
+              "type": "string",
+              "enum": [
+                "going",
+                "interested"
+              ]
+            },
+            "includeCancelled": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/event-schedule/ics",
+      "path": "/v1/me/event-schedule/ics",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "response": {
+              "type": "string",
+              "enum": [
+                "going",
+                "interested"
+              ]
+            },
+            "includeCancelled": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/event-schedule/ics",
+      "path": "/v1/me/event-schedule/ics",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "response": {
+              "type": "string",
+              "enum": [
+                "going",
+                "interested"
+              ]
+            },
+            "includeCancelled": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/me/collections",
       "path": "/v1/me/collections",
       "prefix": "",
@@ -2002,6 +2702,122 @@
       "handler": ""
     },
     {
+      "method": "PUT",
+      "url": "/v1/me/collections/:collectionId/items/order",
+      "path": "/v1/me/collections/:collectionId/items/order",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "collectionId"
+          ],
+          "properties": {
+            "collectionId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "expectedVersion",
+            "itemIds"
+          ],
+          "properties": {
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "itemIds": {
+              "type": "array",
+              "maxItems": 1000,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/collections/:collectionId/items/transfer",
+      "path": "/v1/me/collections/:collectionId/items/transfer",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "collectionId"
+          ],
+          "properties": {
+            "collectionId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "targetCollectionId",
+            "itemIds",
+            "mode",
+            "expectedSourceVersion",
+            "expectedTargetVersion"
+          ],
+          "properties": {
+            "targetCollectionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "itemIds": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "move",
+                "copy"
+              ]
+            },
+            "expectedSourceVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "expectedTargetVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "targetIndex": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "GET",
       "url": "/v1/me/drafts",
       "path": "/v1/me/drafts",
@@ -2073,7 +2889,7 @@
             },
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -2135,6 +2951,65 @@
             },
             "publishToAtproto": {
               "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -2221,7 +3096,7 @@
             },
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -2283,6 +3158,68 @@
             },
             "publishToAtproto": {
               "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -2359,6 +3296,24 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/topics",
+      "path": "/v1/profiles/:handle/topics",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/topics",
+      "path": "/v1/profiles/:handle/topics",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -4195,7 +5150,7 @@
           "properties": {
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -4258,6 +5213,49 @@
             "publishToAtproto": {
               "type": "boolean"
             },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
             "publishAt": {
               "type": "string",
               "format": "date-time"
@@ -4265,6 +5263,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -4418,7 +5432,7 @@
           "properties": {
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -4481,6 +5495,52 @@
             "publishToAtproto": {
               "type": "boolean"
             },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
             "publishAt": {
               "type": "string",
               "format": "date-time"
@@ -4488,6 +5548,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             },
             "expectedVersion": {
               "type": "integer",
@@ -4557,6 +5633,46 @@
         "body": {
           "type": "object",
           "additionalProperties": false
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/scheduled-posts/:scheduledPostId/retry",
+      "path": "/v1/me/scheduled-posts/:scheduledPostId/retry",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scheduledPostId"
+          ],
+          "properties": {
+            "scheduledPostId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "expectedVersion"
+          ],
+          "properties": {
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "publishAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
         }
       },
       "config": null,
@@ -5361,6 +6477,24 @@
       "method": "HEAD",
       "url": "/v1/registry/releases/:releaseId/descriptor",
       "path": "/v1/registry/releases/:releaseId/descriptor",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/registry/releases/:releaseId/revocation",
+      "path": "/v1/registry/releases/:releaseId/revocation",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/registry/releases/:releaseId/revocation",
+      "path": "/v1/registry/releases/:releaseId/revocation",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -6748,6 +7882,69 @@
     },
     {
       "method": "POST",
+      "url": "/v1/intelligence/gaia/query",
+      "path": "/v1/intelligence/gaia/query",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/gaia/memory",
+      "path": "/v1/intelligence/gaia/memory",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/gaia/memory",
+      "path": "/v1/intelligence/gaia/memory",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/intelligence/missions",
       "path": "/v1/intelligence/missions",
       "prefix": "",
@@ -6858,6 +8055,24 @@
       "method": "HEAD",
       "url": "/v1/intelligence/missions/:missionId/decisions",
       "path": "/v1/intelligence/missions/:missionId/decisions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -7120,6 +8335,15 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "path": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -7739,6 +8963,79 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 2000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/knowledge/pipeline/:runId",
+      "path": "/v1/intelligence/knowledge/pipeline/:runId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runId"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/knowledge/pipeline/:runId",
+      "path": "/v1/intelligence/knowledge/pipeline/:runId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runId"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
             }
           }
         }
@@ -8976,6 +10273,24 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/ai/quota",
+      "path": "/v1/ai/quota",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ai/quota",
+      "path": "/v1/ai/quota",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "POST",
       "url": "/v1/ai/preferences",
       "path": "/v1/ai/preferences",
@@ -9357,6 +10672,24 @@
       "method": "DELETE",
       "url": "/v1/accounts/me/sessions",
       "path": "/v1/accounts/me/sessions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/auth/totp/status",
+      "path": "/v1/auth/totp/status",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/auth/totp/status",
+      "path": "/v1/auth/totp/status",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10651,6 +11984,33 @@
     },
     {
       "method": "GET",
+      "url": "/v1/channels/:channelId/notification-preference",
+      "path": "/v1/channels/:channelId/notification-preference",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/channels/:channelId/notification-preference",
+      "path": "/v1/channels/:channelId/notification-preference",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/channels/:channelId/notification-preference",
+      "path": "/v1/channels/:channelId/notification-preference",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/channels/:channelId/messages",
       "path": "/v1/channels/:channelId/messages",
       "prefix": "",
@@ -10687,8 +12047,35 @@
     },
     {
       "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/channels/:channelId/messages/:messageId/react",
       "path": "/v1/channels/:channelId/messages/:messageId/react",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/view",
+      "path": "/v1/channels/:channelId/messages/:messageId/view",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10905,6 +12292,96 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId/article",
       "path": "/v1/posts/:postId/article",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/article-series",
+      "path": "/v1/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/article-series/:seriesId/items",
+      "path": "/v1/article-series/:seriesId/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -11279,6 +12756,24 @@
     },
     {
       "method": "GET",
+      "url": "/v1/reports/forms",
+      "path": "/v1/reports/forms",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reports/forms",
+      "path": "/v1/reports/forms",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/reports/me",
       "path": "/v1/reports/me",
       "prefix": "",
@@ -11380,6 +12875,24 @@
       "method": "POST",
       "url": "/v1/notifications/read-all",
       "path": "/v1/notifications/read-all",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/notifications/:notificationId/actors",
+      "path": "/v1/notifications/:notificationId/actors",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/notifications/:notificationId/actors",
+      "path": "/v1/notifications/:notificationId/actors",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -12387,6 +13900,58 @@
     },
     {
       "method": "GET",
+      "url": "/v1/posts/:postId/quotes",
+      "path": "/v1/posts/:postId/quotes",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/quotes",
+      "path": "/v1/posts/:postId/quotes",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/saves",
       "path": "/v1/saves",
       "prefix": "",
@@ -12421,6 +13986,106 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/link-context",
+      "path": "/v1/posts/:postId/link-context",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/link-context",
+      "path": "/v1/posts/:postId/link-context",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/history",
+      "path": "/v1/me/history",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "section": {
+              "type": "string",
+              "enum": [
+                "saved",
+                "liked",
+                "watching",
+                "reading"
+              ]
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/history",
+      "path": "/v1/me/history",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "section": {
+              "type": "string",
+              "enum": [
+                "saved",
+                "liked",
+                "watching",
+                "reading"
+              ]
+            },
             "limit": {
               "type": "integer",
               "minimum": 1,
@@ -15253,6 +16918,33 @@
     },
     {
       "method": "POST",
+      "url": "/v1/conversations/:id/e2ee/disable",
+      "path": "/v1/conversations/:id/e2ee/disable",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/conversations/:id/e2ee/events",
+      "path": "/v1/conversations/:id/e2ee/events",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/conversations/:id/e2ee/events",
+      "path": "/v1/conversations/:id/e2ee/events",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/conversations/:id/e2ee/envelopes",
       "path": "/v1/conversations/:id/e2ee/envelopes",
       "prefix": "",
@@ -17730,6 +19422,1326 @@
           ],
           "properties": {
             "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/registry/modules",
+      "path": "/v1/admin/registry/modules",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "catalogueStatus": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/registry/modules",
+      "path": "/v1/admin/registry/modules",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "catalogueStatus": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/registry/modules/:extensionId",
+      "path": "/v1/admin/registry/modules/:extensionId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "extensionId"
+          ],
+          "properties": {
+            "extensionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/registry/modules/:extensionId",
+      "path": "/v1/admin/registry/modules/:extensionId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "extensionId"
+          ],
+          "properties": {
+            "extensionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/posts",
+      "path": "/v1/admin/content/posts",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "authorActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/posts",
+      "path": "/v1/admin/content/posts",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "authorActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/posts/:postId",
+      "path": "/v1/admin/content/posts/:postId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/posts/:postId",
+      "path": "/v1/admin/content/posts/:postId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/posts/:postId/remove",
+      "path": "/v1/admin/content/posts/:postId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/posts/:postId/restore",
+      "path": "/v1/admin/content/posts/:postId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/comments",
+      "path": "/v1/admin/content/comments",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "authorActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/comments",
+      "path": "/v1/admin/content/comments",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "authorActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/comments/:commentId",
+      "path": "/v1/admin/content/comments/:commentId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commentId"
+          ],
+          "properties": {
+            "commentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/comments/:commentId",
+      "path": "/v1/admin/content/comments/:commentId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commentId"
+          ],
+          "properties": {
+            "commentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/comments/:commentId/remove",
+      "path": "/v1/admin/content/comments/:commentId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commentId"
+          ],
+          "properties": {
+            "commentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/comments/:commentId/restore",
+      "path": "/v1/admin/content/comments/:commentId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commentId"
+          ],
+          "properties": {
+            "commentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/stories",
+      "path": "/v1/admin/content/stories",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/stories",
+      "path": "/v1/admin/content/stories",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/stories/:itemId",
+      "path": "/v1/admin/content/stories/:itemId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemId"
+          ],
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/stories/:itemId",
+      "path": "/v1/admin/content/stories/:itemId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemId"
+          ],
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/stories/:itemId/remove",
+      "path": "/v1/admin/content/stories/:itemId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemId"
+          ],
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/stories/:itemId/restore",
+      "path": "/v1/admin/content/stories/:itemId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemId"
+          ],
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/channels",
+      "path": "/v1/admin/content/channels",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/channels",
+      "path": "/v1/admin/content/channels",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/channels/:channelId",
+      "path": "/v1/admin/content/channels/:channelId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channelId"
+          ],
+          "properties": {
+            "channelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/channels/:channelId",
+      "path": "/v1/admin/content/channels/:channelId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channelId"
+          ],
+          "properties": {
+            "channelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/channels/:channelId/remove",
+      "path": "/v1/admin/content/channels/:channelId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channelId"
+          ],
+          "properties": {
+            "channelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/channels/:channelId/restore",
+      "path": "/v1/admin/content/channels/:channelId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channelId"
+          ],
+          "properties": {
+            "channelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/communities",
+      "path": "/v1/admin/content/communities",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "featuredOnly": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/communities",
+      "path": "/v1/admin/content/communities",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "featuredOnly": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/communities/:communityId",
+      "path": "/v1/admin/content/communities/:communityId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/communities/:communityId",
+      "path": "/v1/admin/content/communities/:communityId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/communities/:communityId/feature",
+      "path": "/v1/admin/content/communities/:communityId/feature",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/communities/:communityId/unfeature",
+      "path": "/v1/admin/content/communities/:communityId/unfeature",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/communities/:communityId/remove",
+      "path": "/v1/admin/content/communities/:communityId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/communities/:communityId/restore",
+      "path": "/v1/admin/content/communities/:communityId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/overview",
+      "path": "/v1/admin/overview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/overview",
+      "path": "/v1/admin/overview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/audit",
+      "path": "/v1/admin/audit",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/audit",
+      "path": "/v1/admin/audit",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/users",
+      "path": "/v1/admin/users",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/users",
+      "path": "/v1/admin/users",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/users/:accountId",
+      "path": "/v1/admin/users/:accountId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accountId"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/users/:accountId",
+      "path": "/v1/admin/users/:accountId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accountId"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/users/:accountId/suspend",
+      "path": "/v1/admin/users/:accountId/suspend",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accountId"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/users/:accountId/unsuspend",
+      "path": "/v1/admin/users/:accountId/unsuspend",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accountId"
+          ],
+          "properties": {
+            "accountId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 200
@@ -20598,6 +23610,148 @@
     },
     {
       "method": "GET",
+      "url": "/v1/channels/:channelId/feed.atom",
+      "path": "/v1/channels/:channelId/feed.atom",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/channels/:channelId/feed.atom",
+      "path": "/v1/channels/:channelId/feed.atom",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/channel-subscriptions.opml",
+      "path": "/v1/me/channel-subscriptions.opml",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/channel-subscriptions.opml",
+      "path": "/v1/me/channel-subscriptions.opml",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/channel-subscriptions/import/preview",
+      "path": "/v1/me/channel-subscriptions/import/preview",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "opml"
+          ],
+          "properties": {
+            "opml": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 262144
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/channel-subscriptions/import",
+      "path": "/v1/me/channel-subscriptions/import",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "opml"
+          ],
+          "properties": {
+            "opml": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 262144
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/background-delta",
+      "path": "/v1/me/background-delta",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/background-delta",
+      "path": "/v1/me/background-delta",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/standing",
+      "path": "/v1/me/standing",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/standing",
+      "path": "/v1/me/standing",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/me/digest/daily",
       "path": "/v1/me/digest/daily",
       "prefix": "",
@@ -20629,6 +23783,138 @@
             "date": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/related",
+      "path": "/v1/posts/:postId/related",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/related",
+      "path": "/v1/posts/:postId/related",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/feeds/:feedId/recipe",
+      "path": "/v1/feeds/:feedId/recipe",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/feeds/:feedId/recipe",
+      "path": "/v1/feeds/:feedId/recipe",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/morning-highlights",
+      "path": "/v1/me/morning-highlights",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^([1-9]|10)$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/morning-highlights",
+      "path": "/v1/me/morning-highlights",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^([1-9]|10)$"
             }
           }
         }
@@ -20793,6 +24079,33 @@
       "method": "POST",
       "url": "/v1/bots/:botId/callbacks",
       "path": "/v1/bots/:botId/callbacks",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/bots/:botId/webhook-deliveries",
+      "path": "/v1/bots/:botId/webhook-deliveries",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/bots/:botId/webhook-deliveries",
+      "path": "/v1/bots/:botId/webhook-deliveries",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bots/:botId/webhook-deliveries/:eventId/redeliver",
+      "path": "/v1/bots/:botId/webhook-deliveries/:eventId/redeliver",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -21096,6 +24409,24 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/me/identities/:actorId/summary",
+      "path": "/v1/me/identities/:actorId/summary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/identities/:actorId/summary",
+      "path": "/v1/me/identities/:actorId/summary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "POST",
       "url": "/v1/me/identities/:actorId/transfers",
       "path": "/v1/me/identities/:actorId/transfers",
@@ -21387,6 +24718,96 @@
       "method": "PATCH",
       "url": "/v1/me/affiliations/:id",
       "path": "/v1/me/affiliations/:id",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identities/:handle/about",
+      "path": "/v1/identities/:handle/about",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/identities/me/public-preview",
+      "path": "/v1/identities/me/public-preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/identities/me/public-preview",
+      "path": "/v1/identities/me/public-preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/interacted-posts",
+      "path": "/v1/me/interacted-posts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/interacted-posts",
+      "path": "/v1/me/interacted-posts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/api/deprecations",
+      "path": "/v1/api/deprecations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/api/deprecations",
+      "path": "/v1/api/deprecations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/api/deprecations/:deprecationId",
+      "path": "/v1/api/deprecations/:deprecationId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/api/deprecations/:deprecationId",
+      "path": "/v1/api/deprecations/:deprecationId",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -23544,6 +26965,76 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/registry/modules/:moduleId/trust-summary",
+      "path": "/v1/registry/modules/:moduleId/trust-summary",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/registry/modules/:moduleId/trust-summary",
+      "path": "/v1/registry/modules/:moduleId/trust-summary",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "PUT",
       "url": "/v1/registry/modules/:moduleId/reviews/:reviewId",
       "path": "/v1/registry/modules/:moduleId/reviews/:reviewId",
@@ -24276,6 +27767,338 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/gubic/games/:gameId/hints",
+      "path": "/v1/gubic/games/:gameId/hints",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "gameId"
+          ],
+          "properties": {
+            "gameId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/gubic/games/:gameId/hints",
+      "path": "/v1/gubic/games/:gameId/hints",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "gameId"
+          ],
+          "properties": {
+            "gameId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/gubic/games/:gameId/hints/:objectiveId/reveal",
+      "path": "/v1/gubic/games/:gameId/hints/:objectiveId/reveal",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "gameId",
+            "objectiveId"
+          ],
+          "properties": {
+            "gameId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "objectiveId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/vault-notes/notes/:noteId/placements",
+      "path": "/v1/vault-notes/notes/:noteId/placements",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "noteId"
+          ],
+          "properties": {
+            "noteId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/vault-notes/notes/:noteId/placements",
+      "path": "/v1/vault-notes/notes/:noteId/placements",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "noteId"
+          ],
+          "properties": {
+            "noteId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/vault-notes/notes/:noteId/placements",
+      "path": "/v1/vault-notes/notes/:noteId/placements",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "noteId"
+          ],
+          "properties": {
+            "noteId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "folderId"
+          ],
+          "properties": {
+            "folderId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "confirmSharing": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/vault-notes/notes/:noteId/placements/:folderId",
+      "path": "/v1/vault-notes/notes/:noteId/placements/:folderId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "noteId",
+            "folderId"
+          ],
+          "properties": {
+            "noteId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "folderId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/vault-notes/notes/:noteId/delete-preview",
+      "path": "/v1/vault-notes/notes/:noteId/delete-preview",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "noteId"
+          ],
+          "properties": {
+            "noteId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/vault-notes/notes/:noteId/delete-preview",
+      "path": "/v1/vault-notes/notes/:noteId/delete-preview",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "noteId"
+          ],
+          "properties": {
+            "noteId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/vault-notes/folders/:folderId/notes",
+      "path": "/v1/vault-notes/folders/:folderId/notes",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "folderId"
+          ],
+          "properties": {
+            "folderId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/vault-notes/folders/:folderId/notes",
+      "path": "/v1/vault-notes/folders/:folderId/notes",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "folderId"
+          ],
+          "properties": {
+            "folderId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "POST",
       "url": "/v1/me/saved-items",
       "path": "/v1/me/saved-items",
@@ -24446,6 +28269,330 @@
               "pattern": "^(post|module|record)$"
             },
             "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/entity-references/:kind/:id/preview",
+      "path": "/v1/entity-references/:kind/:id/preview",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "post",
+                "community",
+                "communityEvent"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/entity-references/:kind/:id/preview",
+      "path": "/v1/entity-references/:kind/:id/preview",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "post",
+                "community",
+                "communityEvent"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/entity-references/drop-check",
+      "path": "/v1/entity-references/drop-check",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "items",
+            "target"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "post",
+                      "community",
+                      "communityEvent"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            },
+            "target": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "collection",
+                    "saved"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/quiet-words",
+      "path": "/v1/me/quiet-words",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/quiet-words",
+      "path": "/v1/me/quiet-words",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/quiet-words",
+      "path": "/v1/me/quiet-words",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "term"
+          ],
+          "properties": {
+            "term": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "text-and-tags",
+                "tags-only"
+              ]
+            },
+            "duration": {
+              "type": "string",
+              "enum": [
+                "forever",
+                "24h",
+                "7d",
+                "30d"
+              ]
+            },
+            "excludeFollowed": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/quiet-words/:ruleId/renew",
+      "path": "/v1/me/quiet-words/:ruleId/renew",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ruleId"
+          ],
+          "properties": {
+            "ruleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "duration"
+          ],
+          "properties": {
+            "duration": {
+              "type": "string",
+              "enum": [
+                "forever",
+                "24h",
+                "7d",
+                "30d"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/quiet-words/:ruleId",
+      "path": "/v1/me/quiet-words/:ruleId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ruleId"
+          ],
+          "properties": {
+            "ruleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/muted-conversations",
+      "path": "/v1/me/muted-conversations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/muted-conversations",
+      "path": "/v1/me/muted-conversations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/posts/:postId/mute-conversation",
+      "path": "/v1/posts/:postId/mute-conversation",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/posts/:postId/mute-conversation",
+      "path": "/v1/posts/:postId/mute-conversation",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 128
@@ -25106,6 +29253,24 @@
       "method": "HEAD",
       "url": "/v1/admin/developer/programme",
       "path": "/v1/admin/developer/programme",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/developer/signing-recovery",
+      "path": "/v1/admin/developer/signing-recovery",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/signing-recovery",
+      "path": "/v1/admin/developer/signing-recovery",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -29758,6 +33923,24 @@
     },
     {
       "method": "GET",
+      "url": "/v1/account/data-exports/current",
+      "path": "/v1/account/data-exports/current",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/account/data-exports/current",
+      "path": "/v1/account/data-exports/current",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/account/data-requests/:requestId",
       "path": "/v1/account/data-requests/:requestId",
       "prefix": "",
@@ -30392,6 +34575,14 @@
               "type": "string",
               "maxLength": 64
             },
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "uncategorised": {
+              "type": "boolean"
+            },
             "limit": {
               "type": "integer",
               "minimum": 1,
@@ -30451,6 +34642,14 @@
               "type": "string",
               "maxLength": 64
             },
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "uncategorised": {
+              "type": "boolean"
+            },
             "limit": {
               "type": "integer",
               "minimum": 1,
@@ -30459,6 +34658,76 @@
             "cursor": {
               "type": "string",
               "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/finance/category-segments",
+      "path": "/v1/me/finance/category-segments",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "month": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "income",
+                "expense"
+              ]
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "today": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/finance/category-segments",
+      "path": "/v1/me/finance/category-segments",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "month": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "income",
+                "expense"
+              ]
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "today": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
             }
           }
         }

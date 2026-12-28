@@ -789,4 +789,153 @@ describeIfDb('In-Mail send-as (API)', () => {
     expect(second.statusCode).toBe(200)
     expect((second.json().data.message as {id: string}).id).toBe((first.json().data.message as {id: string}).id)
   })
+  // ---- Internal In-Mail idempotency (native #575 prerequisite) ----------
+  // The ledger used to be external-only: an internal reply that landed
+  // with its response lost showed a failed card, and Retry posted a
+  // second copy. These run the real routes against the real ledger.
+
+  async function internalThread(subject: string) {
+    const {alpha, beta} = await users()
+    const composed = await authed(alpha, 'POST', '/v1/in-mail', {to: beta.handle, subject, body: 'Opening words'})
+    expect(composed.statusCode).toBe(201)
+    return {alpha, beta, threadId: (composed.json().data.thread as {id: string}).id}
+  }
+
+  async function threadMessages(user: User, threadId: string) {
+    const fetched = await authed(user, 'GET', `/v1/in-mail/${threadId}`)
+    expect(fetched.statusCode).toBe(200)
+    return fetched.json().data.messages as Array<{id: string; body: string}>
+  }
+
+  it('an internal reply retried with the same key replays once (lost response)', async () => {
+    const {alpha, beta, threadId} = await internalThread('Internal lost response')
+    const key = randomUUID()
+    const first = await authed(beta, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Only once inside'}, {'idempotency-key': key})
+    expect(first.statusCode).toBe(201)
+    const firstMessage = first.json().data.message as {id: string; body: string}
+    // The response is lost; the failed card retries the same words and key.
+    const second = await authed(beta, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Only once inside'}, {'idempotency-key': key})
+    expect(second.statusCode).toBe(200)
+    expect((second.json().data.message as {id: string}).id).toBe(firstMessage.id)
+    const messages = await threadMessages(alpha, threadId)
+    expect(messages).toHaveLength(2) // opening + the one reply
+    expect(messages.filter(m => m.body === 'Only once inside')).toHaveLength(1)
+  })
+
+  it('concurrent internal replies with the same key insert once', async () => {
+    const {alpha, beta, threadId} = await internalThread('Internal race')
+    const key = randomUUID()
+    const [a, b] = await Promise.all([
+      authed(beta, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Race inside'}, {'idempotency-key': key}),
+      authed(beta, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Race inside'}, {'idempotency-key': key}),
+    ])
+    expect([a.statusCode, b.statusCode].sort()).toEqual([200, 201])
+    expect((a.json().data.message as {id: string}).id).toBe((b.json().data.message as {id: string}).id)
+    expect((await threadMessages(alpha, threadId)).filter(m => m.body === 'Race inside')).toHaveLength(1)
+  })
+
+  it('the same internal key with different words, or on another thread, is a 409', async () => {
+    const {alpha, beta, threadId} = await internalThread('Internal conflict')
+    const key = randomUUID()
+    const first = await authed(beta, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'First words'}, {'idempotency-key': key})
+    expect(first.statusCode).toBe(201)
+    const changed = await authed(beta, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Different words'}, {'idempotency-key': key})
+    expect(changed.statusCode).toBe(409)
+    expect(changed.json().error.code).toBe('CONFLICT')
+    const other = await internalThread('Internal conflict elsewhere')
+    const moved = await authed(beta, 'POST', `/v1/in-mail/${other.threadId}/replies`, {body: 'First words'}, {'idempotency-key': key})
+    expect(moved.statusCode).toBe(409)
+    expect(await threadMessages(alpha, threadId)).toHaveLength(2)
+    expect(await threadMessages(alpha, other.threadId)).toHaveLength(1)
+  })
+
+  it('without a key, two identical internal replies still send twice', async () => {
+    const {alpha, beta, threadId} = await internalThread('Internal no key')
+    const first = await authed(beta, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Twice on purpose'})
+    const second = await authed(beta, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Twice on purpose'})
+    expect(first.statusCode).toBe(201)
+    expect(second.statusCode).toBe(201)
+    expect((second.json().data.message as {id: string}).id).not.toBe((first.json().data.message as {id: string}).id)
+    expect((await threadMessages(alpha, threadId)).filter(m => m.body === 'Twice on purpose')).toHaveLength(2)
+  })
+
+  it('a malformed key on an internal reply is a 400, not silently ignored', async () => {
+    const {beta, threadId} = await internalThread('Internal bad key')
+    const res = await authed(beta, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'x'}, {'idempotency-key': 'x'})
+    expect(res.statusCode).toBe(400)
+    expect(res.json().error.code).toBe('VALIDATION_FAILED')
+  })
+
+  it('duplicate internal compose with the same key creates one thread; different words 409', async () => {
+    const {alpha, beta} = await users()
+    const key = randomUUID()
+    const payload = {to: beta.handle, subject: 'Internal dup compose', body: 'Hello once inside'}
+    const first = await authed(alpha, 'POST', '/v1/in-mail', payload, {'idempotency-key': key})
+    expect(first.statusCode).toBe(201)
+    const firstThread = first.json().data.thread as {id: string}
+    const second = await authed(alpha, 'POST', '/v1/in-mail', payload, {'idempotency-key': key})
+    expect(second.statusCode).toBe(200)
+    expect((second.json().data.thread as {id: string}).id).toBe(firstThread.id)
+    expect(await threadMessages(beta, firstThread.id)).toHaveLength(1)
+    const changed = await authed(alpha, 'POST', '/v1/in-mail', {...payload, body: 'Changed words'}, {'idempotency-key': key})
+    expect(changed.statusCode).toBe(409)
+    // The reply namespace is separate: the same key may still reply.
+    const reply = await authed(alpha, 'POST', `/v1/in-mail/${firstThread.id}/replies`, {body: 'Reply reusing the compose key'}, {'idempotency-key': key})
+    expect(reply.statusCode).toBe(201)
+  })
+
+  it('a new inbound between an external reply and its retry still replays', async () => {
+    const {alpha} = await users()
+    const at = new Date('2026-12-01T14:56:00.000Z')
+    const {threadId} = await seedInboundThread(alpha, {
+      from: 'first-sender@example.com',
+      displayName: 'First Sender',
+      subject: 'Defaulted recipients',
+      fullBody: 'Original message',
+      at,
+      rfc822: `<orig-${randomUUID()}@example.com>`,
+    })
+    const before = await sendJobsFor(alpha.accountId)
+    const key = randomUUID()
+    const first = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Defaulted once'}, {'idempotency-key': key})
+    expect(first.statusCode).toBe(201)
+    const firstMessage = first.json().data.message as {id: string}
+    // A newer inbound from someone else becomes the latest sidecar, so the
+    // defaulted recipients the old hash derived have changed underneath
+    // the retry. The key must still replay the committed reply.
+    const identity = await db
+      .selectFrom('greenfield_mail_identities')
+      .select('mail_identity_id')
+      .where('account_id', '=', alpha.accountId)
+      .where('released_at', 'is', null)
+      .executeTakeFirstOrThrow()
+    const inboundId = randomUUID()
+    const later = new Date(Date.now() + 60_000)
+    await db
+      .insertInto('greenfield_conversation_messages')
+      .values({
+        message_id: inboundId, conversation_id: threadId, sender_actor_id: null,
+        sender_mail_address: 'second-sender@example.com', send_status: null, send_error: null,
+        subject: 'Re: Defaulted recipients', body: 'Me too', created_at: later,
+        reply_to_message_id: null, message_kind: 'text', client_message_id: null,
+      })
+      .execute()
+    const rfc822 = `<later-${randomUUID()}@example.com>`
+    await db
+      .insertInto('greenfield_mail_messages')
+      .values({
+        message_id: inboundId, mail_identity_id: identity.mail_identity_id, direction: 'inbound',
+        rfc822_message_id: rfc822, in_reply_to: null, references_header: null,
+        thread_root_message_id: rfc822, from_address: 'second-sender@example.com',
+        from_display_name: 'Second Sender', to_addresses: [`${alpha.handle}@modula.digital`],
+        cc_addresses: [], subject_raw: 'Re: Defaulted recipients', text_body_full: 'Me too',
+        html_body_sanitized: null, has_attachments: false, imap_uidvalidity: 12345,
+        imap_uid: (inboundSeedUid += 1), imap_folder: 'INBOX', received_at: later,
+      })
+      .execute()
+    const second = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Defaulted once'}, {'idempotency-key': key})
+    expect(second.statusCode).toBe(200)
+    expect((second.json().data.message as {id: string}).id).toBe(firstMessage.id)
+    expect(await sendJobsFor(alpha.accountId)).toBe(before + 1)
+  })
 })

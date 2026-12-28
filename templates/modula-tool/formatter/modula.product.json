@@ -35,7 +35,7 @@
     "builder": "forge-codegen",
     "provenance": {
       "manifestSha256": "bd694a55f3fbd13a1f1112dbb0515159969010df5cd5cd8e7cc68e5e51eee0f5",
-      "frontendSha256": "be9e6f4ef4732a162cebabe4ce78f2e9ae37c7c6ab7491d0ec2f22874230acce",
+      "frontendSha256": "29a5bd74e670f1b86b925b56fc40d693b4393a132478338d9e318aaf0638d522",
       "files": [
         {
           "path": "src/index.ts",
@@ -69,7 +69,7 @@
     "artifact": {
       "path": "frontend/frontend.manifest.json",
       "mediaType": "application/vnd.modula.frontend+json",
-      "sha256": "be9e6f4ef4732a162cebabe4ce78f2e9ae37c7c6ab7491d0ec2f22874230acce",
+      "sha256": "29a5bd74e670f1b86b925b56fc40d693b4393a132478338d9e318aaf0638d522",
       "schemaVersion": "1.0.0",
       "entryView": "view-title-case"
     }

@@ -4,8 +4,10 @@
  * Plain `fetch` against api.stripe.com — no Stripe SDK dependency.
  * The secret key is read from the environment only
  * (MODULA_STRIPE_SECRET_KEY); it is never committed, never logged,
- * and never sent to a client. Without it the provider reports
- * configured=false and the domain refuses money movement.
+ * and never sent to a client. Without BOTH it and the webhook
+ * secret the provider reports configured=false and the domain
+ * refuses money movement — an intent whose webhook can never
+ * verify would take money that can never settle.
  *
  * What this implementation does, endpoint by endpoint:
  * - PaymentIntents (tips, gifts): POST /v1/payment_intents with
@@ -28,6 +30,7 @@
  * anywhere in the repo). The request shapes are covered by unit tests
  * with a stubbed fetch.
  */
+import {stripeConfigured} from '../config.js'
 import {
   ProviderError,
   verifyStripeWebhookSignature,
@@ -68,7 +71,7 @@ export class StripeProvider implements PaymentProvider {
     private readonly webhookSecret: string | null,
     private readonly fetchImpl: StripeFetch = fetch as unknown as StripeFetch,
   ) {
-    this.configured = Boolean(secretKey)
+    this.configured = stripeConfigured(secretKey, webhookSecret)
   }
 
   async createPaymentIntent(input: CreatePaymentIntentInput): Promise<PaymentIntentResult> {
@@ -139,7 +142,7 @@ export class StripeProvider implements PaymentProvider {
   }
 
   private requireConfigured(): void {
-    if (!this.secretKey) throw new ProviderError('Stripe is not configured: MODULA_STRIPE_SECRET_KEY is missing')
+    if (!this.configured) throw new ProviderError('Stripe is not configured: both MODULA_STRIPE_SECRET_KEY and MODULA_STRIPE_WEBHOOK_SECRET are required')
   }
 
   private async ensureCustomer(email: string | null, idempotencyKey: string): Promise<string> {

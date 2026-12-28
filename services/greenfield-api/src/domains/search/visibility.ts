@@ -1,3 +1,4 @@
+import type {SearchResultExplanation} from '@modula/api-contracts'
 import type {GreenfieldSearchEntityType, GreenfieldSearchResult, SearchDocumentRow} from './contracts.js'
 
 const METADATA_ALLOWLIST: Record<GreenfieldSearchEntityType, Set<string>> = {
@@ -35,7 +36,7 @@ export function redactSearchMetadata(row: SearchDocumentRow): Record<string, unk
   )
 }
 
-export function toSearchResult(row: SearchDocumentRow, matchedFields: string[], excerpt?: string): GreenfieldSearchResult {
+export function toSearchResult(row: SearchDocumentRow, matchedFields: string[], excerpt?: string, explanation?: SearchResultExplanation): GreenfieldSearchResult {
   return {
     entityType: row.entityType,
     entityId: row.entityId,
@@ -43,6 +44,7 @@ export function toSearchResult(row: SearchDocumentRow, matchedFields: string[], 
     excerpt,
     score: row.score,
     matchedFields,
+    ...(explanation ? {explanation} : {}),
     ownerId: row.ownerId ?? undefined,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

@@ -51,7 +51,7 @@ export type DirectoryErrorReason =
   | 'DOCUMENT_NOT_PUBLISHED'
   | 'TRUST_ROOTS_NOT_PUBLISHED'
 
-export const DIRECTORY_ERROR_HTTP_STATUS: Record<DirectoryErrorReason, number> = {
+const DIRECTORY_ERROR_HTTP_STATUS_ENTRIES: Record<DirectoryErrorReason, number> = {
   MALFORMED: 400,
   NODE_MISMATCH: 400,
   UNKNOWN_KEY: 400,
@@ -95,6 +95,17 @@ export const DIRECTORY_ERROR_HTTP_STATUS: Record<DirectoryErrorReason, number> =
   DOCUMENT_NOT_PUBLISHED: 404,
   TRUST_ROOTS_NOT_PUBLISHED: 404,
 }
+
+/**
+ * Exactly the directory reasons, nothing inherited, and immutable.
+ * Registration guards an unexpected verification reason with a
+ * membership test on this map, so an ordinary object literal would let
+ * inherited Object.prototype keys (toString, constructor, ...) pass
+ * that guard and produce a non-numeric HTTP status; a mutable map
+ * would also let any caller rewrite a status for the whole process.
+ */
+export const DIRECTORY_ERROR_HTTP_STATUS: Readonly<Record<DirectoryErrorReason, number>> =
+  Object.freeze(Object.assign(Object.create(null), DIRECTORY_ERROR_HTTP_STATUS_ENTRIES))
 
 export class DirectoryError extends Error {
   readonly reason: DirectoryErrorReason

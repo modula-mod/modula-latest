@@ -1,3 +1,4 @@
+import {mintPrincipalId} from '@modula/greenfield-identity'
 import pg from 'pg'
 
 const FIXTURE_TIME = '2026-11-01T12:00:00.000Z'
@@ -26,10 +27,11 @@ export async function runCommunitiesQaSeed(connectionString: string): Promise<{c
     await client.query('BEGIN')
     for (const actor of actors) {
       await client.query(
-        `INSERT INTO greenfield_accounts (account_id, primary_handle, status, created_at, updated_at)
-         VALUES ($1,$2,'active',$3,$3)
-         ON CONFLICT (account_id) DO UPDATE SET status='active', updated_at=EXCLUDED.updated_at`,
-        [actor.accountId, actor.handle, FIXTURE_TIME],
+        `INSERT INTO greenfield_accounts (account_id, principal_id, primary_handle, status, created_at, updated_at)
+         VALUES ($1,$4,$2,'active',$3,$3)
+         ON CONFLICT (account_id) DO UPDATE SET status='active', updated_at=EXCLUDED.updated_at,
+           principal_id=COALESCE(greenfield_accounts.principal_id, EXCLUDED.principal_id)`,
+        [actor.accountId, actor.handle, FIXTURE_TIME, mintPrincipalId()],
       )
       await client.query(
         `INSERT INTO greenfield_handles (handle, account_id, status, created_at)

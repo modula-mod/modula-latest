@@ -1,7 +1,7 @@
 // Run: node --test tools/api-atlas/lib.test.mjs
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync, mkdirSync, rmSync, writeFileSync} from 'node:fs'
+import {mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {extractSourceRoutes} from './lib.mjs'
@@ -93,6 +93,12 @@ export async function registerFixtureRoutes(app: any, sessions: any): Promise<vo
     return reply.send(await runAction(credential))
   })
   app.post('/v1/internal/build-service/claims', internal((serviceId: string, payload: any) => claim(serviceId, payload)))
+  app.post('/v1/modules/:moduleId/functions/:functionId/:version/invoke', async (request: any, reply: any) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    const acting = signatureHeader(request, 'x-acting-actor')
+    return reply.send(await invokeFunction(auth.accountId, acting))
+  })
   app.get('/v1/discover', async (request: any, reply: any) => reply.send(await discover()))
   app.get('/v1/search', async (request: any, reply: any) => reply.send(await search(request.auth?.actorId ?? null)))
 }
@@ -107,6 +113,7 @@ const moduleError = (code: string, message: string) => new Error(message)
 const context = async (a: any) => ({})
 const signatureHeader = (request: any, name: string) => request.headers[name]
 const runAction = async (c: any) => ({})
+const invokeFunction = async (a: string, b: any) => ({})
 const modules = async (a: string) => []
 const calls = {consumeTicket: async (...args: any[]) => null}
 const bearer = (header: any) => (typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7).trim() : '')
@@ -116,17 +123,21 @@ const discover = async () => []
 const search = async (actorId: string | null) => []
 `
 
-function routesByKey() {
+function fixtureRoutes(source) {
   const root = mkdtempSync(join(tmpdir(), 'modula-atlas-lib-test-'))
   try {
     const dir = join(root, 'services', 'greenfield-api', 'src', 'app')
     mkdirSync(dir, {recursive: true})
-    writeFileSync(join(dir, 'register-fixture-routes.ts'), FIXTURE)
-    const routes = extractSourceRoutes(root)
-    return new Map(routes.map(route => [`${route.method} ${route.path}`, route]))
+    writeFileSync(join(dir, 'register-fixture-routes.ts'), source)
+    return extractSourceRoutes(root)
   } finally {
     rmSync(root, {recursive: true, force: true})
   }
+}
+
+function routesByKey() {
+  const routes = fixtureRoutes(FIXTURE)
+  return new Map(routes.map(route => [`${route.method} ${route.path}`, route]))
 }
 
 test('wrapper-enforced auth is labelled authenticated, with capabilities', () => {
@@ -213,4 +224,59 @@ test('service-assertion rejections keep their service label', () => {
   assert.equal(action.auth.sessionKind, 'module backend bearer token plus HMAC signature')
   assert.equal(action.auth.serviceAssertionRequired, true)
   assert.equal(action.auth.anonymousAllowed, false)
+})
+
+test('an ordinary header read does not relabel a bearer route as signed ingress', () => {
+  const routes = routesByKey()
+  const invoke = routes.get('POST /v1/modules/:moduleId/functions/:functionId/:version/invoke')
+  assert.ok(invoke, 'function invoke route found')
+  assert.equal(invoke.auth.sessionRequired, true)
+  assert.equal(invoke.auth.serviceAssertionRequired, false)
+  assert.equal(invoke.auth.anonymousAllowed, false)
+  assert.equal(invoke.ownership.accountScoped, true)
+})
+
+test('local registration helpers resolve literal calls in their own scope only', () => {
+  const routes = fixtureRoutes(`
+function register(app) {
+  const mount = (name, path, run, unused) => {
+    app.get(path, {schema: {params: {}}}, async request => run(request.params))
+  }
+  mount('info', '/v1/items/:id', id => service.read(id), () => service.erase())
+  mount('unknown', dynamic, () => service.dynamic())
+  mount('expression', \`/v1/dynamic/\${value}\`, () => service.dynamic())
+  router.mount('foreign', '/v1/foreign', () => service.unrelated())
+  function post(path) { app.post(path, async () => service.save()) }
+  post('/v1/save')
+  function nested(mount) { mount('other', '/v1/wrong') }
+}
+function elsewhere(mount) { mount('wrong', '/v1/other') }
+`)
+  assert.deepEqual(routes.map(r => [r.method, r.path]), [['GET', '/v1/items/:id'], ['POST', '/v1/save']])
+  assert.deepEqual(routes[0].serviceCalls, ['service.read'])
+  assert.match(routes[0].configExpression, /params/)
+  assert.equal(routes[0].line, 6)
+  assert.equal(routes[0].auth.anonymousAllowed, true)
+})
+
+test('all admin content registrations retain their own method, service, schema and authentication', () => {
+  const source = readFileSync(new URL('../../services/greenfield-api/src/app/register-admin-content-routes.ts', import.meta.url), 'utf8')
+  const routes = fixtureRoutes(source)
+  assert.equal(routes.length, 22)
+  assert.equal(new Set(routes.map(route => route.method + ' ' + route.path)).size, 22)
+  assert.equal(routes.filter(route => route.method === 'GET').length, 10)
+  assert.equal(routes.filter(route => route.method === 'POST').length, 12)
+  for (const route of routes) {
+    assert.match(route.path, /^\/v1\/admin\/content\//)
+    assert.equal(route.auth.adminRequired, true)
+    assert.equal(route.auth.sessionRequired, true)
+    assert.equal(route.auth.anonymousAllowed, false)
+    assert.match(route.configExpression, /schema:/)
+    assert.equal(route.serviceCalls.filter(value => value.startsWith('service.')).length, 1)
+    assert.match(source.split('\n')[route.line - 1].trim(), /^(list|getOne|mutate)\(/)
+  }
+  const remove = routes.find(route => route.path === '/v1/admin/content/posts/:postId/remove')
+  assert.equal(remove.method, 'POST')
+  assert.deepEqual(remove.serviceCalls, ['service.removePost'])
+  assert.match(remove.configExpression, /adminWriteConfig/)
 })

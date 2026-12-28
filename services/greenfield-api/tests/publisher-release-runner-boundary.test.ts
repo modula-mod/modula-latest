@@ -92,7 +92,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 187 (forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary with forward-only policy at 187', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -971,11 +971,10 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('refuses to roll back the forward-only founder approval boundary', async () => {
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/Founder approval policy is forward-only/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('187_founder_signing_approval')
+    expect(sharedTip.rows[0]?.id).toBe('201_post_disclosures')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('187')
+    expect(sharedVersion.rows[0]?.value).toBe('201')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
@@ -1021,6 +1020,44 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       expect(restoredTip.rows[0]?.id).toBe('132_greenfield_news_items')
       expect(restoredVersion.rows[0]?.value).toBe('132')
       await scratch.end()
+      // Rehearse migrations 188 through 199 with no assigned principals on this scratch database.
+      // Exercise their rollback only on this scratch schema and prove that
+      // 187 still rejects rollback; the shared primary database is untouched.
+      for (const migration of await listMigrationFiles()) {
+        const version = Number(migration.id.slice(0, 3))
+        if (version <= 132 || version > 199) continue
+        await fs.copyFile(migration.file, path.join(scratchDir, migration.name))
+        await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'),
+          path.join(scratchDir, migration.name.replace(/\.sql$/, '.down.sql')))
+      }
+      expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('201_post_disclosures')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('201_post_disclosures')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('199_greenfield_principals')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('198_article_view_counts')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('197_article_tags_series')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('196_articles_drafts_scheduling_subtitle')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('195_aki_pipeline_runs')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('194_gaia_memory')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('193_channel_notification_preferences')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('192_channel_message_views')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('191_channel_message_pin')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('190_taught_routines')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('189_collect_links')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('188_hint_reveals_note_placements')
+      await expect(migrateDown(scratchUrl, scratchDir)).rejects.toThrow(/Founder approval policy is forward-only/i)
+      const boundary = new pg.Client({connectionString: scratchUrl})
+      await boundary.connect()
+      try {
+        expect((await boundary.query('SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1')).rows[0]?.id)
+          .toBe('187_founder_signing_approval')
+        expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
+          .toBe('187')
+        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines', '191_channel_message_pin', '192_channel_message_views', '193_channel_notification_preferences', '194_gaia_memory', '195_aki_pipeline_runs', '196_articles_drafts_scheduling_subtitle', '197_article_tags_series', '198_article_view_counts', '199_greenfield_principals', '201_post_disclosures'])
+        expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
+          .toBe('201')
+      } finally {
+        await boundary.end()
+      }
     } finally {
       await scratchPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [scratchDatabase])
       await scratchPool.query(`DROP DATABASE IF EXISTS "${scratchDatabase}"`)
