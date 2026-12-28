@@ -247,6 +247,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '196_articles_drafts_scheduling_subtitle',
       '197_article_tags_series',
       '198_article_view_counts',
+      '199_greenfield_principals',
+      '200_call_links_chat_checklists',
       '201_post_disclosures',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
@@ -791,6 +793,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '196_articles_drafts_scheduling_subtitle',
       '197_article_tags_series',
       '198_article_view_counts',
+      '199_greenfield_principals',
+      '200_call_links_chat_checklists',
       '201_post_disclosures',
     ])
     const status = await migrateStatus(qaUrl)

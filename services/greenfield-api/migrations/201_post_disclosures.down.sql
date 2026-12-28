@@ -10,5 +10,5 @@ ALTER TABLE greenfield_scheduled_posts
   DROP COLUMN IF EXISTS disclosure_ai_made,
   DROP COLUMN IF EXISTS disclosure_paid_partnership;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '199')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '200')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
