@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T21:32:45.321Z",
+  "capturedAt": "2026-12-26T21:33:32.662Z",
   "source": {
-    "branch": "fix/admin-content-atlas-20261225",
-    "headAtCapture": "4e8470ddbc041fcd634fe68a362c441f33ff146b",
+    "branch": "gf-principals-m1-1214",
+    "headAtCapture": "d49e6c85ccd8a785298edf7d893659871105e84c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a642a6dc4d84acfe12ce0b430d97efa3706b228a2434f19cfee22f51d381cd11"
+    "apiSourceSha256": "82d3c59bcfdb4508ff629a2020320f5f94d6ec371aa23adf6036d43bcf8c2968"
   },
   "runtimeRoutes": [
     {
