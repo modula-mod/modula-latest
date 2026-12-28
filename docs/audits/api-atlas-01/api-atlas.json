@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "atlas/gf-509-1228",
-      "sourceSha256": "0e7a6a6104748c4ccc52b57737d572a52539606715a9bdbb26db9bbbe0eb800b",
-      "capturedAt": "2026-12-28T18:56:19.892Z",
+      "branch": "local/gf-535-1228",
+      "sourceSha256": "4ec6f0b3e3db83ffba5fd21f44e4e57d94671694e1fd332789abb277dd2bb51a",
+      "capturedAt": "2026-12-28T20:46:28.140Z",
       "routeCount": 2047
     },
     "status": "PASS"
