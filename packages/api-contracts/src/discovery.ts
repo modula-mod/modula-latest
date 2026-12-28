@@ -26,8 +26,19 @@ export type ReelItemDto = {
   post?: SocialPostDto
   /** Present only while an active Trial Reel is running on this reel (P7). */
   trial?: {status: 'trial', endsAt: string}
-  /** Present when this reel is a Duet / Stitch / Remix of another reel (P7). */
-  remixOf?: {sourceReelId: string, kind: 'duet' | 'stitch' | 'remix'}
+  /**
+   * Present when this reel is a Duet / Stitch / Remix of another reel (P7)
+   * AND that source is still a public, undeleted post (find 427: a deleted
+   * or no-longer-public source stops being named, so provenance never
+   * leaks a post its creator withdrew). Stitch carries the exact reused
+   * window so a client can link back to the original at that timestamp.
+   */
+  remixOf?: {
+    sourceReelId: string
+    kind: 'duet' | 'stitch' | 'remix'
+    clipStartMs?: number
+    clipEndMs?: number
+  }
   /**
    * Reserved for P1 LIVE replays-as-Reels: the live stream this reel
    * replays (the stream carries replay_reel_id; P1 sets this field when
@@ -86,6 +97,24 @@ export type ExploreGridCellDto = {
 }
 
 export type TopicFeedKind = 'hashtag' | 'local'
+
+/**
+ * Find 855, honest slice: an identity's frequent public hashtags.
+ * `chosen` is false because no chosen-topic store exists yet; these
+ * are derived, never presented as subjects the person picked.
+ * `postCount` counts distinct public, non-deleted posts only.
+ */
+export type IdentityTopicsDto = {
+  handle: string
+  basis: {kind: 'frequent-public-hashtags'; chosen: false; scope: 'public-non-deleted-posts'}
+  items: Array<{
+    tag: string
+    /** Most recent casing the identity used, so #ModulaNative stays readable. */
+    displayTag: string
+    postCount: number
+    lastUsedAt: string
+  }>
+}
 
 /** One curated topic feed (P10): STEM / Local and later additions. */
 export type TopicFeedDto = {

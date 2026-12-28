@@ -29,7 +29,6 @@ import {
   makeKey,
   signAuthorityEvent,
   signFollow,
-  sleep,
   startDurableReceiverOnUrl,
   type DurableReceiver,
 } from './gf-d06-federation-proof-helpers.js'
@@ -116,6 +115,7 @@ describeIfDb.sequential('GF-D06-01 verification, outage and pull re-check proof 
     postFrame?: PostFrame
     senderQuotaStore?: DurableQuotaStore
     recordAuthorityAudit?: (entry: AuthorityAuditEntry) => Promise<void> | void
+    retryDelayMs?: (attempt: number) => number | null
   } = {}) {
     const countingPost: PostFrame = async (peer, body, nonce) => {
       posts += 1
@@ -138,7 +138,7 @@ describeIfDb.sequential('GF-D06-01 verification, outage and pull re-check proof 
       },
       discoverHomeNode: principalId => discoveries.get(principalId) ?? null,
       postFrame: overrides.postFrame ?? countingPost,
-      retryDelayMs: () => 0,
+      retryDelayMs: overrides.retryDelayMs ?? (() => 0),
       senderQuotaStore: overrides.senderQuotaStore,
       recordAuthorityAudit: overrides.recordAuthorityAudit,
     })
@@ -543,13 +543,50 @@ describeIfDb.sequential('GF-D06-01 verification, outage and pull re-check proof 
   }, 60_000)
 
   it('AC8 — at most 4 concurrent deliveries to one peer are ever in flight', async () => {
+    // Deterministic synchronisation, no fixed timings. The previous
+    // version launched eight batches 15ms apart against a 300ms POST
+    // block and assumed each claim UPDATE was visible before the next
+    // batch's SELECT. Nothing guaranteed that: claimDue selects one
+    // candidate and, if its atomic UPDATE loses to a concurrent batch,
+    // returns empty without reselecting, so a slow claim made batches
+    // return [] and the result count flaked (8 expected, 5 or 6 got).
+    // Here the POST handler itself is the barrier: it records every
+    // entry, notifies waiters, and holds until the test releases it.
+    let entries = 0
     let inFlight = 0
     let maxInFlight = 0
-    const blockingPost: PostFrame = async (peer, body, nonce) => {
+    let releaseBarrier: () => void = () => undefined
+    const barrier = new Promise<void>(resolve => {
+      releaseBarrier = resolve
+    })
+    const entryWaiters = new Set<() => void>()
+    // Waiting for handler entries fails by throwing on timeout, never
+    // by silently proceeding with fewer deliveries than the test needs.
+    const waitForEntries = async (target: number) => {
+      if (entries >= target) return
+      await new Promise<void>((resolve, reject) => {
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const check = () => {
+          if (entries < target) return
+          if (timer) clearTimeout(timer)
+          entryWaiters.delete(check)
+          resolve()
+        }
+        timer = setTimeout(() => {
+          entryWaiters.delete(check)
+          reject(new Error(`timed out waiting for ${target} POST handler entries; saw ${entries}`))
+        }, 10_000)
+        entryWaiters.add(check)
+        check()
+      })
+    }
+    const barrierPost: PostFrame = async (peer, body, nonce) => {
+      entries += 1
       inFlight += 1
       maxInFlight = Math.max(maxInFlight, inFlight)
+      for (const waiter of [...entryWaiters]) waiter()
       try {
-        await new Promise(resolve => setTimeout(resolve, 300))
+        await barrier
         return createSafePeerPost()(peer, body, nonce)
       } finally {
         inFlight -= 1
@@ -565,30 +602,78 @@ describeIfDb.sequential('GF-D06-01 verification, outage and pull re-check proof 
         targetPrincipalId,
       })
     }
-    const engine = makeEngine({postFrame: blockingPost})
-    // Staggered launches WITHOUT awaiting: each batch claims its
-    // envelope (the previous ones are 'delivering' by then) and enters
-    // the blocking POST, so all 8 deliverOne runs overlap. Concurrent
-    // deliverBatch calls launched at once would all select the same
-    // first candidate and only one would claim anything (claimDue is
-    // first-per-aggregate), so the stagger is what makes the overlap
-    // real. The 300ms POST block outlasts the 8 × 15ms launch window.
-    const launched: Promise<{eventId: string; outcome: string; detail: string}[]>[] = []
-    for (let i = 0; i < 8; i += 1) {
-      launched.push(engine.deliverBatch(1))
-      await sleep(15)
+    // Long retry delay for this test only: a cap-refused envelope is
+    // reset to pending by markRetry, and with the harness's zero backoff
+    // it would be due again immediately, so the next refused batch could
+    // reselect the same envelope. With an hour's delay each refused
+    // envelope stays not-due until the test makes it due explicitly.
+    const engine = makeEngine({postFrame: barrierPost, retryDelayMs: () => 60 * 60_000})
+    type Batch = Awaited<ReturnType<typeof engine.deliverBatch>>
+    const held: Promise<Batch>[] = []
+    const refused: Batch = []
+    let heldSettled: PromiseSettledResult<Batch>[] = []
+    try {
+      // Launch the first four batches one at a time, waiting after each
+      // until the POST handler has been entered that many times. Handler
+      // entry proves that batch's claim UPDATE completed and the engine
+      // counted it toward the cap (inFlightByPeer is incremented before
+      // postFrame), so the next SELECT cannot pick the same envelope and
+      // four deliveries end up genuinely held in the handler at once.
+      for (let target = 1; target <= 4; target += 1) {
+        held.push(engine.deliverBatch(1))
+        await waitForEntries(target)
+      }
+      expect(inFlight).toBe(4)
+      // While the barrier is still held, four more batches must each
+      // claim a distinct remaining envelope and be refused by the
+      // max-concurrent cap before any POST.
+      for (let i = 0; i < 4; i += 1) {
+        const batch = await engine.deliverBatch(1)
+        expect(batch).toHaveLength(1)
+        expect(batch[0]!.outcome).toBe('retried')
+        expect(batch[0]!.detail).toContain(
+          `QUOTA_EXCEEDED: Max 4 concurrent deliveries to peer ${nodeBId} in flight`,
+        )
+        refused.push(batch[0]!)
+      }
+      expect(new Set(refused.map(result => result.eventId)).size).toBe(4)
+      expect(entries).toBe(4)
+    } finally {
+      // Release and settle even when an assertion above failed, so held
+      // deliveries can never hang the suite.
+      releaseBarrier()
+      heldSettled = await Promise.allSettled(held)
     }
-    const batches = await Promise.all(launched)
-    const results = batches.flat()
-    expect(results).toHaveLength(8)
+    const heldResults: Batch = []
+    for (const settled of heldSettled) {
+      if (settled.status === 'rejected') throw settled.reason
+      heldResults.push(...settled.value)
+    }
+    expect(heldResults).toHaveLength(4)
+    expect(heldResults.every(result => result.outcome === 'acked')).toBe(true)
+    expect(new Set(heldResults.map(result => result.eventId)).size).toBe(4)
+    expect(
+      heldResults.some(heldResult => refused.some(result => result.eventId === heldResult.eventId)),
+    ).toBe(false)
+    expect([...heldResults, ...refused]).toHaveLength(8)
     expect(maxInFlight).toBeLessThanOrEqual(4)
     expect(maxInFlight).toBe(4)
-    expect(results.filter(result => result.outcome === 'acked')).toHaveLength(4)
-    const retried = results.filter(result => result.outcome === 'retried')
-    expect(retried).toHaveLength(4)
-    expect(retried.every(result => result.detail.includes('QUOTA_EXCEEDED'))).toBe(true)
-    // The four refused by the cap deliver on the next batch.
+    // The four refused by the cap are not due under the long retry
+    // delay; make exactly those event IDs due again and they deliver on
+    // the next batch. The released barrier lets the follow-up POSTs
+    // through, and follow-up delivery is sequential.
+    const dueAgain = await sql`
+      UPDATE federation_delivery_state
+      SET next_attempt_at = ${new Date(Date.now() - 1_000)}
+      WHERE event_id IN (${sql.join(refused.map(result => sql`${result.eventId}`))})
+    `.execute(dbA!)
+    expect(Number(dueAgain.numAffectedRows ?? 0)).toBe(4)
     const followUp = await engine.deliverBatch(10)
-    expect(followUp.filter(result => result.outcome === 'acked')).toHaveLength(4)
+    expect(followUp).toHaveLength(4)
+    expect(followUp.every(result => result.outcome === 'acked')).toBe(true)
+    expect(new Set(followUp.map(result => result.eventId))).toEqual(
+      new Set(refused.map(result => result.eventId)),
+    )
+    expect(maxInFlight).toBe(4)
   }, 60_000)
 })

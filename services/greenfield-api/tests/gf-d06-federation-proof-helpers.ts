@@ -155,6 +155,7 @@ export function buildDirectoryDocument(
     records,
     issued_at: now.toISOString(),
     expires_at: new Date(now.getTime() + 24 * 3600_000).toISOString(),
+    signer_key_id: master.descriptor.keyId,
   }
   const digest = sha256Hex(canonicalJsonStringify(payload))
   const signature = ed25519Sign(master.pair.privateKey, canonicalSignableBytes(payload))
@@ -179,6 +180,7 @@ export function buildDiscoveryRecord(
     capabilities: manifest.capabilities,
     issued_at: now.toISOString(),
     expires_at: new Date(now.getTime() + 24 * 3600_000).toISOString(),
+    signer_key_id: master.descriptor.keyId,
     ...overrides,
   }
   const digest = sha256Hex(canonicalJsonStringify(payload))

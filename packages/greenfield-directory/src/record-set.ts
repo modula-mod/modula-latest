@@ -42,7 +42,12 @@ export function sha256Hex(text: string): string {
  */
 export function isServableForDiscovery(record: StoredDirectoryRecord, now: Date): boolean {
   if (record.status === 'suspended' || record.status === 'quarantined') return false
-  if (new Date(record.manifest_expires_at).getTime() <= now.getTime()) return false
+  // Fail closed on time itself: an unparseable manifest expiry or an
+  // invalid caller clock compares false against everything, which used
+  // to read as "not expired" and serve the record anyway.
+  const manifestExpiresMs = new Date(record.manifest_expires_at).getTime()
+  if (!Number.isFinite(manifestExpiresMs) || !Number.isFinite(now.getTime())) return false
+  if (manifestExpiresMs <= now.getTime()) return false
   return true
 }
 
@@ -56,7 +61,9 @@ export function isServableForDirectFetch(record: StoredDirectoryRecord): boolean
  * Build the Master-signed record-set document (D04 §1, D05 D05-8, U2
  * formalised as-is: `greenfield-directory-document/1.0`, records,
  * issued_at, expires_at ≤ 24h, digest, signature). Records are sorted by
- * node_id so publication is deterministic.
+ * node_id so publication is deterministic. The payload stamps
+ * `signer_key_id` with the signing key's id, inside the signed digest, so
+ * verifiers check the signature only under that one pinned Master root.
  */
 export function buildRecordSetDocument(
   records: StoredDirectoryRecord[],
@@ -67,14 +74,24 @@ export function buildRecordSetDocument(
     .filter(record => isServableForDiscovery(record, now))
     .sort((a, b) => a.node_id.localeCompare(b.node_id))
   const publicRecords: DirectoryRecord[] = servable.map(toPublicRecord)
+  const documentExpiresMs = now.getTime() + DIRECTORY_DOCUMENT_TTL_MS
   for (const record of publicRecords) {
-    record.record_expires_at = new Date(now.getTime() + DIRECTORY_DOCUMENT_TTL_MS).toISOString()
+    // A record never outlives the manifest it names (D04 section 1: the
+    // directory must not serve a record whose manifest is expired).
+    // Stamping a flat now+24h let a record signed one hour before its
+    // manifest expired claim a further 23 hours, and cached-record read
+    // checks trust record_expires_at alone. Servable records have a
+    // parseable, still-future manifest expiry by the filter above.
+    record.record_expires_at = new Date(
+      Math.min(documentExpiresMs, new Date(record.manifest_expires_at).getTime()),
+    ).toISOString()
   }
   const payload = {
     protocol_version: DIRECTORY_DOCUMENT_PROTOCOL_VERSION,
     records: publicRecords,
     issued_at: now.toISOString(),
     expires_at: new Date(now.getTime() + DIRECTORY_DOCUMENT_TTL_MS).toISOString(),
+    signer_key_id: signer.keyId,
   }
   const digest = sha256Hex(canonicalJsonStringify(payload))
   const signature = signer.sign(canonicalSignableBytes(payload))

@@ -1,4 +1,5 @@
 import {hostname} from 'node:os'
+import {startRunnerHealth} from './runner-health.js'
 import {createDb} from '../database/client.js'
 import {RestrictedPublisherSigningRunner} from './restricted-signing-runner.js'
 import {vaultTransitProviderFromEnvironment} from './signing-provider.js'
@@ -17,6 +18,7 @@ async function main() {
     max: 2,
   })
   const runner = new RestrictedPublisherSigningRunner(db, signingProvider, {workerId: `publisher-signing-runner:${hostname()}:${process.pid}`})
+  const stopHealth = startRunnerHealth()
   let stopping = false
   const stop = () => { stopping = true }
   process.on('SIGTERM', stop)
@@ -25,6 +27,7 @@ async function main() {
     const worked = await runner.runOnce().catch(error => { console.error('publisher release runner error', (error as Error).message); return false })
     if (!worked) await new Promise(resolve => setTimeout(resolve, 2_000))
   }
+  stopHealth()
   await db.destroy()
 }
 

@@ -82,6 +82,26 @@ export type CreateCommunityPostInput = {
   idempotencyKey?: string
 }
 
+export type CommunityPostPreflightIssue = {
+  code: 'membership-required' | 'posting-restricted' | 'empty-post' | 'text-too-long' | 'attachments-disabled' | 'too-many-attachments' | 'blocked-word'
+  field: 'membership' | 'text' | 'attachments'
+  message: string
+}
+
+/**
+ * Find 839: composer guidance evaluated by the server against the same
+ * community rules post creation enforces, without storing the draft.
+ * A clean preflight is not a promise: creation re-evaluates everything,
+ * and settingsVersion names the rules that were checked.
+ */
+export type CommunityPostPreflightDto = {
+  communityId: string
+  canPost: boolean
+  issues: CommunityPostPreflightIssue[]
+  settingsVersion: number
+  draftStored: false
+}
+
 export type CommunityEventResponse = 'going' | 'interested'
 export type CommunityEventStatus = 'scheduled' | 'cancelled'
 export type CommunityEventLocationType = 'online' | 'inPerson' | 'tba'
@@ -138,4 +158,80 @@ export type CommunityPollDto = {
   version: number
   createdAt: string
   updatedAt: string
+}
+
+/**
+ * Find 512 — a structure-only community blueprint, previewed before use.
+ * This is a live, version-pinned read of the one community the caller
+ * already owns or administers, not a saved or shareable template: no
+ * template record, link, revocation or cross-account use exists, and the
+ * DTO says so. Modula communities have no channels or custom roles in the
+ * schema, so the structure is exactly the category, visibility, policies
+ * and settings that do exist. Blocked words are counted, never listed in
+ * the preview, and are copied only when creation asks for them explicitly.
+ * Members, bans, posts, events, polls, files, artwork and secrets are
+ * never part of a blueprint.
+ */
+export type CommunityBlueprintWarning =
+  | 'public_visibility'
+  | 'open_membership'
+  | 'invite_links_enabled'
+  | 'members_can_post'
+
+export type CommunityBlueprintDto = {
+  sourceCommunityId: string
+  sourceVersion: number
+  settingsVersion: number
+  structure: {
+    category: string
+    visibility: CommunityVisibility
+    discoverable: boolean
+    membershipPolicy: CommunityMembershipPolicy
+    postingPolicy: CommunityPostingPolicy
+    inviteLinksEnabled: boolean
+    allowAttachments: boolean
+    reactionsEnabled: boolean
+    featuredPostsEnabled: boolean
+    blockedWordCount: number
+  }
+  warnings: CommunityBlueprintWarning[]
+  excluded: Array<'members' | 'bans' | 'posts' | 'events' | 'polls' | 'files' | 'artwork' | 'secrets'>
+  unavailable: {
+    savedTemplates: true
+    templateLinks: true
+    revocation: true
+    channelsAndCustomRoles: true
+  }
+}
+
+/**
+ * Find 677 — the organiser's door list for one real community event.
+ * Only active, unrestricted members who responded "going" appear, with
+ * the minimum needed to recognise them at the door (actor id, handle,
+ * display name, when they responded); interested members, people who
+ * left or were banned, contact details and the event location are not
+ * in it. `validUntil` is the event end, so an offline copy has an
+ * honest expiry. There is no check-in, QR, device authorisation or
+ * reconciliation storage yet, and `checkIn.available` says so rather
+ * than implying attendance was recorded.
+ */
+export type CommunityEventDoorListDto = {
+  communityId: string
+  eventId: string
+  eventStatus: CommunityEventStatus
+  startsAt: string
+  endsAt: string
+  timezone: string
+  capacity: number | null
+  goingCount: number
+  generatedAt: string
+  validUntil: string
+  attendees: Array<{
+    actorId: string
+    handle: string
+    displayName: string
+    respondedAt: string
+  }>
+  nextCursor: string | null
+  checkIn: {available: false; reason: 'no_check_in_storage'}
 }

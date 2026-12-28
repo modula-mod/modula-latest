@@ -35,6 +35,12 @@ export async function createEventEnvelope(
     occurredAt: input.occurredAt,
     previousEventHash: input.previousEventHash,
   }
-  const eventHash = input.eventHash ?? (await computeEventHash(hashPayload))
+  // A supplied hash is a claim about these fields, never a substitute for
+  // computing it: repository history that carries another event's hash
+  // (or none) must fail here rather than travel as if it were chained.
+  const eventHash = await computeEventHash(hashPayload)
+  if (input.eventHash !== undefined && input.eventHash !== eventHash) {
+    throw new Error('eventHash does not match the Greenfield record event fields')
+  }
   return {...input, eventHash}
 }

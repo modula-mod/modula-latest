@@ -315,13 +315,18 @@ function buildToolFrontendArtifact(
     const isBackground = contribution.kind === 'background.action'
     const operation = operations.find(o => o.contributionId === contribution.id)
     const children: Record<string, unknown>[] = [{type: 'text', text: contribution.title}]
-    if (operation && actionId) {
-      const family = input.template === 'formatter' ? 'function.invoke' : 'capability.invoke'
+    // A formatter operation is a local transform with no governed server
+    // function behind it, so it gets no frontend action: the v1
+    // function.invoke contract requires an exact declared function,
+    // version, input bindings and success mapping, and inventing one here
+    // would declare an executable button nothing can honestly run.
+    // Formatting stays gated until a real governed function exists.
+    if (operation && actionId && input.template !== 'formatter') {
       actions.push({
         id: actionId,
-        family,
+        family: 'capability.invoke',
         label: contribution.title,
-        ...(family === 'capability.invoke' ? {capability: 'ai.generate'} : {}),
+        capability: 'ai.generate',
       })
       children.push({type: 'button', label: contribution.title, actionId})
     }

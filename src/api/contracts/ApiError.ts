@@ -40,6 +40,9 @@ export type ApiErrorCode =
   | 'UNKNOWN'
   | 'AUTHENTICATION_NOT_AVAILABLE'
   | 'CAPABILITY_DISABLED'
+  | 'E2EE_SENDER_KEYS_MISSING'
+  | 'E2EE_RECIPIENT_KEYS_MISSING'
+  | 'E2EE_DEVICE_KEYS_NOT_FOUND'
 
 export class ModulaApiError extends Error {
   readonly code: ApiErrorCode

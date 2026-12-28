@@ -20,6 +20,27 @@ export type PostMediaDto = {
 export type AttachmentKind = 'image' | 'video' | 'audio' | 'pdf' | 'document' | 'unknown'
 export type AttachmentStatus = 'created' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'failed' | 'expired' | 'rejected'
 
+/** Find 856: the point a crop must not lose, chosen by the image's author. Normalised in the image as displayed (orientation applied), (0, 0) top-left, (1, 1) bottom-right. Never detected by the server, and not redaction: the original is unchanged. */
+export type AttachmentFocalPointDto = {x: number; y: number}
+/**
+ * Find 992: a tiny server-generated placeholder carried inline with the
+ * attachment, so a card can show a recognisable soft version in the right
+ * shape while the real bytes load. Version 1 is width x height pixels
+ * (at most 8 on the long edge), row-major from the top-left, each pixel
+ * one big-endian RGBA4444 word in base64 `pixels` (red in the top four
+ * bits, then green, blue, alpha; a nibble n expands to n * 17). Alpha is
+ * kept. `averageColor` is the alpha-weighted mean as #RRGGBB, or null for
+ * a fully transparent still. Absence means no placeholder was generated,
+ * never a guessed colour; opaque (E2EE) blobs never carry one.
+ */
+export type AttachmentPlaceholderDto = {
+  version: 1
+  width: number
+  height: number
+  averageColor: string | null
+  pixels: string
+}
+
 export type AttachmentDto = {
   id: string
   kind: AttachmentKind
@@ -35,6 +56,9 @@ export type AttachmentDto = {
   originalURL?: string
   previewURL?: string
   thumbnailURL?: string
+  /** Present only on an image whose author set one (find 856). Absence means no chosen point, never a guessed centre. */
+  focalPoint?: AttachmentFocalPointDto
+  placeholder?: AttachmentPlaceholderDto
 }
 
 export type PostContentDto = {
@@ -265,10 +289,34 @@ export type ArticleBlock =
 
 export type CreateArticleInput = {
   title: string
+  /**
+   * A-S1: the article subtitle (at most 280 characters, the native
+   * editor's long-standing local limit). Before A-S1 the subtitle was a
+   * local-only draft field in the native editor and was never sent on
+   * publish; it is now part of the article contract end to end.
+   */
+  subtitle?: string
   /** Owned, ready image attachment used as the header image. */
   headerImageAttachmentId?: string
   body: ArticleBlock[]
+  /**
+   * A-S2 (migration 197): author-supplied tags, a real field on the
+   * article — distinct from the hashtags derived from the body text.
+   * Normalised server-side with the codebase hashtag convention
+   * (lowercase, optional leading '#' stripped, 1..80 letters / numbers /
+   * underscores / hyphens), deduplicated, at most 10 per article.
+   */
+  tags?: string[]
 }
+
+/**
+ * The long-form shape of a post that is not published yet (a server post
+ * draft or a scheduled post): `'article'` when an article payload is
+ * present, `'long'` for a long post, `'text'` otherwise. Media is still
+ * derived from the attachment content at publish, exactly as
+ * POST /v1/posts derives it, so it is not a value of this type.
+ */
+export type UnpublishedPostKind = 'text' | 'long' | 'article'
 
 /**
  * Feed / profile card summary for an article post. The full body lives
@@ -278,17 +326,112 @@ export type CreateArticleInput = {
  */
 export type PostArticleSummaryDto = {
   title: string
+  /** A-S1: the article subtitle, when the author set one. */
+  subtitle?: string
   headerImageUrl?: string
   excerpt: string
   readingTimeMinutes: number
   wordCount: number
+  /** A-S2: the article's author-supplied tags (normalised). Always present on article posts, empty when the author set none. */
+  tags: string[]
+  /**
+   * A-S2: the series this article belongs to (author structure, not
+   * reader bookmarks). Present only when the article is in at least one
+   * series. `previousPostId` / `nextPostId` are set only on the full
+   * article DTO, where they are computed over the items the viewer may
+   * read; the summary carries membership + position only.
+   */
+  series?: PostArticleSeriesRefDto[]
+}
+
+/**
+ * A-S2 (migration 197): one series membership of an article — the series
+ * id/title and this article's explicit position in the author's order.
+ */
+export type PostArticleSeriesRefDto = {
+  seriesId: string
+  title: string
+  position: number
+  /** Full article DTO only: nearest viewer-readable article before this one in the series, or null. */
+  previousPostId?: string | null
+  /** Full article DTO only: nearest viewer-readable article after this one in the series, or null. */
+  nextPostId?: string | null
+}
+
+/**
+ * A-S2: an author series — an explicitly ordered collection of the
+ * author's own articles. `articleCount` counts only the items the
+ * viewer may read, so a series never leaks the existence of
+ * followers-only / only-me articles to readers who cannot open them.
+ */
+export type ArticleSeriesDto = {
+  id: string
+  authorActorId: string
+  title: string
+  description?: string
+  articleCount: number
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** A-S2: one visible item of a series read, at its author-set position. Items the viewer may not read are omitted, never redacted-in-place. */
+export type ArticleSeriesItemDto = {
+  position: number
+  post: SocialPostDto
+}
+
+export type ArticleSeriesDetailDto = ArticleSeriesDto & {
+  items: ArticleSeriesItemDto[]
+}
+
+export type CreateArticleSeriesInput = {
+  title: string
+  description?: string
+}
+
+export type UpdateArticleSeriesInput = {
+  expectedVersion: number
+  title?: string
+  /** Pass null to clear the description. */
+  description?: string | null
+}
+
+/**
+ * A-S2: replace a series' membership and order in one write. The list
+ * is the full ordered set of the author's own article post ids
+ * (position = index); an empty list empties the series. At most 100
+ * items.
+ */
+export type SetArticleSeriesItemsInput = {
+  postIds: string[]
 }
 
 export type PostArticleDto = PostArticleSummaryDto & {
   postId: string
   body: ArticleBlock[]
+  /**
+   * Find 226: resolved URLs for attachment-backed images (header and
+   * in-body), keyed by attachmentId. A side map, never a `url` injected
+   * into a block: the input contract is attachmentId XOR url, so blocks
+   * must round-trip through a patch unchanged. Omitted when the article
+   * has no attachment images. No new disclosure — these are the same
+   * URLs `renderedHtml` and `headerImageUrl` already carry, behind the
+   * same audience check.
+   */
+  imageUrls?: Record<string, string>
   /** Server-rendered from the blocks (escaped, http(s) links only). */
   renderedHtml: string
+  /**
+   * A-S4 (migration 198): total recorded views of this article,
+   * deduplicated to one view per viewer per UTC day, with the author's
+   * own views never recorded. Present ONLY when the viewer is the
+   * article's author — view counts are author-private, unlike the
+   * reaction / comment / repost counts on SocialPostDto, which are
+   * public. Absent (never null, never zero-filled) for every other
+   * viewer, including anonymous readers.
+   */
+  viewCount?: number
   version: number
   createdAt: string
   updatedAt: string
@@ -297,7 +440,11 @@ export type PostArticleDto = PostArticleSummaryDto & {
 export type PostArticlePatchInput = {
   expectedVersion: number
   title?: string
+  /** A-S1: set the subtitle, or pass null to clear it. */
+  subtitle?: string | null
   /** Pass null to clear the header image. */
   headerImageAttachmentId?: string | null
   body?: ArticleBlock[]
+  /** A-S2: replace the article's tags (normalised like create). Pass an empty array to clear them; omit to leave them unchanged. */
+  tags?: string[]
 }

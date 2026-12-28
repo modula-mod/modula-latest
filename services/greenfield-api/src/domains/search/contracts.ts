@@ -7,6 +7,7 @@ import type {
   GreenfieldSearchSuggestion,
 } from '@modula/api-contracts'
 import type {GreenfieldSearchDocument, GreenfieldSearchDocumentStatus, GreenfieldSearchVisibility} from '@modula/greenfield-contracts'
+import type {AdvancedSearchFilters} from './advanced-filters.js'
 
 export type {
   GreenfieldSearchDiagnostics,
@@ -39,13 +40,15 @@ export type SearchLimits = {
   recentLimit: number
 }
 
-export type ParsedSearchRequest = GreenfieldSearchRequest & {
+export type ParsedSearchRequest = GreenfieldSearchRequest & AdvancedSearchFilters & {
   query: string
   normalizedQuery: string
   entityTypes: GreenfieldSearchEntityType[]
   tags: string[]
   sort: GreenfieldSearchSort
   limit: number
+  /** Search only: do not write the query to the account's recent searches. */
+  ephemeral: boolean
 }
 
 export type SearchCursor = {
@@ -76,6 +79,22 @@ export type SearchDocumentRow = {
   updatedAt: string
   indexedAt: string
   score: number
+  /**
+   * Find 987: the named SQL components the score is the sum of, carried
+   * from the ranking query itself so an explanation can never drift
+   * into a JavaScript mirror of a ranking that changed underneath it.
+   */
+  scoreComponents: {
+    textMatch: number
+    exactHandle: number
+    handlePrefix: number
+    exactTitle: number
+    titlePrefix: number
+    requestedTags: number
+    resultType: number
+    recency: number
+    publisherTrust: number
+  }
 }
 
 export type SearchReindexInput = {

@@ -333,7 +333,7 @@
     }
   },
   "integrity": {
-    "manifestSha256": "24be001ad9089edee01d5b06ab27be1d750650a096a27722ab7d427218634cb5",
-    "releaseSha256": "332ff80de24af98343909e42b5c0983c2ec23e0fa4d9f6511d9dbc875ccaa4da"
+    "manifestSha256": "6222b6df4f384b84b0c948420279c93de85fb1a32ff28d6581ff45a0a57997a2",
+    "releaseSha256": "f69a606b44753e908d2dd7598466dab893dbb225b0baaa3b15fde8abf6e1ba0e"
   }
 }

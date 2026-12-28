@@ -1,4 +1,4 @@
-import type {PostContentDto, PostParentPreview, SocialPostDto} from '@modula/api-contracts'
+import type {PostArticleSeriesRefDto, PostContentDto, PostParentPreview, SocialPostDto} from '@modula/api-contracts'
 import {toDto as attachmentDto} from '../attachments/service.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
@@ -24,6 +24,32 @@ export type ProfileReplyDto = SocialPostDto & {
 
 /** A liked post with the time the owner liked it (SERVER-REQUIREMENTS §5.2). */
 export type ProfileLikedPostDto = SocialPostDto & {likedAt: string}
+
+/**
+ * One identity shelf, several honest views (find 399). A view is a
+ * server query, never a filter over whichever page a client already
+ * loaded: media means a media post carrying ready image/video content
+ * (or a legacy post_media photo), photos and videos name the ready
+ * content type, and text is the text/long kinds. There is deliberately
+ * no highlights view -- no curation or pinned-post producer exists --
+ * and no livestreams view, because live streams are not posts and have
+ * no VOD index here. Sort is named for what it does: recent, or most
+ * liked by the stored like count. No opaque popularity score.
+ */
+export type IdentityPostView = 'all' | 'text' | 'media' | 'photos' | 'videos'
+export type IdentityPostSort = 'recent' | 'most-liked'
+
+export function parseIdentityPostView(value: unknown): IdentityPostView {
+  if (value === undefined) return 'all'
+  if (value === 'all' || value === 'text' || value === 'media' || value === 'photos' || value === 'videos') return value
+  throw Object.assign(new Error('Invalid identity post view'), {code: 'VALIDATION_FAILED'})
+}
+
+export function parseIdentityPostSort(value: unknown): IdentityPostSort {
+  if (value === undefined) return 'recent'
+  if (value === 'recent' || value === 'most-liked') return value
+  throw Object.assign(new Error('Invalid identity post sort'), {code: 'VALIDATION_FAILED'})
+}
 
 /**
  * ranking-v1 score SQL, shared by listHomeForYou and listCustomFeed:
@@ -566,6 +592,7 @@ export class PostRepository {
     limit: number,
     cursor: string | null,
     viewerActorId: string | null = null,
+    options: {view?: IdentityPostView; sort?: IdentityPostSort} = {},
   ): Promise<SocialPostDto[] | null> {
     // `getByHandle` already returns null when the viewer and author block each
     // other in either direction, so a blocked author's posts are unreachable here.
@@ -576,27 +603,107 @@ export class PostRepository {
       .select('actor_id')
       .where('id', '=', profile.id)
       .executeTakeFirstOrThrow()
+    const view = options.view ?? 'all'
+    const sort = options.sort ?? 'recent'
     let query = this.db
       .selectFrom('posts')
       .selectAll()
       .where('author_actor_id', '=', actor.actor_id)
       .where('deleted_at', 'is', null)
       .where('audience', '=', 'public')
-      .orderBy('created_at', 'desc')
-      .orderBy('id', 'desc')
+      .limit(limit + 1)
+    if (view === 'text') {
+      query = query.where('kind', 'in', ['text', 'long'])
+    } else if (view !== 'all') {
+      // Kind media as well as the content: hydrate only carries
+      // content on a media post, so anything else would list a post
+      // whose picture or video the card cannot show.
+      query = query.where('kind', '=', 'media')
+      if (view === 'videos') {
+        query = query.where(sql<boolean>`exists (select 1 from post_content c inner join attachments a on a.attachment_id = c.attachment_id where c.post_id = posts.id and c.content_type = 'video' and a.status = 'ready')`)
+      } else if (view === 'photos') {
+        query = query.where(sql<boolean>`(exists (select 1 from post_content c inner join attachments a on a.attachment_id = c.attachment_id where c.post_id = posts.id and c.content_type = 'image' and a.status = 'ready') or exists (select 1 from post_media m where m.post_id = posts.id and m.deleted_at is null))`)
+      } else {
+        query = query.where(sql<boolean>`(exists (select 1 from post_content c inner join attachments a on a.attachment_id = c.attachment_id where c.post_id = posts.id and c.content_type in ('image', 'video') and a.status = 'ready') or exists (select 1 from post_media m where m.post_id = posts.id and m.deleted_at is null))`)
+      }
+    }
+    if (sort === 'most-liked') query = query.orderBy('like_count', 'desc')
+    query = query.orderBy('created_at', 'desc').orderBy('id', 'desc')
+    if (cursor) {
+      const parts = cursor.split('|')
+      const invalid = () => { throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'}) }
+      if (sort === 'most-liked') {
+        // The cursor carries every ordering key, so a tie on likes
+        // pages on time and id instead of repeating or skipping.
+        if (parts.length !== 3) invalid()
+        const likes = Number(parts[0])
+        const createdAt = parts[1]!
+        const id = parts[2]!
+        if (!Number.isInteger(likes) || likes < 0 || !id || Number.isNaN(new Date(createdAt).getTime())) invalid()
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('like_count', '<', likes),
+            and([eb('like_count', '=', likes), eb('created_at', '<', new Date(createdAt))]),
+            and([eb('like_count', '=', likes), eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      } else {
+        if (parts.length !== 2) invalid()
+        const [createdAt, id] = parts as [string, string]
+        if (!createdAt || !id || Number.isNaN(new Date(createdAt).getTime())) invalid()
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      }
+    }
+    const rows = await query.execute()
+    return Promise.all(rows.map(row => this.hydrate(row, viewerActorId)))
+  }
+
+  /**
+   * A-S2: articles carrying one author-supplied tag, newest first — the
+   * browse surface behind GET /v1/articles?tag=. Public articles only,
+   * like every other listing in this repository (profile posts, custom
+   * feeds): a listing never widens an article's audience, so
+   * followers-only / only-me articles appear here for nobody, the
+   * author included — they stay reachable through the article read and
+   * series reads, where the post read policy decides per viewer.
+   */
+  async listArticlesByTag(
+    tag: string,
+    limit: number,
+    cursor: string | null,
+    viewerActorId: string | null = null,
+  ): Promise<SocialPostDto[]> {
+    let query = this.db
+      .selectFrom('posts')
+      .innerJoin('greenfield_post_article_tags as articleTag', 'articleTag.post_id', 'posts.id')
+      .selectAll('posts')
+      .where('articleTag.tag', '=', tag)
+      .where('posts.kind', '=', 'article')
+      .where('posts.audience', '=', 'public')
+      .where('posts.deleted_at', 'is', null)
+      .orderBy('posts.created_at', 'desc')
+      .orderBy('posts.id', 'desc')
       .limit(limit + 1)
     if (cursor) {
-      const [createdAt, id] = cursor.split('|')
-      if (!createdAt || !id) throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+      const parts = cursor.split('|')
+      const [createdAt, id] = parts as [string, string]
+      if (parts.length !== 2 || !createdAt || !id || Number.isNaN(new Date(createdAt).getTime())) {
+        throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+      }
       query = query.where(({eb, or, and}) =>
         or([
-          eb('created_at', '<', new Date(createdAt)),
-          and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          eb('posts.created_at', '<', new Date(createdAt)),
+          and([eb('posts.created_at', '=', new Date(createdAt)), eb('posts.id', '<', id)]),
         ]),
       )
     }
     const rows = await query.execute()
-    return Promise.all(rows.map(row => this.hydrate(row, viewerActorId)))
+    return this.hydrateMany(rows, viewerActorId)
   }
 
   /**
@@ -962,7 +1069,7 @@ export class PostRepository {
           'content.post_id', 'content.content_id', 'content.content_type', 'content.sort_order', 'content.caption',
           'attachment.attachment_id', 'attachment.kind', 'attachment.mime_type', 'attachment.original_filename',
           'attachment.byte_size', 'attachment.checksum', 'attachment.status', 'attachment.width', 'attachment.height',
-          'attachment.duration_seconds', 'attachment.page_count', 'attachment.preview_key', 'attachment.thumbnail_key',
+          'attachment.duration_seconds', 'attachment.page_count', 'attachment.preview_key', 'attachment.thumbnail_key', 'attachment.metadata',
         ])
         .where('content.post_id', 'in', postIds)
         .orderBy('content.sort_order', 'asc')
@@ -990,6 +1097,37 @@ export class PostRepository {
       : []
     const headerById = new Map(headerRows.map(row => [row.attachment_id, row]))
     const articleByPost = new Map(articleRows.map(row => [row.post_id, row]))
+
+    // A-S2 (migration 197): article tags + series memberships ride the
+    // same batched hydration. Series refs here carry membership +
+    // position only; prev/next navigation is computed per-viewer on the
+    // full article read (PostArticleService), never in a list payload.
+    const [tagRows, seriesMembershipRows] = await Promise.all([
+      articleIds.length > 0
+        ? this.db.selectFrom('greenfield_post_article_tags').select(['post_id', 'tag']).where('post_id', 'in', articleIds).orderBy('tag', 'asc').execute()
+        : Promise.resolve([]),
+      articleIds.length > 0
+        ? this.db
+            .selectFrom('greenfield_article_series_items as item')
+            .innerJoin('greenfield_article_series as series', 'series.series_id', 'item.series_id')
+            .select(['item.post_id', 'series.series_id', 'series.title', 'item.position', 'series.created_at as series_created_at'])
+            .where('item.post_id', 'in', articleIds)
+            .where('series.deleted_at', 'is', null)
+            .execute()
+        : Promise.resolve([]),
+    ])
+    const tagsByPost = new Map<string, string[]>()
+    for (const tagRow of tagRows) tagsByPost.set(tagRow.post_id, [...(tagsByPost.get(tagRow.post_id) ?? []), tagRow.tag])
+    const seriesByPost = new Map<string, PostArticleSeriesRefDto[]>()
+    const membershipsByPost = new Map<string, typeof seriesMembershipRows>()
+    for (const membership of seriesMembershipRows) {
+      membershipsByPost.set(membership.post_id, [...(membershipsByPost.get(membership.post_id) ?? []), membership])
+    }
+    for (const [postId, memberships] of membershipsByPost) {
+      seriesByPost.set(postId, memberships
+        .sort((a, b) => a.series_created_at.getTime() - b.series_created_at.getTime() || a.series_id.localeCompare(b.series_id))
+        .map(membership => ({seriesId: membership.series_id, title: membership.title, position: membership.position})))
+    }
 
     // Quotes: the links and quoted rows are batched, but the read policy
     // is still evaluated (and audited) once per quoting row, in input
@@ -1066,6 +1204,8 @@ export class PostRepository {
           quotedPost: quote?.quotedPost,
           article,
           headerImageUrl: header ? attachmentDto(header, this.publicApiUrl).originalURL : undefined,
+          tags: tagsByPost.get(row.id) ?? [],
+          seriesRefs: seriesByPost.get(row.id) ?? [],
         }),
       }
     })
@@ -1082,8 +1222,10 @@ export class PostRepository {
     quotedPost: SocialPostDto | null | undefined
     article: Database['greenfield_post_articles'] | undefined
     headerImageUrl: string | undefined
+    tags: string[]
+    seriesRefs: PostArticleSeriesRefDto[]
   }): SocialPostDto {
-    const {author, media, content, viewerReaction, saved, reposted, quotedPost, article, headerImageUrl} = parts
+    const {author, media, content, viewerReaction, saved, reposted, quotedPost, article, headerImageUrl, tags, seriesRefs} = parts
     const base = {
       id: row.id,
       author,
@@ -1167,10 +1309,13 @@ export class PostRepository {
         text: excerptFor(article.body_text),
         article: {
           title: article.title,
+          ...(article.subtitle ? {subtitle: article.subtitle} : {}),
           headerImageUrl,
           excerpt: excerptFor(article.body_text),
           readingTimeMinutes: article.reading_time_minutes,
           wordCount: article.word_count,
+          tags,
+          ...(seriesRefs.length > 0 ? {series: seriesRefs} : {}),
         },
       }
     }

@@ -11,7 +11,32 @@ export NODE_PROJECT="${NODE_PROJECT:-modula-node}"
 # Before anything else: a production-like project name is never touched.
 node "$HERE/node-state.mjs" check-project "$NODE_PROJECT"
 if [ -f "$NODE_DIR/node.json" ]; then
-  export NODE_API_PORT="${NODE_API_PORT:-$(node -e "console.log(require('$NODE_DIR/node.json').api_port)")}"
+  if [ -z "${NODE_API_PORT:-}" ]; then
+    # The path travels as an argument after --, never inside the program
+    # text: a NODE_DIR with an apostrophe broke the inline require, a plain
+    # relative NODE_DIR was resolved as a module name, not a file, and a
+    # leading-dash relative NODE_DIR was parsed as a Node option.
+    # Assign before exporting: export masks the substitution exit status,
+    # so a malformed node.json used to leave an empty or undefined port
+    # and the script ran on anyway. A bad file is refused here instead.
+    NODE_API_PORT="$(node -e '
+      const path = process.argv[1];
+      let parsed;
+      try {
+        parsed = JSON.parse(require("fs").readFileSync(path, "utf8"));
+      } catch {
+        console.error("node.sh: " + path + " could not be read as JSON; refusing to guess the node port");
+        process.exit(1);
+      }
+      const port = parsed && typeof parsed === "object" ? parsed.api_port : undefined;
+      if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+        console.error("node.sh: " + path + " api_port must be an integer 1024..65535");
+        process.exit(1);
+      }
+      console.log(port);
+    ' -- "$NODE_DIR/node.json")"
+  fi
+  export NODE_API_PORT
 else
   export NODE_API_PORT="${NODE_API_PORT:-44020}"
 fi

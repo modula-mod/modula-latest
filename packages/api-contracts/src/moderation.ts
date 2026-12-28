@@ -18,6 +18,30 @@ export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-
 
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 
+export type ReportFormFieldDto = {
+  id: string
+  label: string
+  guidance: string
+  type: 'choice' | 'boolean' | 'text'
+  required: boolean
+  choices?: {value: string; label: string}[]
+  maxLength?: number
+}
+
+/** Find 837: the server-owned, versioned typed form for one report category. */
+export type ReportFormDto = {
+  category: ReportCategory
+  version: number
+  title: string
+  guidance: string
+  fields: ReportFormFieldDto[]
+}
+
+export type ReportFormSubmission = {
+  version: number
+  answers: Record<string, string | boolean>
+}
+
 export type CreateReportInput = {
   targetType: ReportTargetType
   targetId: string
@@ -31,6 +55,8 @@ export type CreateReportInput = {
    * caller; the report is attributed to the teen for the parent summary.
    */
   onBehalfOfActorId?: string
+  /** Find 837: optional typed answers, validated against the category form. */
+  form?: ReportFormSubmission
 }
 
 export type ReportEvidenceReference = {
@@ -53,6 +79,8 @@ export type ReportDto = {
   createdAt: string
   /** P17: the teen this report was filed on behalf of (null for own reports). */
   onBehalfOfActorId?: string | null
+  /** Find 837: the typed answers filed with the report, or null. */
+  form?: ReportFormSubmission | null
 }
 
 export type ModerationActionType = 'warning_recorded' | 'content_removed' | 'no_action'

@@ -356,7 +356,7 @@ export class ProfileWriteService {
     const coverColour =
       patch.coverColour === undefined
         ? row.cover_colour
-        : nullableText(patch.coverColour, 64, 'coverColour')
+        : normalizeCoverColour(patch.coverColour)
     const location = normalizeLocation(patch.location, row.location_visibility as ProfileVisibility | null)
     const website = normalizeWebsite(patch.website, row.website_visibility as ProfileVisibility | null)
     const focusStatus = normalizeFocusStatus(patch.focusStatus)
@@ -637,6 +637,21 @@ function nullableText(value: string | null | undefined, max: number, label: stri
   if (!next) return null
   if (next.length > max) throw Object.assign(new Error(`${label} too long`), {code: 'VALIDATION_FAILED'})
   return next
+}
+
+/**
+ * The identity look colour (find 409): one owner-chosen hex, free for
+ * everyone, from which clients derive contrast-checked light and dark
+ * variants. Only #RRGGBB or an explicit clear is stored -- the column
+ * used to take any short text, which no client could render honestly.
+ * It is decoration only: no verification, Focus or trust mark reads it.
+ */
+function normalizeCoverColour(value: string | null): string | null {
+  if (value === null) return null
+  if (typeof value !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(value.trim())) {
+    throw Object.assign(new Error('coverColour must be a #RRGGBB hex colour or null'), {code: 'VALIDATION_FAILED'})
+  }
+  return value.trim().toUpperCase()
 }
 
 function normalizeVisibility(value: ProfileVisibility | undefined | null, fallback: ProfileVisibility): ProfileVisibility {

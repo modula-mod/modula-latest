@@ -33,6 +33,19 @@ export type GoalDto = {
   completedAt: string | null
   /** SERVER-computed from entry history in the actor's timezone. */
   streakCurrentDays: number
+  /**
+   * SERVER-computed history facts (find 58, forgiveness without
+   * falsification): distinct local days with positive progress, and the
+   * longest consecutive run of such days ever recorded. A missed day
+   * ends streakCurrentDays truthfully, but never erases these — a client
+   * can show what was built instead of only what was lost. Same positive-
+   * entry day set and actor timezone as streakCurrentDays; corrections
+   * (negative entries) neither add nor remove a progress day, exactly as
+   * the current streak already behaves. No habit cadence exists in
+   * Modula, so no grace/freeze day is invented here.
+   */
+  progressDays: number
+  streakLongestDays: number
   version: number
   createdAt: string
   updatedAt: string

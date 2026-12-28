@@ -217,6 +217,21 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     }
   })
 
+  it('restricts audited signing recovery reads to a freshly verified founder', async () => {
+    const url = '/v1/admin/developer/signing-recovery'
+    const check = (token: string) => app.inject({method: 'GET', url,
+      headers: token ? {authorization: `Bearer ${token}`} : {}})
+    for (const [token, expected] of [['', 401], ['andrei-stale', 401], ['builder', 403], ['muse', 403],
+      ['operator', 403]] as const) expect((await check(token)).statusCode).toBe(expected)
+    const response = await check('andrei')
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['cache-control']).toContain('no-store')
+    expect(response.json().data).toEqual({observedAt: null, vault: 'unknown', credential: 'unknown'})
+    expect(await admin.selectFrom('audit_events').select('id')
+      .where('event_type', '=', 'admin.signing.recovery_status_viewed').where('actor_id', '=', andreiId)
+      .where('resource_id', '=', 'runner').executeTakeFirst()).toBeTruthy()
+  })
+
   it('requires an authenticated operator step-up for exact-handle account inventory', async () => {
     const url = '/v1/admin/developer/accounts/lookup'
     expect((await app.inject({method: 'POST', url, payload: {handle: `life${suffix}`}})).statusCode).toBe(401)

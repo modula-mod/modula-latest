@@ -7,6 +7,7 @@ import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from './module-errors.js'
 import {collectionPermission, GreenfieldModuleRuntimeAccessService} from './runtime-access.js'
 import {GreenfieldModuleViewService} from './view-service.js'
+import {isRecordsOwnDefinition} from '../product-standard/rn-records-own.js'
 
 type ExportFormat = 'json' | 'markdown' | 'plain-text' | 'zip'
 
@@ -28,16 +29,49 @@ export class GreenfieldModuleExportService {
     const collections = await this.views.collectionsForRelease(context)
     for (const collection of collections) this.access.enforceCapability(context, collectionPermission(moduleId, collection.collection, 'read'))
 
-    const rows = await this.db
-      .selectFrom('greenfield_module_records')
-      .selectAll()
-      .where('account_id', '=', accountId)
-      .where('module_id', '=', moduleId)
-      .where('deleted_at', 'is', null)
-      .orderBy('collection')
-      .orderBy('updated_at', 'desc')
-      .limit(1000)
-      .execute()
+    // Complete export: page through every matching row in bounded
+    // batches on a stable (collection, record_id) keyset instead of the
+    // old single 1,000-row read, which silently truncated larger
+    // collections while presenting the result as a complete export.
+    // The loop only ends on a short batch, so a returned export is
+    // complete by construction and the manifest says so.
+    // records.own@1 exports also include soft-deleted records (marked
+    // with deletedAt): the contract's complete export covers active and
+    // soft-deleted rows. Other products keep the historical
+    // active-only shape.
+    const includeDeleted = collections.some(isRecordsOwnDefinition)
+    type ExportRow = {
+      record_id: string
+      collection: string
+      revision: number
+      created_at: Date
+      updated_at: Date
+      deleted_at: Date | null
+      data: unknown
+    }
+    const rows: ExportRow[] = []
+    let cursor: {collection: string; recordId: string} | null = null
+    for (;;) {
+      let query = this.db
+        .selectFrom('greenfield_module_records')
+        .selectAll()
+        .where('account_id', '=', accountId)
+        .where('module_id', '=', moduleId)
+      if (!includeDeleted) query = query.where('deleted_at', 'is', null) as typeof query
+      if (cursor) {
+        const at = cursor
+        query = query.where(eb => eb.or([
+          eb('collection', '>', at.collection),
+          eb.and([eb('collection', '=', at.collection), eb('record_id', '>', at.recordId)]),
+        ])) as typeof query
+      }
+      const batch = await query.orderBy('collection').orderBy('record_id').limit(500).execute()
+      rows.push(...(batch as unknown as ExportRow[]))
+      if (batch.length < 500) break
+      const last = batch[batch.length - 1]!
+      cursor = {collection: last.collection, recordId: last.record_id}
+    }
+    const deletedCount = rows.filter(row => row.deleted_at !== null).length
     const manifest = {
       moduleId,
       moduleVersion: context.version,
@@ -45,6 +79,9 @@ export class GreenfieldModuleExportService {
       dataSchemaVersion: dataSchemaVersion(context.manifest),
       exportedAt: new Date().toISOString(),
       recordCount: rows.length,
+      activeRecordCount: rows.length - deletedCount,
+      deletedRecordCount: deletedCount,
+      complete: true,
     }
     const body = renderExport(format, manifest, rows.map(row => ({
       recordId: row.record_id,
@@ -52,6 +89,7 @@ export class GreenfieldModuleExportService {
       revision: row.revision,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
+      ...(row.deleted_at ? {deletedAt: row.deleted_at.toISOString()} : {}),
       data: row.data,
     })))
     const outputHash = sha256(typeof body === 'string' ? body : canonicalJsonStringify(body))
