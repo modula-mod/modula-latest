@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T22:19:05.888Z",
+  "capturedAt": "2026-12-28T22:32:44.606Z",
   "source": {
-    "branch": "local/gf-538-1228",
-    "headAtCapture": "634fa0326d5032815bcf25e8062c12710cadadde",
+    "branch": "local/gf-502-1228",
+    "headAtCapture": "02623ef4939da6c9e42a707f01e6ae9d0f036d78",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "9d74f73fb948cc8cf3f59190b8fdf1254ea379aa6a40d920a98b86cff0ece5f7"
+    "apiSourceSha256": "54f7b6e5c45a1307d9c355530f8a630a875e34c687c718c5dabd586fcb1b3f2d"
   },
   "runtimeRoutes": [
     {
@@ -2994,6 +2994,22 @@
                   }
                 }
               }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -3186,6 +3202,22 @@
                   "items": {
                     "type": "object"
                   }
+                }
+              }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
                 }
               }
             }
@@ -5231,6 +5263,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -5500,6 +5548,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             },
             "expectedVersion": {
               "type": "integer",

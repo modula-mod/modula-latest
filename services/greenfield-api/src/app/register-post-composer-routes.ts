@@ -52,6 +52,8 @@ const scheduledProperties = {
   article: articlePayload,
   publishAt: {type: 'string', format: 'date-time'},
   idempotencyKey: {type: 'string', maxLength: 200},
+  disclosures: {type: 'object', additionalProperties: false, required: ['aiMade', 'paidPartnership'],
+    properties: {aiMade: {type: 'boolean'}, paidPartnership: {type: 'boolean'}}},
 }
 
 function sendError(reply: FastifyReply, code: any, message: string, requestId: string) {
@@ -127,7 +129,7 @@ export async function registerPostComposerRoutes(
   })
 
   app.post('/v1/me/scheduled-posts', {
-    ...writeConfig, preValidation: rejectUnknownBody(['idempotencyKey', 'text', 'feed', 'audience', 'replyPermission', 'content', 'publishToAtproto', 'kind', 'article', 'publishAt']),
+    ...writeConfig, preValidation: rejectUnknownBody(['idempotencyKey', 'text', 'feed', 'audience', 'replyPermission', 'disclosures', 'content', 'publishToAtproto', 'kind', 'article', 'publishAt']),
     schema: {body: {type: 'object', additionalProperties: false, required: ['text', 'publishAt'], properties: scheduledProperties}},
   }, async (request, reply) => {
     if (!mutationGate(reply, request.id)) return
@@ -160,7 +162,7 @@ export async function registerPostComposerRoutes(
   })
 
   app.patch('/v1/me/scheduled-posts/:scheduledPostId', {
-    ...writeConfig, preValidation: rejectUnknownBody(['text', 'feed', 'audience', 'replyPermission', 'content', 'publishToAtproto', 'kind', 'article', 'publishAt', 'expectedVersion']),
+    ...writeConfig, preValidation: rejectUnknownBody(['text', 'feed', 'audience', 'replyPermission', 'disclosures', 'content', 'publishToAtproto', 'kind', 'article', 'publishAt', 'expectedVersion']),
     schema: {params: scheduledParams, body: {type: 'object', additionalProperties: false,
       required: ['expectedVersion'], properties: {...scheduledProperties,
         // A-S1: article: null clears the article payload (turning a

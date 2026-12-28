@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 200 ordered up migrations, latest `200_call_links_chat_checklists.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 201 ordered up migrations, latest `201_post_disclosures.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
@@ -6555,7 +6555,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `156_p12_long_form_posts.sql`
 - Routes reading: `GET /v1/articles`, `POST /v1/collect/submissions`, `GET /v1/feed/profile/:profileId`, `GET /v1/media/:mediaFile`, `GET /v1/posts/:postId`, `GET /v1/posts/:postId/article`, `PATCH /v1/posts/:postId/article`, `DELETE /v1/posts/:postId/like`, `POST /v1/posts/:postId/like`, `DELETE /v1/posts/:postId/repost`, `POST /v1/posts/:postId/repost`, `DELETE /v1/posts/:postId/save`, `POST /v1/posts/:postId/save`, `GET /v1/profiles/:handle/likes`, `GET /v1/profiles/:handle/posts`
 - Routes writing: `PATCH /v1/posts/:postId/article`
-- API/worker source reads: `services/greenfield-api/src/domains/collect/service.ts`, `services/greenfield-api/src/domains/posts/articles.ts`, `services/greenfield-api/src/domains/posts/repository.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/collect/service.ts`, `services/greenfield-api/src/domains/posts/articles.ts`, `services/greenfield-api/src/domains/posts/repository.ts`, `services/greenfield-api/src/domains/posts/writes.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/posts/articles.ts`, `services/greenfield-worker/src/scheduled-posts/publish.ts`
 - Disposition: active read/write or ledger/schema table
 

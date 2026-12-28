@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-28T22:19:05.888Z for branch `local/gf-538-1228`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-28T22:32:44.606Z for branch `local/gf-502-1228`; this does not claim deployment.
 
 - Runtime method routes: 2053
 - Application routes: 1454
@@ -507,7 +507,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/community-notes/:noteId/ratings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2994` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/community-notes/eligibility` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2961` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/community-notes/open-data` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2972` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/composer/capabilities` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:113` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/composer/capabilities` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:115` | candidate-registered-not-production-probed |
 | Connectors | GET | `/v1/connections` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1796` | candidate-registered-not-production-probed |
 | Connectors | DELETE | `/v1/connections/:connectionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1880` | candidate-registered-not-production-probed |
 | Connectors | GET | `/v1/connections/:connectionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1805` | candidate-registered-not-production-probed |
@@ -909,23 +909,23 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/me/close-friends` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:433` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/close-friends` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:443` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/me/close-friends/:actorId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:458` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/collections` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:90` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/collections` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:101` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/me/collections/:collectionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:147` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/collections/:collectionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:120` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/me/collections/:collectionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:129` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/collections/:collectionId/items` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:161` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/collections/:collectionId/items` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:175` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/me/collections/:collectionId/items/:itemId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:191` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/me/collections/:collectionId/items/order` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:206` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/collections/:collectionId/items/transfer` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:227` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/collections` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:92` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/collections` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:103` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/me/collections/:collectionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:149` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/collections/:collectionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:122` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/me/collections/:collectionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:131` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/collections/:collectionId/items` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:163` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/collections/:collectionId/items` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:177` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/me/collections/:collectionId/items/:itemId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:193` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/me/collections/:collectionId/items/order` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:208` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/collections/:collectionId/items/transfer` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:229` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/digest/daily` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-daily-digest-routes.ts:36` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/drafts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:254` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/drafts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:265` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/me/drafts/:draftId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:310` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/drafts/:draftId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:280` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/me/drafts/:draftId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:289` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/drafts/:draftId/publish` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:323` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/drafts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:256` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/drafts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:267` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/me/drafts/:draftId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:312` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/drafts/:draftId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:282` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/me/drafts/:draftId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:291` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/drafts/:draftId/publish` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:325` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/effects/favourites` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:171` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/entitlements` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:79` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/entitlements/:capabilityId` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:85` | candidate-registered-not-production-probed |
@@ -1047,13 +1047,13 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/me/saved-items` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-saved-items-routes.ts:59` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/me/saved-items/:itemType/:itemId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-saved-items-routes.ts:126` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/saved-items/:itemType/:itemId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-saved-items-routes.ts:112` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/scheduled-posts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:142` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/scheduled-posts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:129` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/me/scheduled-posts/:scheduledPostId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:182` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/scheduled-posts/:scheduledPostId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:153` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/me/scheduled-posts/:scheduledPostId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:162` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/scheduled-posts/:scheduledPostId/retry` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:209` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/scheduled-posts/:scheduledPostId/send-now` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:196` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/scheduled-posts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:144` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/scheduled-posts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:131` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/me/scheduled-posts/:scheduledPostId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:184` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/scheduled-posts/:scheduledPostId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:155` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/me/scheduled-posts/:scheduledPostId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:164` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/scheduled-posts/:scheduledPostId/retry` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:211` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/scheduled-posts/:scheduledPostId/send-now` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:198` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/standing` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-identity-standing-routes.ts:25` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/story-drafts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-inmail-story-drafts-routes.ts:171` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/story-drafts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-inmail-story-drafts-routes.ts:182` | candidate-registered-not-production-probed |
@@ -1250,7 +1250,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Posts | GET | `/v1/posts/:postId/community-notes` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2936` | candidate-registered-not-production-probed |
 | Posts | POST | `/v1/posts/:postId/community-notes` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2920` | candidate-registered-not-production-probed |
 | Posts | GET | `/v1/posts/:postId/community-notes/display` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2951` | candidate-registered-not-production-probed |
-| Posts | GET | `/v1/posts/:postId/edits` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:227` | candidate-registered-not-production-probed |
+| Posts | GET | `/v1/posts/:postId/edits` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:229` | candidate-registered-not-production-probed |
 | Posts | GET | `/v1/posts/:postId/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:111` | candidate-registered-not-production-probed |
 | Posts | POST | `/v1/posts/:postId/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:110` | candidate-registered-not-production-probed |
 | Reactions | DELETE | `/v1/posts/:postId/like` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2340` | candidate-registered-not-production-probed |
@@ -24676,7 +24676,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/composer/capabilities`
 - Public URL: `https://api.modula.digital/v1/composer/capabilities`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:113`
+- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:115`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: legacy or bridged bearer session
@@ -44374,7 +44374,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections`
 - Public URL: `https://api.modula.digital/v1/me/collections`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:90`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:92`
 - Handler: inline
 - Controller/service calls: `collections.list`
 - Authentication: legacy or bridged bearer session
@@ -44423,7 +44423,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections`
 - Public URL: `https://api.modula.digital/v1/me/collections`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:101`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:103`
 - Handler: inline
 - Controller/service calls: `collections.create`
 - Authentication: legacy or bridged bearer session
@@ -44472,7 +44472,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections/:collectionId`
 - Public URL: `https://api.modula.digital/v1/me/collections/:collectionId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:147`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:149`
 - Handler: inline
 - Controller/service calls: `collections.remove`
 - Authentication: legacy or bridged bearer session
@@ -44521,7 +44521,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections/:collectionId`
 - Public URL: `https://api.modula.digital/v1/me/collections/:collectionId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:120`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:122`
 - Handler: inline
 - Controller/service calls: `collections.get`
 - Authentication: legacy or bridged bearer session
@@ -44570,7 +44570,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections/:collectionId`
 - Public URL: `https://api.modula.digital/v1/me/collections/:collectionId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:129`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:131`
 - Handler: inline
 - Controller/service calls: `collections.update`
 - Authentication: legacy or bridged bearer session
@@ -44619,7 +44619,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections/:collectionId/items`
 - Public URL: `https://api.modula.digital/v1/me/collections/:collectionId/items`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:161`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:163`
 - Handler: inline
 - Controller/service calls: `collections.listItems`
 - Authentication: legacy or bridged bearer session
@@ -44668,7 +44668,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections/:collectionId/items`
 - Public URL: `https://api.modula.digital/v1/me/collections/:collectionId/items`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:175`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:177`
 - Handler: inline
 - Controller/service calls: `collections.addItem`
 - Authentication: legacy or bridged bearer session
@@ -44717,7 +44717,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections/:collectionId/items/:itemId`
 - Public URL: `https://api.modula.digital/v1/me/collections/:collectionId/items/:itemId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:191`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:193`
 - Handler: inline
 - Controller/service calls: `collections.removeItem`
 - Authentication: legacy or bridged bearer session
@@ -44766,7 +44766,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections/:collectionId/items/order`
 - Public URL: `https://api.modula.digital/v1/me/collections/:collectionId/items/order`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:206`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:208`
 - Handler: inline
 - Controller/service calls: `collections.reorderItems`
 - Authentication: legacy or bridged bearer session
@@ -44815,7 +44815,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/collections/:collectionId/items/transfer`
 - Public URL: `https://api.modula.digital/v1/me/collections/:collectionId/items/transfer`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:227`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:229`
 - Handler: inline
 - Controller/service calls: `collections.transferItems`
 - Authentication: legacy or bridged bearer session
@@ -44913,7 +44913,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/drafts`
 - Public URL: `https://api.modula.digital/v1/me/drafts`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:254`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:256`
 - Handler: inline
 - Controller/service calls: `drafts.list`
 - Authentication: legacy or bridged bearer session
@@ -44962,7 +44962,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/drafts`
 - Public URL: `https://api.modula.digital/v1/me/drafts`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:265`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:267`
 - Handler: inline
 - Controller/service calls: `drafts.create`
 - Authentication: legacy or bridged bearer session
@@ -45011,7 +45011,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/drafts/:draftId`
 - Public URL: `https://api.modula.digital/v1/me/drafts/:draftId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:310`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:312`
 - Handler: inline
 - Controller/service calls: `drafts.remove`
 - Authentication: legacy or bridged bearer session
@@ -45060,7 +45060,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/drafts/:draftId`
 - Public URL: `https://api.modula.digital/v1/me/drafts/:draftId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:280`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:282`
 - Handler: inline
 - Controller/service calls: `drafts.get`
 - Authentication: legacy or bridged bearer session
@@ -45109,7 +45109,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/drafts/:draftId`
 - Public URL: `https://api.modula.digital/v1/me/drafts/:draftId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:289`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:291`
 - Handler: inline
 - Controller/service calls: `drafts.update`
 - Authentication: legacy or bridged bearer session
@@ -45158,7 +45158,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/drafts/:draftId/publish`
 - Public URL: `https://api.modula.digital/v1/me/drafts/:draftId/publish`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:323`
+- Source file: `services/greenfield-api/src/app/register-collections-drafts-routes.ts:325`
 - Handler: inline
 - Controller/service calls: `drafts.publish`
 - Authentication: legacy or bridged bearer session
@@ -51136,7 +51136,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/scheduled-posts`
 - Public URL: `https://api.modula.digital/v1/me/scheduled-posts`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:142`
+- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:144`
 - Handler: inline
 - Controller/service calls: `scheduled.list`
 - Authentication: legacy or bridged bearer session
@@ -51185,7 +51185,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/scheduled-posts`
 - Public URL: `https://api.modula.digital/v1/me/scheduled-posts`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:129`
+- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:131`
 - Handler: inline
 - Controller/service calls: `scheduled.create`
 - Authentication: legacy or bridged bearer session
@@ -51234,7 +51234,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/scheduled-posts/:scheduledPostId`
 - Public URL: `https://api.modula.digital/v1/me/scheduled-posts/:scheduledPostId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:182`
+- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:184`
 - Handler: inline
 - Controller/service calls: `scheduled.cancel`
 - Authentication: legacy or bridged bearer session
@@ -51283,7 +51283,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/scheduled-posts/:scheduledPostId`
 - Public URL: `https://api.modula.digital/v1/me/scheduled-posts/:scheduledPostId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:153`
+- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:155`
 - Handler: inline
 - Controller/service calls: `scheduled.get`
 - Authentication: legacy or bridged bearer session
@@ -51332,7 +51332,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/scheduled-posts/:scheduledPostId`
 - Public URL: `https://api.modula.digital/v1/me/scheduled-posts/:scheduledPostId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:162`
+- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:164`
 - Handler: inline
 - Controller/service calls: `scheduled.update`
 - Authentication: legacy or bridged bearer session
@@ -51381,7 +51381,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/scheduled-posts/:scheduledPostId/retry`
 - Public URL: `https://api.modula.digital/v1/me/scheduled-posts/:scheduledPostId/retry`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:209`
+- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:211`
 - Handler: inline
 - Controller/service calls: `scheduled.retry`
 - Authentication: legacy or bridged bearer session
@@ -51430,7 +51430,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/scheduled-posts/:scheduledPostId/send-now`
 - Public URL: `https://api.modula.digital/v1/me/scheduled-posts/:scheduledPostId/send-now`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:196`
+- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:198`
 - Handler: inline
 - Controller/service calls: `scheduled.sendNow`
 - Authentication: legacy or bridged bearer session
@@ -61083,7 +61083,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/posts/:postId/edits`
 - Public URL: `https://api.modula.digital/v1/posts/:postId/edits`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:227`
+- Source file: `services/greenfield-api/src/app/register-post-composer-routes.ts:229`
 - Handler: inline
 - Controller/service calls: `postWrites.editHistory`
 - Authentication: legacy or bridged bearer session

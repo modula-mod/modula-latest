@@ -14,6 +14,8 @@ import {AuditRepository} from '../audit/repository.js'
 import {LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput, toCreateArticleInput} from '../posts/article-content.js'
 import {assertArticleAttachments} from '../posts/articles.js'
 import {PostWriteService} from '../posts/writes.js'
+import {disclosuresFromRow, normalizeDisclosures} from '../posts/disclosures.js'
+import type {PostDisclosures} from '@modula/api-contracts'
 
 export type DraftRequestContext = {
   accountId?: string | null
@@ -64,7 +66,8 @@ export class PostDraftService {
           text: normalized.text, kind: normalized.kind,
           article: normalized.article ? JSON.stringify(normalized.article) : null,
           feed: normalized.feed, audience: normalized.audience,
-          reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
+          reply_permission: normalized.replyPermission, disclosure_ai_made: normalized.disclosures.aiMade,
+          disclosure_paid_partnership: normalized.disclosures.paidPartnership, publish_to_atproto: normalized.publishToAtproto,
           state: 'editing', published_post_id: null, created_at: now, updated_at: now,
           deleted_at: null, version: 1,
         }).execute()
@@ -110,6 +113,7 @@ export class PostDraftService {
           feed: input.feed ?? row.feed,
           audience: input.audience ?? row.audience,
           replyPermission: input.replyPermission ?? row.reply_permission,
+          disclosures: input.disclosures ?? disclosuresFromRow(row),
           content: input.content ?? currentContent,
           publishToAtproto: input.publishToAtproto ?? row.publish_to_atproto,
           kind: touchesLongForm ? input.kind : row.kind === 'long' ? 'long' : undefined,
@@ -124,7 +128,8 @@ export class PostDraftService {
           text: normalized.text, kind: normalized.kind,
           article: normalized.article ? JSON.stringify(normalized.article) : null,
           feed: normalized.feed, audience: normalized.audience,
-          reply_permission: normalized.replyPermission, publish_to_atproto: normalized.publishToAtproto,
+          reply_permission: normalized.replyPermission, disclosure_ai_made: normalized.disclosures.aiMade,
+          disclosure_paid_partnership: normalized.disclosures.paidPartnership, publish_to_atproto: normalized.publishToAtproto,
           updated_at: now, version: row.version + 1,
         }).where('draft_id', '=', draftId).where('version', '=', input.expectedVersion).executeTakeFirstOrThrow()
         await assertDraftArticleAttachments(trx, actorId, normalized)
@@ -180,6 +185,7 @@ export class PostDraftService {
       feed: draft.feed,
       audience: draft.audience,
       replyPermission: draft.replyPermission,
+      disclosures: draft.disclosures,
       content: draft.content,
       idempotencyKey: `draft-publish:${draftId}`,
       publishToAtproto: draft.publishToAtproto,
@@ -222,7 +228,8 @@ export class PostDraftService {
   private async toDto(row: Database['greenfield_post_drafts']): Promise<PostDraftDto> {
     return {
       id: row.draft_id, idempotencyKey: row.idempotency_key, text: row.text, feed: row.feed,
-      audience: row.audience, replyPermission: row.reply_permission, content: await draftContent(this.db, row.draft_id),
+      audience: row.audience, replyPermission: row.reply_permission, disclosures: disclosuresFromRow(row),
+      content: await draftContent(this.db, row.draft_id),
       publishToAtproto: row.publish_to_atproto, kind: row.kind,
       ...(row.article ? {article: row.article as CreateArticleInput} : {}),
       state: row.state, publishedPostId: row.published_post_id,
@@ -248,6 +255,7 @@ type NormalizedDraft = {
   article: CreateArticleInput | null
   /** Every attachment id the article references (header + image blocks). */
   articleAttachmentIds: string[]
+  disclosures: PostDisclosures
   feed: Database['greenfield_post_drafts']['feed']
   audience: Database['greenfield_post_drafts']['audience']
   replyPermission: Database['greenfield_post_drafts']['reply_permission']
@@ -306,7 +314,7 @@ function normalizeDraft(input: CreatePostDraftInput | PostDraftDto): NormalizedD
     kind: articleInput ? 'article' : isLong ? 'long' : 'text',
     article: articleInput ? toCreateArticleInput(articleInput) : null,
     articleAttachmentIds: articleInput ? articleInput.imageAttachmentIds : [],
-    feed, audience, replyPermission, content, publishToAtproto,
+    feed, audience, replyPermission, disclosures: normalizeDisclosures(input.disclosures), content, publishToAtproto,
   }
 }
 
@@ -392,7 +400,7 @@ async function draftContent(db: ModulaDb | Transaction<Database>, draftId: strin
 
 function payloadIdentity(value: NormalizedDraft) {
   return {text: value.text, kind: value.kind, article: value.article, feed: value.feed, audience: value.audience,
-    replyPermission: value.replyPermission, content: value.content, publishToAtproto: value.publishToAtproto}
+    replyPermission: value.replyPermission, disclosures: value.disclosures, content: value.content, publishToAtproto: value.publishToAtproto}
 }
 
 function decodeDraftCursor(cursor: string | null): {updatedAt: Date; id: string} | null {
