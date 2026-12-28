@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-26T21:33:32.662Z for branch `gf-principals-m1-1214`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-28T19:24:36.714Z for branch `atlas/gf-535-1228`; this does not claim deployment.
 
 - Runtime method routes: 2025
 - Application routes: 1430

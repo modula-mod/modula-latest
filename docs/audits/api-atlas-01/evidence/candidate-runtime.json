@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T21:33:32.662Z",
+  "capturedAt": "2026-12-28T19:24:36.714Z",
   "source": {
-    "branch": "gf-principals-m1-1214",
-    "headAtCapture": "d49e6c85ccd8a785298edf7d893659871105e84c",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "82d3c59bcfdb4508ff629a2020320f5f94d6ec371aa23adf6036d43bcf8c2968"
+    "branch": "atlas/gf-535-1228",
+    "headAtCapture": "a198c223447ef7584919d505684562fa9267fd02",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "c8749280928f7433811f3160eec7be1133091aa123bc9341afc5d1ba986dd32a"
   },
   "runtimeRoutes": [
     {
