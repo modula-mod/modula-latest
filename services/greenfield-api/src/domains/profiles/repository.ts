@@ -389,12 +389,17 @@ export class ProfileRepository {
     const liveStreamIds = new Map(liveStreamRows.map(row => [row.actor_id, row.id]))
 
     for (const row of rows) {
-      const dto = mapProfile(row, linksByProfile.get(row.id) ?? [], {
-        followers: followerCounts.get(row.actor_id) ?? 0,
-        following: followingCounts.get(row.actor_id) ?? 0,
-        posts: postCounts.get(row.actor_id) ?? 0,
-        liveStreamId: liveStreamIds.get(row.actor_id) ?? null,
-      })
+      const dto = mapProfile(
+        row,
+        linksByProfile.get(row.id) ?? [],
+        {
+          followers: followerCounts.get(row.actor_id) ?? 0,
+          following: followingCounts.get(row.actor_id) ?? 0,
+          posts: postCounts.get(row.actor_id) ?? 0,
+          liveStreamId: liveStreamIds.get(row.actor_id) ?? null,
+        },
+        {isSelf: viewerActorId === row.actor_id, viewerFollows: viewerFollows.has(row.actor_id)},
+      )
       const page = pageBlocks.get(row.actor_id)
       const affiliations = affiliationRows.get(row.actor_id)
       const isSelf = viewerActorId === row.actor_id

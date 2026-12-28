@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T22:07:19.941Z",
+  "capturedAt": "2026-12-28T22:19:05.888Z",
   "source": {
-    "branch": "local/gf-554-1228",
-    "headAtCapture": "5fe94f04d5fa156b1378da901ce26cd1fc6a501d",
+    "branch": "local/gf-538-1228",
+    "headAtCapture": "634fa0326d5032815bcf25e8062c12710cadadde",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ab6dfbdbe010b9a7542a5f2df15e68c0cbcd5da963e65429b86dc0782fe3f254"
+    "apiSourceSha256": "9d74f73fb948cc8cf3f59190b8fdf1254ea379aa6a40d920a98b86cff0ece5f7"
   },
   "runtimeRoutes": [
     {
@@ -10786,6 +10786,15 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web",
+      "path": "/v1/sessions/web",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/email-code/request",
       "path": "/v1/sessions/email-code/request",
       "prefix": "",
@@ -10804,8 +10813,26 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web/email-code",
+      "path": "/v1/sessions/web/email-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/recovery-code",
       "path": "/v1/sessions/recovery-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/recovery-code",
+      "path": "/v1/sessions/web/recovery-code",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10824,6 +10851,15 @@
       "method": "POST",
       "url": "/v1/sessions/passkey",
       "path": "/v1/sessions/passkey",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/passkey",
+      "path": "/v1/sessions/web/passkey",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10851,6 +10887,24 @@
       "method": "POST",
       "url": "/v1/sessions/refresh",
       "path": "/v1/sessions/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/refresh",
+      "path": "/v1/sessions/web/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/sessions/web/current",
+      "path": "/v1/sessions/web/current",
       "prefix": "",
       "schema": null,
       "config": null,
