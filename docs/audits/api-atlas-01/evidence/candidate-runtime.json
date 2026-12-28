@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-26T21:32:45.321Z",
+  "capturedAt": "2026-12-28T11:09:30.989Z",
   "source": {
-    "branch": "fix/admin-content-atlas-20261225",
-    "headAtCapture": "4e8470ddbc041fcd634fe68a362c441f33ff146b",
+    "branch": "security/greenfield-hardening-20261228-1038",
+    "headAtCapture": "960a343763da6b86331418d2b48afc10c1a1b7b0",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a642a6dc4d84acfe12ce0b430d97efa3706b228a2434f19cfee22f51d381cd11"
+    "apiSourceSha256": "8eacf992417cd3171894c5326118f74b536ede7966ac37a8f1b1a8ee5823a704"
   },
   "runtimeRoutes": [
     {
