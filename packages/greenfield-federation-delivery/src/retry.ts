@@ -32,7 +32,24 @@ export function backoffMsForAttempt(attempt: number): number | null {
   return DELIVERY_BACKOFF_MS[attempt - 1] ?? null
 }
 
-/** Receiver rejection reasons that prove the sender's envelope is bad: never retry. */
+/**
+ * Receiver rejection reasons retrying cannot fix: never retry. These prove
+ * the sender's envelope is bad.
+ *
+ * Peer-state refusals (UNKNOWN_PEER / PEER_NOT_TRUSTED / PEER_REVOKED /
+ * PEER_RETIRED) are deliberately NOT here. A non-200 refusal body is
+ * unsigned — unlike the signed 200 ack it is bound to neither the peer
+ * key, a signed directory document, nor the transport nonce — and the
+ * receiver state behind it is mutable (a directory snapshot is accepted
+ * for up to 24 hours, so unknown/pending can simply predate registration
+ * or certification). Reason-first terminal treatment would let that
+ * assertion dead-letter, and cascade the aggregate, on any non-200.
+ * They are not flipped to the retryable list either: five attempts with
+ * second-scale backoff can exhaust long before a snapshot refreshes, so
+ * they need refresh-aware deferral, or an authenticated refusal, as its
+ * own decided policy. Until then they keep the engine's pre-existing
+ * status fallback, which is a known residual, not a fix.
+ */
 export const TERMINAL_REJECTION_REASONS = [
   'MALFORMED',
   'UNSUPPORTED_VERSION',
@@ -70,6 +87,9 @@ export const RETRYABLE_REJECTION_REASONS = [
   'NODE_IDENTITY_EXPIRED',
   // The edge deadline (inbox-http.ts): the body was slow, not bad.
   'BODY_TIMEOUT',
+  // The receiver's own store/handler failure, answered "retry" on the
+  // wire: a verdict on that node, never on the envelope.
+  'INTERNAL',
 ] as const
 
 export function isRetryableRejectionReason(reason: string): boolean {
