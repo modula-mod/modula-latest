@@ -50,6 +50,7 @@ export function callsCapabilities(config: CallsConfig) {
     reconnectGraceMs: CALL_RECONNECT_GRACE_MS,
     signallingProtocolVersion: CALL_SIGNALLING_PROTOCOL_VERSION,
     singleInstance: true,
+    callLinks: {enabled: config.enabled && config.groupMaxParticipants > 2, approvalLobby: true, lobbyMedia: 'none', unusedExpiryDays: 90, e2eeProven: false},
   }
 }
 
