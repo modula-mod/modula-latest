@@ -5,7 +5,7 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "6ad955b40e668e6cb6b9d1e3152b1f687cf406fb",
+    "migrationsTreeSha": "f8a1a7dddb6c362adb7b829f33a0a9169d78c07f",
     "migrationTip": "199_greenfield_principals",
     "migrationCount": 199,
     "counts": {
