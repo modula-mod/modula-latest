@@ -91,6 +91,23 @@ describeIfDb('registry trust pipeline: immutable install descriptor', () => {
       compatibility: {evaluated: true, hostVersion: '1.3.0', compatible: true},
     })
     expect(descriptor.frontend.ref).toBe(`https://api.test.modula.digital/v1/modules/${productId}/frontend`)
+    // Downloaded-contribution facts: placement from the registry kind,
+    // provenance from the authoritative publisher row, no RN inventory
+    // for a declarative release, and a pollable revocation epoch.
+    expect(descriptor.contribution.placement).toBe('module')
+    expect(descriptor.contribution.provenance).toBe('first-party')
+    expect(descriptor.contribution.reactNative).toBeNull()
+    expect(descriptor.contribution.revocationEpoch).toMatch(/^[a-f0-9]{64}$/)
+    const poll = await app.inject({method: 'GET', url: `/v1/registry/releases/${expected.releaseId}/revocation`, headers: {authorization: `Bearer ${token}`}})
+    expect(poll.statusCode, poll.body).toBe(200)
+    expect(poll.json().data).toMatchObject({releaseId: expected.releaseId, revoked: false, quarantined: false, epoch: descriptor.contribution.revocationEpoch})
+    expect(poll.body).not.toContain('reason')
+    const unchanged = await app.inject({method: 'GET', url: `/v1/registry/releases/${expected.releaseId}/revocation`, headers: {authorization: `Bearer ${token}`, 'if-none-match': poll.headers.etag}})
+    expect(unchanged.statusCode).toBe(304)
+    const unknown = await app.inject({method: 'GET', url: '/v1/registry/releases/no-such-release/revocation', headers: {authorization: `Bearer ${token}`}})
+    expect(unknown.statusCode).toBe(404)
+    const anonymous = await app.inject({method: 'GET', url: `/v1/registry/releases/${expected.releaseId}/revocation`})
+    expect(anonymous.statusCode).toBe(401)
     expect(descriptor.trust.warnings).toContain('RELEASE_UNSIGNED')
     const {descriptorSha256, issuedAt, ...body} = descriptor
     expect(typeof issuedAt).toBe('string')

@@ -1,5 +1,4 @@
 import {execFileSync} from 'node:child_process'
-import {createPrivateKey, createPublicKey} from 'node:crypto'
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {createServer as createHttpServer, request as httpRequest, type Server} from 'node:http'
 import {tmpdir} from 'node:os'
@@ -18,6 +17,7 @@ import {
   type FederationNodeState,
   type NodeManifest,
 } from '@modula/greenfield-federation-delivery'
+import {federationEligibility} from '@modula/greenfield-federation'
 import {mintPrincipalId, uuidv7} from '@modula/greenfield-identity'
 import type {ModulaDb} from '../src/database/client.js'
 import {FederationDeliveryEngine} from '../src/federation/delivery-engine.js'
@@ -33,8 +33,6 @@ import {
   createProofDatabase,
   dropProofDatabase,
   makeKey,
-  signFollow,
-  type NodeKey,
 } from './gf-d06-federation-proof-helpers.js'
 
 /**
@@ -178,24 +176,83 @@ describeIfDb.sequential('two communicating Children in isolation', () => {
   }
 
   /**
-   * Sign one follow from a Child's own outbox. The seam loader exposes an
-   * ack signer but no envelope signer yet, so the proof reads this node's
-   * own 0600 identity key from its own directory, as the node operator's
-   * process would; the key never leaves this function and the gap is
-   * named in docs/node/08-two-child-isolation.md.
+   * Sign one follow from a Child's own outbox, through the seam loader's
+   * narrow signing closures (`envelopeSigner` + `payloadBindingSigner` on
+   * the loaded identity). The private key never leaves the loader: this
+   * test no longer reads any node's 0600 identity key from disk to sign.
+   * The flow below is the D05 path the `signFollow` helper proved with a
+   * raw key — eligibility check, per-aggregate sequence allocation,
+   * envelope row and payload binding in one transaction — with the two
+   * signatures now produced by the closures instead of a caller-held key.
+   * The proof's claims do not change.
    */
   async function signFrom(sender: Child, target: Child, aggregateId: string) {
-    const privateKey = createPrivateKey(readFileSync(join(sender.dir, 'keys', 'node-identity.pem')))
-    const originKey: NodeKey = {
-      pair: {privateKey, publicKey: createPublicKey(privateKey)},
-      descriptor: sender.state.identity.keyDescriptor,
+    const identity = sender.state.identity
+    const payload = {
+      type: 'notification.follow',
+      actor_principal_id: sender.principalId,
+      target_principal_id: target.principalId,
+      followed_at: new Date().toISOString(),
     }
-    return signFollow(sender.db, new FederationOutboxStore(), new FederationDeliveryStore(), {
-      aggregateId,
-      originNodeId: sender.state.identity.nodeId,
-      originKey,
-      actorPrincipalId: sender.principalId,
-      targetPrincipalId: target.principalId,
+    const eligibility = federationEligibility('notification.follow', 'public')
+    if (!eligibility.eligible) throw new Error(eligibility.detail)
+    return sender.db.transaction().execute(async trx => {
+      const outboxEventId = `outbox-${uuidv7()}`
+      await trx
+        .insertInto('outbox_events')
+        .values({
+          id: outboxEventId,
+          event_type: 'notification.follow',
+          aggregate_type: 'test-aggregate',
+          aggregate_id: aggregateId,
+          payload,
+          created_at: new Date(),
+          published_at: null,
+          attempt_count: 0,
+          last_error: null,
+        })
+        .execute()
+      const sequenceRow = await sql<{sequence: number}>`
+        INSERT INTO federation_outbox_sequences (aggregate_id, next_sequence)
+        VALUES (${aggregateId}, 2)
+        ON CONFLICT (aggregate_id) DO UPDATE
+          SET next_sequence = federation_outbox_sequences.next_sequence + 1
+        RETURNING next_sequence - 1 AS sequence
+      `.execute(trx)
+      const sequence = sequenceRow.rows[0]?.sequence
+      if (!sequence) throw new Error(`Failed to allocate a federation sequence for aggregate ${aggregateId}`)
+      const envelope = identity.envelopeSigner({
+        eventId: uuidv7(),
+        principalId: sender.principalId,
+        aggregateId,
+        sequence,
+        privacyClassification: 'public',
+      })
+      await sql`
+        INSERT INTO federation_outbox_envelopes
+          (event_id, outbox_event_id, origin_node_id, principal_id, aggregate_id, sequence, digest, signature, key_id, expiry, privacy_classification)
+        VALUES (${envelope.event_id}, ${outboxEventId}, ${envelope.origin_node_id}, ${envelope.principal_id},
+          ${envelope.aggregate_id}, ${envelope.sequence_or_clock}, ${envelope.digest}, ${envelope.signature},
+          ${identity.keyDescriptor.keyId}, ${envelope.expiry}, ${envelope.privacy_classification})
+      `.execute(trx)
+      // Payload binding, mirroring FederationDeliveryStore.bindPayload's
+      // writes, with the signature from the loader closure instead of the
+      // raw key bindPayload takes.
+      const binding = identity.payloadBindingSigner({eventId: envelope.event_id, payload})
+      const updated = await sql`
+        UPDATE federation_outbox_envelopes
+        SET payload_digest = ${binding.payloadDigest}, payload_signature = ${binding.payloadSignature}
+        WHERE event_id = ${envelope.event_id}
+      `.execute(trx)
+      if (updated.numAffectedRows !== 1n) {
+        throw new Error(`No signed envelope row for event ${envelope.event_id}; the envelope insert must run first`)
+      }
+      await sql`
+        INSERT INTO federation_delivery_state (event_id, status)
+        VALUES (${envelope.event_id}, 'pending')
+        ON CONFLICT (event_id) DO NOTHING
+      `.execute(trx)
+      return {envelope, payload}
     })
   }
 

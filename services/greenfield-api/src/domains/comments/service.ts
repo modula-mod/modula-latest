@@ -39,7 +39,7 @@ export class CommentService {
     })
     const excluded = viewerActorId ? await this.excludedActors(viewerActorId) : []
     let query = this.db.selectFrom('greenfield_comments').selectAll().where('post_id', '=', postId).where('parent_comment_id', 'is', null)
-      .orderBy(sql`pinned_at IS NULL`).orderBy('created_at', 'asc')
+      .orderBy(sql`(pinned_at IS NULL OR deleted_at IS NOT NULL)`).orderBy('created_at', 'asc')
     if (excluded.length) query = query.where('author_actor_id', 'not in', excluded)
     return this.withAuthors(await query.execute(), viewerActorId)
   }
@@ -121,7 +121,12 @@ export class CommentService {
     const now = new Date()
     await this.db.transaction().execute(async trx => {
       if (pinned) await trx.updateTable('greenfield_comments').set({pinned_at: null}).where('post_id', '=', comment.post_id).where('pinned_at', 'is not', null).execute()
-      await trx.updateTable('greenfield_comments').set({pinned_at: pinned ? now : null}).where('comment_id', '=', commentId).execute()
+      // Find 897: the live check is repeated in the write itself, so a
+      // comment deleted between the read above and this transaction can
+      // never be pinned (or left pinned) by the race.
+      const updated = await trx.updateTable('greenfield_comments').set({pinned_at: pinned ? now : null})
+        .where('comment_id', '=', commentId).where('deleted_at', 'is', null).executeTakeFirst()
+      if (!Number(updated.numUpdatedRows ?? 0)) throw Object.assign(new Error('Comment not found'), {code: 'NOT_FOUND'})
       await new AuditRepository(trx).append(pinned ? 'comment.pinned' : 'comment.unpinned', {postId: comment.post_id}, {type: 'comment', id: commentId, actorId})
     })
     const updated = await this.db.selectFrom('greenfield_comments').selectAll().where('comment_id', '=', commentId).executeTakeFirstOrThrow()
@@ -168,7 +173,7 @@ export class CommentService {
     if (row.deleted_at) return
     const now = new Date()
     await this.db.transaction().execute(async trx => {
-      await trx.updateTable('greenfield_comments').set({text: row.reply_count ? 'Comment deleted' : '', deleted_at: now, deletion_kind: deletionKind, updated_at: now, version: row.version + 1}).where('comment_id', '=', commentId).execute()
+      await trx.updateTable('greenfield_comments').set({text: row.reply_count ? 'Comment deleted' : '', deleted_at: now, deletion_kind: deletionKind, pinned_at: null, updated_at: now, version: row.version + 1}).where('comment_id', '=', commentId).execute()
       await expireUnreferencedCommentAttachments(trx as ModulaDb, commentAttachmentIds(row.media), commentId, now)
       await trx.updateTable('posts').set({reply_count: sql<number>`greatest(reply_count - 1, 0)`, updated_at: now}).where('id', '=', row.post_id).execute()
       if (row.parent_comment_id) {
@@ -408,7 +413,10 @@ export class CommentService {
       return {
         ...row,
         media,
-        pinned: Boolean(row.pinned_at),
+        // Find 897: a deleted reply is never presented as pinned, even a
+        // legacy row deleted before deletion cleared the pin.
+        pinned_at: row.deleted_at ? null : row.pinned_at ?? null,
+        pinned: Boolean(row.pinned_at && !row.deleted_at),
         reactions: [...counts.entries()].map(([type, count]) => ({type, count})).sort((a, b) => b.count - a.count),
         viewerReaction,
         quotedComment: quoted ? {id: quoted.comment_id, text: quoted.deleted_at ? '' : quoted.text.slice(0, 280), deleted: Boolean(quoted.deleted_at), author: present(quoted.author_actor_id)} : null,

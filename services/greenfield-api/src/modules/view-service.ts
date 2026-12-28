@@ -101,6 +101,12 @@ export class GreenfieldModuleViewService {
         sortableFields: arrayOfStrings(row.sortable_fields),
         folderField: row.folder_field ?? undefined,
         referenceFields: arrayOfStrings(row.reference_fields),
+        // Carried through so the runtime can recognise a records.own@1
+        // collection (its schemaDefinition holds the marker the MPS-RN
+        // mapper writes) without a new column or migration.
+        schemaDefinition: row.schema_definition && typeof row.schema_definition === 'object' && !Array.isArray(row.schema_definition)
+          ? row.schema_definition as Record<string, unknown>
+          : undefined,
         retentionPolicy: row.retention_policy,
       }
       const result = validateGreenfieldModuleCollection(candidate, context.moduleId)
