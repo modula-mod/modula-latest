@@ -46,7 +46,7 @@ function configEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
     MODULA_ALLOWED_ORIGINS: 'http://localhost:8081',
     MODULA_PREVIEW_WRITES_ENABLED: 'true',
     MODULA_ATPROTO_ENABLED: 'false',
-    MODULA_RATE_LIMIT_ENABLED: 'false',
+    MODULA_RATE_LIMIT_ENABLED: overrides.MODULA_ENVIRONMENT === 'production' ? 'true' : 'false',
     ...overrides,
   }
 }
