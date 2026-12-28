@@ -79,25 +79,21 @@ export function isPermanentFailure(error: unknown): boolean {
   return isPermanentErrorCode(errorCodeFor(error))
 }
 
-export function messageFor(error: unknown): string {
-  if (error instanceof Error) return error.message
-  return String(error)
-}
-
-/** Retry rows and dead letters are operator diagnostics, not raw provider logs.
- * Discard the whole message when it includes a credential, URL, address,
- * multi-line response, private identifier or structured body. Never trim a
- * sensitive value into a seemingly harmless prefix.
- */
-export function safeFailureMessage(value: string): string {
-  if (!value) return 'No failure detail available'
-  if (value.length > 320 || /[\u0000-\u001f\u007f@{}=<>"'\\/?]/.test(value) ||
-      /bearer|basic\s|api[_-]?key|private[_ -]?key|secret|password|token|credential|cookie|authorization|signature|session|(?:pkce|code)[_ -]?verifier|sk-|[a-z0-9._-]{32}/i.test(value)) {
-    return 'Sensitive failure detail redacted'
+// Keep provider and exception text out of retry records altogether. A free
+// text diagnostic may contain personal data even without a credential marker.
+export function failureSummary(code: string): string {
+  switch (code) {
+    case 'WORKER_LEASE_EXPIRED': return 'Worker lease expired before job completion'
+    case 'EVENT_NOT_FOUND': return 'Domain event no longer exists'
+    case 'SUBSCRIBER_TIMEOUT':
+    case 'ETIMEDOUT': return 'Operation timed out'
+    case 'ECONNRESET':
+    case 'ECONNREFUSED':
+    case 'ENOTFOUND': return 'Remote connection failed'
+    default: return isPermanentErrorCode(code) ? 'Permanent operation failure' : 'Operation failed'
   }
-  return value
 }
 
 export function boundedErrorCode(value: string): string {
-  return /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,119}$/.test(value) ? value : 'UNKNOWN_ERROR'
+  return /^(?:[A-Z][A-Z0-9_]{0,79}|[0-9]{2}[0-9A-Z]{3})$/.test(value) ? value : 'UNKNOWN_ERROR'
 }

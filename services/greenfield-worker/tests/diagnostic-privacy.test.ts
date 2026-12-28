@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {boundedErrorCode, safeFailureMessage} from '../src/jobs/errors.js'
+import {boundedErrorCode, failureSummary} from '../src/jobs/errors.js'
 import {loadConfig} from '../src/config.js'
 import {createLogger} from '../src/observability/logger.js'
 
@@ -14,11 +14,14 @@ describe('GreenField worker diagnostics', () => {
 
   it('keeps actionable diagnostics while dropping provider payloads before database persistence', () => {
     for (const text of ['https://private.test/resource', 'postgres://name:pw@db', 'user@example.test', 'SQL failed\nDETAIL: confidential', '{"body":"hidden"}', 'Authorization: Basic xyz', 'sk-test', 'a'.repeat(321)]) {
-      expect(safeFailureMessage(text)).toBe('Sensitive failure detail redacted')
+      expect(failureSummary(text)).toBe('Operation failed')
     }
     expect(boundedErrorCode('Unexpected data: user@domain')).toBe('UNKNOWN_ERROR')
     expect(boundedErrorCode('JOB_LEASE_LOST')).toBe('JOB_LEASE_LOST')
-    expect(safeFailureMessage('Timeout during inbox polling')).toBe('Timeout during inbox polling')
+    expect(failureSummary('ETIMEDOUT')).toBe('Operation timed out')
+    expect(failureSummary('a personal message with no markers')).toBe('Operation failed')
+    expect(boundedErrorCode('user-controlled-value')).toBe('UNKNOWN_ERROR')
+    expect(boundedErrorCode('23505')).toBe('23505')
   })
 
   it('projects pool, provider and nested job errors before serializing them', () => {

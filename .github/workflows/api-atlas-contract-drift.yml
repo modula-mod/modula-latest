@@ -148,6 +148,17 @@ jobs:
         run: CI=true pnpm api:test
       - name: Worker tests
         run: CI=true pnpm worker:test
+      - name: Require HTTP, Transit and worker privacy tests with zero skips
+        run: |
+          set -euo pipefail
+          api_tests=(tests/greenfield-http-hardening.test.ts tests/publisher-signing-provider.test.ts tests/signing-recovery-status.test.ts)
+          worker_tests=(tests/diagnostic-privacy.test.ts)
+          pnpm --filter @modula/greenfield-api exec vitest run "${api_tests[@]}" \
+            --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/greenfield-http.json"
+          node scripts/assert-vitest-db-suites-ran.mjs "$RUNNER_TEMP/greenfield-http.json" "${api_tests[@]}"
+          pnpm --filter @modula/greenfield-worker exec vitest run "${worker_tests[@]}" \
+            --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/greenfield-privacy.json"
+          node scripts/assert-vitest-db-suites-ran.mjs "$RUNNER_TEMP/greenfield-privacy.json" "${worker_tests[@]}"
       # Newsroom render conformance (PR 2): the suite is pure render, no DB,
       # and already runs inside `pnpm worker:test` above. This step re-runs
       # it explicitly with a JSON report and the zero-skip guard, so a

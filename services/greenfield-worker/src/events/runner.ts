@@ -15,7 +15,7 @@ import {
   skipInboxProcessing,
   startInboxProcessing,
 } from './inbox.js'
-import {boundedErrorCode, errorCodeFor, isPermanentFailure, messageFor, PermanentJobError} from '../jobs/errors.js'
+import {boundedErrorCode, errorCodeFor, isPermanentFailure, PermanentJobError} from '../jobs/errors.js'
 import {computeNextAvailableAt} from '../jobs/retry.js'
 
 export type EventSubscriberContext = {
@@ -49,7 +49,7 @@ export async function processOneEventDelivery(
     .where('event_id', '=', delivery.event_id)
     .executeTakeFirst()
   if (!eventRow) {
-    await deadLetterEventDelivery(db, delivery.delivery_id, config.workerId, 'EVENT_NOT_FOUND', 'Domain event no longer exists')
+    await deadLetterEventDelivery(db, delivery.delivery_id, config.workerId, 'EVENT_NOT_FOUND')
     return true
   }
 
@@ -82,13 +82,12 @@ export async function processOneEventDelivery(
     await completeEventDelivery(db, delivery.delivery_id, config.workerId)
   } catch (error: unknown) {
     const code = boundedErrorCode(errorCodeFor(error))
-    const message = messageFor(error)
     await failInboxProcessing(db, delivery.subscriber_id, delivery.event_id, code)
     const permanent = isPermanentFailure(error) || delivery.attempt_count >= delivery.maximum_attempts
     if (permanent) {
-      await deadLetterEventDelivery(db, delivery.delivery_id, config.workerId, code, message)
+      await deadLetterEventDelivery(db, delivery.delivery_id, config.workerId, code)
     } else {
-      await scheduleEventDeliveryRetry(db, delivery.delivery_id, config.workerId, computeNextAvailableAt(delivery.attempt_count + 1), code, message)
+      await scheduleEventDeliveryRetry(db, delivery.delivery_id, config.workerId, computeNextAvailableAt(delivery.attempt_count + 1), code)
     }
   }
   } catch (error: unknown) {

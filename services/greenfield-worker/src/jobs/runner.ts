@@ -30,7 +30,7 @@ import {handleSocialNotification} from '../notifications/social.js'
 import {handleSearchIndex, handleSearchReindex} from '../search/index.js'
 import {publishDueScheduledPosts, SCHEDULED_POST_PUBLISH_JOB_TYPE} from '../scheduled-posts/publish.js'
 import {claimNextJob, completeJob, deadLetterJob, markJobRunning, renewJobLease, scheduleRetry, type ClaimJobFilter} from './claim.js'
-import {errorCodeFor, isPermanentFailure, messageFor} from './errors.js'
+import {boundedErrorCode, errorCodeFor, isPermanentFailure} from './errors.js'
 import {computeNextAvailableAt} from './retry.js'
 import {resolveLeaseRenewIntervalMs} from './lease-renew-interval.js'
 import {metrics} from '../observability/metrics.js'
@@ -284,18 +284,17 @@ export async function processOneJob(db: ModulaWorkerDb, config: WorkerConfig, op
     // here would double-complete it, and this worker must not retry it itself:
     // the existing claim semantics (reap -> RETRYING -> re-claim) own it now.
     if (leaseLost || errorCodeFor(error) === 'JOB_LEASE_LOST') return leaseLostOutcome(log, job.id, job.job_type)
-    const code = errorCodeFor(error)
-    const message = messageFor(error)
+    const code = boundedErrorCode(errorCodeFor(error))
     const permanent = isPermanentFailure(error)
     const exhausted = job.attempt_count >= job.maximum_attempts
     // Log the original error first so a later lease-transition failure cannot hide it.
     log?.error({operation: 'job.run.failed', jobId: job.id, jobType: job.job_type, error: safeError(error), errorCode: code}, 'job failed; recording retry or dead-letter')
     try {
       if (permanent || exhausted) {
-        await deadLetterJob(db, job, config.workerId, code, message, permanent)
+        await deadLetterJob(db, job, config.workerId, code, permanent)
         metrics.increment('jobsDeadLettered')
       } else {
-        await scheduleRetry(db, job.id, config.workerId, computeNextAvailableAt(job.attempt_count + 1), code, message)
+        await scheduleRetry(db, job.id, config.workerId, computeNextAvailableAt(job.attempt_count + 1), code)
         metrics.increment('jobsRetried')
       }
     } catch (transitionError: unknown) {

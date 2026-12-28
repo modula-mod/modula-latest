@@ -167,9 +167,9 @@ describeLive('Phase 7E event delivery worker (live database)', () => {
       code: 'EVENT_DELIVERY_LEASE_LOST',
     })
     await expect(
-      scheduleEventDeliveryRetry(db, guarded.deliveryId, 'worker-stale', new Date(), 'PROBE', 'stale retry'),
+      scheduleEventDeliveryRetry(db, guarded.deliveryId, 'worker-stale', new Date(), 'PROBE'),
     ).rejects.toMatchObject({code: 'EVENT_DELIVERY_LEASE_LOST'})
-    await expect(deadLetterEventDelivery(db, guarded.deliveryId, 'worker-stale', 'PROBE', 'stale dead-letter')).rejects.toMatchObject({
+    await expect(deadLetterEventDelivery(db, guarded.deliveryId, 'worker-stale', 'PROBE')).rejects.toMatchObject({
       code: 'EVENT_DELIVERY_LEASE_LOST',
     })
     await expectDelivery(guarded.deliveryId, 'processing')
@@ -190,6 +190,7 @@ describeLive('Phase 7E event delivery worker (live database)', () => {
       .where('delivery_id', '=', dead.deliveryId)
       .executeTakeFirstOrThrow()
     expect(deadLetter.failure_code).toBe('TRANSIENT_PROBE')
+    expect(deadLetter.failure_message).toBe('Operation failed')
     expect(deadLetter.failure_message).not.toContain('secret')
   })
 

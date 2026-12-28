@@ -1,4 +1,4 @@
-import {boundedErrorCode, safeFailureMessage} from './errors.js'
+import {boundedErrorCode, failureSummary} from './errors.js'
 import {createHash} from 'node:crypto'
 import {sql, type Selectable, type Transaction} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
@@ -89,7 +89,7 @@ export async function reapExpiredLeases(db: ModulaWorkerDb, now: Date = new Date
       .execute()
     for (const job of expired) {
       const exhausted = job.attempt_count >= job.maximum_attempts
-      const failureMessage = 'Worker lease expired before job completion'
+      const failureMessage = failureSummary('WORKER_LEASE_EXPIRED')
       await trx
         .updateTable('background_jobs')
         .set({
@@ -106,7 +106,7 @@ export async function reapExpiredLeases(db: ModulaWorkerDb, now: Date = new Date
         })
         .where('id', '=', job.id)
         .execute()
-      if (exhausted) await insertRedactedFailure(trx, job, 'WORKER_LEASE_EXPIRED', failureMessage, false, now)
+      if (exhausted) await insertRedactedFailure(trx, job, 'WORKER_LEASE_EXPIRED', false, now)
     }
     return expired.length
   })
@@ -191,7 +191,6 @@ export async function scheduleRetry(
   workerId: string,
   availableAt: Date,
   errorCode: string,
-  lastError: string,
   now: Date = new Date(),
 ): Promise<void> {
   const row = await db
@@ -199,7 +198,7 @@ export async function scheduleRetry(
     .set({
       status: 'RETRYING',
       available_at: availableAt,
-      last_error: safeFailureMessage(lastError),
+      last_error: failureSummary(errorCode),
       error_class: boundedErrorCode(errorCode),
       error_code: boundedErrorCode(errorCode),
       lease_owner: null,
@@ -223,7 +222,6 @@ export async function deadLetterJob(
   job: ClaimedJob,
   workerId: string,
   errorCode: string,
-  errorMessage: string,
   permanent: boolean,
   now: Date = new Date(),
 ): Promise<void> {
@@ -232,7 +230,7 @@ export async function deadLetterJob(
       .updateTable('background_jobs')
       .set({
         status: permanent ? 'FAILED' : 'DEAD_LETTER',
-        last_error: safeFailureMessage(errorMessage),
+        last_error: failureSummary(errorCode),
         error_class: boundedErrorCode(errorCode),
         error_code: boundedErrorCode(errorCode),
         finished_at: now,
@@ -249,7 +247,7 @@ export async function deadLetterJob(
 
     assertLeaseTransition(row, job.id, workerId)
 
-    await insertRedactedFailure(trx, job, errorCode, errorMessage, permanent, now)
+    await insertRedactedFailure(trx, job, errorCode, permanent, now)
   })
 }
 
@@ -268,7 +266,6 @@ async function insertRedactedFailure(
   trx: JobTransaction,
   job: ClaimedJob,
   errorCode: string,
-  errorMessage: string,
   permanent: boolean,
   now: Date,
 ): Promise<void> {
@@ -282,7 +279,7 @@ async function insertRedactedFailure(
       payload_fingerprint: `sha256:${createHash('sha256').update(JSON.stringify(job.payload ?? null)).digest('hex')}`,
       error_code: boundedErrorCode(errorCode),
       error_class: boundedErrorCode(errorCode),
-      error_message: safeFailureMessage(errorMessage),
+      error_message: failureSummary(errorCode),
       permanent,
       created_at: now,
     })

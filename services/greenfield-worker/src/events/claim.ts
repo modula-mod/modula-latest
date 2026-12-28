@@ -1,4 +1,4 @@
-import {boundedErrorCode, safeFailureMessage} from '../jobs/errors.js'
+import {boundedErrorCode, failureSummary} from '../jobs/errors.js'
 import {sql} from 'kysely'
 import type {Database, ModulaWorkerDb} from '../database.js'
 
@@ -131,7 +131,6 @@ export async function scheduleEventDeliveryRetry(
   workerId: string,
   availableAt: Date,
   failureCode: string,
-  failureMessage: string,
   now: Date = new Date(),
 ): Promise<void> {
   const row = await db
@@ -140,7 +139,7 @@ export async function scheduleEventDeliveryRetry(
       status: 'retrying',
       available_at: availableAt,
       failure_code: boundedErrorCode(failureCode),
-      failure_message: safeFailureMessage(failureMessage),
+      failure_message: failureSummary(failureCode),
       lease_owner: null,
       lease_expires_at: null,
       updated_at: now,
@@ -158,7 +157,6 @@ export async function deadLetterEventDelivery(
   deliveryId: string,
   workerId: string,
   failureCode: string,
-  failureMessage: string,
   now: Date = new Date(),
 ): Promise<void> {
   const row = await db
@@ -166,7 +164,7 @@ export async function deadLetterEventDelivery(
     .set({
       status: 'dead_lettered',
       failure_code: boundedErrorCode(failureCode),
-      failure_message: safeFailureMessage(failureMessage),
+      failure_message: failureSummary(failureCode),
       lease_owner: null,
       lease_expires_at: null,
       updated_at: now,

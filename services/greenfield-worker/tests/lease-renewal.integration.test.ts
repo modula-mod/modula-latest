@@ -292,7 +292,7 @@ describeLive('GF-OPS-01(c) heartbeat and lease renewal (live Postgres)', () => {
   // GF-OPS-01(c) residual: a throw after claim and before markJobRunning used to
   // call scheduleRetry on a LEASED row, whose RUNNING-only guard hid the original
   // error behind JOB_LEASE_LOST. The job must be retried with the real error.
-  it('retries a LEASED job with the original error when a failure occurs before markJobRunning', async () => {
+  it('retries a LEASED job with the original error code when a failure occurs before markJobRunning', async () => {
     const cfg = config(`gf-ops-01c-leased-prerun-${suffix}`)
     const jobId = await enqueue()
     slowMark.throwBefore = Object.assign(new Error('injected pre-run failure'), {code: 'INJECTED_PRE_RUN_FAILURE'})
@@ -313,7 +313,8 @@ describeLive('GF-OPS-01(c) heartbeat and lease renewal (live Postgres)', () => {
       error_code: 'INJECTED_PRE_RUN_FAILURE',
       error_class: 'INJECTED_PRE_RUN_FAILURE',
     })
-    expect(row.last_error).toContain('injected pre-run failure')
+    expect(row.last_error).toBe('Operation failed')
+    expect(row.last_error).not.toContain('injected pre-run failure')
     expect(metrics.read().jobsRetried - retriedBefore).toBe(1)
     const failed = log.error.mock.calls.map(([fields]) => fields as {operation?: string; error?: {code?: string | null}})
     expect(failed.some(fields => fields.operation === 'job.run.failed' && fields.error?.code === 'INJECTED_PRE_RUN_FAILURE')).toBe(true)
