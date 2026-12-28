@@ -39,6 +39,13 @@ const BODY_REQUIRED_CREDENTIAL_ROUTES = new Set([
   '/v1/sessions/recovery-code',
   '/v1/sessions/passkey',
   '/v1/sessions/apple',
+  // Web cookie sign-ins take the same JSON bodies as their native twins.
+  // /v1/sessions/web/refresh is deliberately absent: its credential is the
+  // cookie and it takes no body at all.
+  '/v1/sessions/web',
+  '/v1/sessions/web/email-code',
+  '/v1/sessions/web/recovery-code',
+  '/v1/sessions/web/passkey',
 ])
 
 export function isCredentialRoute(routeUrl: string | undefined): boolean {

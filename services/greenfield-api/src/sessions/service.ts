@@ -31,6 +31,31 @@ export type ResolvedGreenfieldAccess = {
 }
 
 /**
+ * A web cookie session is identified by the platform/client the web routes
+ * stamp at issuance -- no new column, no migration. The pair matters: an
+ * older client that merely said platform 'web' keeps the JSON flow it was
+ * issued under, while a session issued into a HttpOnly cookie can only ever
+ * refresh through that cookie (no downgrade to a JSON refresh token).
+ */
+export const WEB_COOKIE_SESSION_PLATFORM = 'web'
+export const WEB_COOKIE_SESSION_CLIENT = 'modula-web'
+/**
+ * Absolute cap on a web cookie session, from creation, however often it
+ * refreshes. The JSON flow slides (every refresh is a fresh TTL); a browser
+ * cookie must not renew forever, so web re-authenticates at least this
+ * often. Andrei's duration to change; 30 days is the recommended default
+ * and never extends the configured refresh TTL.
+ */
+export const WEB_SESSION_ABSOLUTE_DAYS = 30
+
+export function isWebCookieSession(platform: string | null | undefined, clientName: string | null | undefined): boolean {
+  return platform === WEB_COOKIE_SESSION_PLATFORM && clientName === WEB_COOKIE_SESSION_CLIENT
+}
+
+/** Which transport a refresh credential arrived on. Sessions are bound to theirs. */
+export type SessionRefreshChannel = 'json' | 'web-cookie'
+
+/**
  * Opaque access + refresh tokens. Only SHA-256 hashes (optionally peppered) are stored.
  * Refresh tokens are single-use; reuse revokes the entire token family.
  */
@@ -51,7 +76,12 @@ export class GreenfieldSessionService {
     const sessionId = uuidv7()
     const familyId = uuidv7()
     const accessExpiresAt = new Date(now.getTime() + this.config.accessTokenTtlMinutes * 60_000)
-    const refreshExpiresAt = new Date(now.getTime() + this.config.refreshTokenTtlDays * 86_400_000)
+    // A web cookie session never outlives its absolute cap, even when the
+    // configured refresh TTL is longer.
+    const refreshTtlDays = isWebCookieSession(context.platform, context.clientName)
+      ? Math.min(this.config.refreshTokenTtlDays, WEB_SESSION_ABSOLUTE_DAYS)
+      : this.config.refreshTokenTtlDays
+    const refreshExpiresAt = new Date(now.getTime() + refreshTtlDays * 86_400_000)
 
     await this.db.transaction().execute(async trx => {
       await trx
@@ -109,7 +139,10 @@ export class GreenfieldSessionService {
     return {accessToken, refreshToken, sessionId, accessExpiresAt, refreshExpiresAt}
   }
 
-  async refresh(refreshToken: string): Promise<IssuedSessionTokens> {
+  async refresh(
+    refreshToken: string,
+    options: {channel?: SessionRefreshChannel} = {},
+  ): Promise<IssuedSessionTokens> {
     const now = new Date()
     const token = await this.db
       .selectFrom('greenfield_session_tokens')
@@ -128,10 +161,29 @@ export class GreenfieldSessionService {
       .where('session_id', '=', token.session_id)
       .executeTakeFirstOrThrow()
 
+    // Channel binding, before anything is consumed: a cookie session
+    // presented as JSON (or a JSON/native token planted in the cookie) is
+    // refused without rotating or revoking, so the legitimate transport
+    // keeps working and a stolen copy gains no second surface.
+    const webCookie = isWebCookieSession(session.platform, session.client_name)
+    if (webCookie !== (options.channel === 'web-cookie')) {
+      throw Object.assign(new Error('Invalid refresh token'), {code: 'UNAUTHENTICATED'})
+    }
+    // Absolute web cap: sliding renewal stops at creation + the cap, and
+    // past it the family is revoked rather than left to expire quietly.
+    const absoluteCap = webCookie
+      ? new Date(session.created_at.getTime() + WEB_SESSION_ABSOLUTE_DAYS * 86_400_000)
+      : null
+    if (absoluteCap && now >= absoluteCap) {
+      await this.revokeFamily(token.family_id, token.session_id, session.account_id, 'session.webAbsoluteCapReached')
+      throw Object.assign(new Error('Session expired'), {code: 'UNAUTHENTICATED'})
+    }
+    const clamp = (date: Date) => (absoluteCap && date > absoluteCap ? absoluteCap : date)
+
     const accessToken = randomBytes(32).toString('base64url')
     const newRefreshToken = randomBytes(48).toString('base64url')
-    const accessExpiresAt = new Date(now.getTime() + this.config.accessTokenTtlMinutes * 60_000)
-    const refreshExpiresAt = new Date(now.getTime() + this.config.refreshTokenTtlDays * 86_400_000)
+    const accessExpiresAt = clamp(new Date(now.getTime() + this.config.accessTokenTtlMinutes * 60_000))
+    const refreshExpiresAt = clamp(new Date(now.getTime() + this.config.refreshTokenTtlDays * 86_400_000))
 
     // Atomic single-use rotation (#195): the presented token is claimed with a
     // conditional UPDATE that only matches while it is still current. Two
@@ -225,6 +277,30 @@ export class GreenfieldSessionService {
       accessExpiresAt,
       refreshExpiresAt,
     }
+  }
+
+  /**
+   * Web sign-out: revoke the family a refresh cookie names, whatever state
+   * that one token is in (current, rotated by another tab, or expired), so
+   * sign-out never depends on a still-valid access token. Only web cookie
+   * sessions match. Returns false when the cookie names nothing of ours.
+   */
+  async revokeByWebRefreshToken(refreshToken: string): Promise<boolean> {
+    const token = await this.db
+      .selectFrom('greenfield_session_tokens')
+      .selectAll()
+      .where('token_hash', '=', this.hash(refreshToken))
+      .where('kind', '=', 'refresh')
+      .executeTakeFirst()
+    if (!token) return false
+    const session = await this.db
+      .selectFrom('greenfield_sessions')
+      .selectAll()
+      .where('session_id', '=', token.session_id)
+      .executeTakeFirst()
+    if (!session || !isWebCookieSession(session.platform, session.client_name)) return false
+    await this.revokeFamily(token.family_id, token.session_id, session.account_id, 'session.revoked')
+    return true
   }
 
   async resolveAccess(accessToken: string): Promise<ResolvedGreenfieldAccess | null> {
