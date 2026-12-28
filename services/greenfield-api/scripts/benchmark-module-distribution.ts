@@ -1,4 +1,5 @@
 import {performance} from 'node:perf_hooks'
+import {mintPrincipalId} from '@modula/greenfield-identity'
 import {type KyselyPlugin} from 'kysely'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {loadConfig} from '../src/config/env.js'
@@ -31,7 +32,7 @@ class ExpectedRollback extends Error {}
 
 try {
   await db.transaction().execute(async trx => {
-    await trx.insertInto('greenfield_accounts').values({account_id: accountId, primary_handle: prefix, status: 'active'}).execute()
+    await trx.insertInto('greenfield_accounts').values({account_id: accountId, principal_id: mintPrincipalId(), primary_handle: prefix, status: 'active'}).execute()
     await trx.insertInto('greenfield_publishers').values({
       publisher_id: publisherId,
       display_name: 'MD03 benchmark publisher',

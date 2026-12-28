@@ -1,7 +1,10 @@
+import {createHash} from 'node:crypto'
+import {sql} from 'kysely'
 import {compareSemver} from '@modula/greenfield-module-manifest'
 import {moduleIdFamily, resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import type {ModulaDb} from '../../database/client.js'
 import {NOT_INSTALLED_STATUSES} from '../../modules/installation-status.js'
+import {mutedPostIdsAcrossIdentities} from '../notifications/conversation-mute.js'
 
 /**
  * DAILY-DIGEST-01. An account-scoped daily summary, computed on demand as
@@ -16,12 +19,24 @@ import {NOT_INSTALLED_STATUSES} from '../../modules/installation-status.js'
  *   instance and certificates.
  * * Every query is scoped by the requesting account id (or by that
  *   account's actor ids). Nothing about any other account is ever read.
+ * * Find 416: mentions and replies in a muted conversation are excluded
+ *   in SQL, before the section limit, so a muted post that took off
+ *   neither appears nor crowds clean items out of the section. This
+ *   digest is account-scoped while conversation mutes are per identity,
+ *   so the union of the account's current identities' mutes applies: a
+ *   conversation muted as one identity never resurfaces here by
+ *   switching to another. Current mutes apply to whichever day is
+ *   requested, exactly as they hide existing notification-list rows;
+ *   undoing the mute brings the items back. Module updates and Moliboo
+ *   events are not conversations and are never touched.
  * * Deliberately read-only: installed modules are read with a direct
  *   query instead of InstallationService.listInstalled, because that
  *   method runs an identity-migration normalisation (a write). Genesis
  *   is read with a plain select, never ensureGenesisForAccount, so
  *   reading a digest can never birth a companion.
- * * Results are cached in memory per account+date for 60 seconds: the
+ * * Results are cached in memory per account+date+muted-conversations
+ *   for 60 seconds: the mute set is part of the key, so muting or
+ *   unmuting takes effect on the next read instead of after the TTL. The
  *   digest is a summary of the day so far, and a short cache keeps a
  *   morning refresh storm cheap without ever serving another account's
  *   data (the account id is part of the key). Expired entries are evicted
@@ -133,7 +148,9 @@ export class DailyDigestService {
 
   async getDailyDigest(accountId: string, dateParam?: string, now = new Date()): Promise<DailyDigest> {
     const window = digestWindow(dateParam, now)
-    const cacheKey = `${accountId}|${window.date}`
+    const mutedPostIds = await this.mutedConversationPostIds(accountId)
+    const muteFingerprint = createHash('sha256').update([...mutedPostIds].sort().join('\n')).digest('hex')
+    const cacheKey = `${accountId}|${window.date}|${muteFingerprint}`
     const cached = this.cache.get(cacheKey)
     if (cached) {
       if (now.getTime() - cached.at < CACHE_TTL_MS) return cached.value
@@ -143,8 +160,8 @@ export class DailyDigestService {
       this.cache.delete(cacheKey)
     }
     const [mentions, replies, moduleUpdates, molibooEvents] = await Promise.all([
-      this.listMentions(accountId, window.start, window.end),
-      this.listReplies(accountId, window.start, window.end),
+      this.listMentions(accountId, window.start, window.end, mutedPostIds),
+      this.listReplies(accountId, window.start, window.end, mutedPostIds),
       this.listModuleUpdates(accountId, window.start, window.end),
       this.listMolibooEvents(accountId, window.start, window.end),
     ])
@@ -197,6 +214,23 @@ export class DailyDigestService {
     return rows.map(row => row.id)
   }
 
+  /**
+   * Find 416: the union of this account's current identities' muted
+   * conversations (see the header for why an account-scoped digest uses
+   * the union). Read before the cache lookup so the mute set can be part
+   * of the cache key.
+   */
+  private async mutedConversationPostIds(accountId: string): Promise<string[]> {
+    const actorIds = await this.actorIdsForAccount(accountId)
+    if (actorIds.length === 0) return []
+    const row = await this.db
+      .selectFrom('greenfield_account_app_preferences')
+      .select('preferences')
+      .where('account_id', '=', accountId)
+      .executeTakeFirst()
+    return mutedPostIdsAcrossIdentities(row?.preferences, actorIds)
+  }
+
   private async handlesForActors(actorIds: string[]): Promise<Map<string, string>> {
     const handles = new Map<string, string>()
     if (actorIds.length === 0) return handles
@@ -209,13 +243,29 @@ export class DailyDigestService {
     return handles
   }
 
-  private async listMentions(accountId: string, start: Date, end: Date): Promise<DailyDigestMention[]> {
-    const rows = await this.db
+  private async listMentions(accountId: string, start: Date, end: Date, mutedPostIds: string[]): Promise<DailyDigestMention[]> {
+    let query = this.db
       .selectFrom('greenfield_mentions')
       .selectAll()
       .where('mentioned_account_id', '=', accountId)
       .where('created_at', '>=', start)
       .where('created_at', '<', end)
+    if (mutedPostIds.length > 0) {
+      // Find 416, in SQL before the limit: a mention in the muted post
+      // itself, or in a comment on it, is not a digest mention. A comment
+      // row that no longer exists resolves to nothing and stays, with no
+      // excerpt, matching the notification list.
+      const muted = sql.join(mutedPostIds)
+      query = query.where(sql<boolean>`NOT (
+        (greenfield_mentions.source_type = 'post' AND greenfield_mentions.source_id IN (${muted}))
+        OR (greenfield_mentions.source_type = 'comment' AND EXISTS (
+          SELECT 1 FROM greenfield_comments muted_comment
+          WHERE muted_comment.comment_id = greenfield_mentions.source_id
+            AND muted_comment.post_id IN (${muted})
+        ))
+      )`)
+    }
+    const rows = await query
       .orderBy('created_at', 'desc')
       .limit(DAILY_DIGEST_SECTION_LIMIT)
       .execute()
@@ -249,7 +299,7 @@ export class DailyDigestService {
     })
   }
 
-  private async listReplies(accountId: string, start: Date, end: Date): Promise<DailyDigestReply[]> {
+  private async listReplies(accountId: string, start: Date, end: Date, mutedPostIds: string[]): Promise<DailyDigestReply[]> {
     const actorIds = await this.actorIdsForAccount(accountId)
     if (actorIds.length === 0) return []
     const ownCommentIds = await this.db
@@ -259,30 +309,41 @@ export class DailyDigestService {
       .where('deleted_at', 'is', null)
       .execute()
     const ownCommentIdSet = new Set(ownCommentIds.map(row => row.comment_id))
-    const [onOwnPosts, onOwnComments] = await Promise.all([
-      this.db
+    // Find 416, in SQL before both limits: no reply from a muted
+    // conversation, whether it replies to the post or to a comment in it.
+    let onOwnPostsQuery = this.db
+      .selectFrom('greenfield_comments')
+      .innerJoin('posts', 'posts.id', 'greenfield_comments.post_id')
+      .select(['greenfield_comments.comment_id', 'greenfield_comments.post_id', 'greenfield_comments.author_actor_id', 'greenfield_comments.text', 'greenfield_comments.created_at'])
+      .where('posts.author_actor_id', 'in', actorIds)
+      .where('posts.deleted_at', 'is', null)
+      .where('greenfield_comments.author_actor_id', 'not in', actorIds)
+      .where('greenfield_comments.deleted_at', 'is', null)
+      .where('greenfield_comments.created_at', '>=', start)
+      .where('greenfield_comments.created_at', '<', end)
+    if (mutedPostIds.length > 0) {
+      onOwnPostsQuery = onOwnPostsQuery.where('greenfield_comments.post_id', 'not in', mutedPostIds)
+    }
+    const onOwnCommentsQuery = () => {
+      let query = this.db
         .selectFrom('greenfield_comments')
-        .innerJoin('posts', 'posts.id', 'greenfield_comments.post_id')
-        .select(['greenfield_comments.comment_id', 'greenfield_comments.post_id', 'greenfield_comments.author_actor_id', 'greenfield_comments.text', 'greenfield_comments.created_at'])
-        .where('posts.author_actor_id', 'in', actorIds)
-        .where('posts.deleted_at', 'is', null)
-        .where('greenfield_comments.author_actor_id', 'not in', actorIds)
-        .where('greenfield_comments.deleted_at', 'is', null)
-        .where('greenfield_comments.created_at', '>=', start)
-        .where('greenfield_comments.created_at', '<', end)
+        .select(['comment_id', 'post_id', 'author_actor_id', 'text', 'created_at', 'parent_comment_id'])
+        .where('parent_comment_id', 'in', [...ownCommentIdSet])
+        .where('author_actor_id', 'not in', actorIds)
+        .where('deleted_at', 'is', null)
+        .where('created_at', '>=', start)
+        .where('created_at', '<', end)
+      if (mutedPostIds.length > 0) query = query.where('post_id', 'not in', mutedPostIds)
+      return query
+    }
+    const [onOwnPosts, onOwnComments] = await Promise.all([
+      onOwnPostsQuery
         .orderBy('greenfield_comments.created_at', 'desc')
         .limit(DAILY_DIGEST_SECTION_LIMIT)
         .execute(),
       ownCommentIdSet.size === 0
         ? Promise.resolve([] as Array<{comment_id: string; post_id: string; author_actor_id: string; text: string; created_at: Date; parent_comment_id: string | null}>)
-        : this.db
-            .selectFrom('greenfield_comments')
-            .select(['comment_id', 'post_id', 'author_actor_id', 'text', 'created_at', 'parent_comment_id'])
-            .where('parent_comment_id', 'in', [...ownCommentIdSet])
-            .where('author_actor_id', 'not in', actorIds)
-            .where('deleted_at', 'is', null)
-            .where('created_at', '>=', start)
-            .where('created_at', '<', end)
+        : onOwnCommentsQuery()
             .orderBy('created_at', 'desc')
             .limit(DAILY_DIGEST_SECTION_LIMIT)
             .execute(),

@@ -7,6 +7,7 @@ import {publicIdentitiesForActors} from '../../premium/badges.js'
 import {identityBadgesForActors} from '../identity-transfer/badges.js'
 import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
 import {ProfileTabsService} from '../profile-tabs/service.js'
+import {identityIsReachable} from './eligible-identity.js'
 
 type ProfileRow = Selectable<Database['profiles']>
 
@@ -138,10 +139,18 @@ export class ProfileRepository {
     return this.hydrateRows(visible, viewerActorId, false)
   }
 
+  /**
+   * Discover's suggested people -- this method's only caller. Suggested
+   * people feed pickers (including group creation), so they must satisfy
+   * the same eligibility predicate as messaging handle resolution:
+   * undeleted profile, undeleted actor, active account. Listing public
+   * profiles alone offered account-less, non-active and deleted-actor
+   * people no group could ever add.
+   */
   async listPublic(viewerActorId: string | null = null, excludedActorIds: string[] = []): Promise<ModulaProfileDto[]> {
     const blocked = viewerActorId ? await this.blockedActorIds(viewerActorId) : []
     const excluded = [...new Set([...blocked, ...excludedActorIds])]
-    let query = this.db.selectFrom('profiles').selectAll().where('deleted_at', 'is', null).where('visibility', '=', 'public').orderBy('joined_at', 'asc')
+    let query = this.db.selectFrom('profiles').selectAll().where('deleted_at', 'is', null).where('visibility', '=', 'public').where(identityIsReachable('profiles.actor_id')).orderBy('joined_at', 'asc')
     if (excluded.length) query = query.where('actor_id', 'not in', excluded)
     const rows = await query.execute()
     return Promise.all(rows.map(row => this.hydrate(row, viewerActorId)))

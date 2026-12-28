@@ -129,12 +129,20 @@ export function keyMaySignFederationEnvelope(descriptor: GreenfieldKeyDescriptor
   return descriptor.purpose === 'NODE_IDENTITY' && descriptor.state === 'ACTIVE'
 }
 
-/** End of the verification grace window for a rotated key, or null if not rotated. */
+/**
+ * End of the verification grace window for a rotated key, or null if not
+ * rotated. Null also covers an unusable rotatedAt (unparseable, or so late
+ * that adding the grace window leaves the representable Date range):
+ * descriptors arrive from directory documents and stored rows, and every
+ * verifier calling this is reason-coded and fail-closed, so a corrupt
+ * timestamp must mean "no grace", never a RangeError escaping the verifier.
+ */
 export function rotationGraceUntil(descriptor: GreenfieldKeyDescriptor): string | null {
   if (descriptor.state !== 'ROTATED' || descriptor.rotatedAt === null) return null
-  return new Date(
+  const graceUntil = new Date(
     new Date(descriptor.rotatedAt).getTime() + IDENTITY_DELEGATION_KEY_GRACE_MS,
-  ).toISOString()
+  )
+  return Number.isFinite(graceUntil.getTime()) ? graceUntil.toISOString() : null
 }
 
 export class KeyDirectoryError extends Error {

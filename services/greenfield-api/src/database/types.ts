@@ -1283,7 +1283,7 @@ export interface Database {
   greenfield_creator_post_views: {view_id: string; post_id: string; viewer_actor_id: string; viewed_date: Date; created_at: Date}
   greenfield_creator_profile_views: {view_id: string; profile_id: string; viewer_actor_id: string; viewed_date: Date; created_at: Date}
   greenfield_commerce_invoices: {invoice_id: string; account_id: string; invoice_number: string; state: 'open' | 'paid' | 'void' | 'refunded'; description: string; total_minor: string | number; currency: string; provider: string; provider_reference: string | null; issued_at: Date; paid_at: Date | null; created_at: Date}
-  greenfield_accounts: {account_id: string; primary_handle: string; status: 'pendingVerification' | 'active' | 'suspended' | 'deactivated' | 'deleted'; is_test_account: Generated<boolean>; date_of_birth: Date | null; created_at: Date; updated_at: Date}
+  greenfield_accounts: {account_id: string; principal_id: Generated<string | null>; principal_tombstoned_at: Generated<Date | null>; primary_handle: string; status: 'pendingVerification' | 'active' | 'suspended' | 'deactivated' | 'deleted'; is_test_account: Generated<boolean>; date_of_birth: Date | null; created_at: Date; updated_at: Date}
   greenfield_family_links: {id: string; parent_actor_id: string; teen_actor_id: string; status: 'pending' | 'active' | 'declined' | 'revoked'; requested_by: 'parent' | 'teen'; parent_age_verified: boolean; created_at: Date; updated_at: Date; decided_at: Date | null; revoked_at: Date | null; deleted_at: Date | null; version: number}
   greenfield_teen_safety_settings: {actor_id: string; daily_screen_time_minutes: number | null; quiet_hours_enabled: boolean; quiet_hours_start: number; quiet_hours_end: number; quiet_hours_time_zone: string | null; messaging_mode: 'followed-only' | 'parents-only' | 'off'; sensitive_content_limited: boolean; downloads_enabled: boolean; allow_public_profile: boolean; allow_public_profile_granted_by_actor_id: string | null; allow_public_profile_granted_at: Date | null; limits_set_by_parent: boolean; created_at: Date; updated_at: Date; version: number}
   greenfield_teen_daily_activity: {actor_id: string; day: Date; active_minutes: number; last_heartbeat_at: Date | null; created_at: Date; updated_at: Date}
@@ -1605,7 +1605,7 @@ export interface Database {
   greenfield_account_deletion_tombstones: {account_id: string; data_request_id: string; retained_domains: unknown; deletion_manifest_sha256: string; completed_at: Date}
   greenfield_conversations: {
     conversation_id: string
-    kind: 'direct' | 'inmail' | 'group'
+    kind: 'direct' | 'inmail' | 'group' | 'call_room'
     subject: string | null
     title: string | null
     description: string | null
@@ -1707,7 +1707,7 @@ export interface Database {
     reply_to_message_id: string | null
     edited_at: Date | null
     deleted_at: Date | null
-    message_kind: Generated<'text' | 'voice' | 'media'>
+    message_kind: Generated<'text' | 'voice' | 'media' | 'checklist'>
     client_message_id: Generated<string | null>
     forwarded_from_message_id: Generated<string | null>
     forwarded_from_actor_id: Generated<string | null>
@@ -2123,6 +2123,8 @@ export interface Database {
     actor_id: string
     account_id: string
     created_at: Date
+    notification_level: Generated<'all' | 'highlights' | 'none'>
+    muted: Generated<boolean>
   }
   greenfield_broadcast_channel_messages: {
     message_id: string
@@ -2134,6 +2136,7 @@ export interface Database {
     media_kind: 'photo' | 'video' | 'voice' | null
     media_mime_type: string | null
     media_duration_seconds: number | null
+    pinned_at: Date | null
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
@@ -2145,6 +2148,11 @@ export interface Database {
     reaction_type: string
     created_at: Date
     updated_at: Date
+  }
+  greenfield_broadcast_channel_message_views: {
+    message_id: string
+    actor_id: string
+    viewed_at: Date
   }
   greenfield_broadcast_channel_polls: {
     poll_id: string
@@ -2332,6 +2340,7 @@ export interface Database {
   greenfield_post_articles: {
     post_id: string
     title: string
+    subtitle: string | null
     header_image_attachment_id: string | null
     body: unknown
     body_text: string
@@ -2340,6 +2349,34 @@ export interface Database {
     version: number
     created_at: Date
     updated_at: Date
+  }
+  greenfield_article_views: {
+    view_id: string
+    post_id: string
+    viewer_key: string
+    viewed_date: Date
+    created_at: Date
+  }
+  greenfield_post_article_tags: {
+    post_id: string
+    tag: string
+    created_at: Date
+  }
+  greenfield_article_series: {
+    series_id: string
+    author_actor_id: string
+    title: string
+    description: string | null
+    version: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_article_series_items: {
+    series_id: string
+    post_id: string
+    position: number
+    created_at: Date
   }
   greenfield_saved_collections: {
     collection_id: string
@@ -2381,6 +2418,8 @@ export interface Database {
     owner_actor_id: string
     idempotency_key: string | null
     text: string
+    kind: 'text' | 'long' | 'article'
+    article: unknown
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
@@ -2556,6 +2595,8 @@ export interface Database {
     owner_actor_id: string
     idempotency_key: string | null
     text: string
+    kind: 'text' | 'long' | 'article'
+    article: unknown
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
@@ -2863,7 +2904,9 @@ export interface Database {
   intelligence_circuit_provenance: {provenance_id: string; circuit_id: string; revision_id: string | null; kind: 'mission' | 'claim' | 'user'; mission_id: string | null; claim_id: string | null; claim_hash: string | null; note: string | null; created_at: Date}
   intelligence_circuit_events: {event_id: string; circuit_id: string; owner_account_id: string; workspace_id: string | null; revision_id: string | null; event_type: 'circuit.created' | 'circuit.revision_added' | 'circuit.validating' | 'circuit.validated' | 'circuit.validation_failed' | 'circuit.activated' | 'circuit.deprecated' | 'circuit.quarantined' | 'circuit.reused' | 'circuit.deleted'; actor_type: 'user' | 'aki' | 'governor' | 'system'; actor_account_id: string | null; from_state: string | null; to_state: string | null; reason_codes: unknown; definition_hash: string; created_at: Date}
   intelligence_circuit_reuses: {reuse_id: string; circuit_id: string; revision_id: string; mission_id: string; account_id: string; created_at: Date}
+  intelligence_aki_pipeline_runs: {run_id: string; owner_account_id: string; source_text: string; source_hash: string; claims: unknown; summary: unknown; created_at: Date}
   intelligence_objectives: {objective_id: string; owner_account_id: string; workspace_id: string | null; title: string; objective: string; status: 'active' | 'paused' | 'completed' | 'archived'; created_at: Date; updated_at: Date}
+  intelligence_gaia_memories: {memory_id: string; owner_account_id: string; kind: 'short_term' | 'long_term'; key: string; value: unknown; mission_id: string | null; created_at: Date; updated_at: Date}
   intelligence_autonomy_grants: {grant_id: string; owner_account_id: string; workspace_id: string | null; capabilities: unknown; max_tier: 'T0' | 'T1'; max_steps: number; expires_at: Date; revoked_at: Date | null; created_at: Date}
   intelligence_governance_events: {event_id: string; subject_kind: 'objective' | 'autonomy_grant'; subject_id: string; owner_account_id: string; workspace_id: string | null; event_type: 'objective.created' | 'objective.updated' | 'autonomy_grant.created' | 'autonomy_grant.revoked'; actor_type: 'user' | 'system'; actor_account_id: string | null; from_state: string | null; to_state: string | null; reason_codes: unknown; subject_hash: string; created_at: Date}
   intelligence_ledger_tombstones: {tombstone_id: string; mission_id: string; owner_account_id: string; scope: 'mission_payloads'; reason: 'user_erasure' | 'retention'; created_at: Date}
@@ -2887,5 +2930,12 @@ export interface Database {
   forge_draft_assets: {asset_id: string; draft_id: string; slot: string; sha256: string; size_bytes: number; mime: string; created_at: Date; updated_at: Date}
   forge_draft_declarations: {draft_id: string; owner_account_id: string; collects_data: boolean; data_categories: unknown; privacy_policy_url: string | null; licence_spdx: string; copyright_holder: string; rights_attested: boolean; revision: number; created_at: Date; updated_at: Date}
   ai_answer_corrections: {correction_id: string; execution_id: string; owner_account_id: string; source_type: string | null; source_id: string | null; note: string; state: 'open' | 'withdrawn'; created_at: Date; updated_at: Date}
+  greenfield_gubic_hint_reveals: {account_id: string; game_id: string; game_version: string; objective_id: string; revealed_count: number; created_at: Date; updated_at: Date}
+  greenfield_vault_note_placements: {account_id: string; note_record_id: string; folder_record_id: string; sharing_confirmed: boolean; created_at: Date; updated_at: Date}
   ai_answer_correction_events: {event_id: string; correction_id: string; execution_id: string; owner_account_id: string; event_type: 'correction.opened' | 'correction.withdrawn'; created_at: Date}
+  intelligence_taught_routines: {routine_id: string; owner_account_id: string; title: string; status: 'draft' | 'ready'; latest_revision_id: string; created_at: Date; updated_at: Date}
+  intelligence_taught_revisions: {revision_id: string; routine_id: string; version: number; card: unknown; created_by_account_id: string; created_at: Date}
+  intelligence_taught_trials: {trial_id: string; routine_id: string; revision_id: string; kind: 'fresh' | 'exception'; expected_outcome: 'valid' | 'invalid'; expected_result: string; passed: boolean; detail: unknown; created_at: Date}
+  greenfield_collect_links: {link_id: string; owner_account_id: string; title: string; instructions: string | null; token_hash: string; allowed_mime_types: unknown; max_file_bytes: string; max_files: number; max_total_bytes: string; expires_at: Date; revoked_at: Date | null; created_at: Date; updated_at: Date}
+  greenfield_collect_submissions: {submission_id: string; link_id: string; submitter_account_id: string; attachment_id: string; status: 'quarantined' | 'accepted' | 'rejected'; byte_size: string; mime_type: string; decided_at: Date | null; created_at: Date; updated_at: Date}
 }
