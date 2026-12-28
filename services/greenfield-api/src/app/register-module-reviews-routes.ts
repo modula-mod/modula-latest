@@ -3,6 +3,7 @@ import type {FastifyInstance} from 'fastify'
 import type {AppConfig} from '../config/env.js'
 import type {ModulaDb} from '../database/client.js'
 import {ModuleReviewsService} from '../domains/module-reviews/service.js'
+import {ProductTrustSummaryService} from '../domains/module-reviews/trust-summary.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -48,6 +49,7 @@ export async function registerModuleReviewsRoutes(
 ): Promise<void> {
   void config
   const reviews = new ModuleReviewsService(db)
+  const trustSummary = new ProductTrustSummaryService(db)
   const read = (extra: Record<string, any> = {}) => ({...options.feedConfig, ...extra})
   const write = (extra: Record<string, any> = {}) => ({...options.writeConfig, ...extra})
 
@@ -94,6 +96,28 @@ export async function registerModuleReviewsRoutes(
       ), request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to load module reviews')
+    }
+  })
+
+  app.get('/v1/registry/modules/:moduleId/trust-summary', read({
+    schema: {
+      params: {type: 'object', additionalProperties: false, required: ['moduleId'], properties: {moduleId: moduleIdParam}},
+      querystring: {
+        type: 'object', additionalProperties: false,
+        properties: {version: versionParam},
+      },
+    },
+  }), async (request: any, reply: any) => {
+    const auth = requireCapability(request, reply, 'moduleReviews')
+    if (!auth) return
+    try {
+      const query = (request.query as any) ?? {}
+      return reply.send(successEnvelope(await trustSummary.summary(
+        String((request.params as any)?.moduleId ?? ''),
+        {version: query.version},
+      ), request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to load the product trust summary')
     }
   })
 

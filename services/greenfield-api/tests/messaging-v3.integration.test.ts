@@ -178,6 +178,88 @@ describeIfDb('Messaging v3: groups, mentions, voice notes, privacy, receipts, se
     expect((await authed(friend.accessToken, 'GET', `/v1/groups/${group.id}`)).json().data.group.myRole).toBe('owner')
   })
 
+  // 2026-12-17 group-creation failure: Discover suggested people groups
+  // could not resolve (account-less / non-active / deleted-actor /
+  // mixed-case stored handles), and bulk resolution 404ed unnamed on the
+  // first bad handle. Handle names below are deliberately neutral so the
+  // no-reason-leakage assertions test the server's wording, not the names.
+  it('suggests only reachable people and names every unavailable group handle once', async () => {
+    const [owner, good, outsider, blocker] = [await user('gdown'), await user('gdgood'), await user('gdout'), await user('gdblk')]
+    const accountLess = await seedProfile(`gdone${runSuffix}`, {accountStatus: null})
+    const nonActive = await seedProfile(`gdtwo${runSuffix}`, {accountStatus: 'suspended'})
+    const deletedActor = await seedProfile(`gdthree${runSuffix}`, {actorDeleted: true})
+    const mixed = await seedProfile(`GdMixed${runSuffix}`, {})
+    const mixedCanonical = mixed.handle.toLowerCase()
+
+    // Suggested people satisfy the same eligibility as group resolution.
+    const discover = await authed(owner.accessToken, 'GET', '/v1/discover')
+    expect(discover.statusCode, discover.body).toBe(200)
+    const suggested = discover.json().data.suggestedProfiles.map((profile: any) => profile.handle)
+    expect(suggested).toContain(good.handle)
+    expect(suggested).toContain(mixed.handle)
+    expect(suggested).not.toContain(accountLess.handle)
+    expect(suggested).not.toContain(nonActive.handle)
+    expect(suggested).not.toContain(deletedActor.handle)
+
+    // Two unavailable picks (one submitted twice, one as @UPPERCASE) plus a
+    // good one: one failure naming both unavailable handles exactly once,
+    // with no reason, and nothing created.
+    const refused = await authed(owner.accessToken, 'POST', '/v1/groups', {
+      title: 'Refused group',
+      handles: [good.handle, accountLess.handle, `@${nonActive.handle.toUpperCase()}`, accountLess.handle],
+    })
+    expect(refused.statusCode, refused.body).toBe(404)
+    expect(refused.json().error.code).toBe('NOT_FOUND')
+    expect(refused.json().error.details).toEqual({unavailableHandles: [accountLess.handle, nonActive.handle]})
+    expect(refused.json().error.message).toBe(`These accounts are unavailable: @${accountLess.handle}, @${nonActive.handle}`)
+    expect(refused.body).not.toMatch(/suspend|deleted|block|inactive|not found|does not exist|no account/i)
+    expect(await db.selectFrom('greenfield_conversations').select('conversation_id')
+      .where('created_by_actor_id', '=', owner.actorId).where('kind', '=', 'group').execute()).toEqual([])
+
+    // A handle that does not exist at all is indistinguishable from the rest.
+    const missing = `gdfour${runSuffix}`
+    const refusedMissing = await authed(owner.accessToken, 'POST', '/v1/groups', {title: 'Refused again', handles: [missing, deletedActor.handle]})
+    expect(refusedMissing.statusCode).toBe(404)
+    expect(refusedMissing.json().error.message).toBe(`These accounts are unavailable: @${missing}, @${deletedActor.handle}`)
+    expect(refusedMissing.json().error.details).toEqual({unavailableHandles: [missing, deletedActor.handle]})
+
+    // Single-handle resolution stays generic and unnamed.
+    const dm = await authed(owner.accessToken, 'POST', '/v1/conversations', {handle: accountLess.handle})
+    expect(dm.statusCode).toBe(404)
+    expect(dm.json().error).toMatchObject({code: 'NOT_FOUND', message: 'Recipient not found'})
+    expect(dm.json().error.details).toBeUndefined()
+
+    // Blocks are never named or leaked by the unavailable list: a blocked
+    // account resolves, then the invite gate refuses generically.
+    await block(blocker, owner)
+    const blockedGroup = await authed(owner.accessToken, 'POST', '/v1/groups', {title: 'Blocked group', handles: [good.handle, blocker.handle]})
+    expect(blockedGroup.statusCode).toBe(403)
+    expect(blockedGroup.body).not.toContain(blocker.handle)
+
+    // The good group still works, and a stored mixed-case handle resolves
+    // from its canonical form.
+    const created = await authed(owner.accessToken, 'POST', '/v1/groups', {title: 'Reachable', handles: [good.handle, `@${mixedCanonical}`]})
+    expect(created.statusCode, created.body).toBe(201)
+    const group = created.json().data.conversation
+    const memberIds = (await authed(owner.accessToken, 'GET', `/v1/groups/${group.id}`)).json().data.group.members.map((m: any) => m.participant.id)
+    expect(memberIds).toContain(good.actorId)
+    expect(memberIds).toContain(mixed.actorId)
+
+    // Adding members behaves the same: all unavailable named once, the
+    // good pick in the same request is not added, then a clean add works.
+    const refusedAdd = await authed(owner.accessToken, 'POST', `/v1/groups/${group.id}/members`, {
+      handles: [outsider.handle, deletedActor.handle, accountLess.handle],
+    })
+    expect(refusedAdd.statusCode, refusedAdd.body).toBe(404)
+    expect(refusedAdd.json().error.details).toEqual({unavailableHandles: [deletedActor.handle, accountLess.handle]})
+    expect(refusedAdd.body).not.toMatch(/suspend|deleted|block|inactive|not found|does not exist|no account/i)
+    const afterRefusal = (await authed(owner.accessToken, 'GET', `/v1/groups/${group.id}`)).json().data.group.members.map((m: any) => m.participant.id)
+    expect(afterRefusal).not.toContain(outsider.actorId)
+    const added = await authed(owner.accessToken, 'POST', `/v1/groups/${group.id}/members`, {handles: [outsider.handle]})
+    expect(added.statusCode, added.body).toBe(200)
+    expect(added.json().data.added).toEqual([outsider.actorId])
+  })
+
   it('lists who reacted and seen-by with reciprocal read-receipt privacy', async () => {
     const [owner, b, c, outsider] = [await user('rown'), await user('rb'), await user('rc'), await user('rout')]
     await follow(b, owner)
@@ -428,6 +510,32 @@ describeIfDb('Messaging v3: groups, mentions, voice notes, privacy, receipts, se
     const accountId = register.json().data.accountId as string
     const actor = await db.selectFrom('actors').select('id').where('account_id', '=', accountId).executeTakeFirstOrThrow()
     return {accountId, actorId: actor.id, handle, accessToken}
+  }
+
+  /** A profile seeded straight into the database, in a state registration never produces. */
+  async function seedProfile(handle: string, options: {accountStatus?: string | null; actorDeleted?: boolean}) {
+    const now = new Date()
+    const key = handle.toLowerCase()
+    const actorId = `seeded-actor-${key}`
+    const accountId = options.accountStatus === null ? null : `seeded-account-${key}`
+    if (accountId) {
+      await db.insertInto('greenfield_accounts').values({
+        account_id: accountId, primary_handle: key, status: options.accountStatus ?? 'active', created_at: now, updated_at: now,
+      } as any).execute()
+    }
+    await db.insertInto('actors').values({
+      id: actorId, account_id: accountId, kind: 'person', created_at: now, updated_at: now,
+      deleted_at: options.actorDeleted ? now : null, version: 1,
+    }).execute()
+    await db.insertInto('profiles').values({
+      id: `seeded-profile-${key}`, actor_id: actorId, handle, display_name: handle,
+      kind: 'person', bio: '', avatar_url: null, cover_url: null, cover_colour: null, pronouns: null,
+      location_label: null, location_visibility: null, website_label: null, website_url: null, website_domain: null,
+      website_visibility: null, focus_status_id: 'available', focus_status_label: 'Available', focus_status_message: '',
+      focus_status_updated_at: now, visibility: 'public', module_count: 0, featured_module_ids: [], identity_claims: [],
+      joined_at: now, created_at: now, updated_at: now, deleted_at: null, version: 1,
+    }).execute()
+    return {actorId, handle}
   }
 
   async function follow(follower: {actorId: string}, followed: {actorId: string}) {

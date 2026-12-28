@@ -7,6 +7,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {recordTeenHeartbeat, TeenSafetyService} from '../teen-safety/service.js'
 import {displayableAffiliationsForPeople, type AffiliationByline} from '../company-pages/service.js'
+import {identityIsReachable} from '../profiles/eligible-identity.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 import {plainMessagePreview} from './plain-message-preview.js'
@@ -284,8 +285,8 @@ type DirectConversationRecord = {
   recipientState: 'active' | 'pending' | 'declined'
 }
 
-function fail(code: string, message: string): never {
-  throw Object.assign(new Error(message), {code})
+function fail(code: string, message: string, details?: Record<string, unknown>): never {
+  throw Object.assign(new Error(message), {code, ...(details ? {details} : {})})
 }
 
 /**
@@ -711,20 +712,37 @@ export class MessagingService {
     return map
   }
 
-  private async resolveHandle(raw: unknown): Promise<string> {
-    const handle = cleanText(raw, 80, 'Recipient').replace(/^@/, '').toLowerCase()
+  /** Submitted handle in canonical form: trimmed, one leading '@' stripped, lowercased. */
+  private canonicalHandle(raw: unknown): string {
+    return cleanText(raw, 80, 'Recipient').replace(/^@/, '').toLowerCase()
+  }
+
+  /**
+   * Actor id for a canonical handle, or null when it is unavailable for any
+   * reason at all -- callers must not distinguish those reasons to clients.
+   * The stored handle is matched case-insensitively: input was always
+   * lowercased, so a stored mixed-case handle could never resolve even
+   * though Discover suggested it. This cannot collide: the partial unique
+   * index profiles_handle_canonical_uidx (migration 001) makes
+   * lower(handle) unique across undeleted profiles, and this query only
+   * reads undeleted profiles. Eligibility is the shared predicate Discover's
+   * suggested people use, so the picker and the resolver agree.
+   */
+  private async findReachableActor(handle: string): Promise<string | null> {
     const row = await this.db
       .selectFrom('profiles as p')
-      .innerJoin('actors as a', 'a.id', 'p.actor_id')
-      .innerJoin('greenfield_accounts as ga', 'ga.account_id', 'a.account_id')
       .select('p.actor_id')
-      .where('p.handle', '=', handle)
+      .where(sql`lower(p.handle)`, '=', handle)
       .where('p.deleted_at', 'is', null)
-      .where('a.deleted_at', 'is', null)
-      .where('ga.status', '=', 'active')
+      .where(identityIsReachable('p.actor_id'))
       .executeTakeFirst()
-    if (!row) fail('NOT_FOUND', 'Recipient not found')
-    return row.actor_id
+    return row?.actor_id ?? null
+  }
+
+  private async resolveHandle(raw: unknown): Promise<string> {
+    const actorId = await this.findReachableActor(this.canonicalHandle(raw))
+    if (!actorId) fail('NOT_FOUND', 'Recipient not found')
+    return actorId
   }
 
   protected async isBlockedEitherWay(a: string, b: string): Promise<boolean> {
@@ -2098,11 +2116,35 @@ export class MessagingService {
 
   // ---- groups ----------------------------------------------------------
 
+  /**
+   * Bulk handle resolution for group creation and member adds. Every
+   * submitted handle is checked and the request fails once, naming ALL the
+   * unavailable ones (in their submitted canonical form, in the message and
+   * in error.details.unavailableHandles), instead of 404ing unnamed on the
+   * first failure and leaving the person to guess which pick was wrong.
+   * Nothing is created or added on failure: callers only write after this
+   * returns. The wording is one generic "unavailable" for every cause --
+   * whether a handle does not exist, or its profile, actor or account is in
+   * some other state, is never disclosed. Blocks are not consulted here at
+   * all: a blocked account resolves like any other and inviteStates refuses
+   * it separately, generically and unnamed, so this list can never reveal a
+   * block. The status stays NOT_FOUND (404), the code this failure has
+   * always returned, so existing clients need no new branch.
+   */
   private async resolveHandles(raw: unknown, max: number): Promise<string[]> {
     if (!Array.isArray(raw) || raw.length === 0) fail('VALIDATION_FAILED', 'Add at least one person')
     if ((raw as unknown[]).length > max) fail('VALIDATION_FAILED', `A group can have at most ${GROUP_MAX_MEMBERS} members`)
+    const handles = [...new Set((raw as unknown[]).map(handle => this.canonicalHandle(handle)))]
     const ids: string[] = []
-    for (const handle of raw as unknown[]) ids.push(await this.resolveHandle(handle))
+    const unavailable: string[] = []
+    for (const handle of handles) {
+      const actorId = await this.findReachableActor(handle)
+      if (actorId) ids.push(actorId)
+      else unavailable.push(handle)
+    }
+    if (unavailable.length > 0) {
+      fail('NOT_FOUND', `These accounts are unavailable: ${unavailable.map(handle => `@${handle}`).join(', ')}`, {unavailableHandles: unavailable})
+    }
     return [...new Set(ids)]
   }
 

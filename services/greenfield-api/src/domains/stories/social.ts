@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
-import {derivativeUrlsForAttachments} from '../attachments/service.js'
+import {mediaFactsForAttachments} from '../attachments/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {storyItemLiveCutoff, type StoryService} from './service.js'
 import {StoryStickerService, type StoryMusic, type StoryStickerDto} from './stickers.js'
@@ -30,6 +30,9 @@ export type HighlightItemDto = {
   /** Generated derivatives; omitted until the thumbnail/preview exist. */
   thumbnailUrl?: string
   previewUrl?: string
+  /** Canonical display dimensions of the bound attachment, as a pair; omitted for inline media and unknown sizes. */
+  width?: number
+  height?: number
   caption: string | null
   durationMs: number | null
   createdAt: string
@@ -302,7 +305,7 @@ export class StorySocialService {
     const page = rows.slice(0, limit)
     const last = page.at(-1)
     const liveCutoff = storyItemLiveCutoff()
-    const derivatives = await derivativeUrlsForAttachments(
+    const derivatives = await mediaFactsForAttachments(
       this.db, this.publicApiUrl, page.map(row => row.attachment_id),
     )
     const stickerMap = await this.stickers.loadForItems(
@@ -316,6 +319,8 @@ export class StorySocialService {
         mediaUrl: row.media_url,
         thumbnailUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.thumbnailURL : undefined,
         previewUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.previewURL : undefined,
+        width: row.attachment_id ? derivatives.get(row.attachment_id)?.width : undefined,
+        height: row.attachment_id ? derivatives.get(row.attachment_id)?.height : undefined,
         caption: row.caption,
         durationMs: row.duration_ms,
         createdAt: row.created_at.toISOString(),
@@ -461,7 +466,7 @@ export class StorySocialService {
     for (const visibility of new Set(rows.map(row => row.visibility))) {
       allowed.set(visibility, await this.stories.canViewGroup(viewerActorId, ownerActorId, visibility))
     }
-    const derivatives = await derivativeUrlsForAttachments(
+    const derivatives = await mediaFactsForAttachments(
       this.db, this.publicApiUrl, rows.map(row => row.attachment_id),
     )
     const stickerMap = await this.stickers.loadForItems(
@@ -474,6 +479,8 @@ export class StorySocialService {
         itemId: row.item_id, groupId: row.group_id, mediaKind: row.media_kind, mediaUrl: row.media_url,
         thumbnailUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.thumbnailURL : undefined,
         previewUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.previewURL : undefined,
+        width: row.attachment_id ? derivatives.get(row.attachment_id)?.width : undefined,
+        height: row.attachment_id ? derivatives.get(row.attachment_id)?.height : undefined,
         caption: row.caption, durationMs: row.duration_ms, createdAt: row.created_at.toISOString(),
         stickers: stickerMap.get(row.item_id) ?? [],
         music: (row.music ?? null) as StoryMusic | null,

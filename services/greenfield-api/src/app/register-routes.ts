@@ -5,12 +5,15 @@ import {
   isModulaHandle,
   type AtmosphereFeedMode,
   type BroadcastChannelReactionType,
+  type CreateArticleSeriesInput,
   type CreatePostInput,
   type CreateReportInput,
   type ModerationActionType,
   type PostArticlePatchInput,
   type ReportStatus,
   type SearchType,
+  type SetArticleSeriesItemsInput,
+  type UpdateArticleSeriesInput,
   type UpdatePostInput,
 } from '@modula/api-contracts'
 import {createHash} from 'node:crypto'
@@ -42,6 +45,7 @@ import {getBuiltInFeed} from '../domains/feeds/built-ins.js'
 import {FeedService} from '../domains/feeds/service.js'
 import {StarterPackService} from '../domains/starter-packs/service.js'
 import {ModerationRepository} from '../domains/moderation/repository.js'
+import {REPORT_FORM_UNAVAILABLE, REPORT_FORM_VERSION, reportForms} from '../domains/moderation/report-forms.js'
 import {PostMediaStorage} from '../domains/media/post-media-storage.js'
 import {NotificationPreferencesService} from '../domains/notifications/preferences.js'
 import {NotificationRepository} from '../domains/notifications/repository.js'
@@ -53,7 +57,9 @@ import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../d
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
-import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
+import {normalizeArticleTagQuery} from '../domains/posts/article-tags.js'
+import {ArticleSeriesService} from '../domains/posts/series.js'
+import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelNotificationPreferenceInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
 import {CommunityNoteService, type CommunityNoteCreateInput, type CommunityNoteRateInput} from '../domains/community-notes/service.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
@@ -91,6 +97,9 @@ import {registerPhase6sRoutes} from './register-phase6s-routes.js'
 import {registerPhase7fStoriesRoutes} from './register-phase7f-stories-routes.js'
 import {registerReelsRoutes} from './register-reels-routes.js'
 import {registerAdminPushRoutes} from './register-admin-push-routes.js'
+import {registerAdminRegistryRoutes} from './register-admin-registry-routes.js'
+import {registerAdminContentRoutes} from './register-admin-content-routes.js'
+import {registerAdminCoreRoutes} from './register-admin-core-routes.js'
 import {registerDirectoryRoutes} from '../directory/routes.js'
 import {registerPushRoutes} from './register-push-routes.js'
 import {registerAdminPushRulesRoutes} from './register-admin-push-rules-routes.js'
@@ -108,12 +117,19 @@ import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js
 import {registerMolibooCelebrationRoutes} from './register-moliboo-celebration-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
+import {registerChannelPortableFeedsRoutes} from './register-channel-portable-feeds-routes.js'
+import {registerIdentityStandingRoutes} from './register-identity-standing-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
+import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
+import {registerFeedRecipeRoutes} from './register-feed-recipe-routes.js'
+import {registerMorningHighlightsRoutes} from './register-morning-highlights-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
 import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
 import {registerIdentityAboutRoutes} from './register-identity-about-routes.js'
+import {registerFinds1002And1004Routes} from './register-finds-1002-1004-routes.js'
+import {registerApiDeprecationRoutes} from './api-deprecations.js'
 import {resolveActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
@@ -121,8 +137,12 @@ import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
+import {registerHintsPlacementsRoutes} from './register-hints-placements-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
+import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
+import {registerQuietWordsRoutes} from './register-quiet-words-routes.js'
+import {registerConversationMuteRoutes} from './register-conversation-mute-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
 import {registerAdsRoutes} from '../domains/ads/routes.js'
@@ -156,9 +176,13 @@ import {registerIntelligenceCircuitRoutes} from '../intelligence/circuits/routes
 import {registerIntelligenceGovernanceRoutes} from '../intelligence/governance/routes.js'
 import {registerIntelligenceLedgerPrivacyRoutes} from '../intelligence/ledger-privacy/routes.js'
 import {registerAttachmentRoutes} from './register-attachment-routes.js'
+import {registerTaughtRoutineRoutes} from '../intelligence/taught-routines/routes.js'
+import {registerCollectRoutes} from './register-collect-routes.js'
 import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
+import {registerEventScheduleRoutes} from './register-event-schedule-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
+import {registerExplainableDiscoveryRoutes} from './register-explainable-discovery-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
 import {registerGoalsRoutes} from './register-goals-routes.js'
 import {registerHandlesRoutes} from './register-handles-routes.js'
@@ -302,6 +326,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
   const postArticles = new PostArticleService(db, config)
+  const articleSeries = new ArticleSeriesService(db, config)
   const channels = new BroadcastChannelService(db, config)
   const communityNotes = new CommunityNoteService(db, config)
   const reactions = new ReactionService(db)
@@ -412,9 +437,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
 
   const mutationsAllowed = config.mutationsEnabled
   await registerAttachmentRoutes(app, db, config, {writeConfig, feedConfig, mediaContentConfig, mutationsAllowed})
+  await registerTaughtRoutineRoutes(app, db, config, {writeConfig, profileConfig, mutationsAllowed})
+  await registerCollectRoutes(app, db, config, {writeConfig, profileConfig, mutationsAllowed})
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerEventScheduleRoutes(app, db, {profileConfig})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerExplainableDiscoveryRoutes(app, db, {feedConfig})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerLegalPolicyRoutes(app, {feedConfig})
@@ -1822,7 +1851,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const homeMode = homeFeed ? (FEED_ID_TO_HOME_MODE[homeFeed.feedId] ?? mode) : mode
       const blocked = await moderation.blockedSet(viewerActorId)
       const muted = await moderation.mutedSet(viewerActorId)
-      const excluded = Array.from(new Set([...blocked, ...muted]))
+      // Find 89: the Home alias honours exclusive custom feeds exactly
+      // as the built-in feed items do; modules is never excluded.
+      const exclusive = homeMode === 'following' || homeMode === 'forYou'
+        ? await feeds.exclusiveHomeActorIds(request.auth?.accountId ?? null, viewerActorId)
+        : []
+      const excluded = Array.from(new Set([...blocked, ...muted, ...exclusive]))
       // Ranked cursors carry a frozen reference time (v2): page 2+ reuse
       // the ref stored in the cursor; page 1 captures it now so the SQL
       // ranking and the JS cursor score below share the exact same instant
@@ -1830,7 +1864,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       // drift could make a post near the boundary vanish between pages).
       const decodedRanked = homeMode === 'forYou' ? decodeRankedCursor(cursor) : null
       const ref = decodedRanked?.kind === 'ranked' ? decodedRanked.ref : new Date()
-      const items = await posts.listHome(homeMode, limit, cursor, excluded, viewerActorId, {rankedReferenceTime: ref})
+      const items = await feeds.listHomeForViewer(homeMode, limit, cursor, excluded, viewerActorId, ref)
       const rankingVersion = homeMode === 'forYou' ? 'ranking-v1' : homeMode === 'following' ? 'following-graph-v1' : 'modules-chrono-v1'
       const page = toCursorPage(items, limit, item => {
         if (homeMode === 'forYou') {
@@ -1948,6 +1982,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const cursor = decodeCursor(query.cursor)
       const page = await feeds.resolveFeed(feedId, {
         viewerActorId: request.auth?.actorId ?? null,
+        viewerAccountId: request.auth?.accountId ?? null,
         limit,
         cursor,
       })
@@ -2352,15 +2387,17 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   // ones, not a new policy:
   //   content (post/delete a message, create/cancel a poll) — the owner
   //     or any live Admin/Editor, exactly like post create/delete;
-  //   manage (create a channel, edit its title/description/icon) — the
-  //     owner or an Admin, the requireManager line updatePage uses;
+  //   manage (create a channel, edit its title/description/icon, pin
+  //     or unpin an announcement — migration 191) — the owner or an
+  //     Admin, the requireManager line updatePage uses;
   //   delete the channel itself — the owning account only, like
   //     deletePage. An identity the caller owns outright (their own
   //     organisation/team/secondary identity) is the owner at every line.
   // Reads resolve the header too, so owned/followed and the owned flag
   // describe the acting identity; channels are public either way, and
   // blocks/mutes apply to the acting actor as they do to any viewer.
-  // Following, reacting and voting stay primary-identity actions (the
+  // Following, reacting, voting and recording a view stay
+  // primary-identity actions (the
   // post-engagement precedent): acting there would let one account
   // vote once per identity it can act as. A non-primary header on those
   // routes is refused outright rather than silently written as the
@@ -2526,6 +2563,46 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Per-follower notification preference (migration 193): the level
+  // (all | highlights | none) and the channel mute flag on the viewer's
+  // follows row. Follower-only, like reacting/voting — a non-follower
+  // gets FORBIDDEN from the service, an invisible channel NOT_FOUND.
+  // Setting a preference is a primary-identity action, so the acting
+  // header is refused the same way it is on follow/unfollow.
+  app.get('/v1/channels/:channelId/notification-preference', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
+      const preference = await channels.getNotificationPreference(channelId, actorId)
+      return reply.send(successEnvelope(preference, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel notification preference')
+    }
+  })
+
+  app.put('/v1/channels/:channelId/notification-preference', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
+      const preference = await channels.setNotificationPreference(auth.accountId, actorId, channelId, (request.body ?? {}) as ChannelNotificationPreferenceInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(preference, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update channel notification preference')
+    }
+  })
+
   app.get('/v1/channels/:channelId/messages', feedConfig, async (request, reply) => {
     try {
       const {channelId} = request.params as {channelId: string}
@@ -2579,6 +2656,46 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  app.post('/v1/channels/:channelId/messages/:messageId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const pinned = await channels.pinMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(pinned, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to pin channel message')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId/messages/:messageId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const actingActorId = await channelActingActor(request, auth.accountId, actorId, 'manage')
+      const unpinned = await channels.unpinMessage(actingActorId, channelId, messageId, {
+        accountId: auth.accountId,
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(unpinned, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unpin channel message')
+    }
+  })
+
   app.post('/v1/channels/:channelId/messages/:messageId/react', writeConfig, async (request, reply) => {
     if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
     const auth = await requireGreenfieldAuth(request, reply)
@@ -2597,6 +2714,29 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(reacted, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to react to channel message')
+    }
+  })
+
+  // Announcement views (migration 192): the story-views dedupe — one
+  // count per authenticated viewer, repeats idempotent. Recording a
+  // view is a primary-identity action like reacting or voting (refused
+  // under a non-primary X-Acting-Actor, never silently primary), so one
+  // account cannot count once per identity it can act as. Anonymous
+  // reads stay public but record nothing. The count itself is
+  // owner-only in the message DTO and in this response.
+  app.post('/v1/channels/:channelId/messages/:messageId/view', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      refuseActingEngagement(request, actorId)
+      const viewed = await channels.recordMessageView(actorId, channelId, messageId)
+      return reply.send(successEnvelope(viewed, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to record channel message view')
     }
   })
 
@@ -2818,7 +2958,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/posts/:postId/article', feedConfig, async (request, reply) => {
     try {
       const {postId} = request.params as {postId: string}
-      const article = await postArticles.getArticle(postId, request.auth?.actorId ?? null)
+      const article = await postArticles.getArticle(postId, request.auth?.actorId ?? null, {
+        ip: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      })
       return reply.send(successEnvelope(article, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load post article')
@@ -2838,6 +2981,103 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(updated, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to update post article')
+    }
+  })
+
+  // Articles A-S2 (migration 197): browse articles by one author-supplied
+  // tag. A dedicated listing rather than a parameter on the home feeds:
+  // the feeds are ranked/curated surfaces with their own cursor schemes,
+  // while a tag page is a plain chronological browse like the profile
+  // posts listing (which is where the `createdAt|id` cursor comes from).
+  // Public articles only — a listing never widens an article's audience.
+  app.get('/v1/articles', feedConfig, async (request, reply) => {
+    try {
+      const query = request.query as Record<string, unknown>
+      const tag = normalizeArticleTagQuery(query.tag)
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const items = await posts.listArticlesByTag(tag, limit, cursor, request.auth?.actorId ?? null)
+      const page = toCursorPage(items, limit, item => `${item.createdAt}|${item.id}`)
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load articles by tag')
+    }
+  })
+
+  // Articles A-S2: author series. Only the author mutates a series, and
+  // only their own articles can be listed in it; reads resolve every
+  // item through the post read policy, so a series never leaks an
+  // article the viewer could not open directly.
+  app.post('/v1/article-series', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    try {
+      const created = await articleSeries.createSeries(auth.actorId, request.body as CreateArticleSeriesInput)
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create article series')
+    }
+  })
+
+  app.get('/v1/article-series/:seriesId', feedConfig, async (request, reply) => {
+    try {
+      const {seriesId} = request.params as {seriesId: string}
+      const series = await articleSeries.getSeries(seriesId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(series, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article series')
+    }
+  })
+
+  app.patch('/v1/article-series/:seriesId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {seriesId} = request.params as {seriesId: string}
+      const updated = await articleSeries.updateSeries(auth.actorId, seriesId, request.body as UpdateArticleSeriesInput)
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update article series')
+    }
+  })
+
+  app.delete('/v1/article-series/:seriesId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {seriesId} = request.params as {seriesId: string}
+      await articleSeries.deleteSeries(auth.actorId, seriesId)
+      return reply.send(successEnvelope({deleted: true, seriesId}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete article series')
+    }
+  })
+
+  app.put('/v1/article-series/:seriesId/items', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {seriesId} = request.params as {seriesId: string}
+      const updated = await articleSeries.setItems(auth.actorId, seriesId, request.body as SetArticleSeriesItemsInput)
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to set article series items')
+    }
+  })
+
+  app.get('/v1/profiles/:handle/article-series', feedConfig, async (request, reply) => {
+    try {
+      const {handle} = request.params as {handle: string}
+      if (!isModulaHandle(handle)) return sendError(reply, 'VALIDATION_FAILED', 'Invalid handle', request.id)
+      const series = await articleSeries.listForHandle(handle, request.auth?.actorId ?? null)
+      if (!series) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      return reply.send(successEnvelope({items: series}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article series')
     }
   })
 
@@ -3193,6 +3433,17 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Find 837: the typed report forms, owned and versioned by the server.
+  app.get('/v1/reports/forms', profileConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'report:create')
+    if (!auth) return
+    return reply.send(successEnvelope({
+      version: REPORT_FORM_VERSION,
+      forms: reportForms(),
+      unavailable: [...REPORT_FORM_UNAVAILABLE],
+    }, request.id))
+  })
+
   app.get('/v1/reports/me', profileConfig, async (request, reply) => {
     const auth = requireCapability(request, reply, 'report:create')
     if (!auth) return
@@ -3214,6 +3465,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const items = await moderation.listReports({
         status: typeof query.status === 'string' ? query.status : undefined,
         targetType: typeof query.targetType === 'string' ? query.targetType : undefined,
+        category: typeof query.category === 'string' ? query.category : undefined,
         limit,
         cursor,
       })
@@ -4222,6 +4474,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
   await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
   await registerAdminPushRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminRegistryRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminContentRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminCoreRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerDirectoryRoutes(app, db, config, greenfieldSessions)
   await registerAdminPushRulesRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerMolibooRoutes(app, db, config, {feedConfig, writeConfig})
@@ -4237,12 +4492,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooCelebrationRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAccountExportRoutes(app, db, config, {feedConfig})
+  await registerChannelPortableFeedsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerIdentityStandingRoutes(app, db, {feedConfig})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
+  await registerRelatedPostsRoutes(app, db, config, {feedConfig})
+  await registerFeedRecipeRoutes(app, db, config, {feedConfig})
+  await registerMorningHighlightsRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerCompanyPagesRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityAboutRoutes(app, db, {profileConfig})
+  await registerFinds1002And1004Routes(app, db, {profileConfig, feedConfig, publicApiUrl: config.publicApiUrl})
+  await registerApiDeprecationRoutes(app, {profileConfig})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })
@@ -4252,7 +4514,11 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerHintsPlacementsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
+  await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerConversationMuteRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 

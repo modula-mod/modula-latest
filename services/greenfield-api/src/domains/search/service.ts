@@ -5,7 +5,7 @@ import {AuditRepository} from '../audit/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import type {SearchActorContext, SearchReindexInput} from './contracts.js'
 import {filtersForPersistence, normalizeSearchQuery, parseSearchRequest, searchLimitsFromConfig, searchValidation} from './query-parser.js'
-import {excerptFor, matchedFieldsFor} from './ranking.js'
+import {excerptFor, explanationFor, matchedFieldsFor} from './ranking.js'
 import {SearchRepository} from './repository.js'
 import {resourceTypeForSearch, toSearchResult} from './visibility.js'
 import {ModuleRecordSearchAccessEvaluator} from './module-record-access.js'
@@ -45,7 +45,7 @@ export class GreenfieldSearchService {
           {accountId: actor.accountId, requestId: actor.requestId, correlationId: actor.correlationId},
         )
         const matchedFields = matchedFieldsFor(row, parsed.normalizedQuery, parsed.tags)
-        results.push(withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined))
+        results.push(withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery), explanationFor(row, parsed, matchedFields)), row.ownerId ? identities.get(row.ownerId) : undefined))
         continue
       }
       const decision = await this.policy.evaluateAndAudit({
@@ -63,7 +63,7 @@ export class GreenfieldSearchService {
       })
       if (!decision.allowed) continue
       const matchedFields = matchedFieldsFor(row, parsed.normalizedQuery, parsed.tags)
-      const result = withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined)
+      const result = withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery), explanationFor(row, parsed, matchedFields)), row.ownerId ? identities.get(row.ownerId) : undefined)
       results.push(result)
       if (row.entityType === 'profile' && row.ownerId) profileHits.push({result, actorId: row.ownerId})
     }

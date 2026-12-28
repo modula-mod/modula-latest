@@ -5,11 +5,12 @@ import { DEFAULT_MAIL_WORDMARK_URL } from '../mail/contract.js'
 import {
   DEFAULT_CREATOR_SHARE,
   DEFAULT_PAYOUT_THRESHOLD_MINOR,
-  DEFAULT_TIP_PLATFORM_FEE,
   parseCurrency,
   parseShare,
   parseSubscriptionTiers,
   parseThresholdMinor,
+  parseTipPlatformFee,
+  stripeConfigured,
   type SubscriptionTierConfig,
 } from '../domains/monetisation/config.js'
 import {
@@ -192,6 +193,11 @@ const envSchema = z.object({
     .transform(v => v === 'true'),
   /** Intelligence Ledger erasure routes. Read redaction for existing tombstones is not behind this flag. Off by default. */
   MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** Model-backed GAIA planner for governed missions. Off by default; when on, mission planning runs through ModelGaiaPlanner over the account's own AI gateway provider resolution. */
+  MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED: z
     .string()
     .optional()
     .transform(v => v === 'true'),
@@ -410,6 +416,11 @@ const envSchema = z.object({
   MODULA_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   /** Stripe webhook signing secret. Without it every webhook is rejected. Env only. */
   MODULA_STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  /** Money sandbox mode. When true, boot refuses a non-test Stripe secret key. Set only where test keys are in use. */
+  MODULA_MONEY_SANDBOX: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
   /** QA-only membership fixture assignments. Refused in production. */
   MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED: z
     .string()
@@ -455,6 +466,7 @@ export type RegistrationMode = 'open' | 'invite-only' | 'closed'
 /** Creator monetisation (P2). Every money number is a configurable default — see src/domains/monetisation/config.ts. Keys come from the environment only. */
 export type MonetisationConfig = {
   enabled: boolean
+  sandbox: boolean
   provider: 'stripe'
   currency: string
   creatorShare: number
@@ -587,6 +599,8 @@ export type AppConfig = {
     governanceEnabled: boolean
     /** MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED, default off; erasure routes answer CAPABILITY_DISABLED while off. */
     ledgerPrivacyEnabled: boolean
+    /** MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED, default off; when on, governed mission planning uses the model-backed GAIA planner. */
+    modelPlannerEnabled: boolean
   }
   messaging: {
     /** Photo/video message kinds; voice notes are always available. */
@@ -958,7 +972,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       .map(h => h.trim().toLowerCase())
       .filter(Boolean),
     gubic: {playEnabled: Boolean(raw.MODULA_GUBIC_PLAY_ENABLED)},
-    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED), governanceEnabled: Boolean(raw.MODULA_INTELLIGENCE_GOVERNANCE_ENABLED), ledgerPrivacyEnabled: Boolean(raw.MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED)},
+    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED), governanceEnabled: Boolean(raw.MODULA_INTELLIGENCE_GOVERNANCE_ENABLED), ledgerPrivacyEnabled: Boolean(raw.MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED), modelPlannerEnabled: Boolean(raw.MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED)},
     messaging: {mediaEnabled: Boolean(raw.MODULA_MESSAGING_MEDIA_ENABLED)},
     e2ee: {enabled: Boolean(raw.MODULA_E2EE_DMS_ENABLED)},
     e2eePq: {enabled: Boolean(raw.MODULA_E2EE_PQ_ENABLED), kem: 'ML-KEM-1024' as const},
@@ -1222,19 +1236,24 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
 function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig {
   const provider = raw.MODULA_MONETISATION_PROVIDER ?? 'stripe'
   const currency = parseCurrency(raw.MODULA_MONETISATION_CURRENCY)
+  const sandbox = raw.MODULA_MONEY_SANDBOX === true
+  if (sandbox && raw.MODULA_STRIPE_SECRET_KEY && !raw.MODULA_STRIPE_SECRET_KEY.startsWith('sk_test_')) {
+    refuse('MODULA_MONEY_SANDBOX is on but MODULA_STRIPE_SECRET_KEY is not a Stripe test key (sk_test_): refusing to boot a sandbox with a live key')
+  }
   return {
     enabled: raw.MODULA_MONETISATION_ENABLED === true,
+    sandbox,
     provider,
     currency,
     creatorShare: parseShare(raw.MODULA_MONETISATION_CREATOR_SHARE, 'MODULA_MONETISATION_CREATOR_SHARE', DEFAULT_CREATOR_SHARE),
-    tipPlatformFee: parseShare(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE, 'MODULA_MONETISATION_TIP_PLATFORM_FEE', DEFAULT_TIP_PLATFORM_FEE),
+    tipPlatformFee: parseTipPlatformFee(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE),
     payoutThresholdMinor: parseThresholdMinor(raw.MODULA_MONETISATION_PAYOUT_THRESHOLD_MINOR),
     subscriptionTiers: parseSubscriptionTiers(raw.MODULA_MONETISATION_SUBSCRIPTION_TIERS, currency),
     stripe: {
       secretKey: raw.MODULA_STRIPE_SECRET_KEY ?? null,
       publishableKey: raw.MODULA_STRIPE_PUBLISHABLE_KEY ?? null,
       webhookSecret: raw.MODULA_STRIPE_WEBHOOK_SECRET ?? null,
-      configured: Boolean(raw.MODULA_STRIPE_SECRET_KEY),
+      configured: stripeConfigured(raw.MODULA_STRIPE_SECRET_KEY, raw.MODULA_STRIPE_WEBHOOK_SECRET),
     },
   }
 }

@@ -3,6 +3,7 @@ import type {FastifyInstance} from 'fastify'
 import type {AppConfig} from '../config/env.js'
 import type {ModulaDb} from '../database/client.js'
 import {MiniAppsBotsService} from '../domains/miniapps/service.js'
+import {BotWebhookInspectorService} from '../domains/miniapps/webhook-inspector.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -32,6 +33,8 @@ function mutationsDisabledError(): Error & {code: string} {
  *   PATCH  /v1/bots/:botId                           owner update (webhook, linked apps, profile)
  *   POST   /v1/conversations/:conversationId/bots/:botId   add a bot to a conversation
  *   POST   /v1/bots/:botId/callbacks                 a user taps an inline-keyboard button
+ *   GET    /v1/bots/:botId/webhook-deliveries        owner delivery inspector, redacted (find 155)
+ *   POST   /v1/bots/:botId/webhook-deliveries/:eventId/redeliver  manual redelivery of a failed event
  *   GET    /v1/bot-messages/:messageId/keyboard      native keyboard data for a bot message
  *   POST   /v1/miniapps                              submit a Mini App (Forge-linked, manifest-validated)
  *   GET    /v1/miniapps                              the Apps catalogue (published only)
@@ -68,6 +71,7 @@ export async function registerMiniAppsRoutes(
 ): Promise<void> {
   void config
   const service = new MiniAppsBotsService(db)
+  const inspector = new BotWebhookInspectorService(db)
   const read = (extra: Record<string, any> = {}) => ({...options.feedConfig, ...extra})
   const write = (extra: Record<string, any> = {}) => ({...options.writeConfig, ...extra})
 
@@ -116,6 +120,10 @@ export async function registerMiniAppsRoutes(
     userWrite(request, reply, (auth) => service.addBotToConversation(auth.accountId, [auth.actorId], request.params.botId, request.params.conversationId), 'Unable to add the bot'))
   app.post('/v1/bots/:botId/callbacks', write(), async (request: any, reply: any) =>
     userWrite(request, reply, (auth) => service.recordCallback([auth.actorId], request.params.botId, request.body ?? {}), 'Unable to send that tap to the bot', 201))
+  app.get('/v1/bots/:botId/webhook-deliveries', read(), async (request: any, reply: any) =>
+    userRead(request, reply, (auth) => inspector.listDeliveries(auth.accountId, request.params.botId, request.query ?? {}), 'Unable to load webhook deliveries'))
+  app.post('/v1/bots/:botId/webhook-deliveries/:eventId/redeliver', write(), async (request: any, reply: any) =>
+    userWrite(request, reply, (auth) => inspector.redeliver(auth.accountId, request.params.botId, request.params.eventId, request.body ?? {}), 'Unable to redeliver that event'))
   app.get('/v1/bot-messages/:messageId/keyboard', read(), async (request: any, reply: any) =>
     userRead(request, reply, (auth) => service.getKeyboardForMessage([auth.actorId], request.params.messageId), 'Unable to load that keyboard'))
 

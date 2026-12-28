@@ -76,7 +76,10 @@ function sortValue(value: unknown): unknown {
     return value.map(sortValue)
   }
   const record = value as Record<string, unknown>
-  const sorted: Record<string, unknown> = {}
+  // Null prototype on purpose: on a plain object, assigning a parsed
+  // "__proto__" key invokes the Object.prototype setter and the key
+  // vanishes, so a signed digest would not bind that field at all.
+  const sorted: Record<string, unknown> = Object.create(null)
   for (const key of Object.keys(record).sort()) {
     sorted[key] = sortValue(record[key])
   }

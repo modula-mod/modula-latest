@@ -79,6 +79,22 @@ export type SearchDocumentRow = {
   updatedAt: string
   indexedAt: string
   score: number
+  /**
+   * Find 987: the named SQL components the score is the sum of, carried
+   * from the ranking query itself so an explanation can never drift
+   * into a JavaScript mirror of a ranking that changed underneath it.
+   */
+  scoreComponents: {
+    textMatch: number
+    exactHandle: number
+    handlePrefix: number
+    exactTitle: number
+    titlePrefix: number
+    requestedTags: number
+    resultType: number
+    recency: number
+    publisherTrust: number
+  }
 }
 
 export type SearchReindexInput = {

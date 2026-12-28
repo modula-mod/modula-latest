@@ -243,6 +243,7 @@ export type IntelligenceLedgerEventType =
   | 'mission.blocked'
   | 'plan.created'
   | 'plan.revised'
+  | 'planning.model_completion'
   | 'proposal.created'
   | 'aki.verification_started'
   | 'aki.decision_created'

@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {defaultAppPreferences, isValidTimeZone, resolveAppPreferences, validateAppPreferencePatch} from '../src/settings-v2/preferences.js'
-import {maskEmail, validateImpressionEvents} from '../src/settings-v2/service.js'
+import {maskEmail, parseRelationListQuery, validateImpressionEvents} from '../src/settings-v2/service.js'
 import {duePeriod, inQuietHours, isoWeekKey, isQuiet, localClock} from '../../greenfield-worker/src/digests/digests.js'
 import {renderDigestPaper} from '../../greenfield-worker/src/newsroom/paper.js'
 
@@ -105,5 +105,61 @@ describe('creator impression events', () => {
     // No client timestamp is accepted: the server dates every view itself.
     expect(() => validateImpressionEvents({events: [{kind: 'post', postId: 'x', viewedAt: '2026-01-01'}]})).toThrow(/Unknown field viewedAt/)
     expect(() => validateImpressionEvents({events: [{kind: 'post', postId: 'x'}], accountId: 'other'})).toThrow(/Unknown field accountId/)
+  })
+})
+
+describe('mute and block list query', () => {
+  it('keeps the old no-query behaviour and parses bounded pages', () => {
+    expect(parseRelationListQuery('mutes', undefined)).toEqual({limit: 500, cursor: null, search: null})
+    expect(parseRelationListQuery('blocks', {})).toEqual({limit: 500, cursor: null, search: null})
+    expect(parseRelationListQuery('mutes', {limit: '25', q: '  @Ada '})).toEqual({limit: 25, cursor: null, search: 'Ada'})
+    expect(parseRelationListQuery('mutes', {q: '  '}).search).toBeNull()
+  })
+
+  it('refuses unbounded pages, foreign fields and forged cursors', () => {
+    expect(() => parseRelationListQuery('mutes', {limit: '0'})).toThrow(/between 1 and 500/)
+    expect(() => parseRelationListQuery('mutes', {limit: '501'})).toThrow(/between 1 and 500/)
+    expect(() => parseRelationListQuery('mutes', {limit: '1e9'})).toThrow(/whole number/)
+    expect(() => parseRelationListQuery('mutes', {accountId: 'other'})).toThrow(/Unknown field accountId/)
+    const forged = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
+    expect(() => parseRelationListQuery('mutes', {cursor: forged({v: 1, k: 'blocks', s: '2026-01-01T00:00:00.123456Z', i: 'x'})})).toThrow(/Invalid cursor/)
+    expect(() => parseRelationListQuery('mutes', {cursor: forged({v: 1, k: 'mutes', s: '2026-01-01', i: 'x'})})).toThrow(/Invalid cursor/)
+    expect(() => parseRelationListQuery('mutes', {cursor: forged({v: 1, k: 'mutes', s: '2026-13-01T00:00:00.123456Z', i: 'x'})})).toThrow(/Invalid cursor/)
+    expect(parseRelationListQuery('mutes', {cursor: forged({v: 1, k: 'mutes', s: '2026-01-01T00:00:00.123456Z', i: 'mute-1'})}).cursor)
+      .toEqual({since: '2026-01-01T00:00:00.123456Z', id: 'mute-1'})
+  })
+
+  it('refuses calendar-invalid cursor timestamps before any SQL cast', () => {
+    const forged = (s: string) => Buffer.from(JSON.stringify({v: 1, k: 'mutes', s, i: 'x'})).toString('base64url')
+    // Date.parse rolls 2026-02-30 into March and accepts year 0000;
+    // Postgres refuses both at the timestamptz cast, so the components
+    // themselves must be refused here as a validation error.
+    const invalidTimestamps = [
+      '2026-02-30T00:00:00.000000Z',
+      '0000-01-01T00:00:00.123456Z',
+      '2026-02-29T00:00:00.000000Z',
+      '1900-02-29T00:00:00.000000Z',
+      '2026-04-31T00:00:00.000000Z',
+      '2026-01-32T00:00:00.000000Z',
+      '2026-00-01T00:00:00.000000Z',
+      '2026-01-00T00:00:00.000000Z',
+      '2026-01-01T24:00:00.000000Z',
+      '2026-01-01T23:60:00.000000Z',
+      '2026-01-01T23:59:60.000000Z',
+    ]
+    for (const s of invalidTimestamps) {
+      let error: unknown
+      try {
+        parseRelationListQuery('mutes', {cursor: forged(s)})
+      } catch (caught) {
+        error = caught
+      }
+      expect(error, s).toMatchObject({code: 'VALIDATION_FAILED', field: 'cursor'})
+    }
+    // Real leap days and the edges of the four-digit range still pass,
+    // microsecond precision intact.
+    for (const s of ['2024-02-29T23:59:59.999999Z', '2000-02-29T12:00:00.123456Z', '0001-01-01T00:00:00.000000Z', '9999-12-31T23:59:59.999999Z']) {
+      expect(parseRelationListQuery('mutes', {cursor: forged(s)}).cursor, s).toEqual({since: s, id: 'x'})
+    }
   })
 })

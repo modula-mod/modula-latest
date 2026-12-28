@@ -13,6 +13,7 @@ import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
 import type {ModulaDb} from '../../database/client.js'
 import type {GreenfieldSessionService} from '../../sessions/service.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../../transport/envelope.js'
+import {evaluateEvolutionGate, parseEvolutionGateInput} from './gates.js'
 import {KaizenError, NodusKaizenService} from './service.js'
 
 type RouteConfig = Record<string, unknown>
@@ -107,6 +108,18 @@ export async function registerNodusKaizenRoutes(
     } catch (error) {
       return sendKaizenError(reply, error, request.id)
     }
+  })
+
+  // Evolution promotion gate (port slice 7): a read-only evaluation of
+  // an improvement candidate against the ported governor thresholds.
+  // It applies nothing — promotion still happens only through the
+  // owner's deliberate acts on the proposal routes below.
+  app.post('/v1/intelligence/nodus/kaizen/gate/evaluate', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(evaluateEvolutionGate(parseEvolutionGateInput(request.body)), request.id))
+    } catch (error) { return sendKaizenError(reply, error, request.id) }
   })
 
   app.get('/v1/intelligence/nodus/kaizen/proposals', routeConfig.profileConfig, async (request, reply) => {
