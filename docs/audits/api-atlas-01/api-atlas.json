@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "feature/studio-package-release-20261221",
       "sourceSha256": "49dd5401aad5d9206fd38312c0f9d2f2bfda4e11d37d1eba6f48182f068ea715",
-      "capturedAt": "2026-12-27T21:31:22.848Z",
+      "capturedAt": "2026-12-27T21:36:19.981Z",
       "routeCount": 2027
     },
     "status": "PASS"
