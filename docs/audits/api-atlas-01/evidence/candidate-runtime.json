@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T22:44:49.968Z",
+  "capturedAt": "2026-12-28T23:33:25.718Z",
   "source": {
-    "branch": "local/gf-505-1228",
-    "headAtCapture": "75ab8be0cc77a2156213912e6dafdd392ed53bce",
+    "branch": "local/gf-578-1228",
+    "headAtCapture": "9ce369f9c60930ff8c0a07628dd095fb32c9373a",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "64813e29ad46cc6385fbfe7bad7ccaf6dae2371d80158134db96fca60c67b83c"
+    "apiSourceSha256": "978d5e5e39df8fdc9e1e75795db9e540d21bdd874d32d1059d88816875a983dd"
   },
   "runtimeRoutes": [
     {
@@ -17,6 +17,24 @@
       "schema": {
         "hide": true
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/storage-summary",
+      "path": "/v1/me/storage-summary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/storage-summary",
+      "path": "/v1/me/storage-summary",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
