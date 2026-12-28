@@ -1020,12 +1020,12 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
       expect(restoredTip.rows[0]?.id).toBe('132_greenfield_news_items')
       expect(restoredVersion.rows[0]?.value).toBe('132')
       await scratch.end()
-      // Rehearse migrations 188 through 200 with no assigned principals on this scratch database.
+      // Rehearse migrations 188 through 201 with no assigned principals on this scratch database.
       // Exercise their rollback only on this scratch schema and prove that
       // 187 still rejects rollback; the shared primary database is untouched.
       for (const migration of await listMigrationFiles()) {
         const version = Number(migration.id.slice(0, 3))
-        if (version <= 132 || version > 200) continue
+        if (version <= 132 || version > 201) continue
         await fs.copyFile(migration.file, path.join(scratchDir, migration.name))
         await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'),
           path.join(scratchDir, migration.name.replace(/\.sql$/, '.down.sql')))
