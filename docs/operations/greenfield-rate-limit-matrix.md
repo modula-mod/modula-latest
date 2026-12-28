@@ -5,6 +5,11 @@ client IP; authenticated domain safeguards additionally key by account/session,
 installation, or function/action identity where the service owns that state.
 `429` always uses the structured error envelope and `Retry-After`.
 
+Production requires rate limiting. Routes without a specific rule get a
+fallback of 120 requests per minute per IP and route template in each API
+process. Explicit route rules and exemptions take precedence. Check the
+[proxy configuration](greenfield-runtime-hardening.md) before rollout.
+
 | Route family | Sustained/burst | Identity | Reason |
 |---|---:|---|---|
 | health/version | 120 | IP | Permit monitors without an unbounded public endpoint. |

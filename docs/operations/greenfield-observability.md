@@ -26,6 +26,11 @@ module payloads. Synthetic redaction probes are part of release acceptance.
 Docker JSON logs, nginx logs, and the systemd journal are covered by the host
 rotation policy; disk alerts remain the final guard against failed rotation.
 
+The [runtime hardening checklist](greenfield-runtime-hardening.md) covers
+ingress logging, the shared API and worker logging policy, fixed retry
+summaries and staging verification. Use the job error code to investigate
+a retry. Free text from the underlying exception is discarded.
+
 Alert thresholds and de-duplication are canonical in
 `docs/operations/greenfield-operations-runbook.md`. At minimum the alert
 transport must cover API/ready failure, stale worker heartbeat, database
