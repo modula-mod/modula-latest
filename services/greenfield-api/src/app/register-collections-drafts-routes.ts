@@ -46,6 +46,8 @@ const draftProperties = {
   content: contentItems, publishToAtproto: {type: 'boolean'},
   kind: {type: 'string', enum: ['long']},
   article: articlePayload,
+  disclosures: {type: 'object', additionalProperties: false, required: ['aiMade', 'paidPartnership'],
+    properties: {aiMade: {type: 'boolean'}, paidPartnership: {type: 'boolean'}}},
 }
 
 function sendError(reply: FastifyReply, code: any, message: string, requestId: string) {

@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "779080f88a86e5600600a73dee13576b144e61e2",
-    "migrationTip": "200_call_links_chat_checklists",
-    "migrationCount": 200,
+    "migrationTip": "202_community_rules_search_feedback_declared_labels",
+    "migrationCount": 202,
     "counts": {
-      "tables": 612,
+      "tables": 616,
       "byPrivacy": {
-        "public": 108,
-        "account-private": 301,
+        "public": 110,
+        "account-private": 303,
         "secret": 32,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 167,
+        "replicable": 169,
         "metadata-only": 94,
-        "non-replicable": 351
+        "non-replicable": 353
       },
       "byWriter": {
-        "greenfield-api": 476,
+        "greenfield-api": 480,
         "greenfield-worker": 27,
         "api+worker": 70,
         "system": 39
@@ -51,12 +51,12 @@
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 110,
+        "social": 114,
         "safety": 3,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 54,
+      "withRowLevel": 55,
       "withNeedsDecision": 8,
       "writerFromFallback": 67
     },
@@ -1938,6 +1938,19 @@
       "rowLevel": "only polls of public communities replicate"
     },
     {
+      "table": "greenfield_community_rule_versions",
+      "introducedIn": "202_community_rules_search_feedback_declared_labels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-community-rule-versions",
+      "classificationSource": "rule",
+      "rowLevel": "only rules of public communities replicate"
+    },
+    {
       "table": "greenfield_community_settings",
       "introducedIn": "086_greenfield_communities.sql",
       "source": "migration",
@@ -2335,6 +2348,19 @@
       "classificationRule": "R-data-storage-bindings",
       "classificationSource": "rule",
       "notes": "Bindings reference credentials and node-local storage; re-bound at the destination."
+    },
+    {
+      "table": "greenfield_declared_identity_labels",
+      "introducedIn": "202_community_rules_search_feedback_declared_labels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-declared-identity-labels",
+      "classificationSource": "rule",
+      "notes": "Self-declared fan/parody label shown on bylines."
     },
     {
       "table": "greenfield_developer_agreement_acceptances",
@@ -6233,6 +6259,32 @@
       "replication": "metadata-only",
       "classificationRule": "R-schemas",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_search_feedback_daily_usage",
+      "introducedIn": "202_community_rules_search_feedback_declared_labels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-search-feedback-daily-usage",
+      "classificationSource": "rule",
+      "notes": "Count-only daily feedback ledger (no query text); clearing feedback does not erase it."
+    },
+    {
+      "table": "greenfield_search_relevance_feedback",
+      "introducedIn": "202_community_rules_search_feedback_declared_labels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-search-relevance-feedback",
+      "classificationSource": "rule",
+      "notes": "Primary-identity search queries and judgements for verified public results; never leave the home node."
     },
     {
       "table": "greenfield_security_events",

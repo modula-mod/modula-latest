@@ -337,6 +337,8 @@ export interface Database {
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     idempotency_key: string | null
     link_domain: string | null
     link_title: string | null
@@ -1966,6 +1968,34 @@ export interface Database {
     birthdate: Date
     declared_at: Date
   }
+  greenfield_community_rule_versions: {
+    community_id: string
+    version: number
+    rules: unknown
+    author_actor_id: string
+    created_at: Date
+  }
+  greenfield_search_relevance_feedback: {
+    actor_id: string
+    query_normalised: string
+    entity_type: 'post' | 'profile' | 'module' | 'module-release'
+    entity_id: string
+    relevant: boolean
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_search_feedback_daily_usage: {
+    actor_id: string
+    usage_day: string
+    new_feedback_count: number
+  }
+  greenfield_declared_identity_labels: {
+    actor_id: string
+    label: 'fan' | 'parody'
+    subject: string | null
+    declared_at: Date
+    updated_at: Date
+  }
   greenfield_communities: {
     community_id: string
     slug: string
@@ -2423,6 +2453,8 @@ export interface Database {
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     publish_to_atproto: boolean
     state: PostDraftState
     published_post_id: string | null
@@ -2600,6 +2632,8 @@ export interface Database {
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     publish_to_atproto: boolean
     state: 'pending' | 'publishing' | 'sent' | 'failed' | 'cancelled'
     publish_at: Date

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T22:02:32.880Z",
+  "capturedAt": "2026-12-28T23:33:25.718Z",
   "source": {
     "branch": "local/gf-578-1228",
-    "headAtCapture": "276a6ebbab981165df6b73553524699ba3e2a545",
+    "headAtCapture": "9ce369f9c60930ff8c0a07628dd095fb32c9373a",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "fed2a2e1ed5abc68133ec6475bcd383a61bd365230bbde2456e7b8e1424eee1e"
+    "apiSourceSha256": "978d5e5e39df8fdc9e1e75795db9e540d21bdd874d32d1059d88816875a983dd"
   },
   "runtimeRoutes": [
     {
@@ -2374,6 +2374,202 @@
     },
     {
       "method": "GET",
+      "url": "/v1/communities/:communityId/about",
+      "path": "/v1/communities/:communityId/about",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/about",
+      "path": "/v1/communities/:communityId/about",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/communities/:communityId/rules",
+      "path": "/v1/communities/:communityId/rules",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rules"
+          ],
+          "properties": {
+            "rules": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/search/relevance-feedback",
+      "path": "/v1/search/relevance-feedback",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "query",
+            "entityType",
+            "entityId",
+            "relevant"
+          ],
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "entityType": {
+              "type": "string",
+              "enum": [
+                "post",
+                "profile",
+                "module",
+                "module-release"
+              ]
+            },
+            "entityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "relevant": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/search/relevance-feedback",
+      "path": "/v1/search/relevance-feedback",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/identities/me/declared-label",
+      "path": "/v1/identities/me/declared-label",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "enum": [
+                "fan",
+                "parody"
+              ]
+            },
+            "subject": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/identities/me/declared-label",
+      "path": "/v1/identities/me/declared-label",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/me/collections",
       "path": "/v1/me/collections",
       "prefix": "",
@@ -3012,6 +3208,22 @@
                   }
                 }
               }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -3204,6 +3416,22 @@
                   "items": {
                     "type": "object"
                   }
+                }
+              }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
                 }
               }
             }
@@ -5249,6 +5477,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -5518,6 +5762,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             },
             "expectedVersion": {
               "type": "integer",
@@ -10804,6 +11064,15 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web",
+      "path": "/v1/sessions/web",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/email-code/request",
       "path": "/v1/sessions/email-code/request",
       "prefix": "",
@@ -10822,8 +11091,26 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web/email-code",
+      "path": "/v1/sessions/web/email-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/recovery-code",
       "path": "/v1/sessions/recovery-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/recovery-code",
+      "path": "/v1/sessions/web/recovery-code",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10842,6 +11129,15 @@
       "method": "POST",
       "url": "/v1/sessions/passkey",
       "path": "/v1/sessions/passkey",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/passkey",
+      "path": "/v1/sessions/web/passkey",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10869,6 +11165,24 @@
       "method": "POST",
       "url": "/v1/sessions/refresh",
       "path": "/v1/sessions/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/refresh",
+      "path": "/v1/sessions/web/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/sessions/web/current",
+      "path": "/v1/sessions/web/current",
       "prefix": "",
       "schema": null,
       "config": null,

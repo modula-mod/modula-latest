@@ -3,6 +3,7 @@ import type {
   CreatePostContentInput,
   FeedMode,
   PostAudience,
+  PostDisclosures,
   PostReplyPermission,
   UnpublishedPostKind,
 } from './posts.js'
@@ -24,6 +25,7 @@ export type ScheduledPostDto = {
   feed: FeedMode
   audience: PostAudience
   replyPermission: PostReplyPermission
+  disclosures: PostDisclosures
   content: CreatePostContentInput[]
   publishToAtproto: boolean
   /**
@@ -51,6 +53,7 @@ export type CreateScheduledPostInput = {
   feed?: FeedMode
   audience?: PostAudience
   replyPermission?: PostReplyPermission
+  disclosures?: PostDisclosures
   content?: CreatePostContentInput[]
   publishToAtproto?: boolean
   /**

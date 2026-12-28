@@ -7682,6 +7682,19 @@
       "services/greenfield-api/src/domains/communities/service.ts#update"
     ]
   },
+  "GET /v1/communities/:communityId/about": {
+    "reads": [
+      "greenfield_community_memberships",
+      "greenfield_community_rule_versions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#communityAbout"
+    ]
+  },
   "GET /v1/communities/:communityId/blueprint": {
     "reads": [
       "greenfield_communities",
@@ -8082,6 +8095,23 @@
     "evidence": [
       "services/greenfield-api/src/domains/communities/service.ts#communityAccess",
       "services/greenfield-api/src/domains/communities/service.ts#preflightPost"
+    ]
+  },
+  "PUT /v1/communities/:communityId/rules": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_community_rule_versions"
+    ],
+    "writes": [
+      "grant",
+      "greenfield_community_rule_versions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#publishCommunityRules"
     ]
   },
   "GET /v1/communities/:communityId/settings": {
@@ -12406,6 +12436,30 @@
       "services/greenfield-api/src/domains/profiles/about.ts#about",
       "services/greenfield-api/src/domains/profiles/about.ts#handleHistory",
       "services/greenfield-api/src/domains/profiles/about.ts#verificationBasis"
+    ]
+  },
+  "DELETE /v1/identities/me/declared-label": {
+    "reads": [],
+    "writes": [
+      "greenfield_declared_identity_labels"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#clearDeclaredLabel"
+    ]
+  },
+  "PUT /v1/identities/me/declared-label": {
+    "reads": [],
+    "writes": [
+      "greenfield_declared_identity_labels"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#setDeclaredLabel"
     ]
   },
   "GET /v1/identities/me/public-preview": {
@@ -24066,6 +24120,38 @@
       "services/greenfield-api/src/domains/search/service.ts#recordRecent"
     ]
   },
+  "DELETE /v1/search/relevance-feedback": {
+    "reads": [],
+    "writes": [
+      "greenfield_search_relevance_feedback"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#clearSearchFeedback"
+    ]
+  },
+  "POST /v1/search/relevance-feedback": {
+    "reads": [
+      "a",
+      "greenfield_accounts",
+      "greenfield_search_feedback_daily_usage",
+      "greenfield_search_relevance_feedback",
+      "search_documents",
+      "the"
+    ],
+    "writes": [
+      "greenfield_search_feedback_daily_usage",
+      "greenfield_search_relevance_feedback"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#recordSearchFeedback"
+    ]
+  },
   "GET /v1/search/saved": {
     "reads": [],
     "writes": [],
@@ -24121,27 +24207,12 @@
     ]
   },
   "POST /v1/sessions": {
-    "reads": [
-      "a",
-      "greenfield_accounts",
-      "greenfield_auth_identities",
-      "greenfield_auth_rate_limits",
-      "greenfield_password_credentials"
-    ],
-    "writes": [
-      "SET",
-      "greenfield_auth_rate_limits"
-    ],
+    "reads": [],
+    "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "partial-static",
-    "evidence": [
-      "services/greenfield-api/src/auth/password-login-throttle.ts#assertAllowed",
-      "services/greenfield-api/src/auth/password-login-throttle.ts#key",
-      "services/greenfield-api/src/auth/password-login-throttle.ts#recordFailure",
-      "services/greenfield-api/src/auth/password-login-throttle.ts#reset",
-      "services/greenfield-api/src/authentication/service.ts#login"
-    ]
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "DELETE /v1/sessions/:sessionId": {
     "reads": [
@@ -24215,17 +24286,12 @@
     ]
   },
   "POST /v1/sessions/email-code": {
-    "reads": [
-      "greenfield_accounts",
-      "greenfield_auth_identities"
-    ],
+    "reads": [],
     "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "partial-static",
-    "evidence": [
-      "services/greenfield-api/src/authentication/service.ts#loginWithEmailCode"
-    ]
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "POST /v1/sessions/email-code/request": {
     "reads": [
@@ -24261,29 +24327,12 @@
     "evidence": []
   },
   "POST /v1/sessions/passkey": {
-    "reads": [
-      "greenfield_auth_challenges",
-      "greenfield_passkeys"
-    ],
-    "writes": [
-      "greenfield_passkeys",
-      "greenfield_session_events",
-      "greenfield_session_tokens",
-      "greenfield_sessions"
-    ],
+    "reads": [],
+    "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "partial-static",
-    "evidence": [
-      "services/greenfield-api/src/auth/passkeys/service.ts#verifyAuthentication",
-      "services/greenfield-api/src/mail/service.ts#queue",
-      "services/greenfield-api/src/mail/service.ts#queueInTransaction",
-      "services/greenfield-api/src/mail/service.ts#queueNewSignIn",
-      "services/greenfield-api/src/mail/service.ts#securityUrl",
-      "services/greenfield-api/src/sessions/service.ts#hash",
-      "services/greenfield-api/src/sessions/service.ts#insertEvent",
-      "services/greenfield-api/src/sessions/service.ts#issue"
-    ]
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "POST /v1/sessions/passkey/options": {
     "reads": [
@@ -24302,17 +24351,12 @@
     ]
   },
   "POST /v1/sessions/recovery-code": {
-    "reads": [
-      "greenfield_accounts",
-      "greenfield_auth_identities"
-    ],
+    "reads": [],
     "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "partial-static",
-    "evidence": [
-      "services/greenfield-api/src/authentication/service.ts#loginWithRecoveryCode"
-    ]
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "POST /v1/sessions/refresh": {
     "reads": [
@@ -24328,6 +24372,79 @@
     "emits": [],
     "jobs": [],
     "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/sessions/service.ts#hash",
+      "services/greenfield-api/src/sessions/service.ts#insertEvent",
+      "services/greenfield-api/src/sessions/service.ts#refresh",
+      "services/greenfield-api/src/sessions/service.ts#revokeFamily"
+    ]
+  },
+  "POST /v1/sessions/web": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "DELETE /v1/sessions/web/current": {
+    "reads": [
+      "greenfield_session_tokens",
+      "greenfield_sessions"
+    ],
+    "writes": [
+      "greenfield_session_events",
+      "greenfield_session_tokens",
+      "greenfield_sessions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/sessions/service.ts#hash",
+      "services/greenfield-api/src/sessions/service.ts#insertEvent",
+      "services/greenfield-api/src/sessions/service.ts#revokeByWebRefreshToken",
+      "services/greenfield-api/src/sessions/service.ts#revokeFamily"
+    ]
+  },
+  "POST /v1/sessions/web/email-code": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "POST /v1/sessions/web/passkey": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "POST /v1/sessions/web/recovery-code": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "POST /v1/sessions/web/refresh": {
+    "reads": [
+      "greenfield_session_tokens",
+      "greenfield_sessions"
+    ],
+    "writes": [
+      "greenfield_session_events",
+      "greenfield_session_tokens",
+      "greenfield_sessions",
+      "that"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/sessions/service.ts#hash",
       "services/greenfield-api/src/sessions/service.ts#insertEvent",
