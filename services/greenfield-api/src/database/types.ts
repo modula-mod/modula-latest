@@ -337,6 +337,8 @@ export interface Database {
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     idempotency_key: string | null
     link_domain: string | null
     link_title: string | null
@@ -2451,6 +2453,8 @@ export interface Database {
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     publish_to_atproto: boolean
     state: PostDraftState
     published_post_id: string | null
@@ -2628,6 +2632,8 @@ export interface Database {
     feed: FeedMode
     audience: Audience
     reply_permission: ReplyPermission
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     publish_to_atproto: boolean
     state: 'pending' | 'publishing' | 'sent' | 'failed' | 'cancelled'
     publish_at: Date

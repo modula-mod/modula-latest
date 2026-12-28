@@ -3,6 +3,7 @@ import type {
   CreatePostContentInput,
   FeedMode,
   PostAudience,
+  PostDisclosures,
   PostReplyPermission,
   SocialPostDto,
   UnpublishedPostKind,
@@ -38,6 +39,7 @@ export type PostDraftDto = {
   feed: FeedMode
   audience: PostAudience
   replyPermission: PostReplyPermission
+  disclosures: PostDisclosures
   content: CreatePostContentInput[]
   publishToAtproto: boolean
   /**
@@ -61,6 +63,7 @@ export type CreatePostDraftInput = {
   feed?: FeedMode
   audience?: PostAudience
   replyPermission?: PostReplyPermission
+  disclosures?: PostDisclosures
   content?: CreatePostContentInput[]
   publishToAtproto?: boolean
   /**

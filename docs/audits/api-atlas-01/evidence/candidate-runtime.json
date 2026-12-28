@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T21:39:40.563Z",
+  "capturedAt": "2026-12-28T22:44:49.968Z",
   "source": {
     "branch": "local/gf-505-1228",
-    "headAtCapture": "ab6f020e2dc7906bbe8f958523e83ca68a0f165c",
+    "headAtCapture": "75ab8be0cc77a2156213912e6dafdd392ed53bce",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "0dc0b95276843ea8f60e5c772108056f17c79b6d3a4dc110451943c1f96d1ab7"
+    "apiSourceSha256": "64813e29ad46cc6385fbfe7bad7ccaf6dae2371d80158134db96fca60c67b83c"
   },
   "runtimeRoutes": [
     {
@@ -3190,6 +3190,22 @@
                   }
                 }
               }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -3382,6 +3398,22 @@
                   "items": {
                     "type": "object"
                   }
+                }
+              }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
                 }
               }
             }
@@ -5427,6 +5459,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -5696,6 +5744,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             },
             "expectedVersion": {
               "type": "integer",
@@ -10982,6 +11046,15 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web",
+      "path": "/v1/sessions/web",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/email-code/request",
       "path": "/v1/sessions/email-code/request",
       "prefix": "",
@@ -11000,8 +11073,26 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web/email-code",
+      "path": "/v1/sessions/web/email-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/recovery-code",
       "path": "/v1/sessions/recovery-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/recovery-code",
+      "path": "/v1/sessions/web/recovery-code",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -11020,6 +11111,15 @@
       "method": "POST",
       "url": "/v1/sessions/passkey",
       "path": "/v1/sessions/passkey",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/passkey",
+      "path": "/v1/sessions/web/passkey",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -11047,6 +11147,24 @@
       "method": "POST",
       "url": "/v1/sessions/refresh",
       "path": "/v1/sessions/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/refresh",
+      "path": "/v1/sessions/web/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/sessions/web/current",
+      "path": "/v1/sessions/web/current",
       "prefix": "",
       "schema": null,
       "config": null,

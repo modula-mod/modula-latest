@@ -75,5 +75,5 @@ REVOKE ALL ON greenfield_declared_identity_labels FROM PUBLIC, modula_api, modul
 GRANT SELECT ON greenfield_declared_identity_labels TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_declared_identity_labels TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '201')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '202')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
