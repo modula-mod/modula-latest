@@ -119,7 +119,7 @@ export class GreenfieldModulePublisherService {
   }
 
   async requireAdminAccount(accountId: string): Promise<void> {
-    const account = await this.db.selectFrom('greenfield_accounts').selectAll().where('account_id', '=', accountId).executeTakeFirst()
+    const account = await this.db.selectFrom('greenfield_accounts').select('primary_handle').where('account_id', '=', accountId).executeTakeFirst()
     const adminHandles = this.config?.adminHandles ?? []
     if (!account || !adminHandles.includes(account.primary_handle.toLowerCase())) {
       throw moduleError('FORBIDDEN', 'Administrative module registry capability required')
