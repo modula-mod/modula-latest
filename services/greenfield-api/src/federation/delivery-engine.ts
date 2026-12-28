@@ -126,7 +126,10 @@ const TERMINAL_PEER_REASONS = new Set([
   'KEY_ROTATED_EXPIRED',
   'BAD_SIGNATURE',
   'DIGEST_MISMATCH',
-  'NOT_YET_VALID',
+  // NOT_YET_VALID is deliberately absent: a correctly signed record or
+  // manifest that is not yet in force (clock skew, pre-issued) is a
+  // transient directory state, like EXPIRED pending refresh. Refuse to
+  // route now, retry until it is in force or refreshed, never dead-letter.
   'BROKEN_CHAIN',
   'HOME_NODE_MISMATCH',
   'MALFORMED',
@@ -285,7 +288,7 @@ export class FederationDeliveryEngine {
       const directoryRecord = directory.document.records.find(record => record.node_id === discovery.home_node_id) ?? null
       const discoveryVerification = verifyDiscoveryRecord(discovery, directory.trustRoots, directoryRecord, now)
       if (!discoveryVerification.valid) {
-        if (discoveryVerification.reason === 'EXPIRED' || discoveryVerification.reason === 'TTL_EXCEEDED') {
+        if (discoveryVerification.reason === 'EXPIRED' || discoveryVerification.reason === 'TTL_EXCEEDED' || discoveryVerification.reason === 'NOT_YET_VALID') {
           return this.retryOrDead(item, discoveryVerification.reason, discoveryVerification.detail, now)
         }
         return this.deadNow(item, discoveryVerification.reason, discoveryVerification.detail, now)

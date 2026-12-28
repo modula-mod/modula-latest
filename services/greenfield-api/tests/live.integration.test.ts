@@ -322,8 +322,22 @@ describeIfDb('P1 LIVE: lifecycle, eligibility, tokens, presence, chat, reactions
     expect((await authed(mod.accessToken, 'DELETE', `/v1/live/streams/${id}/chat/${toDelete.id}`, undefined)).statusCode).toBe(200)
     const after = (await authed(follower.accessToken, 'GET', `/v1/live/streams/${id}/chat`)).json().data.items
     expect(after.map((m: any) => m.id)).not.toContain(toDelete.id)
+    // Find 431: a moderator can pause and restore chat mid-stream without
+    // the host, but the title stays the host's and outsiders see a 404.
+    expectReason(await authed(mod.accessToken, 'PATCH', `/v1/live/streams/${id}`, {title: 'mod title'}), 403, 'LIVE_CHAT_FORBIDDEN')
+    expect((await authed(viewer.accessToken, 'PATCH', `/v1/live/streams/${id}`, {chatMode: 'off'})).statusCode).toBe(404)
+    const paused = await authed(mod.accessToken, 'PATCH', `/v1/live/streams/${id}`, {chatMode: 'off'})
+    expect(paused.statusCode, paused.body).toBe(200)
+    expect(paused.json().data.stream.chatMode).toBe('off')
+    expectReason(await authed(follower.accessToken, 'POST', `/v1/live/streams/${id}/chat`, {body: 'raid'}), 403, 'LIVE_CHAT_OFF')
+    const restored = await authed(mod.accessToken, 'PATCH', `/v1/live/streams/${id}`, {chatMode: 'slow'})
+    expect(restored.statusCode, restored.body).toBe(200)
+    expect(restored.json().data.stream.chatMode).toBe('slow')
+    await authed(host.accessToken, 'PATCH', `/v1/live/streams/${id}`, {chatMode: 'open'})
     const removed = await authed(host.accessToken, 'DELETE', `/v1/live/streams/${id}/moderators/${mod.actorId}`)
     expect(removed.json().data.moderators).toHaveLength(0)
+    // Removal takes the chat control with it.
+    expect((await authed(mod.accessToken, 'PATCH', `/v1/live/streams/${id}`, {chatMode: 'off'})).statusCode).toBe(404)
     // Report goes to the moderation repository as a live-stream report.
     const report = await authed(viewer.accessToken, 'POST', `/v1/live/streams/${id}/report`, {category: 'spam', details: 'spammy stream'})
     expect(report.statusCode, report.body).toBe(201)

@@ -34,8 +34,8 @@ All nine Settings V2 routes require a Greenfield bearer session. The account ide
 |---|---|---|
 | `GET /v1/accounts/me/app-preferences` | Resolved preference defaults, version, update time, and sanitized digest status | `greenfield_account_app_preferences`, `greenfield_auth_identities`, `greenfield_digest_deliveries` |
 | `PATCH /v1/accounts/me/app-preferences` | Strict partial update of the fixed key allow-list | `greenfield_account_app_preferences` |
-| `GET /v1/accounts/me/mutes` | Current account's active mute targets | `actors`, `profiles`, `mutes` |
-| `GET /v1/accounts/me/blocks` | Current account's active block targets | `actors`, `profiles`, `blocks` |
+| `GET /v1/accounts/me/mutes` | Current account's active mute targets, cursor-paginated and searchable (see below) | `actors`, `profiles`, `mutes` |
+| `GET /v1/accounts/me/blocks` | Current account's active block targets, cursor-paginated and searchable (see below) | `actors`, `profiles`, `blocks` |
 | `GET /v1/creator/insights` | Seven-, 28-, or 90-day engagement series for the current account | social post, reaction, comment, follow, save, share, and story tables |
 | `GET /v1/creator/payouts` | Current account's append-only creator ledger; provider remains disabled | `greenfield_creator_ledger_entries` |
 | `GET /v1/commerce/invoices` | Current account's invoices | `greenfield_commerce_invoices` |
@@ -43,6 +43,8 @@ All nine Settings V2 routes require a Greenfield bearer session. The account ide
 | `GET /v1/account/deletion-requests/current` | Current account's active deletion request | `greenfield_account_data_requests` |
 
 The preference patch accepts either a direct object of allowed keys or `{ "preferences": { ... } }`. Unknown keys, extra wrapper fields, invalid enum values, invalid time zones, wrong types, empty updates, and requests above the global body limit are rejected. Password step-up accepts exactly one `password` field.
+
+The mute and block lists accept `limit` (1-500), an opaque `cursor`, and `q` (a handle or display-name search, with one leading `@` allowed; `%` and `_` match literally). They answer `{items, nextCursor, hasMore, total}`, where `total` counts everyone matching the search. With no query they return the first 500 as they always did, so older clients are unaffected; before this, anyone past the 500th row was unreachable. Ordering is relation `created_at` descending with the relation id breaking ties, and the cursor carries the timestamp at database precision and the list it was issued for, so pages neither skip nor repeat rows and a mute cursor is refused by the block list. Unknown query fields, including any account identifier, are rejected.
 
 ## Client state
 
