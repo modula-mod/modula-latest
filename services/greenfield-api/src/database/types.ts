@@ -1605,7 +1605,7 @@ export interface Database {
   greenfield_account_deletion_tombstones: {account_id: string; data_request_id: string; retained_domains: unknown; deletion_manifest_sha256: string; completed_at: Date}
   greenfield_conversations: {
     conversation_id: string
-    kind: 'direct' | 'inmail' | 'group'
+    kind: 'direct' | 'inmail' | 'group' | 'call_room'
     subject: string | null
     title: string | null
     description: string | null
@@ -1707,7 +1707,7 @@ export interface Database {
     reply_to_message_id: string | null
     edited_at: Date | null
     deleted_at: Date | null
-    message_kind: Generated<'text' | 'voice' | 'media'>
+    message_kind: Generated<'text' | 'voice' | 'media' | 'checklist'>
     client_message_id: Generated<string | null>
     forwarded_from_message_id: Generated<string | null>
     forwarded_from_actor_id: Generated<string | null>

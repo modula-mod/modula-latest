@@ -436,6 +436,7 @@ export async function registerMessagingRoutes(
       realtime: {socketPath: '/v1/messaging/socket', heartbeatMs: MESSAGING_SOCKET_HEARTBEAT_MS, singleInstance: true},
       privacyControls: ['readReceipts', 'typingIndicators', 'presenceVisibility', 'notificationPreview'],
       idempotentSend: true,
+      checklists: {enabled: true, maxItems: 100, itemReplies: true, encryptedChats: false},
       notificationActions: ['reply', 'markRead'],
       calls: options.callsCapabilities ?? {enabled: false, audio: false, video: false, voipPush: false},
       e2eePq: options.e2eePqCapabilities ?? {enabled: false, kem: 'ML-KEM-1024'},
