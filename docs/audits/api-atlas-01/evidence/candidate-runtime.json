@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T22:32:44.606Z",
+  "capturedAt": "2026-12-28T22:44:49.968Z",
   "source": {
-    "branch": "local/gf-502-1228",
-    "headAtCapture": "02623ef4939da6c9e42a707f01e6ae9d0f036d78",
+    "branch": "local/gf-505-1228",
+    "headAtCapture": "75ab8be0cc77a2156213912e6dafdd392ed53bce",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "54f7b6e5c45a1307d9c355530f8a630a875e34c687c718c5dabd586fcb1b3f2d"
+    "apiSourceSha256": "64813e29ad46cc6385fbfe7bad7ccaf6dae2371d80158134db96fca60c67b83c"
   },
   "runtimeRoutes": [
     {
@@ -2351,6 +2351,202 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/communities/:communityId/about",
+      "path": "/v1/communities/:communityId/about",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/about",
+      "path": "/v1/communities/:communityId/about",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/communities/:communityId/rules",
+      "path": "/v1/communities/:communityId/rules",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rules"
+          ],
+          "properties": {
+            "rules": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/search/relevance-feedback",
+      "path": "/v1/search/relevance-feedback",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "query",
+            "entityType",
+            "entityId",
+            "relevant"
+          ],
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "entityType": {
+              "type": "string",
+              "enum": [
+                "post",
+                "profile",
+                "module",
+                "module-release"
+              ]
+            },
+            "entityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "relevant": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/search/relevance-feedback",
+      "path": "/v1/search/relevance-feedback",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/identities/me/declared-label",
+      "path": "/v1/identities/me/declared-label",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "enum": [
+                "fan",
+                "parody"
+              ]
+            },
+            "subject": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/identities/me/declared-label",
+      "path": "/v1/identities/me/declared-label",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

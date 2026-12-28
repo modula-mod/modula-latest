@@ -7682,6 +7682,19 @@
       "services/greenfield-api/src/domains/communities/service.ts#update"
     ]
   },
+  "GET /v1/communities/:communityId/about": {
+    "reads": [
+      "greenfield_community_memberships",
+      "greenfield_community_rule_versions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#communityAbout"
+    ]
+  },
   "GET /v1/communities/:communityId/blueprint": {
     "reads": [
       "greenfield_communities",
@@ -8082,6 +8095,23 @@
     "evidence": [
       "services/greenfield-api/src/domains/communities/service.ts#communityAccess",
       "services/greenfield-api/src/domains/communities/service.ts#preflightPost"
+    ]
+  },
+  "PUT /v1/communities/:communityId/rules": {
+    "reads": [
+      "greenfield_communities",
+      "greenfield_community_memberships",
+      "greenfield_community_rule_versions"
+    ],
+    "writes": [
+      "grant",
+      "greenfield_community_rule_versions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#publishCommunityRules"
     ]
   },
   "GET /v1/communities/:communityId/settings": {
@@ -12406,6 +12436,30 @@
       "services/greenfield-api/src/domains/profiles/about.ts#about",
       "services/greenfield-api/src/domains/profiles/about.ts#handleHistory",
       "services/greenfield-api/src/domains/profiles/about.ts#verificationBasis"
+    ]
+  },
+  "DELETE /v1/identities/me/declared-label": {
+    "reads": [],
+    "writes": [
+      "greenfield_declared_identity_labels"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#clearDeclaredLabel"
+    ]
+  },
+  "PUT /v1/identities/me/declared-label": {
+    "reads": [],
+    "writes": [
+      "greenfield_declared_identity_labels"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#setDeclaredLabel"
     ]
   },
   "GET /v1/identities/me/public-preview": {
@@ -24030,6 +24084,38 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/search/service.ts#recordRecent"
+    ]
+  },
+  "DELETE /v1/search/relevance-feedback": {
+    "reads": [],
+    "writes": [
+      "greenfield_search_relevance_feedback"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#clearSearchFeedback"
+    ]
+  },
+  "POST /v1/search/relevance-feedback": {
+    "reads": [
+      "a",
+      "greenfield_accounts",
+      "greenfield_search_feedback_daily_usage",
+      "greenfield_search_relevance_feedback",
+      "search_documents",
+      "the"
+    ],
+    "writes": [
+      "greenfield_search_feedback_daily_usage",
+      "greenfield_search_relevance_feedback"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/transparency/service.ts#recordSearchFeedback"
     ]
   },
   "GET /v1/search/saved": {

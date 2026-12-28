@@ -142,7 +142,7 @@ import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
 import {registerIdentityAboutRoutes} from './register-identity-about-routes.js'
 import {registerFinds1002And1004Routes} from './register-finds-1002-1004-routes.js'
 import {registerApiDeprecationRoutes} from './api-deprecations.js'
-import {resolveActingActor} from '../domains/company-pages/service.js'
+import {resolveActingActor, resolveManageActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
 import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
@@ -193,6 +193,7 @@ import {registerCollectRoutes} from './register-collect-routes.js'
 import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
 import {registerEventScheduleRoutes} from './register-event-schedule-routes.js'
+import {registerTransparencyRoutes} from './register-transparency-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
 import {registerExplainableDiscoveryRoutes} from './register-explainable-discovery-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
@@ -454,6 +455,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerEventScheduleRoutes(app, db, {profileConfig})
+  await registerTransparencyRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerExplainableDiscoveryRoutes(app, db, {feedConfig})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
@@ -2504,19 +2506,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     callerActorId: string,
     line: 'content' | 'manage' | 'own',
   ): Promise<string> => {
+    // Manage is the shared owner/Admin line (company-pages service),
+    // also used by declared identity labels; only content and the
+    // channel-specific own line remain here.
+    if (line === 'manage') return resolveManageActingActor(db, accountId, request.headers['x-acting-actor'], callerActorId)
     const actingActorId = await resolveActingActor(db, accountId, request.headers['x-acting-actor'], callerActorId)
     if (actingActorId === callerActorId || line === 'content') return actingActorId
     // resolveActingActor has already proved the caller owns this actor
     // or holds a live role on it as a page; this only separates the
-    // owner from Admin from Editor for the manage/own lines.
+    // owner from a role holder for the own line.
     const actor = await db.selectFrom('actors').select('account_id')
       .where('id', '=', actingActorId).where('deleted_at', 'is', null).executeTakeFirst()
     if (actor?.account_id === accountId) return actingActorId
-    if (line === 'own') throw channelError('FORBIDDEN', 'Only the identity owner can delete its channel')
-    const role = await db.selectFrom('greenfield_page_roles').select('role')
-      .where('page_actor_id', '=', actingActorId).where('person_actor_id', '=', callerActorId).executeTakeFirst()
-    if (role?.role !== 'admin') throw channelError('FORBIDDEN', 'Only the page owner or an Admin can do this')
-    return actingActorId
+    throw channelError('FORBIDDEN', 'Only the identity owner can delete its channel')
   }
   const channelViewerActor = async (request: any): Promise<string | null> => {
     if (!channelActingHeader(request)) return request.auth?.actorId ?? null
