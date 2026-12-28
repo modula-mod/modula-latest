@@ -10,8 +10,14 @@ export const DETERMINISTIC_TEST_ADAPTER_STATUS = 'deterministic-test-adapter' as
 export const DETERMINISTIC_TEST_ADAPTER_LIMITATION =
   'No Nodus-backed provider is registered. DeterministicTestProvider is a test adapter, not a live model.'
 
+export type GovernedPlannerId = 'dynamic-deterministic-v0' | 'model-structured-v0'
+
+export function governedPlannerId(modelPlannerEnabled: boolean): GovernedPlannerId {
+  return modelPlannerEnabled ? 'model-structured-v0' : 'dynamic-deterministic-v0'
+}
+
 export type GovernedProviderSelection = {
-  planner: 'dynamic-deterministic-v0'
+  planner: GovernedPlannerId
   router: 'selection-only'
   selectedProviderId: string
   selectedProviderExecution: 'local' | 'remote'
@@ -31,14 +37,14 @@ export function createGovernedIntelligenceRouter(existing?: IntelligenceProvider
   }
 }
 
-export async function selectGovernedIntelligenceProvider(router: IntelligenceRouter): Promise<GovernedProviderSelection> {
+export async function selectGovernedIntelligenceProvider(router: IntelligenceRouter, planner: GovernedPlannerId = 'dynamic-deterministic-v0'): Promise<GovernedProviderSelection> {
   const routing = await router.select('tool-call', 'local-only')
   if (!routing.ok) {
     throw new IntelligenceError('CAPABILITY_UNKNOWN', routing.reason, {routerCode: routing.code})
   }
   const isTestAdapter = routing.provider.id === DETERMINISTIC_TEST_PROVIDER_ID
   return {
-    planner: 'dynamic-deterministic-v0',
+    planner,
     router: 'selection-only',
     selectedProviderId: routing.provider.id,
     selectedProviderExecution: routing.provider.execution,
