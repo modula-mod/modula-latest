@@ -393,3 +393,81 @@ describe('viewerIsDeveloper signal (stubbed database)', () => {
     }))).toBe(false)
   })
 })
+
+describe('webhook livemode mode gate (stubbed database)', () => {
+  const configFor = (sandbox: boolean) => ({
+    enabled: true, provider: 'stripe', currency: 'USD', creatorShare: 0.7, tipPlatformFee: 0,
+    payoutThresholdMinor: 5000, subscriptionTiers: [], sandbox,
+    stripe: {secretKey: null, publishableKey: null, webhookSecret: null, configured: false},
+  }) as never
+
+  // A database stub that records every entry point and throws if any
+  // is reached: a rejected webhook must mutate nothing at all - no
+  // settlement, no ledger write, no anchor record.
+  function serviceWith(sandbox: boolean) {
+    const accesses: string[] = []
+    const guard = (name: string) => () => {
+      accesses.push(name)
+      throw new Error(`database must not be touched by a rejected webhook (${name})`)
+    }
+    const db = {
+      selectFrom: guard('selectFrom'),
+      insertInto: guard('insertInto'),
+      updateTable: guard('updateTable'),
+      deleteFrom: guard('deleteFrom'),
+      transaction: guard('transaction'),
+    }
+    const service = new MonetisationService(db as never, configFor(sandbox), new FakePaymentProvider('test-webhook-secret'))
+    return {service, accesses}
+  }
+
+  type WebhookEvent = {type: string; livemode?: unknown; data: {object: Record<string, unknown>}}
+  // A tip-settlement event that WOULD settle if it reached the router.
+  const settleableTipEvent = (livemode?: unknown): WebhookEvent => ({
+    type: 'payment_intent.succeeded',
+    ...(livemode === undefined ? {} : {livemode}),
+    data: {object: {id: 'pi_123', metadata: {modula_kind: 'tip', modula_id: 'tip-1'}}},
+  })
+  // An event the router ignores (no modula metadata): resolving with
+  // the ignored receipt proves the event passed the gate and routed
+  // exactly as before.
+  const ignorableEvent = (livemode: boolean): WebhookEvent => ({
+    type: 'payment_intent.succeeded',
+    livemode,
+    data: {object: {id: 'pi_123'}},
+  })
+
+  it('rejects a live-mode event while sandbox is on, before any state change', async () => {
+    const {service, accesses} = serviceWith(true)
+    await expect(service.handleWebhookEvent(settleableTipEvent(true))).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    expect(accesses).toEqual([])
+  })
+
+  it('processes a test-mode event while sandbox is on, exactly as before', async () => {
+    const {service, accesses} = serviceWith(true)
+    await expect(service.handleWebhookEvent(ignorableEvent(false))).resolves.toEqual({received: true, ignored: true})
+    expect(accesses).toEqual([])
+  })
+
+  it('rejects a test-mode event while configured live, before any state change', async () => {
+    const {service, accesses} = serviceWith(false)
+    await expect(service.handleWebhookEvent(settleableTipEvent(false))).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    expect(accesses).toEqual([])
+  })
+
+  it('processes a live-mode event while configured live, exactly as before', async () => {
+    const {service, accesses} = serviceWith(false)
+    await expect(service.handleWebhookEvent(ignorableEvent(true))).resolves.toEqual({received: true, ignored: true})
+    expect(accesses).toEqual([])
+  })
+
+  it('rejects a missing or non-boolean livemode in both configurations (fail closed)', async () => {
+    for (const sandbox of [true, false]) {
+      for (const event of [settleableTipEvent(), settleableTipEvent('false'), settleableTipEvent(null), settleableTipEvent(0)]) {
+        const {service, accesses} = serviceWith(sandbox)
+        await expect(service.handleWebhookEvent(event)).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+        expect(accesses).toEqual([])
+      }
+    }
+  })
+})
