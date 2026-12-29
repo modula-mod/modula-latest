@@ -3416,6 +3416,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/modules/github-release-sync-service.ts#fetchVerified",
+      "services/greenfield-api/src/modules/github-release-sync-service.ts#verifyPackage",
       "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount",
       "services/greenfield-api/src/modules/registry-authority-service.ts#emitReleaseStateEvents",
       "services/greenfield-api/src/modules/registry-authority-service.ts#quarantineRelease",
@@ -3474,6 +3475,7 @@
       "services/greenfield-api/src/modules/github-release-sync-service.ts#fetchVerified",
       "services/greenfield-api/src/modules/github-release-sync-service.ts#storePackageBlob",
       "services/greenfield-api/src/modules/github-release-sync-service.ts#sync",
+      "services/greenfield-api/src/modules/github-release-sync-service.ts#verifyPackage",
       "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
     ]
   },
@@ -22486,7 +22488,8 @@
       "greenfield_developer_source_connections",
       "greenfield_module_releases",
       "greenfield_module_versions",
-      "greenfield_publisher_release_jobs"
+      "greenfield_publisher_release_jobs",
+      "main"
     ],
     "writes": [
       "greenfield_publisher_release_jobs"
@@ -22496,6 +22499,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/publisher/release-job-service.ts#createJob",
+      "services/greenfield-api/src/publisher/release-job-service.ts#createSourceJob",
       "services/greenfield-api/src/publisher/release-job-service.ts#dto",
       "services/greenfield-api/src/publisher/release-job-service.ts#requireOwnedModule",
       "services/greenfield-api/src/publisher/release-job-service.ts#requirePublisher"
@@ -22651,6 +22655,36 @@
       "services/greenfield-api/src/publisher/release-job-service.ts#requirePublisher",
       "services/greenfield-api/src/publisher/release-job-service.ts#startFetching",
       "services/greenfield-api/src/publisher/release-job-service.ts#validate"
+    ]
+  },
+  "POST /v1/publisher/studio/prepare": {
+    "reads": [
+      "greenfield_developer_products",
+      "greenfield_developer_source_connections",
+      "greenfield_publisher_release_jobs"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/studio-release.ts#binding",
+      "services/greenfield-api/src/publisher/studio-release.ts#run"
+    ]
+  },
+  "POST /v1/publisher/studio/submit": {
+    "reads": [
+      "greenfield_developer_products",
+      "greenfield_developer_source_connections",
+      "greenfield_publisher_release_jobs"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/studio-release.ts#binding",
+      "services/greenfield-api/src/publisher/studio-release.ts#run"
     ]
   },
   "GET /v1/push/devices": {
