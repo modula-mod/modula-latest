@@ -646,7 +646,7 @@ export class DeveloperService {
     })
   }
 
-  private async requireProductAccess(accountId: string, productId: string, roles: readonly string[] = PRODUCT_WRITE_ROLES) {
+  async requireProductAccess(accountId: string, productId: string, roles: readonly string[] = PRODUCT_WRITE_ROLES) {
     const product = await this.db.selectFrom('greenfield_developer_products').selectAll().where('product_id', '=', productId).executeTakeFirst()
     if (!product) notFound('Product not found')
     if (product.owner_account_id === accountId) return product
