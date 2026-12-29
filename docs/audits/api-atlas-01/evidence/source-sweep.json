@@ -290,21 +290,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 689,
+      "line": 700,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 747,
+      "line": 758,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 749,
+      "line": 760,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -847,6 +847,97 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isFinite(grantedAt.getTime()) || typeof parsed.itemId !== 'string' || !ITEM_ID.test(parsed.itemId)) throw new Error()"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 20,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* - FakeAnchorTransport mirrors providers/fake.ts for tests."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 208,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!template) throw new Error('MODULA_DIMON_ANCHOR_CMD is not configured')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 225,
+      "marker": "Fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* Fake transport for tests, in the style of providers/fake.ts: writes"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 225,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* Fake transport for tests, in the style of providers/fake.ts: writes"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 227,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* receipt JSON) with deterministic fake receipt values, or fails when"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 237,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (this.options.fail) throw new Error('Fake DIMON anchor transport failure')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 237,
+      "marker": "Fake",
+      "classification": "implementation-word-review",
+      "excerpt": "if (this.options.fail) throw new Error('Fake DIMON anchor transport failure')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 240,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "asset_id: `asset-fake-${input.eventHash.slice(0, 16)}`,"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 303,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Anchor bundle in ${bundleDir} is incomplete (header/asset/receipt required)`)"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 307,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Anchor bundle header is not cordon-anchor-bundle v1')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 312,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Anchor bundle asset metadata_sha256 does not match the record event hash')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 320,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Anchor bundle receipt is missing chain id, asset id, tx hash or height')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 386,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Stored anchor record does not hash to its event_hash; refusing to submit')"
     },
     {
       "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
@@ -4758,21 +4849,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 689,
+      "line": 700,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 747,
+      "line": 758,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 749,
+      "line": 760,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -5315,6 +5406,97 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isFinite(grantedAt.getTime()) || typeof parsed.itemId !== 'string' || !ITEM_ID.test(parsed.itemId)) throw new Error()"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 20,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* - FakeAnchorTransport mirrors providers/fake.ts for tests."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 208,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!template) throw new Error('MODULA_DIMON_ANCHOR_CMD is not configured')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 225,
+      "marker": "Fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* Fake transport for tests, in the style of providers/fake.ts: writes"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 225,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* Fake transport for tests, in the style of providers/fake.ts: writes"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 227,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* receipt JSON) with deterministic fake receipt values, or fails when"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 237,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (this.options.fail) throw new Error('Fake DIMON anchor transport failure')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 237,
+      "marker": "Fake",
+      "classification": "implementation-word-review",
+      "excerpt": "if (this.options.fail) throw new Error('Fake DIMON anchor transport failure')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 240,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "asset_id: `asset-fake-${input.eventHash.slice(0, 16)}`,"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 303,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Anchor bundle in ${bundleDir} is incomplete (header/asset/receipt required)`)"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 307,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Anchor bundle header is not cordon-anchor-bundle v1')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 312,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Anchor bundle asset metadata_sha256 does not match the record event hash')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 320,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Anchor bundle receipt is missing chain id, asset id, tx hash or height')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/anchors.ts",
+      "line": 386,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Stored anchor record does not hash to its event_hash; refusing to submit')"
     },
     {
       "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",

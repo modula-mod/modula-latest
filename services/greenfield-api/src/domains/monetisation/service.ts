@@ -12,6 +12,7 @@ import {
   MIN_SINGLE_PAYMENT_MINOR,
   type SubscriptionTierConfig,
 } from './config.js'
+import {canonicalFromStoredRecord, MoneyAnchorRecorder, type CanonicalMoneyAnchorRecord} from './anchors.js'
 import {createPaymentProvider} from './providers/index.js'
 import {ProviderError, type PaymentProvider} from './providers/types.js'
 
@@ -75,6 +76,7 @@ const TIP_ADULT_POLICY = {teenAge: 18, youngTeenAge: 16} as const
 export class MonetisationService {
   private readonly provider: PaymentProvider
   private readonly adminHandles: ReadonlySet<string>
+  private readonly anchors: MoneyAnchorRecorder
 
   constructor(
     private readonly db: ModulaDb,
@@ -84,6 +86,7 @@ export class MonetisationService {
   ) {
     this.provider = provider ?? createPaymentProvider(config)
     this.adminHandles = new Set(adminHandles.map(handle => handle.trim().toLowerCase()).filter(Boolean))
+    this.anchors = new MoneyAnchorRecorder(config.anchorEnabled)
   }
 
   // MARK: Status + creator profile
@@ -110,6 +113,50 @@ export class MonetisationService {
       payoutThresholdMinor: this.config.payoutThresholdMinor,
       tiers: this.config.subscriptionTiers,
       balances,
+    }
+  }
+
+  /**
+   * Developer verify read for Money anchors (LINKAGE-DESIGN.md):
+   * the stored canonical record for the latest anchor of an
+   * aggregate, its recomputed event hash and whether it matches, and
+   * the DIMON receipt fields. Gated by the same viewerIsDeveloper
+   * signal as the #629 Money status field — a non-developer viewer
+   * gets FORBIDDEN, exactly like the other dev-gated refusals.
+   */
+  async anchorVerification(accountId: string, aggregateType: string, aggregateId: string) {
+    if (!(await this.viewerIsDeveloper(accountId))) {
+      throw domainError('FORBIDDEN', 'Developer access is required to read Money anchors')
+    }
+    const row = await this.db
+      .selectFrom('greenfield_money_anchors')
+      .selectAll()
+      .where('aggregate_type', '=', aggregateType)
+      .where('aggregate_id', '=', aggregateId)
+      .orderBy('created_at', 'desc')
+      .executeTakeFirst()
+    if (!row) return {found: false, aggregateType, aggregateId}
+    const {eventHash} = canonicalFromStoredRecord(row.record as CanonicalMoneyAnchorRecord)
+    return {
+      found: true,
+      anchorId: row.anchor_id,
+      eventType: row.event_type,
+      aggregateType: row.aggregate_type,
+      aggregateId: row.aggregate_id,
+      record: row.record,
+      eventHash: row.event_hash,
+      recomputedEventHash: eventHash,
+      hashMatches: eventHash === row.event_hash,
+      prevHash: row.prev_hash,
+      status: row.status,
+      dimonChainId: row.dimon_chain_id,
+      dimonAssetId: row.dimon_asset_id,
+      dimonTxHash: row.dimon_tx_hash,
+      dimonHeight: row.dimon_height === null ? null : Number(row.dimon_height),
+      attempts: row.attempts,
+      lastError: row.last_error,
+      createdAt: row.created_at.toISOString(),
+      updatedAt: row.updated_at.toISOString(),
     }
   }
 
@@ -693,6 +740,13 @@ export class MonetisationService {
           source: 'payout', source_reference: `${row.payout_id}:failed`, occurred_at: new Date(), created_at: new Date(),
         }).execute()
         await new AuditRepository(trx).append('creator.payout-failed', {amountMinor: Number(row.amount_minor)}, {type: 'creatorPayout', id: row.payout_id, actorId}, auditContext(context, row.account_id))
+        await this.anchors.record(trx, {
+          eventType: 'creator.payout-failed', aggregateType: 'creatorPayout', aggregateId: row.payout_id,
+          provider: this.provider.id, providerReference: row.provider_reference ?? row.payout_id,
+          amountMinor: Number(row.amount_minor), currency: row.currency,
+          senderAccountId: row.account_id, creatorAccountId: row.account_id,
+          occurredAt: new Date(),
+        })
       })
       return
     }
@@ -712,6 +766,13 @@ export class MonetisationService {
           eventType: 'creator.payout-completed', aggregateType: 'creatorPayout', aggregateId: row.payout_id,
           actorId, accountId: row.account_id, visibility: 'private',
           payload: {payoutId: row.payout_id, amountMinor: Number(row.amount_minor), providerReference: result.providerReference}, context,
+        })
+        await this.anchors.record(trx, {
+          eventType: 'creator.payout-completed', aggregateType: 'creatorPayout', aggregateId: row.payout_id,
+          provider: this.provider.id, providerReference: result.providerReference,
+          amountMinor: Number(row.amount_minor), currency: row.currency,
+          senderAccountId: row.account_id, creatorAccountId: row.account_id,
+          occurredAt: new Date(),
         })
       })
     } catch (error) {
@@ -761,6 +822,13 @@ export class MonetisationService {
         actorId: senderActorId ?? undefined, accountId: tip.creator_account_id, visibility: 'private',
         payload: {tipId}, context,
       })
+      await this.anchors.record(trx, {
+        eventType: 'creator.tip-settled', aggregateType: 'creatorTip', aggregateId: tipId,
+        provider: this.provider.id, providerReference: tip.provider_reference ?? providerReference,
+        amountMinor: gross, currency: tip.currency,
+        senderAccountId: tip.sender_account_id, creatorAccountId: tip.creator_account_id,
+        occurredAt: now,
+      })
       return true
     })
     return {received: true, settled}
@@ -781,6 +849,13 @@ export class MonetisationService {
         eventType: 'creator.gift-settled', aggregateType: 'creatorGift', aggregateId: giftId,
         actorId: senderActorId ?? undefined, accountId: gift.creator_account_id, visibility: 'internal',
         payload: {giftId}, context,
+      })
+      await this.anchors.record(trx, {
+        eventType: 'creator.gift-settled', aggregateType: 'creatorGift', aggregateId: giftId,
+        provider: this.provider.id, providerReference: gift.provider_reference ?? providerReference,
+        amountMinor: gross, currency: gift.currency,
+        senderAccountId: gift.sender_account_id, creatorAccountId: gift.creator_account_id,
+        occurredAt: now,
       })
       return true
     })
@@ -844,6 +919,10 @@ export class MonetisationService {
       const tip = await trx.selectFrom('greenfield_creator_tips').selectAll().where('provider_reference', '=', paymentIntent).forUpdate().executeTakeFirst()
       if (tip && tip.status === 'settled') {
         return this.applyProRataRefund(trx, {
+          eventType: 'creator.tip-refunded',
+          aggregateType: 'creatorTip',
+          aggregateId: tip.tip_id,
+          senderAccountId: tip.sender_account_id,
           accountId: tip.creator_account_id,
           grossMinor: Number(tip.amount_minor),
           currency: tip.currency,
@@ -860,6 +939,10 @@ export class MonetisationService {
       const gift = await trx.selectFrom('greenfield_creator_gifts').selectAll().where('provider_reference', '=', paymentIntent).forUpdate().executeTakeFirst()
       if (gift && gift.status === 'settled') {
         return this.applyProRataRefund(trx, {
+          eventType: 'creator.gift-refunded',
+          aggregateType: 'creatorGift',
+          aggregateId: gift.gift_id,
+          senderAccountId: gift.sender_account_id,
           accountId: gift.creator_account_id,
           grossMinor: Number(gift.amount_minor),
           currency: gift.currency,
@@ -901,6 +984,10 @@ export class MonetisationService {
   private async applyProRataRefund(
     trx: DbTransaction,
     input: {
+      eventType: string
+      aggregateType: string
+      aggregateId: string
+      senderAccountId: string
       accountId: string
       grossMinor: number
       currency: string
@@ -944,6 +1031,15 @@ export class MonetisationService {
     if (input.amountRefunded >= input.grossMinor) {
       await input.markFullyRefunded(now)
       changed = true
+    }
+    if (changed) {
+      await this.anchors.record(trx, {
+        eventType: input.eventType, aggregateType: input.aggregateType, aggregateId: input.aggregateId,
+        provider: this.provider.id, providerReference: input.paymentIntent,
+        amountMinor: refundedGross, currency: input.currency,
+        senderAccountId: input.senderAccountId, creatorAccountId: input.accountId,
+        occurredAt: now,
+      })
     }
     return changed
   }

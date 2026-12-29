@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "dc5e86a7cb5c1c9dd34b30a31acb775e87639796",
-    "migrationTip": "202_community_rules_search_feedback_declared_labels",
-    "migrationCount": 202,
+    "migrationTip": "203_money_anchors",
+    "migrationCount": 203,
     "counts": {
-      "tables": 616,
+      "tables": 617,
       "byPrivacy": {
         "public": 110,
-        "account-private": 303,
+        "account-private": 304,
         "secret": 32,
         "internal": 171
       },
       "byReplication": {
         "replicable": 169,
         "metadata-only": 94,
-        "non-replicable": 353
+        "non-replicable": 354
       },
       "byWriter": {
-        "greenfield-api": 480,
+        "greenfield-api": 481,
         "greenfield-worker": 27,
         "api+worker": 70,
         "system": 39
@@ -51,7 +51,7 @@
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 114,
+        "social": 115,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -4860,6 +4860,19 @@
       "replication": "replicable",
       "classificationRule": "R-moliboo-general",
       "classificationSource": "override"
+    },
+    {
+      "table": "greenfield_money_anchors",
+      "introducedIn": "203_money_anchors.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-money-anchors",
+      "classificationSource": "rule",
+      "notes": "Money x DIMON anchor records (migration 203): canonical Money event records with SHA-256 commitments only; the digest is anchored on the DIMON devnet, the records themselves are private money records that stay on the home node."
     },
     {
       "table": "greenfield_mps_ingestions",

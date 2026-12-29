@@ -551,6 +551,7 @@ This matrix distinguishes transport reachability from application authorization.
 | DELETE | `/v1/creator/subscriptions/:subscriptionId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/domains/monetisation/routes.ts:121` |
 | GET | `/v1/creator/tips` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/domains/monetisation/routes.ts:116` |
 | POST | `/v1/creator/tips` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/domains/monetisation/routes.ts:115` |
+| GET | `/v1/dev/money/anchors/:aggregateType/:aggregateId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/domains/monetisation/routes.ts:127` |
 | POST | `/v1/developer/agreements/:agreementId/:version/accept` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/developers/routes.ts:52` |
 | GET | `/v1/developer/board` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/developers/routes.ts:43` |
 | PUT | `/v1/developer/gubic/games/:gameId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/developers/routes.ts:81` |

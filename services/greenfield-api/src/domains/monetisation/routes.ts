@@ -121,6 +121,20 @@ export async function registerMonetisationRoutes(
   app.delete('/v1/creator/subscriptions/:subscriptionId', routeConfig.writeConfig, action((auth, request) => service.cancelSubscription(auth.accountId, (request.params as {subscriptionId: string}).subscriptionId, request.body ?? {}, context(request)), {mutation: true}))
 
   app.post('/v1/creator/payouts', routeConfig.writeConfig, action((auth, request) => service.requestPayout(auth.accountId, request.body ?? {}, context(request)), {mutation: true, status: 201}))
+  // Money x DIMON anchor verification (developer-gated inside the
+  // service via the #629 viewerIsDeveloper signal; non-developers get
+  // FORBIDDEN).
+  app.get(
+    '/v1/dev/money/anchors/:aggregateType/:aggregateId',
+    routeConfig.profileConfig,
+    action((auth, request) =>
+      service.anchorVerification(
+        auth.accountId,
+        (request.params as {aggregateType: string}).aggregateType,
+        (request.params as {aggregateId: string}).aggregateId,
+      ),
+    ),
+  )
   // GET /v1/creator/payouts stays in settings-v2 (the ledger view);
   // it is extended there with payout requests, the threshold and the
   // provider status, so the ledger read has exactly one owner.

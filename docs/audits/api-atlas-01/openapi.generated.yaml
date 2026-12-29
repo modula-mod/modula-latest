@@ -16331,6 +16331,44 @@
         ]
       }
     },
+    "/v1/dev/money/anchors/{aggregateType}/{aggregateId}": {
+      "get": {
+        "operationId": "get_v1_dev_money_anchors_aggregateType_aggregateId",
+        "summary": "Platform: GET /v1/dev/money/anchors/:aggregateType/:aggregateId",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "aggregateType",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          },
+          {
+            "name": "aggregateId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:127",
+        "x-modula-auth": "greenfield bearer access session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/developer/agreements/{agreementId}/{version}/accept": {
       "post": {
         "operationId": "post_v1_developer_agreements_agreementId_version_accept",

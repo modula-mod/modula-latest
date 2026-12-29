@@ -426,6 +426,13 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** Money x DIMON anchoring (migration 203). Off by default; when on, final Money events write anchor rows inside the settlement transaction. */
+  MODULA_MONEY_ANCHOR_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** DIMON anchor transport command template for the Money anchor submitter (the sibling track's dimon-anchor.sh). Env only; unset = the submitter refuses to run. */
+  MODULA_DIMON_ANCHOR_CMD: z.string().optional(),
   /** QA-only membership fixture assignments. Refused in production. */
   MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED: z
     .string()
@@ -472,6 +479,10 @@ export type RegistrationMode = 'open' | 'invite-only' | 'closed'
 export type MonetisationConfig = {
   enabled: boolean
   sandbox: boolean
+  /** Money x DIMON anchor recording (migration 203). Default false: no anchor rows, no behaviour change. */
+  anchorEnabled: boolean
+  /** DIMON anchor transport command template (MODULA_DIMON_ANCHOR_CMD), or null when unconfigured. */
+  dimonAnchorCmd: string | null
   provider: 'stripe'
   currency: string
   creatorShare: number
@@ -1281,6 +1292,8 @@ function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig 
   return {
     enabled: raw.MODULA_MONETISATION_ENABLED === true,
     sandbox,
+    anchorEnabled: raw.MODULA_MONEY_ANCHOR_ENABLED === true,
+    dimonAnchorCmd: raw.MODULA_DIMON_ANCHOR_CMD ?? null,
     provider,
     currency,
     creatorShare: parseShare(raw.MODULA_MONETISATION_CREATOR_SHARE, 'MODULA_MONETISATION_CREATOR_SHARE', DEFAULT_CREATOR_SHARE),

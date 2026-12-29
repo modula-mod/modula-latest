@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T23:33:25.718Z",
+  "capturedAt": "2026-12-29T13:48:08.114Z",
   "source": {
-    "branch": "local/gf-578-1228",
-    "headAtCapture": "9ce369f9c60930ff8c0a07628dd095fb32c9373a",
+    "branch": "feat/money-dimon-anchor-1229",
+    "headAtCapture": "ad34aafa8b1da5ff796d24ed8bc9078e07f0246f",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "978d5e5e39df8fdc9e1e75795db9e540d21bdd874d32d1059d88816875a983dd"
+    "apiSourceSha256": "42b55df478095e60208a23cf2c7934e1976365dabb4687e9395b62d50348ea85"
   },
   "runtimeRoutes": [
     {
@@ -35204,6 +35204,24 @@
       "method": "POST",
       "url": "/v1/creator/payouts",
       "path": "/v1/creator/payouts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/dev/money/anchors/:aggregateType/:aggregateId",
+      "path": "/v1/dev/money/anchors/:aggregateType/:aggregateId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/dev/money/anchors/:aggregateType/:aggregateId",
+      "path": "/v1/dev/money/anchors/:aggregateType/:aggregateId",
       "prefix": "",
       "schema": null,
       "config": null,
