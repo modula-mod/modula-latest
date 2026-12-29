@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T23:33:25.718Z",
+  "capturedAt": "2026-12-29T18:17:06.262Z",
   "source": {
-    "branch": "local/gf-578-1228",
-    "headAtCapture": "9ce369f9c60930ff8c0a07628dd095fb32c9373a",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "978d5e5e39df8fdc9e1e75795db9e540d21bdd874d32d1059d88816875a983dd"
+    "branch": "local/money-failclosed-merge-1229",
+    "headAtCapture": "9719ca23972c051e7fd6d8583320bb8aa1ab3608",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "95f660fe01bb7ee03a66ad083b6aeb69c6a30b2551ea97ce708db3d6b78d089d"
   },
   "runtimeRoutes": [
     {

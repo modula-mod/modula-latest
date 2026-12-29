@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-28T23:33:25.718Z for branch `local/gf-578-1228`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-29T18:17:06.262Z for branch `local/money-failclosed-merge-1229`; this does not claim deployment.
 
 - Runtime method routes: 2062
 - Application routes: 1461
@@ -570,17 +570,17 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/conversations/unread` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:172` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/creator/impressions` | AUTHENTICATED | none | `services/greenfield-api/src/settings-v2/routes.ts:67` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/creator/insights` | AUTHENTICATED | none | `services/greenfield-api/src/settings-v2/routes.ts:66` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/creator/monetisation` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:105` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/creator/monetisation/enable` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:106` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/creator/payout-account` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:107` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/creator/monetisation` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:112` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/creator/monetisation/enable` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:113` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/creator/payout-account` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:114` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/creator/payouts` | AUTHENTICATED | none | `services/greenfield-api/src/settings-v2/routes.ts:68` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/creator/payouts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:123` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/creator/subscribers` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:120` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/creator/subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:119` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/creator/subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:118` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/creator/subscriptions/:subscriptionId` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:121` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/creator/tips` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:116` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/creator/tips` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:115` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/creator/payouts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:130` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/creator/subscribers` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:127` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/creator/subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:126` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/creator/subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:125` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/creator/subscriptions/:subscriptionId` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:128` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/creator/tips` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:123` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/creator/tips` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:122` | candidate-registered-not-production-probed |
 | Developer | POST | `/v1/developer/agreements/:agreementId/:version/accept` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:52` | candidate-registered-not-production-probed |
 | Developer | GET | `/v1/developer/board` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:43` | candidate-registered-not-production-probed |
 | Developer | PUT | `/v1/developer/gubic/games/:gameId` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:81` | candidate-registered-not-production-probed |
@@ -714,7 +714,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/gifs/search` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-composer-routes.ts:36` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gifs/status` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-composer-routes.ts:21` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gifs/trending` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-composer-routes.ts:26` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:108` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:115` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/groups` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:472` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/groups/:id` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:484` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/groups/:id` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:495` | candidate-registered-not-production-probed |
@@ -891,7 +891,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/live/streams/:id/token` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-live-routes.ts:202` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/live/streams/:id/unban` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-live-routes.ts:389` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/live/streams/:id/viewers` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-live-routes.ts:256` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/live/streams/:streamId/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:113` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/live/streams/:streamId/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:120` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/affiliation-invites` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-company-pages-routes.ts:122` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/affiliations` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-company-pages-routes.ts:124` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/affiliations` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-company-pages-routes.ts:120` | candidate-registered-not-production-probed |
@@ -1256,8 +1256,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Posts | POST | `/v1/posts/:postId/community-notes` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2922` | candidate-registered-not-production-probed |
 | Posts | GET | `/v1/posts/:postId/community-notes/display` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2953` | candidate-registered-not-production-probed |
 | Posts | GET | `/v1/posts/:postId/edits` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-post-composer-routes.ts:229` | candidate-registered-not-production-probed |
-| Posts | GET | `/v1/posts/:postId/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:111` | candidate-registered-not-production-probed |
-| Posts | POST | `/v1/posts/:postId/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:110` | candidate-registered-not-production-probed |
+| Posts | GET | `/v1/posts/:postId/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:118` | candidate-registered-not-production-probed |
+| Posts | POST | `/v1/posts/:postId/gifts` | AUTHENTICATED | none | `services/greenfield-api/src/domains/monetisation/routes.ts:117` | candidate-registered-not-production-probed |
 | Reactions | DELETE | `/v1/posts/:postId/like` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2342` | candidate-registered-not-production-probed |
 | Reactions | POST | `/v1/posts/:postId/like` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2342` | candidate-registered-not-production-probed |
 | Posts | GET | `/v1/posts/:postId/link-context` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:330` | candidate-registered-not-production-probed |
@@ -27770,7 +27770,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/monetisation`
 - Public URL: `https://api.modula.digital/v1/creator/monetisation`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:105`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:112`
 - Handler: inline
 - Controller/service calls: `service.status`
 - Authentication: greenfield bearer access session
@@ -27819,7 +27819,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/monetisation/enable`
 - Public URL: `https://api.modula.digital/v1/creator/monetisation/enable`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:106`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:113`
 - Handler: inline
 - Controller/service calls: `service.enableCreator`
 - Authentication: greenfield bearer access session
@@ -27868,7 +27868,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/payout-account`
 - Public URL: `https://api.modula.digital/v1/creator/payout-account`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:107`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:114`
 - Handler: inline
 - Controller/service calls: `service.setPayoutAccount`
 - Authentication: greenfield bearer access session
@@ -27966,7 +27966,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/payouts`
 - Public URL: `https://api.modula.digital/v1/creator/payouts`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:123`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:130`
 - Handler: inline
 - Controller/service calls: `service.requestPayout`
 - Authentication: greenfield bearer access session
@@ -28015,7 +28015,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/subscribers`
 - Public URL: `https://api.modula.digital/v1/creator/subscribers`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:120`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:127`
 - Handler: inline
 - Controller/service calls: `service.listSubscribers`
 - Authentication: greenfield bearer access session
@@ -28064,7 +28064,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/subscriptions`
 - Public URL: `https://api.modula.digital/v1/creator/subscriptions`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:119`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:126`
 - Handler: inline
 - Controller/service calls: `service.listSubscriptions`
 - Authentication: greenfield bearer access session
@@ -28113,7 +28113,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/subscriptions`
 - Public URL: `https://api.modula.digital/v1/creator/subscriptions`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:118`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:125`
 - Handler: inline
 - Controller/service calls: `service.createSubscription`
 - Authentication: greenfield bearer access session
@@ -28162,7 +28162,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/subscriptions/:subscriptionId`
 - Public URL: `https://api.modula.digital/v1/creator/subscriptions/:subscriptionId`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:121`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:128`
 - Handler: inline
 - Controller/service calls: `service.cancelSubscription`
 - Authentication: greenfield bearer access session
@@ -28211,7 +28211,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/tips`
 - Public URL: `https://api.modula.digital/v1/creator/tips`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:116`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:123`
 - Handler: inline
 - Controller/service calls: `service.listTips`
 - Authentication: greenfield bearer access session
@@ -28260,7 +28260,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/creator/tips`
 - Public URL: `https://api.modula.digital/v1/creator/tips`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:115`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:122`
 - Handler: inline
 - Controller/service calls: `service.sendTip`
 - Authentication: greenfield bearer access session
@@ -34826,7 +34826,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/gifts`
 - Public URL: `https://api.modula.digital/v1/gifts`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:108`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:115`
 - Handler: inline
 - Controller/service calls: `service.giftCatalogue`
 - Authentication: greenfield bearer access session
@@ -43499,7 +43499,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/live/streams/:streamId/gifts`
 - Public URL: `https://api.modula.digital/v1/live/streams/:streamId/gifts`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:113`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:120`
 - Handler: inline
 - Controller/service calls: `service.sendStreamGift`
 - Authentication: greenfield bearer access session
@@ -61384,7 +61384,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/posts/:postId/gifts`
 - Public URL: `https://api.modula.digital/v1/posts/:postId/gifts`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:111`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:118`
 - Handler: inline
 - Controller/service calls: `service.listPostGifts`
 - Authentication: greenfield bearer access session
@@ -61433,7 +61433,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/posts/:postId/gifts`
 - Public URL: `https://api.modula.digital/v1/posts/:postId/gifts`
 - API version: v1
-- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:110`
+- Source file: `services/greenfield-api/src/domains/monetisation/routes.ts:117`
 - Handler: inline
 - Controller/service calls: `service.sendPostGift`
 - Authentication: greenfield bearer access session

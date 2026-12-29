@@ -16068,7 +16068,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:105",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:112",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16093,7 +16093,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:106",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:113",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16118,7 +16118,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:107",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:114",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16166,7 +16166,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:123",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:130",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16191,7 +16191,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:120",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:127",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16216,7 +16216,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:119",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:126",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16239,7 +16239,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:118",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:125",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16271,7 +16271,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:121",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:128",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16296,7 +16296,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:116",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:123",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16319,7 +16319,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:115",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:122",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -20185,7 +20185,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:108",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:115",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -25347,7 +25347,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:113",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:120",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -36549,7 +36549,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:111",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:118",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -36579,7 +36579,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:110",
+        "x-modula-source": "services/greenfield-api/src/domains/monetisation/routes.ts:117",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
