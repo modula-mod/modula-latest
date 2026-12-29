@@ -125,9 +125,41 @@ export function canonicalFromStoredRecord(record: CanonicalMoneyAnchorRecord): {
   return {canonical, eventHash: sha256Hex(canonical)}
 }
 
-/** The on-chain edition label for an anchor (the only non-digest value that leaves Greenfield). */
+/** The full descriptive label for an anchor. This is the label the
+ * bundle header carries (and verification reads) — it is NOT the
+ * on-chain edition: for a UUID aggregateId it is ~66 chars, so
+ * prefixing it for the chain would exceed DIMON's edition limit. */
 export function anchorLabel(input: {aggregateType: string; aggregateId: string; eventHash: string}): string {
   return `money-${input.aggregateType}-${input.aggregateId}-${input.eventHash.slice(0, 12)}`
+}
+
+export const ANCHOR_EDITION_PREFIX = 'cordon-anchor:'
+/** dimond's mempool rejects editions over this many printable characters. */
+export const DIMON_EDITION_MAX_LENGTH = 64
+
+/**
+ * The on-chain edition actually submitted to DIMON, prefix included.
+ * Deliberately built only from the event-hash prefix — never from the
+ * aggregate id — so its length is constant (32 chars:
+ * 'cordon-anchor:' 14 + 'money-' 6 + 12 hash chars) and always within
+ * DIMON's 64-char edition limit, for any aggregateId. The full
+ * descriptive label stays in the bundle header (see anchorLabel),
+ * which is what verification checks. Throws if a future change ever
+ * pushes the edition past the limit, rather than letting dimond's
+ * mempool reject it at submit time.
+ */
+export function anchorEdition(input: {eventHash: string}): string {
+  const edition = `${ANCHOR_EDITION_PREFIX}money-${input.eventHash.slice(0, 12)}`
+  if (edition.length > DIMON_EDITION_MAX_LENGTH) {
+    throw new Error(`Anchor edition exceeds DIMON's ${DIMON_EDITION_MAX_LENGTH}-character edition limit`)
+  }
+  return edition
+}
+
+/** The edition a transport must submit for an input: the caller's
+ * explicit edition when given, else the derived short edition. */
+export function resolveAnchorEdition(input: AnchorTransportInput): string {
+  return input.edition ?? anchorEdition(input)
 }
 
 /**
@@ -179,8 +211,14 @@ export class MoneyAnchorRecorder {
 export type AnchorTransportInput = {
   /** Path of the file holding the canonical record bytes. */
   recordPath: string
-  /** The cordon-anchor edition label (without the `cordon-anchor:` prefix the transport adds). */
+  /** The full descriptive label (anchorLabel). Bundle-header material
+   * only — a transport must never submit this as the on-chain edition. */
   label: string
+  /** The exact on-chain edition to submit, `cordon-anchor:` prefix
+   * included (anchorEdition). Optional for direct callers: transports
+   * fall back to resolveAnchorEdition, which derives it from the
+   * event hash. Always within DIMON's 64-char edition limit. */
+  edition?: string
   /** Directory the transport must fill with the cordon-anchor-bundle v1 outputs. */
   bundleDir: string
   eventHash: string
@@ -197,8 +235,10 @@ function shellQuote(value: string): string {
 /**
  * The real transport: runs MODULA_DIMON_ANCHOR_CMD, a shell command
  * template for the sibling track's dimon-anchor.sh. The template may
- * use {record}, {label} and {bundle} placeholders; without
- * placeholders the three values are appended as quoted arguments.
+ * use {record}, {label}, {edition} and {bundle} placeholders ({edition}
+ * is the short on-chain edition to submit; {label} is the full
+ * descriptive label for the bundle header); without placeholders the
+ * record, label and bundle values are appended as quoted arguments.
  */
 export class ShellAnchorTransport implements AnchorTransport {
   constructor(private readonly commandTemplate: string) {}
@@ -210,6 +250,7 @@ export class ShellAnchorTransport implements AnchorTransport {
       ? template
           .replaceAll('{record}', shellQuote(input.recordPath))
           .replaceAll('{label}', shellQuote(input.label))
+          .replaceAll('{edition}', shellQuote(resolveAnchorEdition(input)))
           .replaceAll('{bundle}', shellQuote(input.bundleDir))
       : `${template} ${shellQuote(input.recordPath)} ${shellQuote(input.label)} ${shellQuote(input.bundleDir)}`
     await new Promise<void>((resolve, reject) => {
@@ -240,7 +281,7 @@ export class FakeAnchorTransport implements AnchorTransport {
       asset_id: `asset-fake-${input.eventHash.slice(0, 16)}`,
       chain_id: 'dimon-devnet-anchor-1',
       metadata_sha256: input.eventHash,
-      edition: `cordon-anchor:${input.label}`,
+      edition: resolveAnchorEdition(input),
       tx_hash: `txfake${input.eventHash.slice(0, 26)}`,
       height: 4242,
     }
@@ -276,9 +317,23 @@ function pickString(sources: Array<Record<string, unknown>>, keys: string[]): st
   return null
 }
 
+/** Like pickString, but also accepts finite numbers, normalised to
+ * their decimal string. dimond's raw receipt carries asset_id as a
+ * JSON number (e.g. 4), not a string. */
+function pickId(sources: Array<Record<string, unknown>>, keys: string[]): string | null {
+  for (const source of sources) {
+    for (const key of keys) {
+      const value = source[key]
+      if (typeof value === 'string' && value.length > 0) return value
+      if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+    }
+  }
+  return null
+}
+
 function pickHeight(sources: Array<Record<string, unknown>>): number | null {
   for (const source of sources) {
-    for (const key of ['height', 'block_height', 'blockHeight']) {
+    for (const key of ['height', 'block_height', 'blockHeight', 'created_height']) {
       const value = source[key]
       if (typeof value === 'number' && Number.isFinite(value)) return value
       if (typeof value === 'string' && /^\d+$/.test(value)) return Number(value)
@@ -311,10 +366,25 @@ export async function parseAnchorBundle(bundleDir: string, expectedEventHash: st
   if (asset.metadata_sha256 !== expectedEventHash) {
     throw new Error('Anchor bundle asset metadata_sha256 does not match the record event hash')
   }
-  const sources = [receipt, asset]
+  // Fallback source: the header's own `key value` lines (chain_id,
+  // height, asset_id). A bundle whose receipt is dimond's raw receipt
+  // (receipt-raw.json) carries no chain_id in the receipt or the
+  // asset — the header is where it lives.
+  const headerFields: Record<string, unknown> = {}
+  for (const line of header.split('\n').slice(1)) {
+    const match = /^([a-z_]+)\s+(\S+)$/.exec(line.trim())
+    const key = match?.[1]
+    const value = match?.[2]
+    if (key && value && ['chain_id', 'asset_id', 'height'].includes(key)) headerFields[key] = value
+  }
+  const sources = [receipt, asset, headerFields]
   const chainId = pickString(sources, ['chain_id', 'chainId'])
-  const assetId = pickString(sources, ['asset_id', 'assetId', 'id'])
-  const txHash = pickString(sources, ['tx_hash', 'txHash', 'txid', 'transaction_hash'])
+  // dimond's raw receipt: asset_id is a NUMBER; the normalised bundle
+  // receipt carries it as a string. Accept both (pickId).
+  const assetId = pickId(sources, ['asset_id', 'assetId', 'id'])
+  // dimond's raw receipt names the tx hash tx_id; the normalised
+  // bundle receipt renames it tx_hash. Accept both.
+  const txHash = pickString(sources, ['tx_hash', 'txHash', 'tx_id', 'txid', 'transaction_hash'])
   const height = pickHeight(sources)
   if (!chainId || !assetId || !txHash || height === null) {
     throw new Error('Anchor bundle receipt is missing chain id, asset id, tx hash or height')
@@ -386,6 +456,7 @@ export class MoneyAnchorSubmitter {
       throw new Error('Stored anchor record does not hash to its event_hash; refusing to submit')
     }
     const label = anchorLabel({aggregateType: row.aggregate_type, aggregateId: row.aggregate_id, eventHash})
+    const edition = anchorEdition({eventHash})
     const bundleDir = join(this.stagingRoot, row.anchor_id)
     await mkdir(bundleDir, {recursive: true})
     const recordPath = join(bundleDir, 'record.json')
@@ -395,7 +466,7 @@ export class MoneyAnchorSubmitter {
       .set({status: 'submitted', updated_at: new Date()})
       .where('anchor_id', '=', row.anchor_id)
       .execute()
-    await this.transport.anchor({recordPath, label, bundleDir, eventHash})
+    await this.transport.anchor({recordPath, label, edition, bundleDir, eventHash})
     const receipt = await parseAnchorBundle(bundleDir, eventHash)
     await this.db
       .updateTable('greenfield_money_anchors')
