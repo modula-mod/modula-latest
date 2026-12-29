@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-29T17:10:48.971Z",
+  "capturedAt": "2026-12-29T18:17:06.262Z",
   "source": {
-    "branch": "feature/studio-packages-20261229",
-    "headAtCapture": "2415829866a21cbd53a1381f89bdfe6d54b968b8",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "e77b2a5b6a3160a8afdc689f30b5b18d12b9da46e5ae9cded3b77bc41dcbba44"
+    "branch": "local/money-failclosed-merge-1229",
+    "headAtCapture": "9719ca23972c051e7fd6d8583320bb8aa1ab3608",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "95f660fe01bb7ee03a66ad083b6aeb69c6a30b2551ea97ce708db3d6b78d089d"
   },
   "runtimeRoutes": [
     {
@@ -30505,24 +30505,6 @@
       "method": "POST",
       "url": "/v1/admin/signing/grants/:grantId/revoke",
       "path": "/v1/admin/signing/grants/:grantId/revoke",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/publisher/studio/prepare",
-      "path": "/v1/publisher/studio/prepare",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/publisher/studio/submit",
-      "path": "/v1/publisher/studio/submit",
       "prefix": "",
       "schema": null,
       "config": null,
