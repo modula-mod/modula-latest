@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-24T01:50:07.315Z",
+  "capturedAt": "2026-12-31T15:51:50.693Z",
   "source": {
-    "branch": "feat/x499-teach-moliboo-1215",
-    "headAtCapture": "95e4e30bb591379f1520e8227b94eeab8d6530e6",
+    "branch": "feat/forge-generator-overhaul-1214",
+    "headAtCapture": "153cfb67bd5e04d5beb8b152d6c6515a8db61613",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "2365e4db53e1a9b06d3d41e8046d54f329c3fabe70b33a2c22875c6a984470a9"
+    "apiSourceSha256": "bcd9efb67074f065a1f9efc19e1ebd6dc7939996c3768cd8f2df4fd4e60fddee"
   },
   "runtimeRoutes": [
     {
@@ -17,6 +17,24 @@
       "schema": {
         "hide": true
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/storage-summary",
+      "path": "/v1/me/storage-summary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/storage-summary",
+      "path": "/v1/me/storage-summary",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -950,6 +968,134 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/communities/:communityId/membership-requests/:actorId",
+      "path": "/v1/communities/:communityId/membership-requests/:actorId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId",
+            "actorId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decision",
+            "expectedVersion"
+          ],
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "declined"
+              ]
+            },
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }
@@ -2356,6 +2502,202 @@
     },
     {
       "method": "GET",
+      "url": "/v1/communities/:communityId/about",
+      "path": "/v1/communities/:communityId/about",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/about",
+      "path": "/v1/communities/:communityId/about",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/communities/:communityId/rules",
+      "path": "/v1/communities/:communityId/rules",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rules"
+          ],
+          "properties": {
+            "rules": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/search/relevance-feedback",
+      "path": "/v1/search/relevance-feedback",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "query",
+            "entityType",
+            "entityId",
+            "relevant"
+          ],
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "entityType": {
+              "type": "string",
+              "enum": [
+                "post",
+                "profile",
+                "module",
+                "module-release"
+              ]
+            },
+            "entityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "relevant": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/search/relevance-feedback",
+      "path": "/v1/search/relevance-feedback",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/identities/me/declared-label",
+      "path": "/v1/identities/me/declared-label",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "enum": [
+                "fan",
+                "parody"
+              ]
+            },
+            "subject": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/identities/me/declared-label",
+      "path": "/v1/identities/me/declared-label",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/me/collections",
       "path": "/v1/me/collections",
       "prefix": "",
@@ -2889,7 +3231,7 @@
             },
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -2951,6 +3293,65 @@
             },
             "publishToAtproto": {
               "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -3037,7 +3438,7 @@
             },
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -3099,6 +3500,68 @@
             },
             "publishToAtproto": {
               "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -5029,7 +5492,7 @@
           "properties": {
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -5092,6 +5555,49 @@
             "publishToAtproto": {
               "type": "boolean"
             },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
             "publishAt": {
               "type": "string",
               "format": "date-time"
@@ -5099,6 +5605,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -5252,7 +5774,7 @@
           "properties": {
             "text": {
               "type": "string",
-              "maxLength": 5000
+              "maxLength": 10000
             },
             "feed": {
               "type": "string",
@@ -5315,6 +5837,52 @@
             "publishToAtproto": {
               "type": "boolean"
             },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "long"
+              ]
+            },
+            "article": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "body"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 280
+                },
+                "headerImageAttachmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "body": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
             "publishAt": {
               "type": "string",
               "format": "date-time"
@@ -5322,6 +5890,22 @@
             "idempotencyKey": {
               "type": "string",
               "maxLength": 200
+            },
+            "disclosures": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aiMade",
+                "paidPartnership"
+              ],
+              "properties": {
+                "aiMade": {
+                  "type": "boolean"
+                },
+                "paidPartnership": {
+                  "type": "boolean"
+                }
+              }
             },
             "expectedVersion": {
               "type": "integer",
@@ -7640,6 +8224,69 @@
     },
     {
       "method": "POST",
+      "url": "/v1/intelligence/gaia/query",
+      "path": "/v1/intelligence/gaia/query",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/gaia/memory",
+      "path": "/v1/intelligence/gaia/memory",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/gaia/memory",
+      "path": "/v1/intelligence/gaia/memory",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/intelligence/gaia/memory/:kind/:key",
+      "path": "/v1/intelligence/gaia/memory/:kind/:key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/intelligence/missions",
       "path": "/v1/intelligence/missions",
       "prefix": "",
@@ -7750,6 +8397,24 @@
       "method": "HEAD",
       "url": "/v1/intelligence/missions/:missionId/decisions",
       "path": "/v1/intelligence/missions/:missionId/decisions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/missions/:missionId/plan-claims",
+      "path": "/v1/intelligence/missions/:missionId/plan-claims",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -8012,6 +8677,15 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "path": "/v1/intelligence/nodus/kaizen/gate/evaluate",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -8631,6 +9305,79 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 2000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/knowledge/pipeline",
+      "path": "/v1/intelligence/knowledge/pipeline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/knowledge/pipeline/:runId",
+      "path": "/v1/intelligence/knowledge/pipeline/:runId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runId"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/knowledge/pipeline/:runId",
+      "path": "/v1/intelligence/knowledge/pipeline/:runId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runId"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
             }
           }
         }
@@ -10445,6 +11192,15 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web",
+      "path": "/v1/sessions/web",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/email-code/request",
       "path": "/v1/sessions/email-code/request",
       "prefix": "",
@@ -10463,8 +11219,26 @@
     },
     {
       "method": "POST",
+      "url": "/v1/sessions/web/email-code",
+      "path": "/v1/sessions/web/email-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/sessions/recovery-code",
       "path": "/v1/sessions/recovery-code",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/recovery-code",
+      "path": "/v1/sessions/web/recovery-code",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10483,6 +11257,15 @@
       "method": "POST",
       "url": "/v1/sessions/passkey",
       "path": "/v1/sessions/passkey",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/passkey",
+      "path": "/v1/sessions/web/passkey",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10510,6 +11293,24 @@
       "method": "POST",
       "url": "/v1/sessions/refresh",
       "path": "/v1/sessions/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/sessions/web/refresh",
+      "path": "/v1/sessions/web/refresh",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/sessions/web/current",
+      "path": "/v1/sessions/web/current",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -11579,6 +12380,33 @@
     },
     {
       "method": "GET",
+      "url": "/v1/channels/:channelId/notification-preference",
+      "path": "/v1/channels/:channelId/notification-preference",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/channels/:channelId/notification-preference",
+      "path": "/v1/channels/:channelId/notification-preference",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/channels/:channelId/notification-preference",
+      "path": "/v1/channels/:channelId/notification-preference",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/channels/:channelId/messages",
       "path": "/v1/channels/:channelId/messages",
       "prefix": "",
@@ -11615,8 +12443,35 @@
     },
     {
       "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/channels/:channelId/messages/:messageId/pin",
+      "path": "/v1/channels/:channelId/messages/:messageId/pin",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
       "url": "/v1/channels/:channelId/messages/:messageId/react",
       "path": "/v1/channels/:channelId/messages/:messageId/react",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/view",
+      "path": "/v1/channels/:channelId/messages/:messageId/view",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -11833,6 +12688,96 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId/article",
       "path": "/v1/posts/:postId/article",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/articles",
+      "path": "/v1/articles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/article-series",
+      "path": "/v1/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/article-series/:seriesId",
+      "path": "/v1/article-series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/article-series/:seriesId/items",
+      "path": "/v1/article-series/:seriesId/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/article-series",
+      "path": "/v1/profiles/:handle/article-series",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -16914,6 +17859,549 @@
       "handler": ""
     },
     {
+      "method": "POST",
+      "url": "/v1/calls/links",
+      "path": "/v1/calls/links",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/calls/links",
+      "path": "/v1/calls/links",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/calls/links",
+      "path": "/v1/calls/links",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/calls/links/resolve",
+      "path": "/v1/calls/links/resolve",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/calls/links/join",
+      "path": "/v1/calls/links/join",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/calls/links/:linkId",
+      "path": "/v1/calls/links/:linkId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "linkId"
+          ],
+          "properties": {
+            "linkId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/calls/links/:linkId/rotate",
+      "path": "/v1/calls/links/:linkId/rotate",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "linkId"
+          ],
+          "properties": {
+            "linkId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/calls/links/:linkId",
+      "path": "/v1/calls/links/:linkId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "linkId"
+          ],
+          "properties": {
+            "linkId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/calls/links/:linkId/lobby",
+      "path": "/v1/calls/links/:linkId/lobby",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "linkId"
+          ],
+          "properties": {
+            "linkId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/calls/links/:linkId/lobby",
+      "path": "/v1/calls/links/:linkId/lobby",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "linkId"
+          ],
+          "properties": {
+            "linkId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/calls/links/:linkId/access/:actorId",
+      "path": "/v1/calls/links/:linkId/access/:actorId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "linkId",
+            "actorId"
+          ],
+          "properties": {
+            "linkId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/checklists",
+      "path": "/v1/conversations/:id/checklists",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist/history",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist/history",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist/history",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist/history",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist/items",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist/items",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist/items/:itemId/tick",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist/items/:itemId/tick",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId",
+            "itemId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist/items/:itemId",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist/items/:itemId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId",
+            "itemId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist/items/:itemId",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist/items/:itemId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId",
+            "itemId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/messages/:messageId/checklist/items/:itemId/replies",
+      "path": "/v1/conversations/:id/messages/:messageId/checklist/items/:itemId/replies",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "messageId",
+            "itemId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "GET",
       "url": "/v1/live/capabilities",
       "path": "/v1/live/capabilities",
@@ -18884,6 +20372,1326 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/admin/registry/modules",
+      "path": "/v1/admin/registry/modules",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "catalogueStatus": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/registry/modules",
+      "path": "/v1/admin/registry/modules",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "catalogueStatus": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/registry/modules/:extensionId",
+      "path": "/v1/admin/registry/modules/:extensionId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "extensionId"
+          ],
+          "properties": {
+            "extensionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/registry/modules/:extensionId",
+      "path": "/v1/admin/registry/modules/:extensionId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "extensionId"
+          ],
+          "properties": {
+            "extensionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/posts",
+      "path": "/v1/admin/content/posts",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "authorActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/posts",
+      "path": "/v1/admin/content/posts",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "authorActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/posts/:postId",
+      "path": "/v1/admin/content/posts/:postId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/posts/:postId",
+      "path": "/v1/admin/content/posts/:postId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/posts/:postId/remove",
+      "path": "/v1/admin/content/posts/:postId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/posts/:postId/restore",
+      "path": "/v1/admin/content/posts/:postId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "postId"
+          ],
+          "properties": {
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/comments",
+      "path": "/v1/admin/content/comments",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "authorActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/comments",
+      "path": "/v1/admin/content/comments",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "authorActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "postId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/comments/:commentId",
+      "path": "/v1/admin/content/comments/:commentId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commentId"
+          ],
+          "properties": {
+            "commentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/comments/:commentId",
+      "path": "/v1/admin/content/comments/:commentId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commentId"
+          ],
+          "properties": {
+            "commentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/comments/:commentId/remove",
+      "path": "/v1/admin/content/comments/:commentId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commentId"
+          ],
+          "properties": {
+            "commentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/comments/:commentId/restore",
+      "path": "/v1/admin/content/comments/:commentId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commentId"
+          ],
+          "properties": {
+            "commentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/stories",
+      "path": "/v1/admin/content/stories",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/stories",
+      "path": "/v1/admin/content/stories",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/stories/:itemId",
+      "path": "/v1/admin/content/stories/:itemId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemId"
+          ],
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/stories/:itemId",
+      "path": "/v1/admin/content/stories/:itemId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemId"
+          ],
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/stories/:itemId/remove",
+      "path": "/v1/admin/content/stories/:itemId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemId"
+          ],
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/stories/:itemId/restore",
+      "path": "/v1/admin/content/stories/:itemId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemId"
+          ],
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/channels",
+      "path": "/v1/admin/content/channels",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/channels",
+      "path": "/v1/admin/content/channels",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/channels/:channelId",
+      "path": "/v1/admin/content/channels/:channelId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channelId"
+          ],
+          "properties": {
+            "channelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/channels/:channelId",
+      "path": "/v1/admin/content/channels/:channelId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channelId"
+          ],
+          "properties": {
+            "channelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/channels/:channelId/remove",
+      "path": "/v1/admin/content/channels/:channelId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channelId"
+          ],
+          "properties": {
+            "channelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/channels/:channelId/restore",
+      "path": "/v1/admin/content/channels/:channelId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channelId"
+          ],
+          "properties": {
+            "channelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/communities",
+      "path": "/v1/admin/content/communities",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "featuredOnly": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/communities",
+      "path": "/v1/admin/content/communities",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "includeDeleted": {
+              "type": "boolean"
+            },
+            "deletedOnly": {
+              "type": "boolean"
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ownerActorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "featuredOnly": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/content/communities/:communityId",
+      "path": "/v1/admin/content/communities/:communityId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/content/communities/:communityId",
+      "path": "/v1/admin/content/communities/:communityId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/communities/:communityId/feature",
+      "path": "/v1/admin/content/communities/:communityId/feature",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/communities/:communityId/unfeature",
+      "path": "/v1/admin/content/communities/:communityId/unfeature",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/communities/:communityId/remove",
+      "path": "/v1/admin/content/communities/:communityId/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/content/communities/:communityId/restore",
+      "path": "/v1/admin/content/communities/:communityId/restore",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/overview",
+      "path": "/v1/admin/overview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/overview",
+      "path": "/v1/admin/overview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/audit",
+      "path": "/v1/admin/audit",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/audit",
+      "path": "/v1/admin/audit",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/users",
+      "path": "/v1/admin/users",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/users",
+      "path": "/v1/admin/users",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/users/:accountId",
+      "path": "/v1/admin/users/:accountId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accountId"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/users/:accountId",
+      "path": "/v1/admin/users/:accountId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accountId"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/users/:accountId/suspend",
+      "path": "/v1/admin/users/:accountId/suspend",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accountId"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/users/:accountId/unsuspend",
+      "path": "/v1/admin/users/:accountId/unsuspend",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accountId"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "POST",
       "url": "/v1/directory/registrations",
       "path": "/v1/directory/registrations",
@@ -20682,6 +23490,192 @@
     },
     {
       "method": "GET",
+      "url": "/v1/admin/verification/applications",
+      "path": "/v1/admin/verification/applications",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "under_review",
+                "verified",
+                "paused",
+                "denied",
+                "revoked"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^(100|[1-9][0-9]?)$"
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/verification/applications",
+      "path": "/v1/admin/verification/applications",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "under_review",
+                "verified",
+                "paused",
+                "denied",
+                "revoked"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^(100|[1-9][0-9]?)$"
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/verification/applications/:applicationId",
+      "path": "/v1/admin/verification/applications/:applicationId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/verification/applications/:applicationId",
+      "path": "/v1/admin/verification/applications/:applicationId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/verification/applications/:applicationId/transitions",
+      "path": "/v1/admin/verification/applications/:applicationId/transitions",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "expectedRevision"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "start_review",
+                "approve",
+                "deny",
+                "pause",
+                "resume",
+                "reopen",
+                "revoke"
+              ]
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 1000
+            },
+            "reverificationDueAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 64
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/admin/qa/verification/applications",
       "path": "/v1/admin/qa/verification/applications",
       "prefix": "",
@@ -20693,6 +23687,90 @@
       "method": "HEAD",
       "url": "/v1/admin/qa/verification/applications",
       "path": "/v1/admin/qa/verification/applications",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/qa/verification/applications/:applicationId",
+      "path": "/v1/admin/qa/verification/applications/:applicationId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/qa/verification/applications/:applicationId",
+      "path": "/v1/admin/qa/verification/applications/:applicationId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/qa/verification/appeals",
+      "path": "/v1/admin/qa/verification/appeals",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/qa/verification/appeals",
+      "path": "/v1/admin/qa/verification/appeals",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/qa/verification/events",
+      "path": "/v1/admin/qa/verification/events",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/qa/verification/events",
+      "path": "/v1/admin/qa/verification/events",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -21918,6 +24996,24 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/search/hydrated",
+      "path": "/v1/search/hydrated",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/search/hydrated",
+      "path": "/v1/search/hydrated",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -28796,6 +31892,38 @@
                 }
               }
             },
+            "profileTabs": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "widgets": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "boardSurfaces": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "composerPanels": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
             "blocks": {
               "type": "array",
               "items": {
@@ -30028,6 +33156,38 @@
                     }
                   }
                 }
+              }
+            },
+            "profileTabs": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "widgets": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "boardSurfaces": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "composerPanels": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
               }
             },
             "blocks": {
@@ -32524,6 +35684,24 @@
       "method": "POST",
       "url": "/v1/creator/payouts",
       "path": "/v1/creator/payouts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/dev/dimon/status",
+      "path": "/v1/dev/dimon/status",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/dev/dimon/status",
+      "path": "/v1/dev/dimon/status",
       "prefix": "",
       "schema": null,
       "config": null,

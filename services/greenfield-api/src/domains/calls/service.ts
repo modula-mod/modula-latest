@@ -217,7 +217,7 @@ export class CallsService {
    * members with the viewer active (pending members are not callable).
    * A pending message request is not enough to call.
    */
-  private async callPeers(db: ModulaDb | Trx, conversationId: string, viewer: string): Promise<{kind: 'direct' | 'group'; members: {actorId: string; state: string}[]}> {
+  private async callPeers(db: ModulaDb | Trx, conversationId: string, viewer: string): Promise<{kind: 'direct' | 'group'; members: {actorId: string; state: string}[]; callLinkId?: string}> {
     const conversation = await db.selectFrom('greenfield_conversations').select(['kind'])
       .where('conversation_id', '=', conversationId).executeTakeFirst()
     const members = await db.selectFrom('greenfield_conversation_members').select(['actor_id', 'state'])
@@ -229,8 +229,20 @@ export class CallsService {
       if (members.length !== 2) notAllowed()
       return {kind: 'direct', members: members.map(m => ({actorId: m.actor_id, state: m.state}))}
     }
-    if (conversation!.kind !== 'group' || members.length < 2) notAllowed()
-    return {kind: 'group', members: members.map(m => ({actorId: m.actor_id, state: m.state}))}
+    let callLinkId: string | undefined
+    if (conversation!.kind === 'call_room') {
+      // Find 476: a call room calls like a group, but only while its link is
+      // live (not revoked, not 90-days-unused) and the caller is not blocked
+      // with the owner. Lobby people have no member row, so they never get here.
+      const {rows} = await sql<{link_id: string; owner_actor_id: string}>`SELECT link_id, owner_actor_id FROM greenfield_call_links
+        WHERE conversation_id = ${conversationId} AND revoked_at IS NULL
+          AND last_used_at > NOW() - INTERVAL '90 days'`.execute(db)
+      if (!rows[0]) notAllowed()
+      if (viewer !== rows[0]!.owner_actor_id && await this.blockedBetween(db, viewer, rows[0]!.owner_actor_id)) notAllowed()
+      callLinkId = rows[0]!.link_id
+    } else if (conversation!.kind !== 'group') notAllowed()
+    if (members.filter(m => m.state === 'active').length < 2) notAllowed()
+    return {kind: 'group', members: members.map(m => ({actorId: m.actor_id, state: m.state})), callLinkId}
   }
 
   async settingsFor(db: ModulaDb | Trx, actorId: string): Promise<CallSettingsDto> {
@@ -588,6 +600,15 @@ export class CallsService {
           actor_id: actor.actorId, session_id: actor.sessionId, device_id: deviceId, request_id: requestId,
           idempotency_key: idempotencyKey as string, reason: null, metadata: JSON.stringify({mediaKind}), occurred_at: now,
         }).execute()
+        if (peers.callLinkId) {
+          // Find 476: unused expiry is use-based. A successful call start in
+          // the room is use, touched in this same transaction, so a room
+          // called weekly through its conversationId never dies 90 days
+          // after the last token join. Replays/glare create no call and
+          // deliberately do not touch it.
+          await sql`UPDATE greenfield_call_links SET last_used_at = ${now}, updated_at = ${now}
+            WHERE link_id = ${peers.callLinkId}`.execute(trx)
+        }
         if (this.voipEnabled && invited.length > 0) {
           const registrations = await trx.selectFrom('greenfield_call_push_tokens').select(['registration_id', 'actor_id'])
             .where('actor_id', 'in', invited).where('disabled_at', 'is', null).execute()
@@ -909,6 +930,14 @@ export class CallsService {
       ? call.initiator_actor_id
       : call.initiator_actor_id === actorId ? call.recipient_actor_id! : call.initiator_actor_id
     if (await this.blockedBetween(this.db, actorId, counterpart)) return false
+    // Find 476: removing, blocking or revoking a call link drops room
+    // membership, so a live socket fails its next authorisation recheck.
+    const {rows: room} = await sql<{kind: string; state: string | null}>`
+      SELECT c.kind, m.state FROM greenfield_conversations c
+      LEFT JOIN greenfield_conversation_members m
+        ON m.conversation_id = c.conversation_id AND m.actor_id = ${actorId}
+      WHERE c.conversation_id = ${call.conversation_id}`.execute(this.db)
+    if (room[0]?.kind === 'call_room' && room[0].state !== 'active') return false
     return this.activeAccount(this.db, actorId)
   }
 

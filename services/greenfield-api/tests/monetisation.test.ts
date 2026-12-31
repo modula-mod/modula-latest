@@ -45,6 +45,12 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
     process.env.MODULA_MEDIA_ROOT = root
     process.env.MODULA_MONETISATION_ENABLED = 'true'
+    // Dummy test keys only: the fail-closed config refuses to boot
+    // monetisation enabled without them. The provider itself is the
+    // in-memory fake injected below; no real Stripe key is ever used.
+    process.env.MODULA_STRIPE_SECRET_KEY = 'sk_test_fixture'
+    process.env.MODULA_STRIPE_PUBLISHABLE_KEY = 'pk_test_fixture'
+    process.env.MODULA_STRIPE_WEBHOOK_SECRET = 'whsec_fixture'
     process.env.MODULA_ADMIN_HANDLES = `p2-operator-${suffix}`
     await migrateUp(databaseUrl!)
     const config = loadConfig()
@@ -125,7 +131,10 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
   }
 
   async function postWebhook(event: Record<string, unknown>) {
-    const raw = JSON.stringify(event)
+    // Real Stripe events always carry livemode; this suite runs with
+    // sandbox off (live configuration), so fixtures default to
+    // livemode: true unless a test overrides it.
+    const raw = JSON.stringify({livemode: true, ...event})
     return app.inject({
       method: 'POST',
       url: '/v1/monetisation/webhooks/stripe',
@@ -143,7 +152,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
 
   it('applies migration 147 and seeds the gift catalogue', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('190')
+    expect(version.value).toBe('202')
     const gifts = await db.selectFrom('greenfield_creator_gift_catalogue').selectAll().execute()
     expect(gifts.map(gift => gift.code)).toEqual(['rose', 'heart', 'coffee', 'star', 'crown', 'diamond'])
     expect(gifts.find(gift => gift.code === 'rose')?.price_minor.toString()).toBe('100')
@@ -660,6 +669,10 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
   })
 
   it('answers CAPABILITY_DISABLED when no payment provider is configured', async () => {
+    process.env.MODULA_MONETISATION_ENABLED = 'false'
+    delete process.env.MODULA_STRIPE_SECRET_KEY
+    delete process.env.MODULA_STRIPE_PUBLISHABLE_KEY
+    delete process.env.MODULA_STRIPE_WEBHOOK_SECRET
     process.env.MODULA_API_PORT = '4052'
     process.env.MODULA_PUBLIC_API_URL = 'http://127.0.0.1:4052'
     const config = loadConfig()

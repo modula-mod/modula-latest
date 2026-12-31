@@ -5,7 +5,7 @@ Copy this folder to start a new **external** Modula extension package.
 ## Rules
 
 1. Extensions live outside the host app (`modula-latest`).
-2. Declare everything in `manifest.json` — the manifest is the exact shape Forge codegen emits for the example draft below (template pin v6).
+2. Declare everything in `manifest.json` — the manifest is the exact shape Forge codegen emits for the example draft below (template pin v8).
 3. Replace every example value before publishing: the `com.example.*` id, the name, and the publisher/source values are Forge-generated defaults for the example only.
 4. No network access, no secrets, no remote code in the generated files.
 

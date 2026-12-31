@@ -1,4 +1,5 @@
-import type {ArticleBlock, ArticleSpan, CreateArticleInput} from '@modula/api-contracts'
+import type {ArticleBlock, ArticleEmbedDto, ArticleSpan, CreateArticleInput} from '@modula/api-contracts'
+import {normalizeArticleTags} from './article-tags.js'
 
 /**
  * Long-form article content (P12, migration 156) — pure functions with no
@@ -12,6 +13,8 @@ import type {ArticleBlock, ArticleSpan, CreateArticleInput} from '@modula/api-co
 export const POST_TEXT_MAX = 5000
 export const LONG_POST_TEXT_MAX = 10000
 export const ARTICLE_TITLE_MAX = 200
+/** A-S1: the subtitle cap, matching the native editor's local limit. */
+export const ARTICLE_SUBTITLE_MAX = 280
 export const ARTICLE_BODY_TEXT_MAX = 100000
 export const ARTICLE_BLOCK_MAX = 500
 export const ARTICLE_IMAGE_BLOCK_MAX = 20
@@ -20,6 +23,7 @@ export const ARTICLE_LINK_EMBED_BLOCK_MAX = 20
 export const ARTICLE_LINK_EMBED_TITLE_MAX = 300
 export const ARTICLE_LINK_EMBED_DESCRIPTION_MAX = 500
 export const ARTICLE_LINK_EMBED_SITE_NAME_MAX = 100
+export const ARTICLE_EMBED_BLOCK_MAX = 10
 export const ARTICLE_SPAN_TEXT_MAX = 10000
 export const ARTICLE_SPANS_PER_BLOCK_MAX = 200
 export const ARTICLE_LIST_ITEMS_MAX = 100
@@ -29,6 +33,8 @@ export const ARTICLE_READING_WORDS_PER_MINUTE = 200
 
 export type NormalizedArticleInput = {
   title: string
+  /** A-S1: the subtitle, or null when the article has none. */
+  subtitle: string | null
   headerImageAttachmentId: string | null
   body: ArticleBlock[]
   bodyText: string
@@ -39,6 +45,8 @@ export type NormalizedArticleInput = {
   imageAttachmentIds: string[]
   /** Every video attachment id the article references (video blocks). */
   videoAttachmentIds: string[]
+  /** A-S2: author-supplied tags, normalised (see article-tags.ts). Empty when the author set none. */
+  tags: string[]
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -223,6 +231,16 @@ function normalizeBlock(value: unknown, index: number): ArticleBlock {
       const language = optionalText(value.language, `${field}.language`, 50)
       return {type: 'code', ...(language !== undefined ? {language} : {}), text}
     }
+    case 'postEmbed': {
+      // Find 414: only the id is stored. No copied text, author or
+      // media: anything copied here would outlive a deletion, an
+      // audience change or a block.
+      const postId = typeof value.postId === 'string' ? value.postId.trim() : ''
+      if (!postId || postId.length > 64 || /\s/.test(postId)) {
+        throw domainError('VALIDATION_FAILED', `${field}.postId must be a post id`)
+      }
+      return {type: 'postEmbed', postId}
+    }
     default:
       throw domainError('VALIDATION_FAILED', `${field}.type is not a supported block type`)
   }
@@ -238,6 +256,7 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
   if (value === undefined) return null
   if (!isRecord(value)) throw domainError('VALIDATION_FAILED', 'article must be an object')
   const title = normalizeText(value.title, 'article.title', ARTICLE_TITLE_MAX)
+  const subtitle = optionalText(value.subtitle, 'article.subtitle', ARTICLE_SUBTITLE_MAX) ?? null
   let headerImageAttachmentId: string | null = null
   if (value.headerImageAttachmentId !== undefined && value.headerImageAttachmentId !== null) {
     if (typeof value.headerImageAttachmentId !== 'string' || !UUID_RE.test(value.headerImageAttachmentId)) {
@@ -261,6 +280,9 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
   if (linkEmbedBlocks.length > ARTICLE_LINK_EMBED_BLOCK_MAX) {
     throw domainError('VALIDATION_FAILED', `An article supports at most ${ARTICLE_LINK_EMBED_BLOCK_MAX} link embeds`)
   }
+  if (body.filter(block => block.type === 'postEmbed').length > ARTICLE_EMBED_BLOCK_MAX) {
+    throw domainError('VALIDATION_FAILED', `An article supports at most ${ARTICLE_EMBED_BLOCK_MAX} embedded posts`)
+  }
   const bodyText = articleBlocksToPlainText(body)
   if (!bodyText) throw domainError('VALIDATION_FAILED', 'article.body must contain text')
   if (bodyText.length > ARTICLE_BODY_TEXT_MAX) {
@@ -276,6 +298,7 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
   const wordCount = countWords(bodyText)
   return {
     title,
+    subtitle,
     headerImageAttachmentId,
     body,
     bodyText,
@@ -284,6 +307,23 @@ export function normalizeArticleInput(value: unknown): NormalizedArticleInput | 
     readingTimeMinutes: readingTimeMinutesFor(wordCount),
     imageAttachmentIds,
     videoAttachmentIds,
+    tags: normalizeArticleTags(value.tags),
+  }
+}
+
+/**
+ * The canonical client payload for a normalized article — the shape
+ * drafts and scheduled posts store (A-S1) and the shape POST /v1/posts
+ * accepts back, so a stored article republishes losslessly. Empty
+ * optional fields are omitted, matching how normalizeArticleInput
+ * canonicalizes its input.
+ */
+export function toCreateArticleInput(article: NormalizedArticleInput): CreateArticleInput {
+  return {
+    title: article.title,
+    ...(article.subtitle ? {subtitle: article.subtitle} : {}),
+    ...(article.headerImageAttachmentId ? {headerImageAttachmentId: article.headerImageAttachmentId} : {}),
+    body: article.body,
   }
 }
 
@@ -317,6 +357,10 @@ export function articleBlocksToPlainText(body: ArticleBlock[]): string {
         parts.push(block.text)
         break
       case 'divider':
+      case 'postEmbed':
+        // An embed contributes no search/trending text: the embedded
+        // author's words must not be indexed as this article's, and a
+        // private embed must not leak through search.
         break
     }
   }
@@ -382,6 +426,7 @@ function renderSpans(spans: ArticleSpan[]): string {
 export function renderArticleHtml(
   body: ArticleBlock[],
   resolveAttachmentUrl?: (attachmentId: string) => string | undefined,
+  resolveEmbed?: (postId: string) => ArticleEmbedDto | undefined,
 ): string {
   const out: string[] = []
   for (const block of body) {
@@ -442,7 +487,30 @@ export function renderArticleHtml(
         }
         break
       }
+      case 'postEmbed': {
+        // Find 414/417: without a permission-checked resolution the
+        // embed is a tombstone, never a guess. An available embed
+        // renders its disclosures in words, so an HTML reader cannot
+        // receive the content with the declaration stripped.
+        const embed = resolveEmbed?.(block.postId)
+        if (!embed || embed.state === 'unavailable') {
+          out.push('<aside data-modula-embed="unavailable"><p>Embedded post unavailable.</p></aside>')
+          break
+        }
+        const notes = [
+          ...(embed.post.disclosures?.aiMade ? ['Made with AI.'] : []),
+          ...(embed.post.disclosures?.paidPartnership ? ['Paid partnership.'] : []),
+        ]
+        const disclosure = notes.length > 0 ? `<p>${notes.map(escapeHtml).join(' ')}</p>` : ''
+        out.push(`<aside data-modula-embed="available">${disclosure}<p>${escapeHtml(embed.post.text ?? '')}</p></aside>`)
+        break
+      }
     }
   }
   return out.join('\n')
+}
+
+/** Find 414: the distinct embedded post ids, in first-appearance order. */
+export function articleEmbedPostIds(body: ArticleBlock[]): string[] {
+  return [...new Set(body.flatMap(block => (block.type === 'postEmbed' ? [block.postId] : [])))]
 }

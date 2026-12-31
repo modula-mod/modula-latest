@@ -1,5 +1,6 @@
 export type IntelligenceErrorCode =
   | 'MISSION_NOT_FOUND'
+  | 'GAIA_MEMORY_NOT_FOUND'
   | 'MISSION_ACCESS_DENIED'
   | 'INVALID_MISSION_STATE'
   | 'INVALID_ACTION_SCHEMA'
