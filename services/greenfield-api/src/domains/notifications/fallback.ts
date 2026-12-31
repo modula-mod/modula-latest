@@ -138,6 +138,8 @@ export function applyNotificationFallback(
     type: 'fallback',
     body,
     readAt: item.readAt ?? null,
+    ...(item.dismissedAt ? {dismissedAt: item.dismissedAt} : {}),
+    ...(item.snoozedUntil ? {snoozedUntil: item.snoozedUntil} : {}),
     createdAt: item.createdAt,
     fallback,
   }
