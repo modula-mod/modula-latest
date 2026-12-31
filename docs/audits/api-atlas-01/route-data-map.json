@@ -2994,6 +2994,19 @@
       "services/greenfield-api/src/premium/apple-service.ts#requireConfigured"
     ]
   },
+  "GET /v1/admin/qa/verification/appeals": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_verification_appeals"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/premium/verification-service.ts#listAppeals"
+    ]
+  },
   "POST /v1/admin/qa/verification/appeals/:appealId/transitions": {
     "reads": [
       "actors",
@@ -3030,6 +3043,23 @@
       "services/greenfield-api/src/premium/verification-service.ts#listApplications"
     ]
   },
+  "GET /v1/admin/qa/verification/applications/:applicationId": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_verification_appeals",
+      "greenfield_verification_applications",
+      "greenfield_verification_events",
+      "greenfield_verification_statuses"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/premium/verification-service.ts#getApplicationForAdmin",
+      "services/greenfield-api/src/premium/verification-service.ts#listEvents"
+    ]
+  },
   "POST /v1/admin/qa/verification/applications/:applicationId/transitions": {
     "reads": [
       "actors",
@@ -3050,6 +3080,18 @@
       "services/greenfield-api/src/premium/verification-service.ts#invalidateAccount",
       "services/greenfield-api/src/premium/verification-service.ts#me",
       "services/greenfield-api/src/premium/verification-service.ts#transition"
+    ]
+  },
+  "GET /v1/admin/qa/verification/events": {
+    "reads": [
+      "greenfield_verification_events"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/premium/verification-service.ts#listEvents"
     ]
   },
   "GET /v1/admin/qa/verification/impersonation-alerts": {

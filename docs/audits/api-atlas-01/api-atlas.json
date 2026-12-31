@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/gf-communities-1215-2144",
-      "sourceSha256": "7e7c8d9071451353a588d4a3193a51828b0607b013b8a86a6bb5801e34854d2a",
-      "capturedAt": "2026-12-31T13:45:27.412Z",
-      "routeCount": 2067
+      "branch": "server/admin-verification-1225",
+      "sourceSha256": "f3634840b1f6f5a98f97aeab49082aebfac2a76b2e0de8a8fc13d58649c1edce",
+      "capturedAt": "2026-12-31T14:11:23.167Z",
+      "routeCount": 2073
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 2067,
-    "applicationRuntimeRoutes": 1464,
-    "mappedApplicationRoutes": 1464,
+    "runtimeMethodRoutes": 2073,
+    "applicationRuntimeRoutes": 1467,
+    "mappedApplicationRoutes": 1467,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1464,
+    "sourceRoutes": 1467,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 603,
+    "explicitlyExcludedFrameworkRoutes": 606,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -2161,6 +2161,21 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/admin/qa/verification/applications/:applicationId",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/admin/qa/verification/appeals",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/admin/qa/verification/events",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/admin/qa/verification/trusted-verifiers",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -3041,7 +3056,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "2067 = 1464 application + 603 framework-derived"
+    "equation": "2073 = 1467 application + 606 framework-derived"
   },
   "routes": [
     {
@@ -4369,6 +4384,7 @@
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts",
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/principals-m1.test.ts",
           "services/greenfield-api/tests/product-page-metadata.test.ts",
@@ -4901,6 +4917,7 @@
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts",
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/principals-m1.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
@@ -5125,6 +5142,7 @@
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts",
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/principals-m1.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
@@ -7764,6 +7782,7 @@
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts",
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/principals-m1.test.ts",
           "services/greenfield-api/tests/product-page-metadata.test.ts",
@@ -8265,6 +8284,7 @@
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts",
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/principals-m1.test.ts",
           "services/greenfield-api/tests/product-page-metadata.test.ts",
@@ -24025,6 +24045,112 @@
       "contract": null
     },
     {
+      "id": "GET /v1/admin/qa/verification/appeals",
+      "domain": "Admin",
+      "method": "GET",
+      "effectiveRoute": "/v1/admin/qa/verification/appeals",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/qa/verification/appeals",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/premium/routes.ts",
+        "line": 322
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "verification.listAppeals"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [
+          "admin:moderation"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [
+          "{state?: string}).state), request.id)) }"
+        ],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_accounts",
+          "greenfield_verification_appeals"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/premium/verification-service.ts#listAppeals"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "POST /v1/admin/qa/verification/appeals/:appealId/transitions",
       "domain": "Admin",
       "method": "POST",
@@ -24034,7 +24160,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 318
+        "line": 344
       },
       "handler": "inline",
       "controllerServices": [
@@ -24128,7 +24254,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/premium.integration.test.ts"
+          "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts"
         ]
       },
       "automatedTest": true,
@@ -24151,7 +24278,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 303
+        "line": 307
       },
       "handler": "inline",
       "controllerServices": [
@@ -24234,6 +24361,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts"
         ]
       },
@@ -24248,6 +24376,117 @@
       "contract": null
     },
     {
+      "id": "GET /v1/admin/qa/verification/applications/:applicationId",
+      "domain": "Admin",
+      "method": "GET",
+      "effectiveRoute": "/v1/admin/qa/verification/applications/:applicationId",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/qa/verification/applications/:applicationId",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/premium/routes.ts",
+        "line": 313
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "verification.getApplicationForAdmin"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [
+          "admin:moderation"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{applicationId: string}).applicationId), request.id)) }"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_accounts",
+          "greenfield_verification_appeals",
+          "greenfield_verification_applications",
+          "greenfield_verification_events",
+          "greenfield_verification_statuses"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/premium/verification-service.ts#getApplicationForAdmin",
+          "services/greenfield-api/src/premium/verification-service.ts#listEvents"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
+          "services/greenfield-api/tests/premium.verification-p19.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
       "id": "POST /v1/admin/qa/verification/applications/:applicationId/transitions",
       "domain": "Admin",
       "method": "POST",
@@ -24257,7 +24496,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 309
+        "line": 335
       },
       "handler": "inline",
       "controllerServices": [
@@ -24351,6 +24590,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts"
         ]
       },
@@ -24365,6 +24605,110 @@
       "contract": null
     },
     {
+      "id": "GET /v1/admin/qa/verification/events",
+      "domain": "Admin",
+      "method": "GET",
+      "effectiveRoute": "/v1/admin/qa/verification/events",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/qa/verification/events",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/premium/routes.ts",
+        "line": 328
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "verification.listEvents"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [
+          "admin:moderation"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [
+          "{applicationId?: string"
+        ],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "bounded-limit or route-specific list",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "route-specific"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_verification_events"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/premium/verification-service.ts#listEvents"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/premium.verification-admin.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "GET /v1/admin/qa/verification/impersonation-alerts",
       "domain": "Admin",
       "method": "GET",
@@ -24374,7 +24718,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 408
+        "line": 433
       },
       "handler": "inline",
       "controllerServices": [
@@ -24479,7 +24823,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 414
+        "line": 439
       },
       "handler": "inline",
       "controllerServices": [
@@ -24588,7 +24932,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 388
+        "line": 413
       },
       "handler": "inline",
       "controllerServices": [
@@ -24706,7 +25050,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 330
+        "line": 355
       },
       "handler": "inline",
       "controllerServices": [
@@ -24811,7 +25155,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 336
+        "line": 361
       },
       "handler": "inline",
       "controllerServices": [
@@ -24921,7 +25265,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 361
+        "line": 386
       },
       "handler": "inline",
       "controllerServices": [
@@ -25030,7 +25374,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 377
+        "line": 402
       },
       "handler": "inline",
       "controllerServices": [
@@ -25139,7 +25483,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/premium/routes.ts",
-        "line": 352
+        "line": 377
       },
       "handler": "inline",
       "controllerServices": [
@@ -119174,6 +119518,7 @@
         "tests": [
           "services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts",
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts"
         ]
       },
@@ -119286,6 +119631,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts"
         ]
       },
@@ -119397,6 +119743,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts"
         ]
       },
@@ -167269,6 +167616,7 @@
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts",
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/principals-m1.test.ts",
           "services/greenfield-api/tests/product-page-metadata.test.ts",
@@ -167537,6 +167885,7 @@
           "services/greenfield-api/tests/post-scheduling-p13.test.ts",
           "services/greenfield-api/tests/premium.apple-sandbox.integration.test.ts",
           "services/greenfield-api/tests/premium.integration.test.ts",
+          "services/greenfield-api/tests/premium.verification-admin.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/principals-m1.test.ts",
           "services/greenfield-api/tests/product-page-metadata.test.ts",
@@ -181824,7 +182173,9 @@
         "POST /v1/admin/product-standard/ingest",
         "POST /v1/admin/push/sends",
         "PUT /v1/admin/qa/premium/:handle",
+        "GET /v1/admin/qa/verification/appeals",
         "GET /v1/admin/qa/verification/applications",
+        "GET /v1/admin/qa/verification/applications/:applicationId",
         "GET /v1/admin/qa/verification/impersonation-alerts",
         "PUT /v1/admin/qa/verification/paid-tier/:handle",
         "GET /v1/admin/qa/verification/trusted-verifiers",
@@ -221001,7 +221352,9 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/admin/qa/verification/appeals",
         "POST /v1/admin/qa/verification/appeals/:appealId/transitions",
+        "GET /v1/admin/qa/verification/applications/:applicationId",
         "POST /v1/admin/qa/verification/applications/:applicationId/transitions",
         "GET /v1/me/verification",
         "POST /v1/me/verification/applications",
@@ -221039,6 +221392,7 @@
       "routeReads": [
         "POST /v1/admin/qa/verification/appeals/:appealId/transitions",
         "GET /v1/admin/qa/verification/applications",
+        "GET /v1/admin/qa/verification/applications/:applicationId",
         "POST /v1/admin/qa/verification/applications/:applicationId/transitions",
         "GET /v1/me/verification",
         "POST /v1/me/verification/applications",
@@ -221066,7 +221420,9 @@
       "softDelete": false,
       "timestamps": [],
       "migrationIntroduced": "076_greenfield_premium_entitlements.sql",
-      "sourceReads": [],
+      "sourceReads": [
+        "services/greenfield-api/src/premium/verification-service.ts"
+      ],
       "sourceWrites": [
         "services/greenfield-api/src/premium/paid-verified-tier.ts",
         "services/greenfield-api/src/premium/trusted-verifiers.ts",
@@ -221074,7 +221430,10 @@
       ],
       "jobReads": [],
       "jobWrites": [],
-      "routeReads": [],
+      "routeReads": [
+        "GET /v1/admin/qa/verification/applications/:applicationId",
+        "GET /v1/admin/qa/verification/events"
+      ],
       "routeWrites": [
         "POST /v1/admin/qa/verification/appeals/:appealId/transitions",
         "POST /v1/admin/qa/verification/applications/:applicationId/transitions",
@@ -221087,7 +221446,7 @@
         "POST /v1/verification/trusted-verifiers/:orgId/verifications/:verificationId/revoke"
       ],
       "orphanCandidate": false,
-      "writeOnlyCandidate": true,
+      "writeOnlyCandidate": false,
       "readOnlyCandidate": false
     },
     {
@@ -221185,6 +221544,7 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/admin/qa/verification/appeals/:appealId/transitions",
+        "GET /v1/admin/qa/verification/applications/:applicationId",
         "POST /v1/admin/qa/verification/applications/:applicationId/transitions",
         "POST /v1/admin/qa/verification/trusted-verifiers/:orgId/transitions",
         "GET /v1/admin/users/:accountId",

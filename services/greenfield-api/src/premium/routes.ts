@@ -47,7 +47,7 @@ export async function registerPremiumRoutes(
   const paidTier = new PaidVerifiedTierService(db, verifiedBillingProvider, config.premium.verificationPaidTierBillingEnabled)
   const impersonation = new ImpersonationService(db)
   const trustedVerifiers = new TrustedVerifierService(db)
-  const verification = new VerificationService(db, {paidTier, impersonation, trustedVerifiers})
+  const verification = new VerificationService(db, {paidTier, impersonation, trustedVerifiers, syntheticDecisions: !config.premium.verificationAdminEnabled})
 
   // L14: the capabilities probe is registered unconditionally — exactly
   // like GET /v1/messaging/capabilities — so a client can always learn
@@ -299,11 +299,37 @@ export async function registerPremiumRoutes(
       catch (error) { return fail(reply, error, request.id, 'Unable to cancel paid verified tier') }
     })
 
-    if (config.premium.verificationQaReviewEnabled) {
+    // The review surface registers under either gate: the QA flag (synthetic
+    // decisions, refused in production) or the production admin flag (real
+    // decisions). Paths keep their historical `qa` segment; the gate is what
+    // productionises them.
+    if (config.premium.verificationQaReviewEnabled || config.premium.verificationAdminEnabled) {
       app.get('/v1/admin/qa/verification/applications', routeConfig.profileConfig, async (request, reply) => {
         if (!requireCapability(request, reply, 'admin:moderation')) return
         try { return reply.send(successEnvelope(await verification.listApplications((request.query as {state?: string}).state), request.id)) }
         catch (error) { return fail(reply, error, request.id, 'Unable to list verification applications') }
+      })
+
+      app.get('/v1/admin/qa/verification/applications/:applicationId', {
+        ...routeConfig.profileConfig,
+        schema: {params: {type: 'object', additionalProperties: false, required: ['applicationId'], properties: {applicationId: {type: 'string', minLength: 10, maxLength: 80}}}},
+      }, async (request, reply) => {
+        if (!requireCapability(request, reply, 'admin:moderation')) return
+        try { return reply.send(successEnvelope(await verification.getApplicationForAdmin((request.params as {applicationId: string}).applicationId), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to load verification application') }
+      })
+
+      app.get('/v1/admin/qa/verification/appeals', routeConfig.profileConfig, async (request, reply) => {
+        if (!requireCapability(request, reply, 'admin:moderation')) return
+        try { return reply.send(successEnvelope(await verification.listAppeals((request.query as {state?: string}).state), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to list verification appeals') }
+      })
+
+      app.get('/v1/admin/qa/verification/events', routeConfig.profileConfig, async (request, reply) => {
+        if (!requireCapability(request, reply, 'admin:moderation')) return
+        const query = request.query as {applicationId?: string; accountId?: string; limit?: string}
+        try { return reply.send(successEnvelope(await verification.listEvents({applicationId: query.applicationId, accountId: query.accountId, limit: query.limit === undefined ? undefined : Number(query.limit)}), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to list verification events') }
       })
 
       app.post('/v1/admin/qa/verification/applications/:applicationId/transitions', {
@@ -324,9 +350,8 @@ export async function registerPremiumRoutes(
         catch (error) { return fail(reply, error, request.id, 'Unable to review verification appeal') }
       })
 
-      // P19 — QA-only trusted-verifier organisation administration. Same gate
-      // as application review: refused in production until a production
-      // admin console exists.
+      // P19 — trusted-verifier organisation administration. Same dual gate
+      // as application review (QA flag or production admin flag).
       app.get('/v1/admin/qa/verification/trusted-verifiers', routeConfig.profileConfig, async (request, reply) => {
         if (!requireCapability(request, reply, 'admin:moderation')) return
         try { return reply.send(successEnvelope(await trustedVerifiers.listOrgsForAdmin((request.query as {state?: string}).state), request.id)) }

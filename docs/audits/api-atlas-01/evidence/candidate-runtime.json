@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-31T13:45:27.412Z",
+  "capturedAt": "2026-12-31T14:11:23.167Z",
   "source": {
-    "branch": "feat/gf-communities-1215-2144",
-    "headAtCapture": "855c64464f81aae9423d8cb1bed377b018a37c07",
+    "branch": "server/admin-verification-1225",
+    "headAtCapture": "a3589dae86211335d8270f9190fc01665dfcff1a",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "7e7c8d9071451353a588d4a3193a51828b0607b013b8a86a6bb5801e34854d2a"
+    "apiSourceSha256": "f3634840b1f6f5a98f97aeab49082aebfac2a76b2e0de8a8fc13d58649c1edce"
   },
   "runtimeRoutes": [
     {
@@ -23501,6 +23501,90 @@
       "method": "HEAD",
       "url": "/v1/admin/qa/verification/applications",
       "path": "/v1/admin/qa/verification/applications",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/qa/verification/applications/:applicationId",
+      "path": "/v1/admin/qa/verification/applications/:applicationId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/qa/verification/applications/:applicationId",
+      "path": "/v1/admin/qa/verification/applications/:applicationId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/qa/verification/appeals",
+      "path": "/v1/admin/qa/verification/appeals",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/qa/verification/appeals",
+      "path": "/v1/admin/qa/verification/appeals",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/qa/verification/events",
+      "path": "/v1/admin/qa/verification/events",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/qa/verification/events",
+      "path": "/v1/admin/qa/verification/events",
       "prefix": "",
       "schema": null,
       "config": null,
