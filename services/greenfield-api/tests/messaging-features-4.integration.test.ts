@@ -90,7 +90,7 @@ describeIfDb('Messaging features 4', () => {
       disappearingMessages: {enabled: true, ttlOptionsSeconds: [3600, 86400, 604800, 7776000]},
       chatFolders: {enabled: true, maxFolders: 20, maxChatsPerFolder: 200},
       chatPins: {enabled: true, max: 10},
-      notificationLevels: {enabled: true, levels: ['all', 'mentions', 'none']},
+      notificationLevels: {enabled: true, levels: ['all', 'mentions', 'generic', 'none']},
       quickReplies: {enabled: true, max: 50},
       forwarding: {enabled: true, maxTargets: 5, kinds: ['text']},
       chatThemes: {enabled: true},
