@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "dc5e86a7cb5c1c9dd34b30a31acb775e87639796",
-    "migrationTip": "202_community_rules_search_feedback_declared_labels",
-    "migrationCount": 202,
+    "migrationsTreeSha": "d9142caf768851dbafafd0353eca5ee5cd018b62",
+    "migrationTip": "204_article_co_authors",
+    "migrationCount": 204,
     "counts": {
-      "tables": 616,
+      "tables": 618,
       "byPrivacy": {
         "public": 110,
-        "account-private": 303,
+        "account-private": 305,
         "secret": 32,
         "internal": 171
       },
       "byReplication": {
         "replicable": 169,
         "metadata-only": 94,
-        "non-replicable": 353
+        "non-replicable": 355
       },
       "byWriter": {
-        "greenfield-api": 480,
+        "greenfield-api": 482,
         "greenfield-worker": 27,
         "api+worker": 70,
         "system": 39
@@ -51,7 +51,7 @@
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 114,
+        "social": 116,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -1068,6 +1068,32 @@
       "classificationRule": "R-appearance-prefs",
       "classificationSource": "rule",
       "notes": "Preferences move with the account."
+    },
+    {
+      "table": "greenfield_article_co_authors",
+      "introducedIn": "204_article_co_authors.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-article-co-authors",
+      "classificationSource": "rule",
+      "notes": "Article invitations and edit authority remain local. Only accepted bylines appear with a readable post."
+    },
+    {
+      "table": "greenfield_article_reading_progress",
+      "introducedIn": "203_article_reading_progress.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-article-reading-progress",
+      "classificationSource": "rule",
+      "notes": "Article reading-progress rows (migration 203, Articles A-S5): one row per reader/article holding furthest progress, furthest block reached and accumulated reading seconds. A reader reads back only their own row (for resume); authors see aggregates only, never per-reader rows. The rows describe the reader behaviour, not the content owner data, so they move with neither account: the on-device reading position (native ArticleReadingStore) is the fallback and the destination recomputes from new client reports (same reasoning as R-article-views)."
     },
     {
       "table": "greenfield_article_series",
