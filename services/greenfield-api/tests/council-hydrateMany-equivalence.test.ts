@@ -24,6 +24,8 @@ import {FeedService} from '../src/domains/feeds/service.js'
 // record (description, awardedAt, issuerLabel, status, expiresAt) to
 // every badge DTO, so the golden badge objects were updated with exactly
 // those seeded facts and nothing else; equivalence assertions unchanged.
+// Article summaries include tags after migration 197. The seeded article
+// has none, so both signed-in and anonymous snapshots expect tags: [].
 //
 // Matrix: empty page; repeat author starting with no built-in tabs
 // (materialisation exactly once, no double-insert on rerun); an author

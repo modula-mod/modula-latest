@@ -9,6 +9,7 @@ import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from './module-errors.js'
 import {GreenfieldModuleRecordAccessService} from './record-access-service.js'
 import {collectionPermission, GreenfieldModuleRuntimeAccessService, mediaPermission, type GreenfieldModuleRuntimeContext} from './runtime-access.js'
+import {hasRecordsOwnMarker} from '../product-standard/rn-records-own.js'
 
 type RecordTarget = {
   ownerAccountId: string
@@ -162,10 +163,17 @@ export class GreenfieldModuleMediaBindingService {
     const runtime = await this.access.resolve(accountId, canonicalId, {requireEnabled: true})
     this.access.enforceCapability(runtime, collectionPermission(canonicalId, recordType, operation))
     this.access.enforceCapability(runtime, mediaPermission(canonicalId, recordType, operation))
-    const declared = await this.db.selectFrom('greenfield_module_record_collections').select('collection_id')
+    const declared = await this.db.selectFrom('greenfield_module_record_collections').select(['collection_id', 'schema_definition'])
       .where('release_id', '=', runtime.releaseId).where('module_id', '=', canonicalId).where('collection', '=', recordType)
       .where('registration_status', '=', 'registered').executeTakeFirst()
     if (!declared) throw moduleError('FORBIDDEN', 'Module collection is not declared')
+    // records.own@1 has no media in v1: refuse a marked collection
+    // here, in the one runtime gate every media operation (list, bind,
+    // unbind, reorder, metadata) passes through, regardless of any
+    // media: permissions the release may hold.
+    if (hasRecordsOwnMarker(declared.schema_definition)) {
+      throw moduleError('FORBIDDEN', 'records.own@1 records are private and have no media bindings in v1')
+    }
     return runtime
   }
 

@@ -83,6 +83,7 @@ services:
     volumes:
       - /var/lib/modula/greenfield-media:/var/lib/modula/greenfield-media
       - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
+      - signing_health:/run/modula-signing-health:ro
     ports:
       - '127.0.0.1:4020:4020'
     depends_on:
@@ -124,8 +125,15 @@ services:
       nofile:
         soft: 65536
         hard: 65536
+    # APNs names (APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID,
+    # APNS_ENV) live only in greenfield-apns.env, loaded only by this
+    # worker service — the only service that reads them
+    # (services/greenfield-worker/src/push/apns.ts). The API must not
+    # carry the APNs .p8 (2026-12-30 API audit, exception list 1;
+    # audit fix pass 1, item 2).
     env_file:
       - /etc/modula/greenfield-worker.env
+      - /etc/modula/greenfield-apns.env
       - /etc/modula/backend-fabric.env
     environment:
       MODULA_RELEASE_SHA: ${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
@@ -243,9 +251,11 @@ services:
     env_file:
       - /etc/modula/greenfield-signing-runner.env
     environment:
+      MODULA_SIGNING_HEALTH_ENABLED: 'true'
       NODE_EXTRA_CA_CERTS: /run/tls/ca.crt
     command: ['node', 'dist/publisher/release-job-runner-main.js']
     volumes:
+      - signing_health:/run/modula-signing-health
       - /dev/shm/modula-production-signing-vault/token:/run/signing-token:ro
       - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
     depends_on:
@@ -268,3 +278,4 @@ networks:
 
 volumes:
   greenfield_pg_data:
+  signing_health:

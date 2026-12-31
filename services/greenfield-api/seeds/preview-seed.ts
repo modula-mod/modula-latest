@@ -1,3 +1,4 @@
+import {mintPrincipalId} from '@modula/greenfield-identity'
 import pg from 'pg'
 
 const UPDATED = '2026-07-16T09:00:00.000Z'
@@ -172,10 +173,11 @@ export async function runSeed(connectionString: string): Promise<void> {
         ? 'handle-history-phase6s-fixture'
         : `handle-history-preview-${seedSlug}`
       await client.query(
-        `INSERT INTO greenfield_accounts (account_id, primary_handle, status, created_at, updated_at)
-         VALUES ($1,$2,'active',$3,$3)
-         ON CONFLICT (account_id) DO UPDATE SET status='active', updated_at=EXCLUDED.updated_at`,
-        [accountId, p.handle, UPDATED],
+        `INSERT INTO greenfield_accounts (account_id, principal_id, primary_handle, status, created_at, updated_at)
+         VALUES ($1,$4,$2,'active',$3,$3)
+         ON CONFLICT (account_id) DO UPDATE SET status='active', updated_at=EXCLUDED.updated_at,
+           principal_id=COALESCE(greenfield_accounts.principal_id, EXCLUDED.principal_id)`,
+        [accountId, p.handle, UPDATED, mintPrincipalId()],
       )
       await client.query(
         `INSERT INTO greenfield_handles (handle, account_id, status, created_at)

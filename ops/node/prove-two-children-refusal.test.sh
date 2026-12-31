@@ -7,7 +7,8 @@
 # does not prove Docker CLI semantics, and it never reaches the proof
 # itself: every case must be refused during preflight.
 #
-# Cases: an existing PROOF_ROOT holding unrelated contents (contents, mode
+# Cases: unknown or extra arguments (refused before Docker or the root is
+# touched), an existing PROOF_ROOT holding unrelated contents (contents, mode
 # and absence of any marker all preserved, Docker never called), a
 # dangling-symlink PROOF_ROOT, and container-, volume- and network-only
 # project state plus an unlabelled volume under the exact name compose
@@ -72,7 +73,47 @@ attempt() {
   fi
 }
 expect() { grep -qF "$1" "$OUT" || fail "expected refusal mentioning: $1"; }
+
+# attempt_args <root> <arg>... -- anything but no arguments or a lone
+# --keep must be refused as usage, before Docker is called and without
+# creating the root. The stub is told project A already has containers, so
+# even a regression that accepted the arguments stops in preflight and can
+# never boot anything.
+attempt_args() {
+  local root="$1"; shift
+  : > "$LOG"
+  if env PATH="$WORK/bin:$PATH" DOCKER_STUB_LOG="$LOG" \
+      PROOF_PROJECT_A=gf-proof-refusal-a PROOF_PROJECT_B=gf-proof-refusal-b \
+      PROOF_PORT_A=44131 PROOF_PORT_B=44133 PROOF_ROOT="$root" \
+      STUB_CONTAINER_PROJECT=gf-proof-refusal-a \
+      "$HERE/prove-two-children.sh" "$@" > "$OUT" 2>&1; then
+    fail "prove-two-children.sh succeeded with arguments it had to refuse ($*)"
+  fi
+  expect "usage: prove-two-children.sh [--keep]"
+  [ ! -s "$LOG" ] || fail "Docker was touched before bad arguments were refused ($*)"
+  not_created "$root"
+}
 not_created() { if [ -e "$1" ] || [ -L "$1" ]; then fail "refused run created $1"; fi; }
+
+# 0. Unknown or extra arguments never boot anything: --help is not a
+#    request to start two Children, and a --keep typo must not silently
+#    run the proof and then delete it.
+attempt_args "$WORK/arg-help" --help
+attempt_args "$WORK/arg-typo" --keepp
+attempt_args "$WORK/arg-extra" --keep extra
+attempt_args "$WORK/arg-positional" extra
+# A lone --keep is still accepted: it gets past argument handling and is
+# stopped only by the stubbed pre-existing containers.
+: > "$LOG"
+if env PATH="$WORK/bin:$PATH" DOCKER_STUB_LOG="$LOG" \
+    PROOF_PROJECT_A=gf-proof-refusal-a PROOF_PROJECT_B=gf-proof-refusal-b \
+    PROOF_PORT_A=44131 PROOF_PORT_B=44133 PROOF_ROOT="$WORK/arg-keep" \
+    STUB_CONTAINER_PROJECT=gf-proof-refusal-a \
+    "$HERE/prove-two-children.sh" --keep > "$OUT" 2>&1; then
+  fail "prove-two-children.sh --keep succeeded against pre-existing containers"
+fi
+expect "compose project gf-proof-refusal-a already has containers; refusing to touch it"
+not_created "$WORK/arg-keep"
 
 # 1. Existing operator directory with unrelated contents.
 EXISTING="$WORK/operator"
@@ -113,4 +154,4 @@ attempt PROOF_ROOT="$WORK/new-unlabelled" STUB_VOLUME_NAME=gf-proof-refusal-b_pg
 expect "volume gf-proof-refusal-b_pg_data already exists; refusing to touch it"
 not_created "$WORK/new-unlabelled"
 
-echo "PASS prove-two-children refusal guards (existing root, symlink, containers, volumes, networks, unlabelled volume)"
+echo "PASS prove-two-children refusal guards (bad arguments, existing root, symlink, containers, volumes, networks, unlabelled volume)"

@@ -107,9 +107,14 @@ export interface Database {
     owner_actor_id: string
     idempotency_key: string | null
     text: string
+    // A-S1 (migration 196): long-form shape + the stored article payload.
+    kind: 'text' | 'long' | 'article'
+    article: unknown
     feed: 'following' | 'forYou' | 'modules'
     audience: 'public' | 'followers' | 'private'
     reply_permission: 'everyone' | 'followers' | 'mentioned' | 'none'
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     publish_to_atproto: boolean
     state: 'pending' | 'publishing' | 'sent' | 'failed' | 'cancelled'
     publish_at: Date
@@ -128,6 +133,22 @@ export interface Database {
     caption: string | null
     position: number
     created_at: Date
+  }
+  // A-S1 (migration 196): the worker inserts the article row when a
+  // scheduled article fires. The full row shape lives in the API's
+  // services/greenfield-api/src/database/types.ts.
+  greenfield_post_articles: {
+    post_id: string
+    title: string
+    subtitle: string | null
+    header_image_attachment_id: string | null
+    body: unknown
+    body_text: string
+    reading_time_minutes: number
+    word_count: number
+    version: number
+    created_at: Date
+    updated_at: Date
   }
   // Drafts Sync (migration 173): minimal projections for the draft
   // retention sweep (src/drafts/sweep.ts). The full row shapes live in
@@ -546,7 +567,7 @@ export interface Database {
     id: string
     recipient_actor_id: string
     actor_id: string | null
-    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live'
+    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live' | 'channel'
     category: NotificationCategory
     channels: unknown
     dedupe_key: string | null
@@ -778,6 +799,65 @@ export interface Database {
     deleted_at: Date | null
     version: number
   }
+  mutes: {
+    id: string
+    muter_actor_id: string
+    muted_actor_id: string
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channels: {
+    channel_id: string
+    owner_actor_id: string
+    owner_account_id: string
+    title: string
+    description: string
+    icon: string | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channel_follows: {
+    channel_id: string
+    actor_id: string
+    account_id: string
+    created_at: Date
+    notification_level: 'all' | 'highlights' | 'none'
+    muted: boolean
+  }
+  greenfield_broadcast_channel_messages: {
+    message_id: string
+    channel_id: string
+    author_actor_id: string
+    kind: 'text' | 'photo' | 'video' | 'voice'
+    text: string | null
+    media_url: string | null
+    media_kind: 'photo' | 'video' | 'voice' | null
+    media_mime_type: string | null
+    media_duration_seconds: number | null
+    pinned_at: Date | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channel_polls: {
+    poll_id: string
+    message_id: string
+    creator_actor_id: string
+    question: string | null
+    closes_at: Date
+    allow_vote_changes: boolean
+    results_visibility: 'always' | 'afterVote' | 'afterClose'
+    status: 'open' | 'cancelled'
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
   live_streams: {
     id: string
     host_actor_id: string
@@ -894,11 +974,13 @@ export interface Database {
   posts: {
     id: string
     author_actor_id: string
-    kind: 'text' | 'media' | 'link' | 'module'
+    kind: 'text' | 'media' | 'link' | 'module' | 'long' | 'article'
     text: string | null
     feed: 'following' | 'forYou' | 'modules'
     audience: 'public' | 'followers' | 'private'
     reply_permission: 'everyone' | 'followers' | 'mentioned' | 'none'
+    disclosure_ai_made: boolean
+    disclosure_paid_partnership: boolean
     idempotency_key: string | null
     link_domain: string | null
     link_title: string | null
@@ -1116,6 +1198,8 @@ export interface Database {
   }
   greenfield_accounts: {
     account_id: string
+    principal_id: Generated<string | null>
+    principal_tombstoned_at: Generated<Date | null>
     primary_handle: string
     status: 'pendingVerification' | 'active' | 'suspended' | 'deactivated' | 'deleted'
     is_test_account: Generated<boolean>

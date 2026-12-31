@@ -17,7 +17,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "node --test test/identity-vectors.test.mjs",
+    "test": "node --test test/identity-vectors.test.mjs test/handle-relocation-canonical.test.mjs",
     "test:vectors": "node --test --test-name-pattern=\"VEC-\" test/identity-vectors.test.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

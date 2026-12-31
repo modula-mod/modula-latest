@@ -1,3 +1,14 @@
+import {governedFunctionInvokeCapability} from '@modula/greenfield-contracts'
+import type {GreenfieldModuleManifest} from './manifest.js'
+
+type InvocationManifest = Pick<GreenfieldModuleManifest, 'moduleId' | 'contributions'>
+
+export type PermissionReviewContext = {
+  firstParty: boolean
+  community: boolean
+  manifest?: InvocationManifest
+}
+
 export type GreenfieldModulePermissionRisk = 'low' | 'medium' | 'high' | 'restricted'
 
 export type GreenfieldModulePermission = {
@@ -57,8 +68,28 @@ export const RESTRICTED_SYSTEM_PERMISSIONS = [
   'composer-panels:register',
 ] as const
 
+/**
+ * Host-local React Native bridge v1 permissions (2026-12-15), named
+ * exactly as the bridge actions so a host checks the granted list
+ * without a translation table. None of them reaches the server:
+ * settings.own is host-local namespaced storage (65,536 bytes, 64
+ * keys, deleted on uninstall/account purge), surface.* are requests
+ * the placement decides, share.host is the host sheet over text
+ * alone, diagnostics.log is a bounded code. Declaring one is never a
+ * grant; the registry permission review and the host both still gate
+ * it, and records/function actions keep their existing families.
+ */
+export const REACT_NATIVE_HOST_PERMISSIONS = [
+  'settings.own',
+  'surface.close',
+  'surface.resizeRequest',
+  'share.host',
+  'diagnostics.log',
+] as const
+
 const STATIC_PERMISSIONS = new Set([
   ...RESTRICTED_SYSTEM_PERMISSIONS,
+  ...REACT_NATIVE_HOST_PERMISSIONS,
   'settings:read',
   'settings:write',
   'jobs:create',
@@ -114,6 +145,10 @@ export function classifyPermissionRisk(permission: string): GreenfieldModulePerm
   // a pick; it never touches the draft), but they write into the user's
   // composer, so they are medium, not low.
   if (permission === 'composer.insertText' || permission === 'composer.insertMedia') return 'medium'
+  // The host sheet still puts contribution text in front of a person
+  // to send somewhere; the other host-local actions stay inside the
+  // contribution's own surface and settings.
+  if (permission === 'share.host') return 'medium'
   if (permission.endsWith(':delete') || permission === 'functions:register' || permission === 'jobs:create') return 'high'
   if (permission.endsWith('.delete') || permission.endsWith('.export')) return 'high'
   if (permission.endsWith('.create') || permission.endsWith('.update') || permission.endsWith('.manage')) return 'medium'
@@ -121,15 +156,45 @@ export function classifyPermissionRisk(permission: string): GreenfieldModulePerm
   return 'low'
 }
 
+/**
+ * A governed function id is either a local lowercase identifier (echo) or a
+ * fully-qualified id namespaced under its own module
+ * (org.example.journal.function.entry.create). The fully-qualified form
+ * is what module frontends invoke, so validation must accept it; the local
+ * segments after the `function.` marker follow the same lowercase rules.
+ */
+export function isGovernedFunctionId(value: unknown, moduleId: string): boolean {
+  if (typeof value !== 'string') return false
+  if (/^[a-z][a-z0-9-]*$/.test(value)) return true
+  const prefix = `${moduleId}.function.`
+  if (!value.startsWith(prefix)) return false
+  return value.slice(prefix.length).split('.').every(part => /^[a-z][a-z0-9-]+$/.test(part))
+}
+
+// A multi-part invocation is meaningful only in the declaring manifest.
+// Keep the context-free permission grammar unchanged for Forge and web games.
+function isDeclaredInvocation(permission: string, manifest?: InvocationManifest): boolean {
+  if (!permission.startsWith('functions:') || typeof manifest?.moduleId !== 'string') return false
+  const {moduleId, contributions} = manifest
+  const functions = contributions?.functions
+  return Array.isArray(functions) && functions.some(fn =>
+    fn && typeof fn === 'object' && 'executionMode' in fn && fn.executionRequired === true &&
+    ['host', 'server', 'remote', 'community'].includes(fn.executionMode) &&
+    typeof fn.functionId === 'string' && fn.functionId.startsWith(`${moduleId}.function.`) &&
+    isGovernedFunctionId(fn.functionId, moduleId) &&
+    permission === governedFunctionInvokeCapability(moduleId, fn.functionId),
+  )
+}
+
 export function validatePermissionRequest(
   request: GreenfieldModulePermission,
-  options: {firstParty: boolean; community: boolean} = {firstParty: false, community: true},
+  options: PermissionReviewContext = {firstParty: false, community: true},
 ): string[] {
   const errors: string[] = []
   if (!request || typeof request.permission !== 'string') {
     return ['Permission request must include a permission string']
   }
-  if (!isSupportedModulePermission(request.permission)) {
+  if (!isSupportedModulePermission(request.permission) && !isDeclaredInvocation(request.permission, options.manifest)) {
     errors.push(`Unknown module permission: ${request.permission}`)
   }
   if (!request.reason || request.reason.trim().length < 4 || request.reason.length > 300) {

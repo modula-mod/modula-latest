@@ -126,6 +126,7 @@ function makeDirectoryDocument(records, master, overrides = {}) {
     records,
     issued_at: '2026-12-04T00:00:00.000Z',
     expires_at: DAY,
+    signer_key_id: master.descriptor.keyId,
     ...overrides,
   }
   const digest = sha256Hex(canonicalJsonStringify(payload))
@@ -136,6 +137,7 @@ function makeDirectoryDocument(records, master, overrides = {}) {
 function makeDiscoveryRecord(principalId, homeNodeId, manifest, master, overrides = {}) {
   const payload = {
     protocol_version: 'greenfield-discovery-record/1.0',
+    signer_key_id: master.descriptor.keyId,
     principal_id: principalId,
     home_node_id: homeNodeId,
     authority_epoch: 1,
@@ -439,6 +441,14 @@ describe('D05-VEC- directory and discovery (D04 §1/§3, AC8, U13)', () => {
     assert.equal(verifyDirectoryDocument(forged, roots, NOW).reason, 'BAD_MASTER_SIGNATURE')
     const expired = makeDirectoryDocument([makeRecord(nodeId, manifest)], master, {expires_at: '2026-12-03T00:00:00.000Z'})
     assert.equal(verifyDirectoryDocument(expired, roots, NOW).reason, 'EXPIRED')
+    // Correctly signed and inside the 24h TTL, but not yet in force: a
+    // future document must not certify peers early (manifests already refuse).
+    const future = makeDirectoryDocument([makeRecord(nodeId, manifest)], master, {
+      issued_at: '2026-12-04T01:00:00.000Z',
+      expires_at: '2026-12-05T01:00:00.000Z',
+    })
+    assert.equal(verifyDirectoryDocument(future, roots, NOW).reason, 'NOT_YET_VALID')
+    assert.throws(() => resolvePeer(nodeId, future, new Map([[nodeId, manifest]]), roots, {now: NOW}), /NOT_YET_VALID/)
   })
 
   it('resolvePeer opens only certified peers and enforces the digest chain', () => {
@@ -492,5 +502,12 @@ describe('D05-VEC- directory and discovery (D04 §1/§3, AC8, U13)', () => {
     assert.equal(verifyDiscoveryRecord(wrongHome, roots, record, NOW).reason, 'HOME_NODE_MISMATCH')
     const expired = makeDiscoveryRecord(principalId, nodeId, manifest, master, {expires_at: '2026-12-03T00:00:00.000Z'})
     assert.equal(verifyDiscoveryRecord(expired, roots, record, NOW).reason, 'EXPIRED')
+    // Correctly signed and inside the 24h TTL, but not yet in force: routing
+    // must not follow a home-node answer before its issued_at.
+    const future = makeDiscoveryRecord(principalId, nodeId, manifest, master, {
+      issued_at: '2026-12-04T01:00:00.000Z',
+      expires_at: '2026-12-05T01:00:00.000Z',
+    })
+    assert.equal(verifyDiscoveryRecord(future, roots, record, NOW).reason, 'NOT_YET_VALID')
   })
 })

@@ -10,6 +10,7 @@ import {
   lineTotalMinor,
   minor,
   monthBounds,
+  shareBasisPoints,
 } from '../src/domains/finance/money.js'
 
 /** Finance money maths (migration 180): pure, no database. */
@@ -72,5 +73,22 @@ describe('Finance money maths', () => {
     expect(decodeActivityCursor(null)).toBeNull()
     expect(() => decodeActivityCursor('not-a-cursor')).toThrow()
     expect(escapeLike('50%_off\\today')).toBe('50\\%\\_off\\\\today')
+  })
+
+  it('find 359: segment shares reconcile to exactly 10000 basis points', () => {
+    expect(shareBasisPoints([])).toEqual([])
+    expect(shareBasisPoints([0, 0])).toEqual([0, 0])
+    expect(shareBasisPoints([500])).toEqual([10_000])
+    // Thirds: the leftover point goes to the earliest tied segment.
+    expect(shareBasisPoints([100, 100, 100])).toEqual([3334, 3333, 3333])
+    expect(shareBasisPoints([1, 2])).toEqual([3333, 6667])
+    for (const amounts of [[1, 1, 1, 1, 1, 1, 1], [999_999, 1], [3, 5, 7, 11, 13], [100_000_000, 100_000_000, 1]]) {
+      const shares = shareBasisPoints(amounts)
+      expect(shares.reduce((sum, share) => sum + share, 0)).toBe(10_000)
+      expect(shares.every(share => Number.isInteger(share) && share >= 0)).toBe(true)
+    }
+    // A segment too small for one basis point honestly reads 0 bps while
+    // its real amount still travels beside it.
+    expect(shareBasisPoints([1_000_000, 1])).toEqual([10_000, 0])
   })
 })

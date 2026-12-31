@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import type {SavedCollectionDto, SavedCollectionItemDto} from '@modula/api-contracts'
+import type {ReorderSavedCollectionItemsResult, SavedCollectionDto, SavedCollectionItemDto, TransferSavedCollectionItemsResult} from '@modula/api-contracts'
 import {sql} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
@@ -248,6 +248,170 @@ export class SavedCollectionService {
     })
   }
 
+  /**
+   * Find 135 — rule-aware reorder. The caller sends the FULL ordered set of
+   * live item ids plus the collection version it saw, so a stale drag (an
+   * item added or removed on another device meanwhile) conflicts instead of
+   * silently dropping or resurrecting anything. Positions are rewritten
+   * contiguously from 0 in one transaction, which also compacts the gaps
+   * removeItem leaves. An order that is already exactly this contiguous
+   * order is a no-op: the version does not move.
+   */
+  async reorderItems(
+    actorId: string,
+    collectionId: string,
+    input: {expectedVersion: number; itemIds: string[]},
+    context: CollectionRequestContext = {},
+  ): Promise<ReorderSavedCollectionItemsResult> {
+    const expectedVersion = validVersion(input.expectedVersion, 'expectedVersion')
+    const itemIds = validItemIds(input.itemIds, MAX_COLLECTION_ORDER_ITEMS, true)
+    await this.db.transaction().execute(async trx => {
+      const collection = await lockOwnedCollection(trx, actorId, collectionId)
+      if (collection.version !== expectedVersion) throw domainError('Collection version conflict', 'CONFLICT')
+      const live = await liveItems(trx, collectionId)
+      if (live.length > MAX_COLLECTION_ORDER_ITEMS) {
+        throw domainError(`Collections with more than ${MAX_COLLECTION_ORDER_ITEMS} items cannot be reordered in one request`, 'VALIDATION_FAILED')
+      }
+      const byId = new Map(live.map(row => [row.item_id, row]))
+      if (itemIds.length !== live.length || itemIds.some(id => !byId.has(id))) {
+        throw domainError('Collection items changed since this order was made', 'CONFLICT')
+      }
+      const ordered = itemIds.map(id => byId.get(id)!)
+      if (ordered.every((row, index) => row.position === index)) return
+      const now = new Date()
+      await assignPositions(trx, collectionId, ordered.map(row => ({row, countChange: true})), now)
+      await trx.updateTable('greenfield_saved_collections').set({updated_at: now, version: collection.version + 1})
+        .where('collection_id', '=', collectionId).execute()
+      await new AuditRepository(trx).append('saved.collection-items.reordered', {itemCount: ordered.length},
+        {type: 'savedCollection', id: collectionId, actorId}, auditContext(context))
+    })
+    return {collection: await this.get(actorId, collectionId), itemIds}
+  }
+
+  /**
+   * Find 135 — atomic multi-item move/copy between the caller's own
+   * collections, the server half of drag-into-a-collection and of the
+   * non-drag "Move to" route. Every rule is checked before anything is
+   * written and the whole transfer is one transaction, so an invalid drop
+   * (a collection that is not yours, an item not in the source, a post the
+   * target already holds, a save that no longer exists, a stale version on
+   * either side) changes nothing at all. Selected items keep the order the
+   * caller sent them in and land at `targetIndex` (default: the end);
+   * both sides end contiguously numbered. Copy leaves the source, including
+   * its version, untouched. A soft-deleted target row for the same save is
+   * revived, exactly as addItem revives it.
+   */
+  async transferItems(
+    actorId: string,
+    collectionId: string,
+    input: {
+      targetCollectionId: string
+      itemIds: string[]
+      mode: 'move' | 'copy'
+      expectedSourceVersion: number
+      expectedTargetVersion: number
+      targetIndex?: number
+    },
+    context: CollectionRequestContext = {},
+  ): Promise<TransferSavedCollectionItemsResult> {
+    if (input.mode !== 'move' && input.mode !== 'copy') throw domainError('mode must be move or copy', 'VALIDATION_FAILED')
+    if (!input.targetCollectionId || input.targetCollectionId === collectionId) {
+      throw domainError('Target collection must be a different collection', 'VALIDATION_FAILED')
+    }
+    const expectedSourceVersion = validVersion(input.expectedSourceVersion, 'expectedSourceVersion')
+    const expectedTargetVersion = validVersion(input.expectedTargetVersion, 'expectedTargetVersion')
+    const itemIds = validItemIds(input.itemIds, MAX_COLLECTION_TRANSFER_ITEMS, false)
+    if (input.targetIndex !== undefined && (!Number.isSafeInteger(input.targetIndex) || input.targetIndex < 0)) {
+      throw domainError('targetIndex must be a non-negative integer', 'VALIDATION_FAILED')
+    }
+    const transferredItemIds = await this.db.transaction().execute(async trx => {
+      // Lock both rows in id order so two opposite transfers cannot deadlock.
+      const locked = await trx.selectFrom('greenfield_saved_collections').selectAll()
+        .where('collection_id', 'in', [collectionId, input.targetCollectionId])
+        .where('owner_actor_id', '=', actorId).where('deleted_at', 'is', null)
+        .orderBy('collection_id', 'asc').forUpdate().execute()
+      const source = locked.find(row => row.collection_id === collectionId)
+      const target = locked.find(row => row.collection_id === input.targetCollectionId)
+      if (!source || !target) throw domainError('Collection not found', 'NOT_FOUND')
+      if (source.version !== expectedSourceVersion || target.version !== expectedTargetVersion) {
+        throw domainError('Collection version conflict', 'CONFLICT')
+      }
+      const sourceLive = await liveItems(trx, collectionId)
+      const targetLive = await liveItems(trx, input.targetCollectionId)
+      if (sourceLive.length > MAX_COLLECTION_ORDER_ITEMS || targetLive.length + itemIds.length > MAX_COLLECTION_ORDER_ITEMS) {
+        throw domainError(`Collections with more than ${MAX_COLLECTION_ORDER_ITEMS} items cannot take part in a transfer`, 'VALIDATION_FAILED')
+      }
+      const sourceById = new Map(sourceLive.map(row => [row.item_id, row]))
+      const selected = itemIds.map(id => sourceById.get(id))
+      if (selected.some(row => !row)) throw domainError('Collection item not found', 'NOT_FOUND')
+      const chosen = selected as typeof sourceLive
+      const saves = await trx.selectFrom('post_saves').select(['id', 'actor_id', 'deleted_at'])
+        .where('id', 'in', chosen.map(row => row.save_id)).execute()
+      const saveById = new Map(saves.map(row => [row.id, row]))
+      if (chosen.some(row => { const save = saveById.get(row.save_id); return !save || save.actor_id !== actorId || save.deleted_at })) {
+        throw domainError('Only currently saved posts can be moved or copied', 'VALIDATION_FAILED')
+      }
+      const targetIndex = input.targetIndex ?? targetLive.length
+      if (targetIndex > targetLive.length) throw domainError('targetIndex is past the end of the target collection', 'VALIDATION_FAILED')
+      const targetSaveIds = new Set(targetLive.map(row => row.save_id))
+      if (chosen.some(row => targetSaveIds.has(row.save_id))) {
+        throw domainError('Target collection already holds one of these posts', 'CONFLICT')
+      }
+
+      const now = new Date()
+      // Land the incoming rows past the current end first (reviving a
+      // soft-deleted row for the same save), then renumber the target as
+      // one contiguous order below.
+      const deletedTarget = await trx.selectFrom('greenfield_saved_collection_items').selectAll()
+        .where('collection_id', '=', input.targetCollectionId).where('deleted_at', 'is not', null)
+        .where('save_id', 'in', chosen.map(row => row.save_id)).execute()
+      const deletedBySave = new Map(deletedTarget.map(row => [row.save_id, row]))
+      let nextPosition = targetLive.reduce((max, row) => Math.max(max, row.position), -1) + 1
+      const incoming = []
+      for (const row of chosen) {
+        const revived = deletedBySave.get(row.save_id)
+        incoming.push(revived
+          ? await trx.updateTable('greenfield_saved_collection_items').set({
+              position: nextPosition++, deleted_at: null, updated_at: now, version: revived.version + 1,
+            }).where('item_id', '=', revived.item_id).returningAll().executeTakeFirstOrThrow()
+          : await trx.insertInto('greenfield_saved_collection_items').values({
+              item_id: randomUUID(), collection_id: input.targetCollectionId, save_id: row.save_id,
+              position: nextPosition++, created_at: now, updated_at: now, deleted_at: null, version: 1,
+            }).returningAll().executeTakeFirstOrThrow())
+      }
+      const targetOrder = [
+        ...targetLive.slice(0, targetIndex).map(row => ({row, countChange: true})),
+        ...incoming.map(row => ({row, countChange: false})),
+        ...targetLive.slice(targetIndex).map(row => ({row, countChange: true})),
+      ]
+      await assignPositions(trx, input.targetCollectionId, targetOrder, now)
+      await trx.updateTable('greenfield_saved_collections').set({updated_at: now, version: target.version + 1})
+        .where('collection_id', '=', input.targetCollectionId).execute()
+
+      if (input.mode === 'move') {
+        for (const row of chosen) {
+          await trx.updateTable('greenfield_saved_collection_items')
+            .set({deleted_at: now, updated_at: now, version: row.version + 1})
+            .where('item_id', '=', row.item_id).execute()
+        }
+        const remaining = sourceLive.filter(row => !itemIds.includes(row.item_id))
+        await assignPositions(trx, collectionId, remaining.map(row => ({row, countChange: true})), now)
+        await trx.updateTable('greenfield_saved_collections').set({updated_at: now, version: source.version + 1})
+          .where('collection_id', '=', collectionId).execute()
+      }
+      await new AuditRepository(trx).append('saved.collection-items.transferred',
+        {mode: input.mode, targetCollectionId: input.targetCollectionId, itemCount: chosen.length},
+        {type: 'savedCollection', id: collectionId, actorId}, auditContext(context))
+      return incoming.map(row => row.item_id)
+    })
+    return {
+      mode: input.mode,
+      source: await this.get(actorId, collectionId),
+      target: await this.get(actorId, input.targetCollectionId),
+      transferredItemIds,
+    }
+  }
+
   private async ownedCollection(actorId: string, collectionId: string) {
     const row = await this.db.selectFrom('greenfield_saved_collections').selectAll()
       .where('collection_id', '=', collectionId).where('owner_actor_id', '=', actorId)
@@ -314,4 +478,67 @@ function auditContext(context: CollectionRequestContext) {
 
 function domainError(message: string, code: 'VALIDATION_FAILED' | 'NOT_FOUND' | 'CONFLICT') {
   return Object.assign(new Error(message), {code})
+}
+
+/** Bounded so one drag can never rewrite an unbounded table (find 135). */
+export const MAX_COLLECTION_ORDER_ITEMS = 1000
+export const MAX_COLLECTION_TRANSFER_ITEMS = 50
+
+function validVersion(value: number, field: string): number {
+  if (!Number.isSafeInteger(value) || value < 1) throw domainError(`${field} must be a positive integer`, 'VALIDATION_FAILED')
+  return value
+}
+
+function validItemIds(value: string[], max: number, allowEmpty: boolean): string[] {
+  if (!Array.isArray(value) || value.length > max || (!allowEmpty && value.length === 0)) {
+    throw domainError(`itemIds must be an array of ${allowEmpty ? 0 : 1}..${max} item ids`, 'VALIDATION_FAILED')
+  }
+  if (value.some(id => typeof id !== 'string' || !id || id.length > 200)) {
+    throw domainError('itemIds must be item ids', 'VALIDATION_FAILED')
+  }
+  if (new Set(value).size !== value.length) throw domainError('itemIds must not repeat an item', 'VALIDATION_FAILED')
+  return [...value]
+}
+
+async function lockOwnedCollection(trx: any, actorId: string, collectionId: string): Promise<any> {
+  const collection = await trx.selectFrom('greenfield_saved_collections').selectAll()
+    .where('collection_id', '=', collectionId).where('owner_actor_id', '=', actorId)
+    .where('deleted_at', 'is', null).forUpdate().executeTakeFirst()
+  if (!collection) throw domainError('Collection not found', 'NOT_FOUND')
+  return collection
+}
+
+async function liveItems(trx: any, collectionId: string): Promise<any[]> {
+  return trx.selectFrom('greenfield_saved_collection_items').selectAll()
+    .where('collection_id', '=', collectionId).where('deleted_at', 'is', null)
+    .orderBy('position', 'asc').orderBy('item_id', 'asc').execute()
+}
+
+/**
+ * Rewrite every live item of a collection to the contiguous order given.
+ * Live positions are unique per collection, so the rows first move as one
+ * block past the current end (no intermediate position can collide), then
+ * take their final 0..n-1 places. An existing item whose place really
+ * changed counts one version; a row created or revived by the same
+ * operation (`countChange: false`) already counted it.
+ */
+async function assignPositions(
+  trx: any,
+  collectionId: string,
+  ordered: {row: any; countChange: boolean}[],
+  now: Date,
+): Promise<void> {
+  if (ordered.length === 0) return
+  const offset = ordered.reduce((max, entry) => Math.max(max, entry.row.position), -1) + 1
+  await trx.updateTable('greenfield_saved_collection_items')
+    .set((eb: any) => ({position: eb('position', '+', offset)}))
+    .where('collection_id', '=', collectionId).where('deleted_at', 'is', null).execute()
+  for (const [index, entry] of ordered.entries()) {
+    const changed = entry.countChange && entry.row.position !== index
+    await trx.updateTable('greenfield_saved_collection_items').set({
+      position: index,
+      version: entry.row.version + (changed ? 1 : 0),
+      updated_at: changed || !entry.countChange ? now : entry.row.updated_at,
+    }).where('item_id', '=', entry.row.item_id).execute()
+  }
 }

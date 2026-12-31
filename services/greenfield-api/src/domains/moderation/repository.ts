@@ -4,6 +4,7 @@ import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import {AuditRepository} from '../audit/repository.js'
 import {commentAttachmentIds, expireUnreferencedCommentAttachments} from '../comments/media.js'
+import {storedReportForm, validateReportForm} from './report-forms.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
 const REPORT_TARGETS = new Set(['profile', 'post', 'comment', 'story', 'message', 'module_review', 'live-stream', 'other'])
@@ -138,6 +139,9 @@ export class ModerationRepository {
       throw Object.assign(new Error('Report target not found'), {code: 'NOT_FOUND'})
     }
     const details = optionalText(input.details, 2_000)
+    // Find 837: typed answers are validated against the form for this
+    // report's own category before anything is written.
+    const form = validateReportForm(category, input.form)
     const evidenceRefs = validateEvidenceRefs(input.evidenceRefs)
     const onBehalfOfActorId = input.onBehalfOfActorId?.trim() ? input.onBehalfOfActorId.trim() : null
     const id = randomUUID()
@@ -164,9 +168,19 @@ export class ModerationRepository {
           version: 1,
         })
         .execute()
+      if (form) {
+        // No migration: the intake is a report lifecycle record in the
+        // existing moderation_actions ledger, written in the same
+        // transaction as the report, so a typed report and its answers
+        // exist together or not at all. Answers never enter the audit log.
+        await trx.insertInto('moderation_actions').values({
+          id: randomUUID(), report_id: id, actor_id: reporterActorId,
+          action_type: 'report_form_submitted', metadata: jsonb({form}), created_at: now, updated_at: now,
+        }).execute()
+      }
       await new AuditRepository(trx).append(
         'moderation.report.created',
-        {targetType, category, evidenceCount: evidenceRefs.length},
+        {targetType, category, evidenceCount: evidenceRefs.length, formVersion: form?.version ?? null},
         {type: 'report', id, actorId: reporterActorId},
       )
     })
@@ -182,10 +196,10 @@ export class ModerationRepository {
       .orderBy('created_at', 'desc')
       .limit(Math.max(1, Math.min(limit, 100)))
       .execute()
-    return rows.map(mapReport)
+    return this.withForms(rows)
   }
 
-  async listReports(input: {status?: string; targetType?: string; limit?: number; cursor?: string | null}): Promise<ReportDto[]> {
+  async listReports(input: {status?: string; targetType?: string; category?: string; limit?: number; cursor?: string | null}): Promise<ReportDto[]> {
     const limit = Math.max(1, Math.min(input.limit ?? 50, 100))
     let query = this.db
       .selectFrom('reports')
@@ -206,6 +220,14 @@ export class ModerationRepository {
       }
       query = query.where('target_type', '=', input.targetType as CreateReportInput['targetType'])
     }
+    if (input.category) {
+      // Find 837: typed reports arrive already sorted, so the queue can
+      // be read one category at a time.
+      if (!REPORT_CATEGORIES.has(input.category)) {
+        throw Object.assign(new Error('Invalid report category'), {code: 'VALIDATION_FAILED'})
+      }
+      query = query.where('category', '=', input.category as CreateReportInput['category'])
+    }
     if (input.cursor) {
       const [createdAt, id] = input.cursor.split('|')
       if (!createdAt || !id || Number.isNaN(new Date(createdAt).getTime())) {
@@ -218,7 +240,7 @@ export class ModerationRepository {
         ]),
       )
     }
-    return (await query.execute()).map(mapReport)
+    return this.withForms(await query.execute())
   }
 
   async getReport(reportId: string): Promise<ReportDto> {
@@ -229,7 +251,19 @@ export class ModerationRepository {
       .where('deleted_at', 'is', null)
       .executeTakeFirst()
     if (!row) throw Object.assign(new Error('Report not found'), {code: 'NOT_FOUND'})
-    return mapReport(row)
+    return (await this.withForms([row]))[0]!
+  }
+
+  /** Attach typed intake answers (find 837) in one batched query. */
+  private async withForms(rows: any[]): Promise<ReportDto[]> {
+    if (!rows.length) return []
+    const actions = await this.db.selectFrom('moderation_actions')
+      .select(['report_id', 'metadata'])
+      .where('report_id', 'in', rows.map(row => row.id))
+      .where('action_type', '=', 'report_form_submitted')
+      .execute()
+    const byReport = new Map(actions.map(action => [action.report_id, storedReportForm(action.metadata)]))
+    return rows.map(row => ({...mapReport(row), form: byReport.get(row.id) ?? null}))
   }
 
   async reviewReport(input: {
@@ -377,7 +411,7 @@ export class ModerationRepository {
     if (targetType === 'comment') {
       const comment = await db.selectFrom('greenfield_comments').selectAll().where('comment_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst()
       if (!comment) throw Object.assign(new Error('Reported content not found'), {code: 'NOT_FOUND'})
-      await db.updateTable('greenfield_comments').set({text: comment.reply_count ? 'Comment removed' : '', deleted_at: now, deletion_kind: 'moderation', updated_at: now, version: comment.version + 1}).where('comment_id', '=', targetId).execute()
+      await db.updateTable('greenfield_comments').set({text: comment.reply_count ? 'Comment removed' : '', deleted_at: now, deletion_kind: 'moderation', pinned_at: null, updated_at: now, version: comment.version + 1}).where('comment_id', '=', targetId).execute()
       await expireUnreferencedCommentAttachments(db, commentAttachmentIds(comment.media), targetId, now)
       await db.updateTable('posts').set({reply_count: sql`greatest(reply_count - 1, 0)`, updated_at: now}).where('id', '=', comment.post_id).execute()
       if (comment.parent_comment_id) await db.updateTable('greenfield_comments').set({reply_count: sql`greatest(reply_count - 1, 0)`, updated_at: now}).where('comment_id', '=', comment.parent_comment_id).execute()
