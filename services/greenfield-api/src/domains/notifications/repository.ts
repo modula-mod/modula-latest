@@ -53,7 +53,7 @@ export class NotificationRepository {
     return this.visibleRows(actorId, 'inbox', limit + 1, cursor)
   }
 
-  // Grouped actor counts, fallback redaction and muted conversations
+  // Grouped actor counts, actor exclusions and muted conversations
   // have to agree between the inbox and both tray sections.
   private async visibleRows(actorId: string, view: 'inbox' | 'cleared' | 'snoozed', limit: number, cursor: string | null): Promise<NotificationDto[]> {
     const [excludedActorIds, mutedPostIds] = await Promise.all([

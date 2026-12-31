@@ -30,6 +30,7 @@ GRANT SELECT ON notification_tray_preferences TO modula_worker, modula_backup;
 -- Only purge dismissed items for this recipient. Neither the clock nor
 -- the retention policy can be supplied by the caller. A concurrent restore
 -- rechecks the predicate when the notification row is locked.
+REVOKE DELETE ON public.notifications FROM modula_api;
 CREATE FUNCTION public.greenfield_purge_notification_tray(recipient text) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
   WITH removed AS (
