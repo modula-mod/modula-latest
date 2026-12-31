@@ -1,4 +1,4 @@
-import type {PostArticleSeriesRefDto, PostContentDto, PostParentPreview, SocialPostDto} from '@modula/api-contracts'
+import type {ArticleAuthorIdentityDto, PostArticleSeriesRefDto, PostContentDto, PostParentPreview, SocialPostDto} from '@modula/api-contracts'
 import {toDto as attachmentDto} from '../attachments/service.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
@@ -12,6 +12,7 @@ import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {excerptFor} from './article-content.js'
 import {disclosuresFromRow} from './disclosures.js'
+import {ArticleCoAuthorService} from './co-authors.js'
 
 type PostRow = Database['posts']
 type CommentRow = Database['greenfield_comments']
@@ -1098,6 +1099,11 @@ export class PostRepository {
       : []
     const headerById = new Map(headerRows.map(row => [row.attachment_id, row]))
     const articleByPost = new Map(articleRows.map(row => [row.post_id, row]))
+    // A-S6: accepted co-author bylines for the page's article posts,
+    // batched like the article rows above.
+    const coAuthorsByPost = articleIds.length > 0
+      ? await new ArticleCoAuthorService(this.db).acceptedBylines(articleIds)
+      : new Map<string, ArticleAuthorIdentityDto[]>()
 
     // A-S2 (migration 197): article tags + series memberships ride the
     // same batched hydration. Series refs here carry membership +
@@ -1204,6 +1210,7 @@ export class PostRepository {
           reposted: repostedPosts.has(row.id),
           quotedPost: quote?.quotedPost,
           article,
+          articleCoAuthors: coAuthorsByPost.get(row.id) ?? [],
           headerImageUrl: header ? attachmentDto(header, this.publicApiUrl).originalURL : undefined,
           tags: tagsByPost.get(row.id) ?? [],
           seriesRefs: seriesByPost.get(row.id) ?? [],
@@ -1222,11 +1229,12 @@ export class PostRepository {
     reposted: boolean
     quotedPost: SocialPostDto | null | undefined
     article: Database['greenfield_post_articles'] | undefined
+    articleCoAuthors: ArticleAuthorIdentityDto[]
     headerImageUrl: string | undefined
     tags: string[]
     seriesRefs: PostArticleSeriesRefDto[]
   }): SocialPostDto {
-    const {author, media, content, viewerReaction, saved, reposted, quotedPost, article, headerImageUrl, tags, seriesRefs} = parts
+    const {author, media, content, viewerReaction, saved, reposted, quotedPost, article, articleCoAuthors, headerImageUrl, tags, seriesRefs} = parts
     const base = {
       id: row.id,
       author,
@@ -1318,6 +1326,7 @@ export class PostRepository {
           wordCount: article.word_count,
           tags,
           ...(seriesRefs.length > 0 ? {series: seriesRefs} : {}),
+          coAuthors: articleCoAuthors,
         },
       }
     }

@@ -69,6 +69,7 @@ import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../d
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
+import {ArticleCoAuthorService} from '../domains/posts/co-authors.js'
 import {ArticleReadingProgressService} from '../domains/posts/reading-progress.js'
 import {normalizeArticleTagQuery} from '../domains/posts/article-tags.js'
 import {ArticleSeriesService} from '../domains/posts/series.js'
@@ -344,6 +345,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const postArticles = new PostArticleService(db, config)
   const articleReadingProgress = new ArticleReadingProgressService(db, config.publicApiUrl)
   const articleSeries = new ArticleSeriesService(db, config)
+  const articleCoAuthors = new ArticleCoAuthorService(db)
   const channels = new BroadcastChannelService(db, config)
   const communityNotes = new CommunityNoteService(db, config)
   const reactions = new ReactionService(db)
@@ -3232,6 +3234,75 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope({items: series}, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load article series')
+    }
+  })
+
+  // Articles A-S6 co-authoring (migration 204): the owner invites by
+  // handle, the invitee accepts or declines, the owner removes a
+  // co-author and a co-author can remove themselves. Accepted
+  // co-authors can edit the article via the PATCH route above; only
+  // the owner can publish, change the audience or delete the post.
+  app.get('/v1/posts/:postId/article/co-authors', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const coAuthors = await articleCoAuthors.listForPost(request.auth?.actorId ?? null, postId)
+      return reply.send(successEnvelope(coAuthors, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article co-authors')
+    }
+  })
+
+  app.post('/v1/posts/:postId/article/co-authors', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const invited = await articleCoAuthors.invite(auth.actorId, postId, (request.body as {handle?: unknown}) ?? {})
+      return reply.code(201).send(successEnvelope(invited, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to invite article co-author')
+    }
+  })
+
+  for (const action of ['accept', 'decline'] as const) {
+    app.post(`/v1/posts/:postId/article/co-authors/${action}`, writeConfig, async (request, reply) => {
+      if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+      const auth = requireCapability(request, reply, 'post:engage')
+      if (!auth) return
+      try {
+        const {postId} = request.params as {postId: string}
+        const responded = await articleCoAuthors.respond(auth.actorId, postId, action)
+        return reply.send(successEnvelope(responded, request.id))
+      } catch (error: any) {
+        return mapDomainError(reply, error, request.id, 'Failed to respond to co-author invitation')
+      }
+    })
+  }
+
+  app.delete('/v1/posts/:postId/article/co-authors/:actorId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {postId, actorId} = request.params as {postId: string; actorId: string}
+      await articleCoAuthors.remove(auth.actorId, postId, actorId)
+      return reply.send(successEnvelope({removed: true, postId, actorId}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to remove article co-author')
+    }
+  })
+
+  app.get('/v1/me/article-co-author-invitations', profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'UNAUTHENTICATED', 'Active actor is required', request.id)
+      const invitations = await articleCoAuthors.listMyInvitations(actorId)
+      return reply.send(successEnvelope(invitations, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load co-author invitations')
     }
   })
 
