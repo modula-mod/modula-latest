@@ -972,9 +972,9 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
 
   it('refuses to roll back the forward-only founder approval boundary', async () => {
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('202_community_rules_search_feedback_declared_labels')
+    expect(sharedTip.rows[0]?.id).toBe('203_article_reading_progress')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('202')
+    expect(sharedVersion.rows[0]?.value).toBe('203')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
@@ -1025,12 +1025,13 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
       // 187 still rejects rollback; the shared primary database is untouched.
       for (const migration of await listMigrationFiles()) {
         const version = Number(migration.id.slice(0, 3))
-        if (version <= 132 || version > 202) continue
+        if (version <= 132 || version > 203) continue
         await fs.copyFile(migration.file, path.join(scratchDir, migration.name))
         await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'),
           path.join(scratchDir, migration.name.replace(/\.sql$/, '.down.sql')))
       }
-      expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('202_community_rules_search_feedback_declared_labels')
+      expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('203_article_reading_progress')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('203_article_reading_progress')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('202_community_rules_search_feedback_declared_labels')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('201_post_disclosures')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('200_call_links_chat_checklists')
@@ -1054,9 +1055,9 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
           .toBe('187_founder_signing_approval')
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
           .toBe('187')
-        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines', '191_channel_message_pin', '192_channel_message_views', '193_channel_notification_preferences', '194_gaia_memory', '195_aki_pipeline_runs', '196_articles_drafts_scheduling_subtitle', '197_article_tags_series', '198_article_view_counts', '199_greenfield_principals', '200_call_links_chat_checklists', '201_post_disclosures', '202_community_rules_search_feedback_declared_labels'])
+        expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines', '191_channel_message_pin', '192_channel_message_views', '193_channel_notification_preferences', '194_gaia_memory', '195_aki_pipeline_runs', '196_articles_drafts_scheduling_subtitle', '197_article_tags_series', '198_article_view_counts', '199_greenfield_principals', '200_call_links_chat_checklists', '201_post_disclosures', '202_community_rules_search_feedback_declared_labels', '203_article_reading_progress'])
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
-          .toBe('202')
+          .toBe('203')
       } finally {
         await boundary.end()
       }
