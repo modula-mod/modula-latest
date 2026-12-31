@@ -11,6 +11,7 @@ import {identityIsReachable} from '../profiles/eligible-identity.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 import {plainMessagePreview} from './plain-message-preview.js'
+import {messagePushCopy} from './push-copy.js'
 
 /** Escape LIKE wildcards so a user query matches literally. Mirrors the search repository's helper. */
 function escapeLike(value: string): string {
@@ -49,7 +50,7 @@ export type ConversationDto = {
   pinned?: boolean
   pinnedAt?: string | null
   /** Per-chat push level (capability `notificationLevels`). */
-  notificationLevel?: 'all' | 'mentions' | 'none'
+  notificationLevel?: 'all' | 'mentions' | 'generic' | 'none'
   /** Shared chat theme id (capability `chatThemes`), null for default. */
   theme?: string | null
   /** Disappearing timer in seconds (capability `disappearingMessages`), null when off. */
@@ -2682,19 +2683,13 @@ export class MessagingService {
       if (m.notify_level === 'mentions' && !isMention) continue
       if (isGroup && m.state === 'pending') continue
       const preference = privacy.get(m.actor_id)!.notificationPreview
-      let title: string
-      let body: string
-      if (preference === 'none') {
-        title = 'Modula'
-        body = isMention ? 'You were mentioned' : 'New message'
-      } else if (preference === 'name_only') {
-        title = isGroup ? groupTitle : m.state === 'pending' ? `Message request from ${name}` : name
-        body = isMention ? `${name} mentioned you` : isGroup ? `New message from ${name}` : 'New message'
-      } else {
-        title = isGroup ? groupTitle : m.state === 'pending' ? `Message request from ${name}` : name
-        body = isMention ? `${name} mentioned you: ${text}` : isGroup ? `${name}: ${text}` : text
-      }
-      plan.push({recipientActorId: m.actor_id, title, body, mention: isMention, preview: preference})
+      const copy = messagePushCopy({
+        level: m.notify_level, preference, isMention, isGroup,
+        pending: m.state === 'pending', groupTitle, senderName: name, text,
+      })
+      // A generic recipient is not even flagged as mentioned in the
+      // plan, so nothing downstream can re-derive it.
+      plan.push({recipientActorId: m.actor_id, title: copy.title, body: copy.body, mention: m.notify_level === 'generic' ? false : isMention, preview: copy.preview, generic: m.notify_level === 'generic'})
     }
     return plan
   }
@@ -3533,7 +3528,7 @@ export type PresenceDto = {actorId: string; status: 'online' | 'idle' | 'offline
  * see the S2b report. Only the pinned form is real today.
  */
 export type FocusDto = {invisible: boolean; idlePinned: boolean; effectiveStatus: 'online' | 'idle' | 'offline' | 'invisible'}
-export type PushPlanItem = {recipientActorId: string; title: string; body: string; mention: boolean; preview: 'full' | 'name_only' | 'none'}
+export type PushPlanItem = {recipientActorId: string; title: string; body: string; mention: boolean; preview: 'full' | 'name_only' | 'none'; generic: boolean}
 
 /** A heartbeat (or an open socket) within this window counts as online. */
 export const PRESENCE_ONLINE_MS = 70_000

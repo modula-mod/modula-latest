@@ -175,6 +175,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '202_community_rules_search_feedback_declared_labels',
       '203_article_reading_progress',
       '204_article_co_authors',
+      '205_page_hours_generic_notifications',
     ])
 
     const created = await createServer(loadConfig())
