@@ -32,6 +32,15 @@ export type GubicAchievementDeclaration = {
   hidden: boolean
 }
 
+/** Find 495: developer-written hints only, bound to one exact game version. */
+export type GubicHintLevel = 'nudge' | 'steps' | 'solution'
+export type GubicHintObjective = {
+  id: string
+  title: string
+  hints: {level: GubicHintLevel; text: string; spoiler: boolean}[]
+}
+export type GubicHintPack = {gameVersion: string; rightsAttested: true; objectives: GubicHintObjective[]}
+
 export type GubicGameManifest = {
   schema: typeof GUBIC_MANIFEST_SCHEMA
   gameId: string
@@ -51,6 +60,8 @@ export type GubicGameManifest = {
   packageSizeBytes: number
   /** Retro-emulation only: the pinned emulator core. Nothing may bundle a ROM. */
   emulation: {core: 'mgba'; coreRevision: string; licence: 'MPL-2.0'; romBundled: false} | null
+  /** Optional developer hint pack (495). Null means no hints; never generated. */
+  hintPack: GubicHintPack | null
 }
 
 export class GubicManifestError extends Error {
@@ -162,6 +173,45 @@ export function validateGubicManifest(input: unknown): GubicGameManifest {
   if (!Number.isSafeInteger(packageSizeBytes) || packageSizeBytes <= 0 || packageSizeBytes > GUBIC_MAX_PACKAGE_BYTES) {
     issues.push(`packageSizeBytes must be between 1 and ${GUBIC_MAX_PACKAGE_BYTES}`)
   }
+  // 495 hint pack: reviewed with the submission, exact-version bound so an
+  // update can never serve stale hints, levels in ladder order, solutions
+  // always spoiler-flagged. Text only in v1; media needs its own rights path.
+  let hintPack: GubicHintPack | null = null
+  if (m.hintPack != null) {
+    const hp = isRecord(m.hintPack) ? m.hintPack : {}
+    if (hp.gameVersion !== version) issues.push('hintPack.gameVersion must equal the exact game version of this manifest')
+    if (hp.rightsAttested !== true) issues.push('hintPack.rightsAttested must be true')
+    const rawObjectives = Array.isArray(hp.objectives) ? hp.objectives : []
+    if (!rawObjectives.length || rawObjectives.length > 100) issues.push('hintPack.objectives must hold 1-100 objectives')
+    const order: GubicHintLevel[] = ['nudge', 'steps', 'solution']
+    const seen = new Set<string>()
+    const objectives: GubicHintObjective[] = []
+    for (const [index, raw] of rawObjectives.entries()) {
+      const o = isRecord(raw) ? raw : {}
+      const oid = str(o.id)
+      if (!oid || !ACHIEVEMENT_KEY.test(oid)) { issues.push(`hintPack.objectives[${index}].id is invalid`); continue }
+      if (seen.has(oid)) { issues.push(`duplicate hint objective ${oid}`); continue }
+      seen.add(oid)
+      const oTitle = bounded(o.title, 1, 120, `hintPack.objectives[${index}].title`, issues)
+      const rawHints = Array.isArray(o.hints) ? o.hints : []
+      if (!rawHints.length || rawHints.length > 3) issues.push(`hintPack.objectives[${index}].hints must hold 1-3 levels`)
+      const hints: GubicHintObjective['hints'] = []
+      let last = -1
+      for (const [hIndex, rawHint] of rawHints.entries()) {
+        const h = isRecord(rawHint) ? rawHint : {}
+        const level = order.indexOf(h.level as GubicHintLevel)
+        if (level <= last) { issues.push(`hintPack.objectives[${index}].hints must be unique and in nudge, steps, solution order`); continue }
+        last = level
+        const hText = bounded(h.text, 1, 2000, `hintPack.objectives[${index}].hints[${hIndex}].text`, issues)
+        if (typeof h.spoiler !== 'boolean') issues.push(`hintPack.objectives[${index}].hints[${hIndex}].spoiler must be declared`)
+        if (h.level === 'solution' && h.spoiler !== true) issues.push(`hintPack.objectives[${index}] solution must be spoiler-flagged`)
+        hints.push({level: h.level as GubicHintLevel, text: hText, spoiler: h.spoiler === true})
+      }
+      objectives.push({id: oid, title: oTitle, hints})
+    }
+    hintPack = {gameVersion: String(hp.gameVersion ?? ''), rightsAttested: true, objectives}
+  }
+
   if (issues.length) throw new GubicManifestError(issues)
   return {
     schema: GUBIC_MANIFEST_SCHEMA,
@@ -176,6 +226,7 @@ export function validateGubicManifest(input: unknown): GubicGameManifest {
     userGeneratedContent: m.userGeneratedContent === true,
     packageSizeBytes,
     emulation: emulationValue,
+    hintPack,
   }
 }
 

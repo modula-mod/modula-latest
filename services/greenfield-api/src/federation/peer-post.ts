@@ -26,7 +26,10 @@ import {assertSafeHttpsUrl, safeFetch} from '../security/ssrf.js'
  *   `local_proof: true`. A certified node may never receive loopback
  *   delivery, and a `local_proof` peer may never be treated as certified
  *   (enforced by resolvePeer, not here). It is not a hole in `safeFetch`:
- *   `safeFetch` itself is never called with a loopback URL.
+ *   `safeFetch` itself is never called with a loopback URL. The proof
+ *   exception is scheme/host only: the response carries the same 64 KiB
+ *   cap as production, enforced while streaming, so a broken or hostile
+ *   proof peer cannot make the sender buffer an unbounded ack.
  */
 
 export type PostFrameResult = {status: number; body: Buffer}
@@ -35,6 +38,40 @@ export type PostFrame = (peer: ResolvedPeer, body: string, transportNonce: strin
 function inboxUrl(peer: ResolvedPeer): string {
   const base = peer.apiBaseUrl.replace(/\/+$/, '')
   return `${base}${FEDERATION_INBOX_PATH}`
+}
+
+/**
+ * Read a local-proof response under the production response cap. The
+ * declared length is refused up front when present, and the stream is
+ * cancelled the moment the bytes actually received cross the cap, so a
+ * chunked or length-lying peer is bounded by what it sends, not by what
+ * it claims. Exactly the cap is accepted, matching safeFetch.
+ */
+async function readBoundedResponse(response: Response, nodeId: string): Promise<Buffer> {
+  const declared = Number(response.headers.get('content-length'))
+  if (Number.isFinite(declared) && declared > DELIVERY_RESPONSE_MAX_BYTES) {
+    await response.body?.cancel().catch(() => undefined)
+    throw new Error(
+      `Local-proof peer ${nodeId} response exceeds ${DELIVERY_RESPONSE_MAX_BYTES} bytes`,
+    )
+  }
+  if (!response.body) return Buffer.alloc(0)
+  const reader = response.body.getReader()
+  const chunks: Buffer[] = []
+  let total = 0
+  for (;;) {
+    const {done, value} = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > DELIVERY_RESPONSE_MAX_BYTES) {
+      await reader.cancel().catch(() => undefined)
+      throw new Error(
+        `Local-proof peer ${nodeId} response exceeds ${DELIVERY_RESPONSE_MAX_BYTES} bytes`,
+      )
+    }
+    chunks.push(Buffer.from(value))
+  }
+  return Buffer.concat(chunks, total)
 }
 
 export function createSafePeerPost(): PostFrame {
@@ -57,8 +94,7 @@ export function createSafePeerPost(): PostFrame {
         redirect: 'manual',
         signal: AbortSignal.timeout(ACK_TIMEOUT_MS),
       })
-      const buffer = Buffer.from(await response.arrayBuffer())
-      return {status: response.status, body: buffer}
+      return {status: response.status, body: await readBoundedResponse(response, peer.nodeId)}
     }
     // Production path: SSRF enforcement first (throws SsrfBlockedError
     // before any fetch for private/loopback targets).

@@ -122,6 +122,7 @@ function loadPage (apiStub, {signedIn = true} = {}) {
   const context = vm.createContext({
     document,
     ModulaCentre,
+    Date: FrozenDate,
     fetch: async () => ({ok: false}),
     console,
     setTimeout,
@@ -136,6 +137,24 @@ function loadPage (apiStub, {signedIn = true} = {}) {
 }
 
 const NOW = '2026-12-01T12:00:00.000Z'
+
+// builder.js reads the wall clock: codeStatus() compares a code's
+// expiresAt against Date.now(). Left unfrozen, fixtures age out as real
+// time passes -- the CODE fixture below rendered Expired from
+// 2026-12-31T00:00:00Z on, failing the codes test on every branch.
+// loadPage hands the vm this Date instead: the no-argument constructor
+// and Date.now() are pinned to NOW, while parsing and formatting behave
+// exactly as the real Date, so every time-dependent assertion in this
+// file is deterministic forever.
+class FrozenDate extends Date {
+  constructor (...args) {
+    super(...(args.length ? args : [Date.parse(NOW)]))
+  }
+
+  static now () {
+    return Date.parse(NOW)
+  }
+}
 
 const ENROLMENT = {
   programmeMembershipId: 'pm-1',

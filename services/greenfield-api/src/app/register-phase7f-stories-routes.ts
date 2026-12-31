@@ -123,6 +123,9 @@ export async function registerPhase7fStoriesRoutes(
         ? {enabled: true, maxPerProfile: HIGHLIGHTS_MAX_PER_OWNER, maxItems: HIGHLIGHT_ITEMS_MAX, titleMaxLength: HIGHLIGHT_TITLE_MAX}
         : {enabled: false},
       archive: features.storyHighlights,
+      archiveSearch: features.storyHighlights
+        ? {enabled: true, textFields: ['caption', 'highlightTitle'], filters: ['mediaKind', 'visibility', 'state', 'highlighted', 'from', 'to'], dateOnlyTimezone: 'UTC'}
+        : {enabled: false},
       stickers: {enabled: true, kinds: ['poll', 'quiz', 'question', 'addYours'], maxPerItem: STICKERS_MAX_PER_ITEM},
       closeFriends: {enabled: true},
       editing: {enabled: true, windowMinutes: 15},
@@ -134,9 +137,12 @@ export async function registerPhase7fStoriesRoutes(
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     if (!features.storyHighlights) return disabled(reply, request, 'Story archive')
-    const q = request.query as {cursor?: string; limit?: string}
+    const q = request.query as Record<string, unknown>
     try {
-      return reply.send(successEnvelope(await social.listArchive(auth.actorId, q.cursor, q.limit), request.id))
+      const {cursor, limit, ...filters} = q
+      return reply.send(successEnvelope(await social.listArchive(
+        auth.actorId, cursor, limit, filters,
+      ), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to load story archive')
     }
@@ -529,10 +535,15 @@ export async function registerPhase7fStoriesRoutes(
     const highlighted = !live && features.storyHighlights
       ? await social.canViewHighlightedMedia(request.auth?.actorId ?? null, {mediaFileName: mediaFile})
       : false
-    if (!live && !highlighted) {
+    // The authenticated owner keeps access to their own archived file;
+    // everyone else still gets the live/highlight answer above.
+    const ownArchived = !live && !highlighted && features.storyHighlights
+      ? await social.canViewOwnArchivedMedia(request.auth?.actorId ?? null, mediaFile)
+      : false
+    if (!live && !highlighted && !ownArchived) {
       return sendError(reply, 'NOT_FOUND', 'Media not found', request.id)
     }
-    const canView = highlighted || await stories.canViewGroup(
+    const canView = highlighted || ownArchived || await stories.canViewGroup(
       request.auth?.actorId ?? null,
       item!.owner_actor_id,
       item!.visibility,

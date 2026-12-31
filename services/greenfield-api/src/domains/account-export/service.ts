@@ -2,6 +2,7 @@ import {resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import type {ModulaDb} from '../../database/client.js'
 import {NOT_INSTALLED_STATUSES} from '../../modules/installation-status.js'
 import {readMolibooAccountData, type MolibooAccountData} from './moliboo-data.js'
+import {buildAccountExportManifest, type AccountExportManifest} from './manifest.js'
 
 /**
  * ACCOUNT-EXPORT-01. An authenticated, account-scoped export of the
@@ -145,6 +146,8 @@ export type AccountExport = {
   handleWatchlist: {handle: string; addedAt: string | null}[]
   counts: Record<string, number>
   truncated: Record<string, boolean>
+  /** Find 113: sections, counts, truncation and checksums for this exact document. */
+  manifest: AccountExportManifest
 }
 
 export class AccountExportService {
@@ -619,8 +622,8 @@ export class AccountExportService {
       handleWatchlist: handleWatchlist.length,
     }
 
-    return {
-      format: 'modula.account-export.v1',
+    const payload = {
+      format: 'modula.account-export.v1' as const,
       exportedAt: now.toISOString(),
       accountId,
       account: {
@@ -1086,6 +1089,9 @@ export class AccountExportService {
       counts,
       truncated,
     }
+    // Built from the payload itself, so the manifest can never describe
+    // a different document from the one returned (find 113).
+    return {...payload, manifest: buildAccountExportManifest(payload)}
   }
 
   private profileToJson(row: {

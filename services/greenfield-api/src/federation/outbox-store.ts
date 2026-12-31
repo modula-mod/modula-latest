@@ -143,12 +143,19 @@ export class FederationOutboxStore {
         SELECT event_id, sequence FROM federation_inbox_applied WHERE aggregate_id = ${envelope.aggregate_id}
       `.execute(trx)
       const state = createReplayState()
-      let maxSequence = 0
+      const appliedSequences = new Set<number>()
       for (const row of applied.rows) {
         state.appliedEventIds.add(row.event_id)
-        maxSequence = Math.max(maxSequence, row.sequence)
+        appliedSequences.add(row.sequence)
       }
-      state.nextSequenceByAggregate.set(envelope.aggregate_id, maxSequence + 1)
+      // The next sequence ends the contiguous applied prefix, never
+      // max(applied) + 1: if the stored rows ever contain a gap, max + 1
+      // would refuse the missing envelope as a replay when it arrives and
+      // let later work carry on past the hole. Each step consumes a
+      // distinct row, so this is bounded by the rows loaded.
+      let appliedThrough = 0
+      while (appliedSequences.has(appliedThrough + 1)) appliedThrough += 1
+      state.nextSequenceByAggregate.set(envelope.aggregate_id, appliedThrough + 1)
       const outcome = applyEnvelope(state, envelope, keyDirectory, observedAt, channel)
       if (outcome.outcome !== 'applied') return outcome
       const inserted = await sql<{event_id: string}>`

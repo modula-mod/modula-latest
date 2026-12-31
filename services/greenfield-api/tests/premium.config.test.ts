@@ -23,6 +23,7 @@ describe('Premium and Verification feature configuration', () => {
       verificationEnabled: false,
       verificationReviewerHandles: [],
       verificationQaReviewEnabled: false,
+      verificationAdminEnabled: false,
       verificationPaidTierBillingEnabled: false,
       appleSandbox: {
         enabled: false,
@@ -37,6 +38,12 @@ describe('Premium and Verification feature configuration', () => {
     const config = loadConfig(configEnv({MODULA_VERIFICATION_REVIEWER_HANDLES: ' @Reviewer.One, reviewer.two ,reviewer.one,'}))
     expect(config.premium.verificationReviewerHandles).toEqual(['reviewer.one', 'reviewer.two'])
     expect(config.adminHandles).toEqual([])
+  })
+
+  it('allows the production admin verification gate in production', () => {
+    const config = loadConfig(configEnv({MODULA_ENVIRONMENT: 'production', MODULA_PREVIEW_WRITES_ENABLED: 'false', MODULA_VERIFICATION_ADMIN_ENABLED: 'true'}))
+    expect(config.premium.verificationAdminEnabled).toBe(true)
+    expect(config.premium.verificationQaReviewEnabled).toBe(false)
   })
 
   it('refuses synthetic assignment and review operations in production', () => {

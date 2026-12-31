@@ -118,7 +118,21 @@ export function resolveHandleOnRelocation(input: {
   destinationReservedHandles: ReadonlySet<string>
 }): HandleRelocationOutcome {
   const handle = validateHandle(input.handle)
-  if (input.destinationReservedHandles.has(handle)) {
+  // Compare destination evidence in the same canonical form as the mover.
+  // Those sets are assembled from several stores: the API matches profile
+  // and bot handles case-insensitively and the reserved tables are plain
+  // TEXT, so an exact Set lookup would let a row stored as Alice or with
+  // surrounding whitespace read as free here and only refuse at claim time,
+  // after preflight had promised the handle survives. The exact lookup
+  // stays as the fast path for already-canonical sets.
+  const destinationHas = (handles: ReadonlySet<string>): boolean => {
+    if (handles.has(handle)) return true
+    for (const candidate of handles) {
+      if (canonicalHandle(candidate) === handle) return true
+    }
+    return false
+  }
+  if (destinationHas(input.destinationReservedHandles)) {
     return {
       outcome: 'reserved',
       handle,
@@ -126,7 +140,7 @@ export function resolveHandleOnRelocation(input: {
       note: 'Handle is reserved on the destination node; the mover must choose a new handle.',
     }
   }
-  if (input.destinationTakenHandles.has(handle)) {
+  if (destinationHas(input.destinationTakenHandles)) {
     return {
       outcome: 'collision',
       handle,

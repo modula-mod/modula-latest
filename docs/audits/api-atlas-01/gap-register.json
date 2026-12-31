@@ -478,7 +478,11 @@
       "affectedFiles": [
         "services/greenfield-api/src"
       ],
+<<<<<<< HEAD
       "productionImpact": "All 1312 routes rely on ad hoc handler/service validation; derived OpenAPI cannot describe request/response bodies.",
+=======
+      "productionImpact": "All 1467 routes rely on ad hoc handler/service validation; derived OpenAPI cannot describe request/response bodies.",
+>>>>>>> origin/main
       "recommendedFix": "Adopt shared schemas incrementally at trust-boundary and mutating routes, then generate canonical OpenAPI.",
       "dependencies": [
         "API contract ownership"
@@ -949,7 +953,7 @@
       "domain": "testing",
       "type": "untested endpoint",
       "severity": "P2",
-      "title": "89 application routes have no statically matched automated test",
+      "title": "112 application routes have no statically matched automated test",
       "evidence": [
         "api-atlas.json#/routes"
       ],

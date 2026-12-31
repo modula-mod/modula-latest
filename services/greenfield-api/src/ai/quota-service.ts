@@ -1,4 +1,5 @@
 import type {GreenfieldAIUsageUnits} from '@modula/greenfield-contracts'
+import {sql} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
 import {ProviderExecutionError} from './providers/contract.js'
 import {AIProviderRuntimeRepository, normalizeUsageUnits, type SetAIUsageLimitInput} from './runtime-repository.js'
@@ -23,7 +24,7 @@ export type AIQuotaEvaluationInput = {
 export class GreenfieldAIQuotaService {
   private readonly repository: AIProviderRuntimeRepository
 
-  constructor(db: ModulaDb) {
+  constructor(private readonly db: ModulaDb) {
     this.repository = new AIProviderRuntimeRepository(db)
   }
 
@@ -87,6 +88,217 @@ export class GreenfieldAIQuotaService {
       })
     }
   }
+  /**
+   * Find 185: your own AI quota, usage against limit, with the ratio
+   * named before it bites.
+   *
+   * Only limits this service actually enforces, and only the caller's
+   * own account-scope rows. Module, platform, provider, model and
+   * installation limits are not account-scope counters, so
+   * showing their usage to one account would show other people's, and
+   * splitting it per account is impossible because consumption rows do
+   * not record who consumed. They are named as unavailable instead.
+   *
+   * A concurrent-executions row is omitted for a different reason: the
+   * preflight has no unit for it, so it enforces nothing, and a headroom
+   * bar for it would be decoration. A single-request-size row is
+   * enforced, but per request and never metered into a bucket, so it
+   * reports its limit with usage null rather than a made-up zero.
+   *
+   * Alerts here are derived state at read time (80%, 95%, exhausted,
+   * exceeded), not delivered notifications: no cooldown, subscription
+   * or delivery machinery exists, and this does not pretend otherwise.
+   * The denied count is real — the request ledger records every request
+   * the quota preflight refused — but the ledger does not record which
+   * limit refused it, so it is reported once for the account and never
+   * attributed to a row it may not belong to.
+   */
+  async accountQuotaSummary(accountId: string, now = new Date()): Promise<AIQuotaSummary> {
+    const rows = await this.db
+      .selectFrom('ai_usage_limits')
+      .selectAll()
+      .where('enabled', '=', true)
+      .where('scope_type', '=', 'account')
+      .where('scope_id', '=', accountId)
+      .orderBy('limit_kind')
+      .orderBy('limit_id')
+      .execute()
+
+    const limits: AIQuotaLimitSummary[] = []
+    for (const limit of rows) {
+      const metering = meteringFor(limit.limit_kind, limit.unit)
+      if (!metering) continue
+      const limitValue = Number(limit.limit_value)
+      const base = {
+        limitId: limit.limit_id,
+        capability: 'ai' as const,
+        limitKind: limit.limit_kind,
+        unit: limit.unit,
+        windowSeconds: Number(limit.window_seconds),
+        limit: limitValue,
+      }
+      if (metering === 'per-request') {
+        limits.push({
+          ...base, metering, usage: null, headroom: null, ratio: null, state: 'per-request',
+          bucketStart: null, bucketEnd: null, currencies: [], recentBuckets: [],
+        })
+        continue
+      }
+      const bucketStart = bucketStartFor(now, limit.window_seconds)
+      const usage = await this.repository.consumedUnits(limit, bucketStart)
+      const recentBuckets = await this.recentBuckets(limit.limit_id, limit.unit, now)
+      limits.push({
+        ...base,
+        metering,
+        usage,
+        headroom: Math.max(0, limitValue - usage),
+        ratio: limitValue > 0 ? usage / limitValue : null,
+        state: quotaState(usage, limitValue),
+        bucketStart: bucketStart.toISOString(),
+        bucketEnd: bucketEndFor(now, limit.window_seconds).toISOString(),
+        currencies: recentBuckets.find(bucket => bucket.bucketStart === bucketStart.toISOString())?.currencies ?? [],
+        recentBuckets,
+      })
+    }
+
+    return {
+      generatedAt: now.toISOString(),
+      bucketTimezone: 'UTC',
+      limits,
+      alerts: limits
+        .filter(limit => limit.state !== 'ok' && limit.state !== 'per-request')
+        .map(limit => ({
+          limitId: limit.limitId, capability: limit.capability, limitKind: limit.limitKind,
+          unit: limit.unit, state: limit.state, ratio: limit.ratio,
+          threshold: limit.state === 'warning' ? QUOTA_WARNING_RATIO : limit.state === 'critical' ? QUOTA_CRITICAL_RATIO : 1,
+        })),
+      deniedRequests: await this.deniedRequests(accountId, now),
+      sharedLimits: {
+        usageAvailable: false,
+        reason: 'Module, platform, provider, model and installation limits are not account-scope counters and have no per-account split, so their usage is not shown to one account.',
+      },
+      alertDeliveryAvailable: false,
+    }
+  }
+
+  /**
+   * The most recent buckets that recorded usage, newest first. Buckets
+   * with no recorded usage are absent rather than zero-filled: the
+   * counter cannot tell "nothing happened" from "nothing was recorded",
+   * and a flat line would claim the first. Rows are summed across
+   * providers and models, exactly as enforcement sums them, and the
+   * currencies present are named because a spend bucket can hold more
+   * than one and the limit does not say which it is in.
+   */
+  private async recentBuckets(limitId: string, unit: string, now: Date): Promise<AIQuotaBucketSummary[]> {
+    const result = await sql<{
+      bucket_start: Date; bucket_end: Date; usage: string; request_count: string; currencies: string[] | null
+    }>`
+      SELECT bucket_start, max(bucket_end) AS bucket_end,
+             coalesce(sum(consumed_units), 0)::text AS usage,
+             coalesce(sum(request_count), 0)::text AS request_count,
+             array_remove(array_agg(DISTINCT currency), NULL) AS currencies
+      FROM ai_quota_consumption
+      WHERE limit_id = ${limitId} AND unit = ${unit} AND bucket_start <= ${now}
+      GROUP BY bucket_start
+      ORDER BY bucket_start DESC
+      LIMIT 12
+    `.execute(this.db)
+    return result.rows.map(row => ({
+      bucketStart: new Date(row.bucket_start).toISOString(),
+      bucketEnd: new Date(row.bucket_end).toISOString(),
+      usage: Number(row.usage),
+      requestCount: Number(row.request_count),
+      currencies: [...(row.currencies ?? [])].sort(),
+    }))
+  }
+
+  private async deniedRequests(accountId: string, now: Date): Promise<AIQuotaSummary['deniedRequests']> {
+    const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
+    const result = await sql<{last_24_hours: string; last_30_days: string; last_denied_at: Date | null}>`
+      SELECT count(*) FILTER (WHERE created_at >= ${dayAgo})::text AS last_24_hours,
+             count(*) FILTER (WHERE created_at >= ${thirtyDaysAgo})::text AS last_30_days,
+             max(created_at) AS last_denied_at
+      FROM greenfield_ai_request_ledger
+      WHERE account_id = ${accountId} AND status = 'denied' AND failure_code = 'AI_QUOTA_EXCEEDED'
+        AND created_at <= ${now}
+    `.execute(this.db)
+    const row = result.rows[0]
+    return {
+      last24Hours: Number(row?.last_24_hours ?? 0),
+      last30Days: Number(row?.last_30_days ?? 0),
+      lastDeniedAt: row?.last_denied_at ? new Date(row.last_denied_at).toISOString() : null,
+      attributedToLimit: false,
+    }
+  }
+}
+
+export const QUOTA_WARNING_RATIO = 0.8
+export const QUOTA_CRITICAL_RATIO = 0.95
+
+export type AIQuotaState = 'ok' | 'warning' | 'critical' | 'exhausted' | 'exceeded' | 'per-request'
+
+export type AIQuotaBucketSummary = {
+  bucketStart: string
+  bucketEnd: string
+  usage: number
+  requestCount: number
+  currencies: string[]
+}
+
+export type AIQuotaLimitSummary = {
+  limitId: string
+  capability: 'ai'
+  limitKind: string
+  unit: string
+  windowSeconds: number
+  limit: number
+  metering: 'bucket' | 'per-request'
+  usage: number | null
+  headroom: number | null
+  ratio: number | null
+  state: AIQuotaState
+  bucketStart: string | null
+  bucketEnd: string | null
+  currencies: string[]
+  recentBuckets: AIQuotaBucketSummary[]
+}
+
+export type AIQuotaSummary = {
+  generatedAt: string
+  bucketTimezone: 'UTC'
+  limits: AIQuotaLimitSummary[]
+  alerts: Array<{
+    limitId: string; capability: 'ai'; limitKind: string; unit: string
+    state: AIQuotaState; ratio: number | null; threshold: number
+  }>
+  deniedRequests: {last24Hours: number; last30Days: number; lastDeniedAt: string | null; attributedToLimit: false}
+  sharedLimits: {usageAvailable: false; reason: string}
+  alertDeliveryAvailable: false
+}
+
+/**
+ * Which limit rows the preflight above actually enforces, and how.
+ * Keep this beside `unitsForPreflight`: a kind/unit pair that function
+ * does not answer for is not enforced, whatever the row says.
+ * Estimated spend is checked on its own branch for any unit.
+ */
+function meteringFor(limitKind: string, unit: string): 'bucket' | 'per-request' | null {
+  if (limitKind === 'estimated-spend') return 'bucket'
+  if (limitKind === 'single-request-size' && unit === 'context-byte') return 'per-request'
+  if (limitKind === 'requests-per-minute' && unit === 'request') return 'bucket'
+  if (limitKind === 'daily-input-units' && unit === 'input-token') return 'bucket'
+  if (limitKind === 'daily-output-units' && unit === 'output-token') return 'bucket'
+  return null
+}
+
+function quotaState(usage: number, limit: number): AIQuotaState {
+  if (usage > limit) return 'exceeded'
+  if (usage >= limit) return 'exhausted'
+  if (limit > 0 && usage / limit >= QUOTA_CRITICAL_RATIO) return 'critical'
+  if (limit > 0 && usage / limit >= QUOTA_WARNING_RATIO) return 'warning'
+  return 'ok'
 }
 
 function unitsForPreflight(

@@ -5,11 +5,12 @@ import { DEFAULT_MAIL_WORDMARK_URL } from '../mail/contract.js'
 import {
   DEFAULT_CREATOR_SHARE,
   DEFAULT_PAYOUT_THRESHOLD_MINOR,
-  DEFAULT_TIP_PLATFORM_FEE,
   parseCurrency,
   parseShare,
   parseSubscriptionTiers,
   parseThresholdMinor,
+  parseTipPlatformFee,
+  stripeConfigured,
   type SubscriptionTierConfig,
 } from '../domains/monetisation/config.js'
 import {
@@ -48,6 +49,11 @@ const envSchema = z.object({
   MODULA_WEBPUSH_VAPID_PUBLIC_KEY: z.string().optional(),
   MODULA_DATABASE_MIGRATOR_URL: z.string().min(1).optional(),
   MODULA_ALLOWED_ORIGINS: z.string().min(1),
+  // The one exact browser origin allowed a HttpOnly web refresh cookie
+  // (production: https://app.modula.digital). Unset = web cookie sessions
+  // disabled and CORS credentials stay off. Must also be in
+  // MODULA_ALLOWED_ORIGINS; validated in loadConfig, never a wildcard.
+  MODULA_WEB_SESSION_ORIGIN: z.string().min(1).optional(),
   MODULA_LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   MODULA_TRUST_PROXY: z
     .string()
@@ -192,6 +198,11 @@ const envSchema = z.object({
     .transform(v => v === 'true'),
   /** Intelligence Ledger erasure routes. Read redaction for existing tombstones is not behind this flag. Off by default. */
   MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** Model-backed GAIA planner for governed missions. Off by default; when on, mission planning runs through ModelGaiaPlanner over the account's own AI gateway provider resolution. */
+  MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED: z
     .string()
     .optional()
     .transform(v => v === 'true'),
@@ -387,13 +398,17 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
-  /** Creator monetisation master switch (P2). Off by default; money routes answer CAPABILITY_DISABLED until it is on. */
-  MODULA_MONETISATION_ENABLED: z
+  /** Creator monetisation master switch (P2). Off by default; money routes answer CAPABILITY_DISABLED until it is on. Strictly parsed in monetisationConfig: 'true'/'1' on, 'false'/'0'/absent off, any other value refuses boot. */
+  MODULA_MONETISATION_ENABLED: z.string().optional(),
+  /** Payment provider for creator monetisation. Only 'stripe' is implemented; anything else fails boot. */
+  MODULA_MONETISATION_PROVIDER: z.enum(['stripe']).optional(),
+  /** DIMON devnet developer surface master switch. Off by default; the /v1/dev/dimon routes are not registered until it is on. */
+  MODULA_DIMON_SURFACE_ENABLED: z
     .string()
     .optional()
     .transform(v => v === 'true'),
-  /** Payment provider for creator monetisation. Only 'stripe' is implemented; anything else fails boot. */
-  MODULA_MONETISATION_PROVIDER: z.enum(['stripe']).optional(),
+  /** Base URL of the DIMON chain CometBFT-style RPC, read server-side only. Must be plain loopback http (validated in dimonConfig). */
+  MODULA_DIMON_RPC_URL: z.string().optional(),
   /** Single settlement currency (3-letter code, default USD). */
   MODULA_MONETISATION_CURRENCY: z.string().optional(),
   /** Creator share of a gross payment, 0-1 (default 0.70). Business decision, not code. */
@@ -410,6 +425,8 @@ const envSchema = z.object({
   MODULA_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   /** Stripe webhook signing secret. Without it every webhook is rejected. Env only. */
   MODULA_STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  /** Money sandbox mode. When true, boot refuses a non-test Stripe secret key. Set only where test keys are in use. Strictly parsed in monetisationConfig: 'true'/'1' on (the key-entry script writes '1'), 'false'/'0'/absent off, any other value refuses boot. */
+  MODULA_MONEY_SANDBOX: z.string().optional(),
   /** QA-only membership fixture assignments. Refused in production. */
   MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED: z
     .string()
@@ -446,6 +463,11 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** Production admin verification review. Real (non-synthetic) decisions, gated by the admin handle allowlist. */
+  MODULA_VERIFICATION_ADMIN_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
   /** Paid verified tier billing (P2 provider). Off by default; enabling it without a wired provider still fails closed. */
   MODULA_VERIFICATION_PAID_TIER_BILLING_ENABLED: z
     .string()
@@ -463,6 +485,7 @@ export type RegistrationMode = 'open' | 'invite-only' | 'closed'
 /** Creator monetisation (P2). Every money number is a configurable default — see src/domains/monetisation/config.ts. Keys come from the environment only. */
 export type MonetisationConfig = {
   enabled: boolean
+  sandbox: boolean
   provider: 'stripe'
   currency: string
   creatorShare: number
@@ -475,6 +498,12 @@ export type MonetisationConfig = {
     webhookSecret: string | null
     configured: boolean
   }
+}
+
+/** DIMON devnet developer surface (activation prep). Read-only chain status proxy; tDIM is a valueless test asset. */
+export type DimonConfig = {
+  enabled: boolean
+  rpcUrl: string
 }
 
 export type AppConfig = {
@@ -512,6 +541,8 @@ export type AppConfig = {
   revocationAuthorityDatabaseUrl: string | null
   migratorDatabaseUrl: string
   allowedOrigins: string[]
+  /** Exact web origin for HttpOnly cookie sessions, or null when disabled. Optional so test config literals stay valid; loadConfig always sets it. */
+  webSessionOrigin?: string | null
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'
   trustProxy: boolean
   rateLimitEnabled: boolean
@@ -595,6 +626,8 @@ export type AppConfig = {
     governanceEnabled: boolean
     /** MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED, default off; erasure routes answer CAPABILITY_DISABLED while off. */
     ledgerPrivacyEnabled: boolean
+    /** MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED, default off; when on, governed mission planning uses the model-backed GAIA planner. */
+    modelPlannerEnabled: boolean
   }
   messaging: {
     /** Photo/video message kinds; voice notes are always available. */
@@ -629,6 +662,7 @@ export type AppConfig = {
     /** Lower-cased handles granted only verification:review. */
     verificationReviewerHandles: string[]
     verificationQaReviewEnabled: boolean
+    verificationAdminEnabled: boolean
     verificationPaidTierBillingEnabled: boolean
     appleSandbox: {
       enabled: boolean
@@ -638,6 +672,7 @@ export type AppConfig = {
     }
   }
   monetisation: MonetisationConfig
+  dimon: DimonConfig
 }
 
 /**
@@ -702,6 +737,36 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   if (allowedOrigins.includes('*')) {
     refuse('origin list must not contain *')
+  }
+  // Web cookie sessions: one exact origin, fail closed on any doubt. It must
+  // be a bare origin (no path/query/credentials/trailing slash, so the Origin
+  // header comparison is exact), HTTPS outside local development, and already
+  // in the CORS allowlist -- a cookie origin CORS would refuse is a
+  // misconfiguration, not a mode to guess at.
+  let webSessionOrigin: string | null = null
+  if (raw.MODULA_WEB_SESSION_ORIGIN) {
+    const candidate = raw.MODULA_WEB_SESSION_ORIGIN.trim()
+    let parsedOrigin: URL | null = null
+    try {
+      parsedOrigin = new URL(candidate)
+    } catch {
+      parsedOrigin = null
+    }
+    if (!parsedOrigin || parsedOrigin.origin !== candidate) {
+      refuse('MODULA_WEB_SESSION_ORIGIN must be a bare origin such as https://app.modula.digital')
+    }
+    const localHttp =
+      parsedOrigin.protocol === 'http:' &&
+      (parsedOrigin.hostname === 'localhost' || parsedOrigin.hostname === '127.0.0.1') &&
+      raw.NODE_ENV !== 'production' &&
+      raw.MODULA_ENVIRONMENT === 'development'
+    if (parsedOrigin.protocol !== 'https:' && !localHttp) {
+      refuse('MODULA_WEB_SESSION_ORIGIN must be HTTPS outside local development')
+    }
+    if (!allowedOrigins.includes(candidate)) {
+      refuse('MODULA_WEB_SESSION_ORIGIN must also be in MODULA_ALLOWED_ORIGINS')
+    }
+    webSessionOrigin = candidate
   }
   if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {
     if (raw.NODE_ENV === 'production' || raw.MODULA_ENVIRONMENT === 'production' || raw.MODULA_ENVIRONMENT === 'preview') {
@@ -898,6 +963,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     revocationAuthorityDatabaseUrl: raw.MODULA_REVOCATION_AUTHORITY_DATABASE_URL ?? null,
     migratorDatabaseUrl: raw.MODULA_DATABASE_MIGRATOR_URL ?? raw.MODULA_DATABASE_URL,
     allowedOrigins,
+    webSessionOrigin,
     logLevel: raw.MODULA_LOG_LEVEL,
     trustProxy: Boolean(raw.MODULA_TRUST_PROXY),
     rateLimitEnabled: raw.MODULA_RATE_LIMIT_ENABLED !== false,
@@ -968,7 +1034,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       .map(h => h.trim().toLowerCase())
       .filter(Boolean),
     gubic: {playEnabled: Boolean(raw.MODULA_GUBIC_PLAY_ENABLED)},
-    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED), governanceEnabled: Boolean(raw.MODULA_INTELLIGENCE_GOVERNANCE_ENABLED), ledgerPrivacyEnabled: Boolean(raw.MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED)},
+    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED), governanceEnabled: Boolean(raw.MODULA_INTELLIGENCE_GOVERNANCE_ENABLED), ledgerPrivacyEnabled: Boolean(raw.MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED), modelPlannerEnabled: Boolean(raw.MODULA_INTELLIGENCE_MODEL_PLANNER_ENABLED)},
     messaging: {mediaEnabled: Boolean(raw.MODULA_MESSAGING_MEDIA_ENABLED)},
     e2ee: {enabled: Boolean(raw.MODULA_E2EE_DMS_ENABLED)},
     e2eePq: {enabled: Boolean(raw.MODULA_E2EE_PQ_ENABLED), kem: 'ML-KEM-1024' as const},
@@ -1002,6 +1068,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     ads: adsConfig(raw),
     premium: premiumConfig(raw),
     monetisation: monetisationConfig(raw),
+    dimon: dimonConfig(raw),
   }
 }
 
@@ -1223,6 +1290,7 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
       .map(h => h.trim().toLowerCase().replace(/^@/, ''))
       .filter(Boolean))),
     verificationQaReviewEnabled: Boolean(raw.MODULA_VERIFICATION_QA_REVIEW_ENABLED),
+    verificationAdminEnabled: Boolean(raw.MODULA_VERIFICATION_ADMIN_ENABLED),
     verificationPaidTierBillingEnabled: Boolean(raw.MODULA_VERIFICATION_PAID_TIER_BILLING_ENABLED),
     appleSandbox: {
       enabled: Boolean(raw.MODULA_PREMIUM_APPLE_SANDBOX_ENABLED),
@@ -1233,23 +1301,100 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
   }
 }
 
+/**
+ * Strict boolean parsing for the money switches, fail-closed on ambiguity.
+ * 'true' and '1' mean on (the key-entry script writes MODULA_MONEY_SANDBOX=1,
+ * and the deployed env file already contains that value, so the parser must
+ * accept it); 'false', '0', an empty value and absence mean off; ANY other
+ * non-empty value refuses boot rather than silently parsing as off.
+ */
+function parseMoneyBoolean(name: string, value: string | undefined): boolean {
+  if (value === undefined) return false
+  const normalised = value.trim()
+  if (normalised === 'true' || normalised === '1') return true
+  if (normalised === 'false' || normalised === '0' || normalised === '') return false
+  refuse(`${name} has an ambiguous value (${JSON.stringify(value)}): expected 'true', '1', 'false', '0' or unset; refusing to boot on ambiguous money configuration`)
+}
+
+function stripeKeyMode(key: string, testPrefix: string, livePrefix: string): 'test' | 'live' | null {
+  if (key.startsWith(testPrefix)) return 'test'
+  if (key.startsWith(livePrefix)) return 'live'
+  return null
+}
+
 function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig {
   const provider = raw.MODULA_MONETISATION_PROVIDER ?? 'stripe'
   const currency = parseCurrency(raw.MODULA_MONETISATION_CURRENCY)
+  const sandbox = parseMoneyBoolean('MODULA_MONEY_SANDBOX', raw.MODULA_MONEY_SANDBOX)
+  const enabled = parseMoneyBoolean('MODULA_MONETISATION_ENABLED', raw.MODULA_MONETISATION_ENABLED)
+  const secretKey = raw.MODULA_STRIPE_SECRET_KEY ?? null
+  const publishableKey = raw.MODULA_STRIPE_PUBLISHABLE_KEY ?? null
+  const webhookSecret = raw.MODULA_STRIPE_WEBHOOK_SECRET ?? null
+  if (sandbox && secretKey && !secretKey.startsWith('sk_test_')) {
+    refuse('MODULA_MONEY_SANDBOX is on but MODULA_STRIPE_SECRET_KEY is not a Stripe test key (sk_test_): refusing to boot a sandbox with a live key')
+  }
+  if (sandbox && publishableKey && !publishableKey.startsWith('pk_test_')) {
+    refuse('MODULA_MONEY_SANDBOX is on but MODULA_STRIPE_PUBLISHABLE_KEY is not a Stripe test key (pk_test_): refusing to boot a sandbox with a live publishable key')
+  }
+  const secretMode = secretKey ? stripeKeyMode(secretKey, 'sk_test_', 'sk_live_') : null
+  const publishableMode = publishableKey ? stripeKeyMode(publishableKey, 'pk_test_', 'pk_live_') : null
+  if (secretMode && publishableMode && secretMode !== publishableMode) {
+    refuse('MODULA_STRIPE_SECRET_KEY and MODULA_STRIPE_PUBLISHABLE_KEY are of different modes (one test, one live): refusing to boot with mismatched Stripe keys')
+  }
+  if (enabled && !secretKey) {
+    refuse('MODULA_MONETISATION_ENABLED is on but MODULA_STRIPE_SECRET_KEY is missing: refusing to boot money switched on but half-configured')
+  }
+  if (enabled && !webhookSecret) {
+    refuse('MODULA_MONETISATION_ENABLED is on but MODULA_STRIPE_WEBHOOK_SECRET is missing: refusing to boot money switched on but half-configured')
+  }
   return {
-    enabled: raw.MODULA_MONETISATION_ENABLED === true,
+    enabled,
+    sandbox,
     provider,
     currency,
     creatorShare: parseShare(raw.MODULA_MONETISATION_CREATOR_SHARE, 'MODULA_MONETISATION_CREATOR_SHARE', DEFAULT_CREATOR_SHARE),
-    tipPlatformFee: parseShare(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE, 'MODULA_MONETISATION_TIP_PLATFORM_FEE', DEFAULT_TIP_PLATFORM_FEE),
+    tipPlatformFee: parseTipPlatformFee(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE),
     payoutThresholdMinor: parseThresholdMinor(raw.MODULA_MONETISATION_PAYOUT_THRESHOLD_MINOR),
     subscriptionTiers: parseSubscriptionTiers(raw.MODULA_MONETISATION_SUBSCRIPTION_TIERS, currency),
     stripe: {
-      secretKey: raw.MODULA_STRIPE_SECRET_KEY ?? null,
-      publishableKey: raw.MODULA_STRIPE_PUBLISHABLE_KEY ?? null,
-      webhookSecret: raw.MODULA_STRIPE_WEBHOOK_SECRET ?? null,
-      configured: Boolean(raw.MODULA_STRIPE_SECRET_KEY),
+      secretKey,
+      publishableKey,
+      webhookSecret,
+      configured: stripeConfigured(secretKey, webhookSecret),
     },
+  }
+}
+
+/** Default DIMON RPC: the dedicated Cordon anchor chain endpoint on loopback. */
+const DEFAULT_DIMON_RPC_URL = 'http://127.0.0.1:26661'
+
+function dimonConfig(raw: z.infer<typeof envSchema>): DimonConfig {
+  const rpcUrl = (raw.MODULA_DIMON_RPC_URL ?? DEFAULT_DIMON_RPC_URL).replace(/\/+$/, '')
+  let target: URL
+  try {
+    target = new URL(rpcUrl)
+  } catch {
+    refuse('MODULA_DIMON_RPC_URL must be a valid loopback http URL for the DIMON chain RPC')
+  }
+  // The chain RPC is a trusted loopback neighbour only: the same
+  // discipline as the DIMON live viewer — plain http, literal loopback
+  // host, an explicit port, and no credentials, path, query or fragment
+  // that could move the appended /status path or leak a secret in a URL.
+  if (
+    target!.protocol !== 'http:' ||
+    !['127.0.0.1', '::1', 'localhost'].includes(target!.hostname) ||
+    !target!.port ||
+    target!.username ||
+    target!.password ||
+    (target!.pathname !== '/' && target!.pathname !== '') ||
+    target!.search ||
+    target!.hash
+  ) {
+    refuse('MODULA_DIMON_RPC_URL must be a plain loopback http URL (http://127.0.0.1:<port>) with no credentials, path, query or fragment')
+  }
+  return {
+    enabled: raw.MODULA_DIMON_SURFACE_ENABLED === true,
+    rpcUrl,
   }
 }
 

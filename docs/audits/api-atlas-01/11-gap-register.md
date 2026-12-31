@@ -207,7 +207,11 @@ Types: DB/API mismatch=1, architecture debt=6, client contract mismatch=1, data 
 - Evidence: `api-atlas.json#/routes`, `openapi.generated.yaml`
 - Affected routes: none/architectural
 - Affected files: `services/greenfield-api/src`
+<<<<<<< HEAD
 - Production impact: All 1312 routes rely on ad hoc handler/service validation; derived OpenAPI cannot describe request/response bodies.
+=======
+- Production impact: All 1467 routes rely on ad hoc handler/service validation; derived OpenAPI cannot describe request/response bodies.
+>>>>>>> origin/main
 - Recommended fix: Adopt shared schemas incrementally at trust-boundary and mutating routes, then generate canonical OpenAPI.
 - Dependencies: API contract ownership
 - Verification: Runtime route capture must report schemas for prioritized routes and OpenAPI validation must pass.
@@ -420,7 +424,7 @@ Types: DB/API mismatch=1, architecture debt=6, client contract mismatch=1, data 
 - Dependencies: deployment config
 - Verification: Stopping worker progress must transition container/status health within the documented window.
 
-## API-ATLAS-GAP-034 — P2 — 89 application routes have no statically matched automated test
+## API-ATLAS-GAP-034 — P2 — 112 application routes have no statically matched automated test
 
 - Domain/type: `testing` / `untested endpoint`
 - Remediation status: **OPEN**
@@ -516,4 +520,4 @@ The JSON form is canonical for remediation tooling and preserves these fields ve
 
 ## TODO / FIXME / placeholder sweep
 
-The literal sweep found 583 marker occurrences; 568 are outside test/fixture/demo paths. They are not automatically defects. Classification totals: configuration-safety-guard=4, contract-or-ui-placeholder-field=39, development-adapter-or-comment=25, feature-gated-experimental-protocol=19, implementation-word-review=50, ordinary-error-handling-review=330, possible-runtime-placeholder=97, source-marker-review=4, test-fixture-or-development=15. Every source location, marker and excerpt is in `evidence/source-sweep.json`. Confirmed operational placeholders from that set are represented as gaps above; ordinary error throws, contract/UI placeholder fields, safety guards and feature-gated experimental namespaces remain explicitly distinguished.
+The literal sweep found 638 marker occurrences; 623 are outside test/fixture/demo paths. They are not automatically defects. Classification totals: configuration-safety-guard=4, contract-or-ui-placeholder-field=48, development-adapter-or-comment=25, feature-gated-experimental-protocol=19, implementation-word-review=55, ordinary-error-handling-review=346, possible-runtime-placeholder=121, possible-unimplemented-path=1, source-marker-review=4, test-fixture-or-development=15. Every source location, marker and excerpt is in `evidence/source-sweep.json`. Confirmed operational placeholders from that set are represented as gaps above; ordinary error throws, contract/UI placeholder fields, safety guards and feature-gated experimental namespaces remain explicitly distinguished.
