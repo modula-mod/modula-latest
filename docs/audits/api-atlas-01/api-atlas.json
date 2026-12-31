@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/dimon-devnet-surface-1229",
-      "sourceSha256": "de7ebb31494385757afa0a82c46bd87bacf38050cd355cb6dd75a72f6a0b2386",
-      "capturedAt": "2026-12-31T12:52:36.988Z",
+      "branch": "feat/x589-creator-collection-deal-1215",
+      "sourceSha256": "4878286e4f27199e36efb69ff1e3c3050aeeb4fca31f6d4271a212d97a6173c6",
+      "capturedAt": "2026-12-31T13:19:57.795Z",
       "routeCount": 2064
     },
     "status": "PASS"

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-31T12:52:36.988Z",
+  "capturedAt": "2026-12-31T13:19:57.795Z",
   "source": {
-    "branch": "feat/dimon-devnet-surface-1229",
-    "headAtCapture": "c7fa867b2bf3412e03efc1db856c9e116c7123c0",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "de7ebb31494385757afa0a82c46bd87bacf38050cd355cb6dd75a72f6a0b2386"
+    "branch": "feat/x589-creator-collection-deal-1215",
+    "headAtCapture": "daec6bf4571e16fa81b7284ede3df7e079049374",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "4878286e4f27199e36efb69ff1e3c3050aeeb4fca31f6d4271a212d97a6173c6"
   },
   "runtimeRoutes": [
     {
