@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "local/money-failclosed-merge-1229",
-      "sourceSha256": "95f660fe01bb7ee03a66ad083b6aeb69c6a30b2551ea97ce708db3d6b78d089d",
-      "capturedAt": "2026-12-29T18:17:06.262Z",
+      "branch": "fix/audit-pass1-1230",
+      "sourceSha256": "76a93a04bcb1509b70e899c5bd551859b922cb90ba11311b64fd68d509b5f9cc",
+      "capturedAt": "2026-12-31T10:54:15.491Z",
       "routeCount": 2062
     },
     "status": "PASS"

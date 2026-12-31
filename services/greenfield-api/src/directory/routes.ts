@@ -54,9 +54,9 @@ import {createDirectoryService} from './store.js'
  * operator ceremony signs off-API, and the service verifies them against
  * the stored trust roots before storing.
  *
- * NOT WIRED: this file is new, but register-routes.ts does not call it
- * yet (that edit belongs to the wiring step) and the API package.json
- * does not yet list @modula/greenfield-directory. See the PR report.
+ * Wired: register-routes.ts calls registerDirectoryRoutes and the API
+ * package.json lists @modula/greenfield-directory (audit fix pass 1,
+ * 2026-12-30 — the earlier NOT WIRED note here was stale).
  */
 
 const reasonBody = {
