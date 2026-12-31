@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "1f3def23a235e92c0393e9efd3c90ea93bf7b48c",
-    "migrationTip": "208_quiet_rules",
-    "migrationCount": 208,
+    "migrationsTreeSha": "99d67ea38bc1dde5ddf7f618f7e03c79e8caefa6",
+    "migrationTip": "209_group_topics",
+    "migrationCount": 209,
     "counts": {
-      "tables": 621,
+      "tables": 623,
       "byPrivacy": {
         "public": 110,
-        "account-private": 308,
+        "account-private": 310,
         "secret": 32,
         "internal": 171
       },
       "byReplication": {
         "replicable": 172,
         "metadata-only": 94,
-        "non-replicable": 355
+        "non-replicable": 357
       },
       "byWriter": {
-        "greenfield-api": 485,
+        "greenfield-api": 487,
         "greenfield-worker": 27,
         "api+worker": 70,
         "system": 39
@@ -43,7 +43,7 @@
         "live": 11,
         "mail": 11,
         "media": 4,
-        "messaging": 26,
+        "messaging": 28,
         "modules": 99,
         "moliboo": 33,
         "newsroom": 3,
@@ -2133,6 +2133,32 @@
       "source": "migration",
       "owner": "messaging",
       "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-conversations",
+      "classificationSource": "rule",
+      "notes": "Private messages incl. In-Mail threads. V2 explicit-separate-approval only; never auto-transfer."
+    },
+    {
+      "table": "greenfield_conversation_topic_state",
+      "introducedIn": "209_group_topics.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-conversations",
+      "classificationSource": "rule",
+      "notes": "Private messages incl. In-Mail threads. V2 explicit-separate-approval only; never auto-transfer."
+    },
+    {
+      "table": "greenfield_conversation_topics",
+      "introducedIn": "209_group_topics.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
       "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "non-replicable",
