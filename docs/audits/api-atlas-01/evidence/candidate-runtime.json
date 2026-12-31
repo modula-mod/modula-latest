@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-31T13:19:57.795Z",
+  "capturedAt": "2026-12-31T13:45:27.412Z",
   "source": {
-    "branch": "feat/x589-creator-collection-deal-1215",
-    "headAtCapture": "daec6bf4571e16fa81b7284ede3df7e079049374",
+    "branch": "feat/gf-communities-1215-2144",
+    "headAtCapture": "855c64464f81aae9423d8cb1bed377b018a37c07",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "4878286e4f27199e36efb69ff1e3c3050aeeb4fca31f6d4271a212d97a6173c6"
+    "apiSourceSha256": "7e7c8d9071451353a588d4a3193a51828b0607b013b8a86a6bb5801e34854d2a"
   },
   "runtimeRoutes": [
     {
@@ -968,6 +968,134 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/communities/:communityId/membership-requests/:actorId",
+      "path": "/v1/communities/:communityId/membership-requests/:actorId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId",
+            "actorId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decision",
+            "expectedVersion"
+          ],
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "declined"
+              ]
+            },
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }
