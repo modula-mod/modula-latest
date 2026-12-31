@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T22:57:14.344Z",
+  "capturedAt": "2026-12-31T13:45:27.412Z",
   "source": {
-    "branch": "local/gf-675-1228",
-    "headAtCapture": "a969d2b0c342452f5d487c1de5a47579fc0865c5",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "cb50858e86d4e94a94422d6af8bad2e9f23cbf7bcc76c23fb8f319e5bd03c978"
+    "branch": "feat/gf-communities-1215-2144",
+    "headAtCapture": "855c64464f81aae9423d8cb1bed377b018a37c07",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "7e7c8d9071451353a588d4a3193a51828b0607b013b8a86a6bb5801e34854d2a"
   },
   "runtimeRoutes": [
     {
@@ -17,6 +17,24 @@
       "schema": {
         "hide": true
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/storage-summary",
+      "path": "/v1/me/storage-summary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/storage-summary",
+      "path": "/v1/me/storage-summary",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -950,6 +968,134 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/communities/:communityId/membership-requests",
+      "path": "/v1/communities/:communityId/membership-requests",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/communities/:communityId/membership-requests/:actorId",
+      "path": "/v1/communities/:communityId/membership-requests/:actorId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "communityId",
+            "actorId"
+          ],
+          "properties": {
+            "communityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decision",
+            "expectedVersion"
+          ],
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "declined"
+              ]
+            },
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }
@@ -23361,90 +23507,6 @@
       "handler": ""
     },
     {
-      "method": "GET",
-      "url": "/v1/admin/qa/verification/applications/:applicationId",
-      "path": "/v1/admin/qa/verification/applications/:applicationId",
-      "prefix": "",
-      "schema": {
-        "params": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "applicationId"
-          ],
-          "properties": {
-            "applicationId": {
-              "type": "string",
-              "minLength": 10,
-              "maxLength": 80
-            }
-          }
-        }
-      },
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "HEAD",
-      "url": "/v1/admin/qa/verification/applications/:applicationId",
-      "path": "/v1/admin/qa/verification/applications/:applicationId",
-      "prefix": "",
-      "schema": {
-        "params": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "applicationId"
-          ],
-          "properties": {
-            "applicationId": {
-              "type": "string",
-              "minLength": 10,
-              "maxLength": 80
-            }
-          }
-        }
-      },
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "GET",
-      "url": "/v1/admin/qa/verification/appeals",
-      "path": "/v1/admin/qa/verification/appeals",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "HEAD",
-      "url": "/v1/admin/qa/verification/appeals",
-      "path": "/v1/admin/qa/verification/appeals",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "GET",
-      "url": "/v1/admin/qa/verification/events",
-      "path": "/v1/admin/qa/verification/events",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "HEAD",
-      "url": "/v1/admin/qa/verification/events",
-      "path": "/v1/admin/qa/verification/events",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
       "method": "POST",
       "url": "/v1/admin/qa/verification/applications/:applicationId/transitions",
       "path": "/v1/admin/qa/verification/applications/:applicationId/transitions",
@@ -35270,6 +35332,24 @@
       "method": "POST",
       "url": "/v1/creator/payouts",
       "path": "/v1/creator/payouts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/dev/dimon/status",
+      "path": "/v1/dev/dimon/status",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/dev/dimon/status",
+      "path": "/v1/dev/dimon/status",
       "prefix": "",
       "schema": null,
       "config": null,

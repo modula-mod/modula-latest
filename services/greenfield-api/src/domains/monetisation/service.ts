@@ -458,12 +458,34 @@ export class MonetisationService {
   }
 
   /**
-   * Handle a verified provider webhook event. The caller verifies the
-   * signature first; this method only routes on the event type. Every
-   * branch is idempotent: a replayed event finds the row already
-   * settled and settles nothing twice.
+   * Mode gate (fail closed): signature verification proves an event
+   * was signed by whoever holds the webhook secret, but the secret
+   * itself carries no mode - a live-mode endpoint's events verify just
+   * as cleanly as a test-mode endpoint's. So the event's own livemode
+   * flag is checked against the configured mode before anything is
+   * routed: sandbox on (test keys) accepts only livemode === false;
+   * live configuration accepts only livemode === true; a missing or
+   * non-boolean livemode is rejected too. A rejected event settles
+   * nothing, writes nothing and anchors nothing.
    */
-  async handleWebhookEvent(event: {type: string; data?: {object?: Record<string, unknown>}}, context: MonetisationRequestContext = {}) {
+  private requireWebhookMode(event: {livemode?: unknown}): void {
+    const expectedLivemode = !this.config.sandbox
+    if (typeof event.livemode !== 'boolean' || event.livemode !== expectedLivemode) {
+      throw domainError(
+        'VALIDATION_FAILED',
+        `Stripe webhook event rejected: livemode ${typeof event.livemode === 'boolean' ? String(event.livemode) : 'missing or malformed'} does not match the configured ${this.config.sandbox ? 'sandbox (test)' : 'live'} mode`,
+      )
+    }
+  }
+
+  /**
+   * Handle a verified provider webhook event. The caller verifies the
+   * signature first; this method then enforces the mode gate above and
+   * routes on the event type. Every branch is idempotent: a replayed
+   * event finds the row already settled and settles nothing twice.
+   */
+  async handleWebhookEvent(event: {type: string; livemode?: unknown; data?: {object?: Record<string, unknown>}}, context: MonetisationRequestContext = {}) {
+    this.requireWebhookMode(event)
     switch (event.type) {
       case 'payment_intent.succeeded':
         return this.settlePaymentIntent(event.data?.object ?? {}, context)
