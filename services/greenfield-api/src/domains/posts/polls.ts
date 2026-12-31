@@ -1,11 +1,12 @@
 import {randomUUID} from 'node:crypto'
-import type {PostPollDto} from '@modula/api-contracts'
+import type {PostPollDto, PostPollOptionCreateInput} from '@modula/api-contracts'
 import {sql, type Transaction} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {GreenfieldEventBus} from '../../events/index.js'
 import {AuditRepository} from '../audit/repository.js'
+import {assertAttachmentBindable} from '../drafts/attachment-binding.js'
 import {PostRepository} from './repository.js'
 import type {PostWriteContext} from './writes.js'
 
@@ -26,10 +27,17 @@ type PostPollRow = Database['greenfield_post_polls']
  * or cancel the poll; anyone who can read the post can read the poll
  * and vote on it (post visibility / blocks / mutes enforced through
  * PostRepository.getById).
+ *
+ * Choice images (find 405, provisional migration 188): a choice may
+ * carry one ready image attachment with required alt text. The image
+ * gets the post-content treatment whole — owned by the author account,
+ * ready, unattached, not reserved by a draft or a pending scheduled
+ * post, bound (attached_at) inside the poll transaction — and the
+ * attachment read route grants it exactly where the post is visible.
  */
 export type PostPollCreateInput = {
   question?: string | null
-  options: string[]
+  options: PostPollOptionCreateInput[]
   closesAt: string
   allowVoteChanges?: boolean
   resultsVisibility?: 'always' | 'afterVote' | 'afterClose'
@@ -44,12 +52,14 @@ const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000
 
 export class PostPollService {
   private readonly posts: PostRepository
+  private readonly publicApiUrl: string
 
   constructor(
     private readonly db: ModulaDb,
     config: AppConfig,
   ) {
     this.posts = new PostRepository(db, config.publicApiUrl)
+    this.publicApiUrl = config.publicApiUrl
   }
 
   async createPoll(
@@ -63,30 +73,66 @@ export class PostPollService {
       .where('post_id', '=', postId).where('deleted_at', 'is', null).executeTakeFirst()
     if (existing) throw domainError('CONFLICT', 'This post already has a poll')
     const question = normalizePollQuestion(input.question)
-    const options = normalizePostPollOptions(input.options)
+    const options = normalizePostPollChoiceOptions(input.options)
     const closesAt = parsePollClosesAt(input.closesAt)
     const resultsVisibility = input.resultsVisibility ?? 'afterVote'
     assertEnum(resultsVisibility, ['always', 'afterVote', 'afterClose'], 'resultsVisibility')
     const pollId = randomUUID()
     const now = new Date()
-    const accountId = context.accountId ?? await this.accountIdForActor(actorId)
+    // Images must belong to the AUTHOR account, whatever account the
+    // request context carries for audit.
+    const authorAccountId = await this.accountIdForActor(actorId)
+    const accountId = context.accountId ?? authorAccountId
+    // Sorted so concurrent creates lock shared attachment rows in one
+    // order and cannot deadlock each other.
+    const imageAttachmentIds = options
+      .flatMap(option => (option.imageAttachmentId ? [option.imageAttachmentId] : []))
+      .sort()
     await this.db.transaction().execute(async trx => {
+      await advisoryLock(trx, `post-poll-create:${postId}`)
+      const raced = await trx.selectFrom('greenfield_post_polls').select('poll_id')
+        .where('post_id', '=', postId).where('deleted_at', 'is', null).executeTakeFirst()
+      if (raced) throw domainError('CONFLICT', 'This post already has a poll')
+      // The shared binding rules lock each attachment row FOR UPDATE:
+      // owned by the author account, ready, image kind, unattached, and
+      // not reserved by a live draft or a pending scheduled post. The
+      // lock is held to commit, so no concurrent bind can steal one.
+      for (const attachmentId of imageAttachmentIds) {
+        await assertAttachmentBindable(trx, authorAccountId, attachmentId, {
+          expectedKind: 'image',
+          kindMismatchMessage: 'Poll choice image must be an image attachment',
+          unavailableMessage: 'One or more poll choice images are unavailable',
+          notReadyMessage: 'Poll choice image is not ready for publication',
+        })
+      }
       await trx.insertInto('greenfield_post_polls').values({
         poll_id: pollId, post_id: postId, creator_actor_id: actorId, question,
         closes_at: closesAt, allow_vote_changes: input.allowVoteChanges ?? true,
         results_visibility: resultsVisibility, status: 'open', created_at: now, updated_at: now,
         deleted_at: null, version: 1,
       }).execute()
-      await trx.insertInto('greenfield_post_poll_options').values(options.map((text, position) => ({
-        poll_id: pollId, option_id: randomUUID(), position, text,
+      await trx.insertInto('greenfield_post_poll_options').values(options.map((option, position) => ({
+        poll_id: pollId, option_id: randomUUID(), position, text: option.text,
+        image_attachment_id: option.imageAttachmentId, image_alt_text: option.imageAltText,
       }))).execute()
-      await new AuditRepository(trx).append('post.poll-created', {optionCount: options.length}, {
+      for (const attachmentId of imageAttachmentIds) {
+        const bound = await trx.updateTable('attachments').set({attached_at: now, updated_at: now})
+          .where('attachment_id', '=', attachmentId)
+          .where('owner_account_id', '=', authorAccountId)
+          .where('status', '=', 'ready')
+          .where('attached_at', 'is', null)
+          .executeTakeFirst()
+        if (Number(bound.numUpdatedRows ?? 0) !== 1) {
+          throw domainError('CONFLICT', 'Poll choice image is not ready for publication')
+        }
+      }
+      await new AuditRepository(trx).append('post.poll-created', {optionCount: options.length, imageOptionCount: imageAttachmentIds.length}, {
         type: 'postPoll', id: pollId, actorId,
       }, auditContext(context, accountId))
       await this.publish(trx, {
         eventType: 'post.poll-created', aggregateType: 'postPoll', aggregateId: pollId,
         actorId, accountId, version: 1, visibility: postVisibility(post.audience),
-        payload: {postId, pollId, optionCount: options.length}, context,
+        payload: {postId, pollId, optionCount: options.length, imageOptionCount: imageAttachmentIds.length}, context,
       })
     })
     return this.getPoll(postId, actorId)
@@ -194,9 +240,12 @@ export class PostPollService {
     if (rows.length === 0) return []
     const pollIds = rows.map(row => row.poll_id)
     const [optionRows, viewerRows, totalRows] = await Promise.all([
-      this.db.selectFrom('greenfield_post_poll_options as option').selectAll('option').select(
-        sql<number>`(SELECT count(*)::int FROM greenfield_post_poll_votes vote WHERE vote.poll_id = option.poll_id AND vote.option_id = option.option_id)`.as('vote_count'),
-      ).where('option.poll_id', 'in', pollIds).orderBy('option.poll_id', 'asc').orderBy('option.position', 'asc').execute(),
+      this.db.selectFrom('greenfield_post_poll_options as option')
+        .leftJoin('attachments as image', 'image.attachment_id', 'option.image_attachment_id')
+        .selectAll('option').select([
+          'image.status as image_status',
+          sql<number>`(SELECT count(*)::int FROM greenfield_post_poll_votes vote WHERE vote.poll_id = option.poll_id AND vote.option_id = option.option_id)`.as('vote_count'),
+        ]).where('option.poll_id', 'in', pollIds).orderBy('option.poll_id', 'asc').orderBy('option.position', 'asc').execute(),
       viewerActorId
         ? this.db.selectFrom('greenfield_post_poll_votes').select(['poll_id', 'option_id'])
             .where('poll_id', 'in', pollIds).where('actor_id', '=', viewerActorId).execute()
@@ -224,6 +273,15 @@ export class PostPollService {
         options: (options.get(row.poll_id) ?? []).map(option => ({
           id: option.option_id, position: option.position, text: option.text,
           voteCount: resultsVisible ? option.vote_count : null,
+          // A choice image is advertised only while its attachment is
+          // ready, the same rule the attachment DTO applies to its URL.
+          image: option.image_attachment_id && option.image_alt_text && option.image_status === 'ready'
+            ? {
+                attachmentId: option.image_attachment_id,
+                url: `${this.publicApiUrl.replace(/\/+$/, '')}/v1/attachments/${option.image_attachment_id}/content`,
+                altText: option.image_alt_text,
+              }
+            : null,
         })),
         closesAt: row.closes_at.toISOString(),
         allowVoteChanges: row.allow_vote_changes,
@@ -279,19 +337,84 @@ function normalizePollQuestion(value: unknown): string | null {
   return text
 }
 
-/** X model: 2-4 options, each 1-25 characters, unique (case-insensitive). */
-export function normalizePostPollOptions(values: unknown): string[] {
+function assertPollOptionCount(values: unknown): asserts values is unknown[] {
   if (!Array.isArray(values) || values.length < 2 || values.length > 4) {
     throw domainError('VALIDATION_FAILED', 'Polls require between 2 and 4 options')
   }
-  const options = values.map(value => {
-    if (typeof value !== 'string') throw domainError('VALIDATION_FAILED', 'option is required')
-    const text = value.normalize('NFKC').trim()
-    if (!text || text.length > 25) throw domainError('VALIDATION_FAILED', 'option must contain 1-25 characters')
-    return text
-  })
-  if (new Set(options.map(value => value.toLocaleLowerCase())).size !== options.length) {
+}
+
+function normalizePollOptionText(value: unknown): string {
+  if (typeof value !== 'string') throw domainError('VALIDATION_FAILED', 'option is required')
+  const text = value.normalize('NFKC').trim()
+  if (!text || text.length > 25) throw domainError('VALIDATION_FAILED', 'option must contain 1-25 characters')
+  return text
+}
+
+function assertUniquePollOptionTexts(texts: string[]): void {
+  if (new Set(texts.map(value => value.toLocaleLowerCase())).size !== texts.length) {
     throw domainError('VALIDATION_FAILED', 'Poll options must be unique')
+  }
+}
+
+/** X model: 2-4 options, each 1-25 characters, unique (case-insensitive). */
+export function normalizePostPollOptions(values: unknown): string[] {
+  assertPollOptionCount(values)
+  const options = values.map(normalizePollOptionText)
+  assertUniquePollOptionTexts(options)
+  return options
+}
+
+export type NormalizedPostPollChoice = {
+  text: string
+  imageAttachmentId: string | null
+  imageAltText: string | null
+}
+
+const ATTACHMENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+/**
+ * Post-poll choices (find 405): the original plain string, or
+ * {text, imageAttachmentId, imageAltText} with at most one image per
+ * choice. An image requires 1-500 characters of alt text, alt text
+ * without an image is refused, and one attachment may appear at most
+ * once across the poll (the partial unique index in migration 188
+ * enforces the same rule in the database). Channel polls keep the
+ * string-only normalizePostPollOptions above.
+ */
+export function normalizePostPollChoiceOptions(values: unknown): NormalizedPostPollChoice[] {
+  assertPollOptionCount(values)
+  const options = values.map((value): NormalizedPostPollChoice => {
+    if (typeof value === 'string') {
+      return {text: normalizePollOptionText(value), imageAttachmentId: null, imageAltText: null}
+    }
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      throw domainError('VALIDATION_FAILED', 'option is required')
+    }
+    const source = value as {text?: unknown; imageAttachmentId?: unknown; imageAltText?: unknown}
+    const text = normalizePollOptionText(source.text)
+    if (source.imageAttachmentId === undefined || source.imageAttachmentId === null) {
+      if (source.imageAltText !== undefined && source.imageAltText !== null) {
+        throw domainError('VALIDATION_FAILED', 'imageAltText requires imageAttachmentId')
+      }
+      return {text, imageAttachmentId: null, imageAltText: null}
+    }
+    if (typeof source.imageAttachmentId !== 'string' || !ATTACHMENT_ID_RE.test(source.imageAttachmentId)) {
+      throw domainError('VALIDATION_FAILED', 'Invalid poll choice image attachment ID')
+    }
+    if (typeof source.imageAltText !== 'string') {
+      throw domainError('VALIDATION_FAILED', 'imageAltText is required with a poll choice image')
+    }
+    const imageAltText = source.imageAltText.normalize('NFKC').trim()
+    // Code points, matching the migration 188 char_length check.
+    if (!imageAltText || [...imageAltText].length > 500) {
+      throw domainError('VALIDATION_FAILED', 'imageAltText must contain 1-500 characters')
+    }
+    return {text, imageAttachmentId: source.imageAttachmentId, imageAltText}
+  })
+  assertUniquePollOptionTexts(options.map(option => option.text))
+  const imageIds = options.flatMap(option => (option.imageAttachmentId ? [option.imageAttachmentId] : []))
+  if (new Set(imageIds).size !== imageIds.length) {
+    throw domainError('VALIDATION_FAILED', 'Poll choice images must be unique across the poll')
   }
   return options
 }

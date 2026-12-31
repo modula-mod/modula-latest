@@ -27,15 +27,17 @@ export async function assertAttachmentBindable(
   options: {
     expectedKind?: string
     kindMismatchMessage?: string
+    unavailableMessage?: string
+    notReadyMessage?: string
     excludeInMailDraftId?: string
     excludeStoryDraftId?: string
   } = {},
 ): Promise<void> {
   const attachment = await trx.selectFrom('attachments').selectAll()
     .where('attachment_id', '=', attachmentId).forUpdate().executeTakeFirst()
-  if (!attachment) throw domainError('One or more draft attachments are unavailable', 'VALIDATION_FAILED')
+  if (!attachment) throw domainError(options.unavailableMessage ?? 'One or more draft attachments are unavailable', 'VALIDATION_FAILED')
   if (attachment.owner_account_id !== accountId) throw domainError('Cross-account attachment binding denied', 'FORBIDDEN')
-  if (attachment.status !== 'ready' || attachment.attached_at) throw domainError('Draft attachment is not ready', 'CONFLICT')
+  if (attachment.status !== 'ready' || attachment.attached_at) throw domainError(options.notReadyMessage ?? 'Draft attachment is not ready', 'CONFLICT')
   if (options.expectedKind && attachment.kind !== options.expectedKind) {
     throw domainError(options.kindMismatchMessage ?? 'Draft attachment type mismatch', 'VALIDATION_FAILED')
   }
