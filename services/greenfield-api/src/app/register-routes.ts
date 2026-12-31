@@ -3246,7 +3246,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/posts/:postId/article/co-authors', feedConfig, async (request, reply) => {
     try {
       const {postId} = request.params as {postId: string}
-      const coAuthors = await articleCoAuthors.listForPost(request.auth?.actorId ?? null, postId)
+      const viewer = request.auth?.actorId ?? null
+      const post = await posts.getById(postId, viewer)
+      if (!post || post.kind !== 'article') return sendError(reply, 'NOT_FOUND', 'Post article not found', request.id)
+      const coAuthors = await articleCoAuthors.listForPost(viewer, postId)
       return reply.send(successEnvelope(coAuthors, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load article co-authors')

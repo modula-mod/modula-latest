@@ -96,10 +96,11 @@ describeIfDb('Articles A-S6 co-authoring', () => {
 
   const anon = (method: string, url: string) => app.inject({method: method as never, url})
 
-  async function createArticle(user: User, title = 'Co-Authored Piece'): Promise<string> {
+  async function createArticle(user: User, title = 'Co-Authored Piece', audience = 'public'): Promise<string> {
     const post = await authed(user, 'POST', '/v1/posts', {
       text: '',
       feed: 'forYou',
+      audience,
       idempotencyKey: `coauthor-${suffix}-${randomUUID()}`,
       article: {
         title,
@@ -291,6 +292,16 @@ describeIfDb('Articles A-S6 co-authoring', () => {
     // Removing someone who is not a co-author is a 404.
     const missing = await authed(owner, 'DELETE', `/v1/posts/${postId}/article/co-authors/${first.actorId}`)
     expect(missing.statusCode, missing.body).toBe(404)
+  })
+
+  it('checks post visibility before returning a private article byline', async () => {
+    const owner = await createVerifiedUser(`co-hide-owner-${suffix}`, 'Private Author')
+    const outsider = await createVerifiedUser(`co-hide-reader-${suffix}`, 'Private Viewer')
+    const id = await createArticle(owner, 'Private article', 'private')
+    const url = `/v1/posts/${id}/article/co-authors`
+    expect((await authed(owner, 'GET', url)).statusCode).toBe(200)
+    expect((await anon('GET', url)).statusCode).toBe(404)
+    expect((await authed(outsider, 'GET', url)).statusCode).toBe(404)
   })
 
   it('shows the full list to participants and the accepted byline to everyone else', async () => {

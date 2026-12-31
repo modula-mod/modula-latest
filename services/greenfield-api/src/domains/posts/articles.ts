@@ -197,6 +197,9 @@ export class PostArticleService {
     if (post.author_actor_id !== actorId && !(await this.coAuthors.isAcceptedCoAuthor(postId, actorId))) {
       throw domainError('FORBIDDEN', 'Only the post author or an accepted co-author can edit its article')
     }
+    if (post.author_actor_id !== actorId && !(await this.posts.getById(postId, actorId))) {
+      throw domainError('NOT_FOUND', 'Post article not found')
+    }
     const row = await this.db
       .selectFrom('greenfield_post_articles')
       .selectAll()
@@ -205,9 +208,6 @@ export class PostArticleService {
     if (!row) throw domainError('NOT_FOUND', 'Post article not found')
     if (row.version !== input.expectedVersion) throw domainError('CONFLICT', 'Article version conflict')
 
-    if (post.author_actor_id !== actorId && !await this.posts.getById(postId, actorId)) {
-      throw domainError('NOT_FOUND', 'Post article not found')
-    }
     const hasTitle = input.title !== undefined
     const hasSubtitle = input.subtitle !== undefined
     const hasHeader = input.headerImageAttachmentId !== undefined
