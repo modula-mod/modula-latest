@@ -9423,6 +9423,21 @@
       "services/greenfield-api/src/domains/monetisation/service.ts#tipDto"
     ]
   },
+  "GET /v1/dev/dimon/status": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_developer_programme_memberships"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/dimon/service.ts#readChainStatus",
+      "services/greenfield-api/src/domains/dimon/service.ts#status",
+      "services/greenfield-api/src/domains/dimon/service.ts#viewerIsDeveloper"
+    ]
+  },
   "POST /v1/developer/agreements/:agreementId/:version/accept": {
     "reads": [
       "greenfield_developer_agreement_acceptances",

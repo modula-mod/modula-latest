@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-31T10:54:15.491Z",
+  "capturedAt": "2026-12-31T12:52:36.988Z",
   "source": {
-    "branch": "fix/audit-pass1-1230",
-    "headAtCapture": "5448e868b90b2dfc625a3ad623aa4070e968756a",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "76a93a04bcb1509b70e899c5bd551859b922cb90ba11311b64fd68d509b5f9cc"
+    "branch": "feat/dimon-devnet-surface-1229",
+    "headAtCapture": "c7fa867b2bf3412e03efc1db856c9e116c7123c0",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "de7ebb31494385757afa0a82c46bd87bacf38050cd355cb6dd75a72f6a0b2386"
   },
   "runtimeRoutes": [
     {
@@ -35204,6 +35204,24 @@
       "method": "POST",
       "url": "/v1/creator/payouts",
       "path": "/v1/creator/payouts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/dev/dimon/status",
+      "path": "/v1/dev/dimon/status",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/dev/dimon/status",
+      "path": "/v1/dev/dimon/status",
       "prefix": "",
       "schema": null,
       "config": null,
