@@ -49,6 +49,69 @@ export type CommunityMemberDto = {
   profile: ModulaProfileDto
 }
 
+/**
+ * One pending request to join an approval-policy community, as its
+ * owners, administrators and moderators see it. The requester is the
+ * minimal identity projection the follow-request queue already uses
+ * (handle, display name, avatar): asking to join is what puts an
+ * identity in this queue, and no wider identity fields are exposed.
+ * `requestedAt` is when the current request was made, so a renewed
+ * request after a decline carries its own time, not the first one.
+ */
+export type CommunityMembershipRequestDto = {
+  communityId: string
+  actorId: string
+  requestedAt: string
+  version: number
+  requester: {
+    handle: string
+    displayName: string
+    avatarUri: string | null
+  }
+}
+
+export type CommunityMembershipRequestDecision = 'approved' | 'declined'
+
+/**
+ * A decision on the exact request the queue showed: `expectedVersion`
+ * is that queue item's `version`, and it is required. Asking,
+ * withdrawing or leaving, deciding, and even changing notification
+ * preferences each move the membership version on by one, so a decision
+ * settles only a request still pending at `expectedVersion`, and the
+ * settled membership carries `expectedVersion + 1`. Replaying the same
+ * decision returns that state unchanged, with no second audit or
+ * event, only while the membership is still at `expectedVersion + 1`
+ * in the decided status and that exact transition is the recorded
+ * decision. Anything else is a conflict, never a guess: a renewed
+ * request (so a stale or retried decline can never settle the new
+ * ask), a withdrawal, a ban, the opposite decision, a membership that
+ * was already active or left without that recorded decision, and a
+ * membership that has moved on since it was decided. Reload the queue
+ * and decide what is actually there. A missing or deleted requester
+ * is not found, exactly as the queue hides them.
+ */
+export type CommunityMembershipRequestDecisionInput = {
+  decision: CommunityMembershipRequestDecision
+  expectedVersion: number
+}
+
+/**
+ * The membership a decision leaves behind. Approval makes the
+ * requester an active member; a decline returns them to not being a
+ * member, and they may ask again. `version` is the decided request's
+ * version plus one; see the decision input for when a replay returns
+ * this same state and when it conflicts instead.
+ */
+export type CommunityMembershipRequestDecisionDto = {
+  communityId: string
+  actorId: string
+  decision: CommunityMembershipRequestDecision
+  status: 'active' | 'left'
+  role: CommunityRole
+  joinedAt: string | null
+  version: number
+}
+
 export type CommunitySettingsDto = {
   communityId: string
   canManage: boolean
