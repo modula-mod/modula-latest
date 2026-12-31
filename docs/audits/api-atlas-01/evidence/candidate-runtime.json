@@ -1,21 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-<<<<<<< HEAD
-  "capturedAt": "2026-12-15T23:45:22.143Z",
+  "capturedAt": "2026-12-31T14:59:34.397Z",
   "source": {
     "branch": "feat/verification-review-api-1215",
-    "headAtCapture": "e8b5f95e10fdff614ece075168a319b5e69c0ad6",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "aeb9d491730363bf79202a487eec232c430eaef9efde62e34e15eb69e27838b2"
-=======
-  "capturedAt": "2026-12-31T14:11:23.167Z",
-  "source": {
-    "branch": "server/admin-verification-1225",
-    "headAtCapture": "a3589dae86211335d8270f9190fc01665dfcff1a",
+    "headAtCapture": "1caa9fc5cedc811d019de0ddc8922ed697d1b83d",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f3634840b1f6f5a98f97aeab49082aebfac2a76b2e0de8a8fc13d58649c1edce"
->>>>>>> origin/main
+    "apiSourceSha256": "1f92c3431d06d9f0bffaadf9caee093da622983eaa7d93eb9b676b904b7f151d"
   },
   "runtimeRoutes": [
     {
