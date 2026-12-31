@@ -3,7 +3,7 @@
   "findings": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 247,
+      "line": 253,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -759,7 +759,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/messaging/features4.ts",
-      "line": 121,
+      "line": 122,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
@@ -4534,7 +4534,7 @@
   "productionReview": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 247,
+      "line": 253,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -5290,7 +5290,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/messaging/features4.ts",
-      "line": 121,
+      "line": 122,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
