@@ -445,7 +445,7 @@ async function assertScheduledArticleAttachments(
   if (!normalized.article) return
   const actor = await trx.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
   if (!actor?.account_id) throw domainError('Scheduled post owner account is unavailable', 'FORBIDDEN')
-  await assertArticleAttachments(trx, normalized.articleAttachmentIds, actor.account_id)
+  await assertArticleAttachments(trx, normalized.articleAttachmentIds, actor.account_id, 'image')
 }
 
 function parsePublishAt(raw: unknown, validateLead = true): Date {

@@ -331,7 +331,7 @@ async function assertDraftArticleAttachments(
   if (!normalized.article) return
   const actor = await trx.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
   if (!actor?.account_id) throw domainError('Draft owner account is unavailable', 'FORBIDDEN')
-  await assertArticleAttachments(trx, normalized.articleAttachmentIds, actor.account_id)
+  await assertArticleAttachments(trx, normalized.articleAttachmentIds, actor.account_id, 'image')
 }
 
 function normalizeContent(input: CreatePostContentInput[] | undefined): CreatePostContentInput[] {
