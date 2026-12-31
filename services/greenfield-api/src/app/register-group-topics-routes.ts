@@ -32,27 +32,26 @@ export function registerGroupTopicsRoutes(
     }
     return reply.code(statusForError('SERVER_ERROR')).send(failureEnvelope('SERVER_ERROR', fallback, requestId))
   }
-  const base = '/v1/conversations/:id/topics'
 
-  app.get(base, read(params('id')), async (request, reply) => {
+  app.get('/v1/conversations/:id/topics', read(params('id')), async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     try { return reply.send(successEnvelope(await topics.list(auth.actorId, (request.params as any).id), request.id)) }
     catch (error) { return mapError(reply, error, request.id, 'Unable to load topics') }
   })
-  app.put(base, write(params('id')), async (request, reply) => {
+  app.put('/v1/conversations/:id/topics', write(params('id')), async (request, reply) => {
     const auth = requireCapability(request, reply, 'post:engage')
     if (!auth) return
     try { return reply.send(successEnvelope(await topics.setEnabled(auth.actorId, (request.params as any).id, body(request)), request.id)) }
     catch (error) { return mapError(reply, error, request.id, 'Unable to change topics') }
   })
-  app.post(base, write(params('id')), async (request, reply) => {
+  app.post('/v1/conversations/:id/topics', write(params('id')), async (request, reply) => {
     const auth = requireCapability(request, reply, 'post:engage')
     if (!auth) return
     try { return reply.code(201).send(successEnvelope(await topics.create(auth.actorId, (request.params as any).id, body(request)), request.id)) }
     catch (error) { return mapError(reply, error, request.id, 'Unable to create topic') }
   })
-  app.patch(`${base}/:topicId`, write(params('id', 'topicId')), async (request, reply) => {
+  app.patch('/v1/conversations/:id/topics/:topicId', write(params('id', 'topicId')), async (request, reply) => {
     const auth = requireCapability(request, reply, 'post:engage')
     if (!auth) return
     const {id, topicId} = request.params as any
@@ -60,13 +59,13 @@ export function registerGroupTopicsRoutes(
     catch (error) { return mapError(reply, error, request.id, 'Unable to update topic') }
   })
   // topicId travels in the body so General (null) needs no invented id.
-  app.post(`${base}/read`, write(params('id')), async (request, reply) => {
+  app.post('/v1/conversations/:id/topics/read', write(params('id')), async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     try { return reply.send(successEnvelope(await topics.markRead(auth.actorId, (request.params as any).id, body(request).topicId), request.id)) }
     catch (error) { return mapError(reply, error, request.id, 'Unable to mark topic read') }
   })
-  app.put(`${base}/notifications`, write(params('id')), async (request, reply) => {
+  app.put('/v1/conversations/:id/topics/notifications', write(params('id')), async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     try { return reply.send(successEnvelope(await topics.setNotificationLevel(auth.actorId, (request.params as any).id, body(request)), request.id)) }
