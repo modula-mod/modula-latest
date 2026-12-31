@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-28T23:33:25.718Z",
+  "capturedAt": "2026-12-31T10:54:15.491Z",
   "source": {
-    "branch": "local/gf-578-1228",
-    "headAtCapture": "9ce369f9c60930ff8c0a07628dd095fb32c9373a",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "978d5e5e39df8fdc9e1e75795db9e540d21bdd874d32d1059d88816875a983dd"
+    "branch": "fix/audit-pass1-1230",
+    "headAtCapture": "5448e868b90b2dfc625a3ad623aa4070e968756a",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "76a93a04bcb1509b70e899c5bd551859b922cb90ba11311b64fd68d509b5f9cc"
   },
   "runtimeRoutes": [
     {

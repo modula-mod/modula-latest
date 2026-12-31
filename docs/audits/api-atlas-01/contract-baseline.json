@@ -68273,7 +68273,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "973afcfb0cf6bd994a1812bc2e9c9d33132f4e1ad47d6141e1bd555f47b7b7b8"
+      "sourceContractSha256": "7bbcedcdd716d1ef62b1231f6f4b574e0e1cb8c16f4467a364418f7bfc51042a"
     },
     {
       "id": "GET /v1/newsroom/release-notes",

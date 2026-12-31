@@ -94,9 +94,16 @@ export async function registerMonetisationRoutes(
       return reply.code(400).send(failureEnvelope('VALIDATION_FAILED', 'Webhook event type is required', request.id))
     }
     try {
-      const result = await service.handleWebhookEvent(event as {type: string; data?: {object?: Record<string, unknown>}}, context(request))
+      const result = await service.handleWebhookEvent(event as {type: string; livemode?: unknown; data?: {object?: Record<string, unknown>}}, context(request))
       return reply.send(successEnvelope(result, request.id))
     } catch (error: any) {
+      if (error?.code === 'VALIDATION_FAILED') {
+        // Fail-closed rejections (the webhook mode gate) are refusals,
+        // not failures: log them as refusals and answer 400 so the
+        // sender can see the event was refused, not lost.
+        request.log?.warn({err: error, eventType: (event as any).type, livemode: (event as any).livemode}, 'stripe webhook rejected')
+        return reply.code(400).send(failureEnvelope('VALIDATION_FAILED', error.message, request.id))
+      }
       request.log?.error({err: error}, 'monetisation webhook failed')
       return reply.code(500).send(failureEnvelope('SERVER_ERROR', 'Request failed', request.id))
     }

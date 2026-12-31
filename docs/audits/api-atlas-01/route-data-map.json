@@ -20458,6 +20458,7 @@
       "services/greenfield-api/src/domains/monetisation/service.ts#insertLedgerEarning",
       "services/greenfield-api/src/domains/monetisation/service.ts#publish",
       "services/greenfield-api/src/domains/monetisation/service.ts#refundCharge",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireWebhookMode",
       "services/greenfield-api/src/domains/monetisation/service.ts#settleGift",
       "services/greenfield-api/src/domains/monetisation/service.ts#settleInvoice",
       "services/greenfield-api/src/domains/monetisation/service.ts#settlePaymentIntent",

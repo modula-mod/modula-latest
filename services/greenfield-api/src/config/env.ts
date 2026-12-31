@@ -398,11 +398,8 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
-  /** Creator monetisation master switch (P2). Off by default; money routes answer CAPABILITY_DISABLED until it is on. */
-  MODULA_MONETISATION_ENABLED: z
-    .string()
-    .optional()
-    .transform(v => v === 'true'),
+  /** Creator monetisation master switch (P2). Off by default; money routes answer CAPABILITY_DISABLED until it is on. Strictly parsed in monetisationConfig: 'true'/'1' on, 'false'/'0'/absent off, any other value refuses boot. */
+  MODULA_MONETISATION_ENABLED: z.string().optional(),
   /** Payment provider for creator monetisation. Only 'stripe' is implemented; anything else fails boot. */
   MODULA_MONETISATION_PROVIDER: z.enum(['stripe']).optional(),
   /** DIMON devnet developer surface master switch. Off by default; the /v1/dev/dimon routes are not registered until it is on. */
@@ -428,11 +425,8 @@ const envSchema = z.object({
   MODULA_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   /** Stripe webhook signing secret. Without it every webhook is rejected. Env only. */
   MODULA_STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  /** Money sandbox mode. When true, boot refuses a non-test Stripe secret key. Set only where test keys are in use. */
-  MODULA_MONEY_SANDBOX: z
-    .string()
-    .optional()
-    .transform(v => v === 'true'),
+  /** Money sandbox mode. When true, boot refuses a non-test Stripe secret key. Set only where test keys are in use. Strictly parsed in monetisationConfig: 'true'/'1' on (the key-entry script writes '1'), 'false'/'0'/absent off, any other value refuses boot. */
+  MODULA_MONEY_SANDBOX: z.string().optional(),
   /** QA-only membership fixture assignments. Refused in production. */
   MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED: z
     .string()
@@ -1286,15 +1280,54 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
   }
 }
 
+/**
+ * Strict boolean parsing for the money switches, fail-closed on ambiguity.
+ * 'true' and '1' mean on (the key-entry script writes MODULA_MONEY_SANDBOX=1,
+ * and the deployed env file already contains that value, so the parser must
+ * accept it); 'false', '0', an empty value and absence mean off; ANY other
+ * non-empty value refuses boot rather than silently parsing as off.
+ */
+function parseMoneyBoolean(name: string, value: string | undefined): boolean {
+  if (value === undefined) return false
+  const normalised = value.trim()
+  if (normalised === 'true' || normalised === '1') return true
+  if (normalised === 'false' || normalised === '0' || normalised === '') return false
+  refuse(`${name} has an ambiguous value (${JSON.stringify(value)}): expected 'true', '1', 'false', '0' or unset; refusing to boot on ambiguous money configuration`)
+}
+
+function stripeKeyMode(key: string, testPrefix: string, livePrefix: string): 'test' | 'live' | null {
+  if (key.startsWith(testPrefix)) return 'test'
+  if (key.startsWith(livePrefix)) return 'live'
+  return null
+}
+
 function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig {
   const provider = raw.MODULA_MONETISATION_PROVIDER ?? 'stripe'
   const currency = parseCurrency(raw.MODULA_MONETISATION_CURRENCY)
-  const sandbox = raw.MODULA_MONEY_SANDBOX === true
-  if (sandbox && raw.MODULA_STRIPE_SECRET_KEY && !raw.MODULA_STRIPE_SECRET_KEY.startsWith('sk_test_')) {
+  const sandbox = parseMoneyBoolean('MODULA_MONEY_SANDBOX', raw.MODULA_MONEY_SANDBOX)
+  const enabled = parseMoneyBoolean('MODULA_MONETISATION_ENABLED', raw.MODULA_MONETISATION_ENABLED)
+  const secretKey = raw.MODULA_STRIPE_SECRET_KEY ?? null
+  const publishableKey = raw.MODULA_STRIPE_PUBLISHABLE_KEY ?? null
+  const webhookSecret = raw.MODULA_STRIPE_WEBHOOK_SECRET ?? null
+  if (sandbox && secretKey && !secretKey.startsWith('sk_test_')) {
     refuse('MODULA_MONEY_SANDBOX is on but MODULA_STRIPE_SECRET_KEY is not a Stripe test key (sk_test_): refusing to boot a sandbox with a live key')
   }
+  if (sandbox && publishableKey && !publishableKey.startsWith('pk_test_')) {
+    refuse('MODULA_MONEY_SANDBOX is on but MODULA_STRIPE_PUBLISHABLE_KEY is not a Stripe test key (pk_test_): refusing to boot a sandbox with a live publishable key')
+  }
+  const secretMode = secretKey ? stripeKeyMode(secretKey, 'sk_test_', 'sk_live_') : null
+  const publishableMode = publishableKey ? stripeKeyMode(publishableKey, 'pk_test_', 'pk_live_') : null
+  if (secretMode && publishableMode && secretMode !== publishableMode) {
+    refuse('MODULA_STRIPE_SECRET_KEY and MODULA_STRIPE_PUBLISHABLE_KEY are of different modes (one test, one live): refusing to boot with mismatched Stripe keys')
+  }
+  if (enabled && !secretKey) {
+    refuse('MODULA_MONETISATION_ENABLED is on but MODULA_STRIPE_SECRET_KEY is missing: refusing to boot money switched on but half-configured')
+  }
+  if (enabled && !webhookSecret) {
+    refuse('MODULA_MONETISATION_ENABLED is on but MODULA_STRIPE_WEBHOOK_SECRET is missing: refusing to boot money switched on but half-configured')
+  }
   return {
-    enabled: raw.MODULA_MONETISATION_ENABLED === true,
+    enabled,
     sandbox,
     provider,
     currency,
@@ -1303,10 +1336,10 @@ function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig 
     payoutThresholdMinor: parseThresholdMinor(raw.MODULA_MONETISATION_PAYOUT_THRESHOLD_MINOR),
     subscriptionTiers: parseSubscriptionTiers(raw.MODULA_MONETISATION_SUBSCRIPTION_TIERS, currency),
     stripe: {
-      secretKey: raw.MODULA_STRIPE_SECRET_KEY ?? null,
-      publishableKey: raw.MODULA_STRIPE_PUBLISHABLE_KEY ?? null,
-      webhookSecret: raw.MODULA_STRIPE_WEBHOOK_SECRET ?? null,
-      configured: stripeConfigured(raw.MODULA_STRIPE_SECRET_KEY, raw.MODULA_STRIPE_WEBHOOK_SECRET),
+      secretKey,
+      publishableKey,
+      webhookSecret,
+      configured: stripeConfigured(secretKey, webhookSecret),
     },
   }
 }
