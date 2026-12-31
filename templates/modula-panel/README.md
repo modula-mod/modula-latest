@@ -39,4 +39,4 @@ Copy this folder to start a new **external** Modula panel package.
 }
 ```
 
-Generate it with Forge (`generateForgeContribution`) and the manifest, product manifest, and payload files in this folder are reproduced byte-for-byte (same template pin, same draft). `packageSha256`: `c7fef5d1f1814c47309da810ee904e784382937a6d5cab2fc072be4cc3238377`.
+Generate it with Forge (`generateForgeContribution`) and the manifest, product manifest, and payload files in this folder are reproduced byte-for-byte (same template pin, same draft). `packageSha256`: `0fc3e7279316928ce7fa97ec9f1d8f1da0dc133ed49e833564d2d82356116978`.
