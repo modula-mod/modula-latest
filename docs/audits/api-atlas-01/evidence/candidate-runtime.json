@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-31T14:11:23.167Z",
+  "capturedAt": "2026-12-31T14:59:34.397Z",
   "source": {
-    "branch": "server/admin-verification-1225",
-    "headAtCapture": "a3589dae86211335d8270f9190fc01665dfcff1a",
+    "branch": "feat/verification-review-api-1215",
+    "headAtCapture": "1caa9fc5cedc811d019de0ddc8922ed697d1b83d",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f3634840b1f6f5a98f97aeab49082aebfac2a76b2e0de8a8fc13d58649c1edce"
+    "apiSourceSha256": "1f92c3431d06d9f0bffaadf9caee093da622983eaa7d93eb9b676b904b7f151d"
   },
   "runtimeRoutes": [
     {
@@ -23483,6 +23483,192 @@
           "type": "object",
           "additionalProperties": false,
           "maxProperties": 0
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/verification/applications",
+      "path": "/v1/admin/verification/applications",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "under_review",
+                "verified",
+                "paused",
+                "denied",
+                "revoked"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^(100|[1-9][0-9]?)$"
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/verification/applications",
+      "path": "/v1/admin/verification/applications",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "under_review",
+                "verified",
+                "paused",
+                "denied",
+                "revoked"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "pattern": "^(100|[1-9][0-9]?)$"
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/verification/applications/:applicationId",
+      "path": "/v1/admin/verification/applications/:applicationId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/verification/applications/:applicationId",
+      "path": "/v1/admin/verification/applications/:applicationId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/verification/applications/:applicationId/transitions",
+      "path": "/v1/admin/verification/applications/:applicationId/transitions",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicationId"
+          ],
+          "properties": {
+            "applicationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "expectedRevision"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "start_review",
+                "approve",
+                "deny",
+                "pause",
+                "resume",
+                "reopen",
+                "revoke"
+              ]
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 1000
+            },
+            "reverificationDueAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 64
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         }
       },
       "config": null,

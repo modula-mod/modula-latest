@@ -450,6 +450,14 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /**
+   * Comma-separated handles granted ONLY the dedicated verification:review
+   * capability (the production verification review console). Deliberately
+   * separate from MODULA_ADMIN_HANDLES: a broad admin is not a verification
+   * reviewer, and a reviewer gets no admin:* capability. Empty = the review
+   * routes fail closed for every account.
+   */
+  MODULA_VERIFICATION_REVIEWER_HANDLES: z.string().optional(),
   /** QA-only synthetic review decisions. Refused in production. */
   MODULA_VERIFICATION_QA_REVIEW_ENABLED: z
     .string()
@@ -651,6 +659,8 @@ export type AppConfig = {
     enabled: boolean
     qaAssignmentsEnabled: boolean
     verificationEnabled: boolean
+    /** Lower-cased handles granted only verification:review. */
+    verificationReviewerHandles: string[]
     verificationQaReviewEnabled: boolean
     verificationAdminEnabled: boolean
     verificationPaidTierBillingEnabled: boolean
@@ -1275,6 +1285,10 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
     enabled: Boolean(raw.MODULA_PREMIUM_ENTITLEMENTS_ENABLED),
     qaAssignmentsEnabled: Boolean(raw.MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED),
     verificationEnabled: Boolean(raw.MODULA_VERIFICATION_ENABLED),
+    verificationReviewerHandles: Array.from(new Set((raw.MODULA_VERIFICATION_REVIEWER_HANDLES ?? '')
+      .split(',')
+      .map(h => h.trim().toLowerCase().replace(/^@/, ''))
+      .filter(Boolean))),
     verificationQaReviewEnabled: Boolean(raw.MODULA_VERIFICATION_QA_REVIEW_ENABLED),
     verificationAdminEnabled: Boolean(raw.MODULA_VERIFICATION_ADMIN_ENABLED),
     verificationPaidTierBillingEnabled: Boolean(raw.MODULA_VERIFICATION_PAID_TIER_BILLING_ENABLED),

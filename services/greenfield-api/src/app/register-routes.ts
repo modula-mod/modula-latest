@@ -414,6 +414,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
         return {actorId: actor.actorId, handle: actor.handle ?? null}
       },
       adminHandles: config.adminHandles,
+      verificationReviewerHandles: config.premium.verificationReviewerHandles,
     })
   })
 

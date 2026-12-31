@@ -25,6 +25,7 @@ export type BackendCapability =
   | 'atproto:import'
   | 'admin:moderation'
   | 'admin:ops'
+  | 'verification:review'
   | 'nodus:backup'
   | 'moduleReviews'
   | 'productPage'
