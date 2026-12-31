@@ -9270,6 +9270,136 @@
     "confidence": "direct-handler-only",
     "evidence": []
   },
+  "GET /v1/conversations/:id/topics": {
+    "reads": [
+      "an",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversation_topic_state",
+      "greenfield_conversation_topics",
+      "greenfield_conversations",
+      "greenfield_message_mentions",
+      "msg"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/topics.ts#list",
+      "services/greenfield-api/src/domains/messaging/topics.ts#member"
+    ]
+  },
+  "POST /v1/conversations/:id/topics": {
+    "reads": [
+      "an",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversation_topic_state",
+      "greenfield_conversation_topics",
+      "greenfield_conversations",
+      "greenfield_message_mentions",
+      "msg"
+    ],
+    "writes": [
+      "greenfield_conversation_topics"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/topics.ts#admin",
+      "services/greenfield-api/src/domains/messaging/topics.ts#create",
+      "services/greenfield-api/src/domains/messaging/topics.ts#list",
+      "services/greenfield-api/src/domains/messaging/topics.ts#member"
+    ]
+  },
+  "PUT /v1/conversations/:id/topics": {
+    "reads": [
+      "an",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversation_topic_state",
+      "greenfield_conversation_topics",
+      "greenfield_conversations",
+      "greenfield_message_mentions",
+      "msg"
+    ],
+    "writes": [
+      "greenfield_conversations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/topics.ts#admin",
+      "services/greenfield-api/src/domains/messaging/topics.ts#list",
+      "services/greenfield-api/src/domains/messaging/topics.ts#member",
+      "services/greenfield-api/src/domains/messaging/topics.ts#setEnabled"
+    ]
+  },
+  "PATCH /v1/conversations/:id/topics/:topicId": {
+    "reads": [
+      "an",
+      "blocks",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversation_topic_state",
+      "greenfield_conversation_topics",
+      "greenfield_conversations",
+      "greenfield_message_mentions",
+      "msg"
+    ],
+    "writes": [
+      "greenfield_conversation_topics",
+      "topic"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/topics.ts#admin",
+      "services/greenfield-api/src/domains/messaging/topics.ts#list",
+      "services/greenfield-api/src/domains/messaging/topics.ts#member",
+      "services/greenfield-api/src/domains/messaging/topics.ts#topic",
+      "services/greenfield-api/src/domains/messaging/topics.ts#update"
+    ]
+  },
+  "PUT /v1/conversations/:id/topics/notifications": {
+    "reads": [
+      "greenfield_conversation_members",
+      "greenfield_conversation_topics",
+      "greenfield_conversations"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/topics.ts#member",
+      "services/greenfield-api/src/domains/messaging/topics.ts#setNotificationLevel",
+      "services/greenfield-api/src/domains/messaging/topics.ts#topic"
+    ]
+  },
+  "POST /v1/conversations/:id/topics/read": {
+    "reads": [
+      "greenfield_conversation_members",
+      "greenfield_conversation_topics",
+      "greenfield_conversations"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/topics.ts#markRead",
+      "services/greenfield-api/src/domains/messaging/topics.ts#member",
+      "services/greenfield-api/src/domains/messaging/topics.ts#topic"
+    ]
+  },
   "GET /v1/conversations/:id/typing": {
     "reads": [],
     "writes": [],
