@@ -155,6 +155,7 @@ import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerHintsPlacementsRoutes} from './register-hints-placements-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
+import {registerQuietRegistryRoutes} from './register-quiet-registry-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
 import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
 import {registerQuietWordsRoutes} from './register-quiet-words-routes.js'
@@ -4833,6 +4834,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
   await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerConversationMuteRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerQuietRegistryRoutes(app, db, {feedConfig, writeConfig, mutationsAllowed, publicApiUrl: config.publicApiUrl})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 

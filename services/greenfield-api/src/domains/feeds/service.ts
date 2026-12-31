@@ -10,6 +10,7 @@ import {LiveService} from '../live/service.js'
 import {ModerationRepository} from '../moderation/repository.js'
 import {PostRepository} from '../posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../posts/ranked-cursor.js'
+import {QuietRulesService, withoutRestedTopics} from '../quiet/service.js'
 import {BUILT_IN_FEEDS, getBuiltInFeed} from './built-ins.js'
 import {
   customFeedFilters,
@@ -309,7 +310,10 @@ export class FeedService {
     ref: Date,
   ): Promise<SocialPostDto[]> {
     const quiet = await this.quietWords.feedContext(viewerActorId)
-    if (!quiet) return this.posts.listHome(mode, limit, cursor, excluded, viewerActorId, {rankedReferenceTime: ref})
+    const rested = mode === 'forYou'
+      ? await new QuietRulesService(this.db).activeRestedTagsForActor(viewerActorId)
+      : new Set<string>()
+    if (!quiet && !rested.size) return this.posts.listHome(mode, limit, cursor, excluded, viewerActorId, {rankedReferenceTime: ref})
     return this.collectFilteredPosts(
       {excludeBlockedMuted: true},
       (fetchLimit, scanCursor) =>
@@ -318,6 +322,7 @@ export class FeedService {
       mode === 'forYou',
       ref,
       quiet,
+      posts => withoutRestedTopics(posts, rested),
     )
   }
 
@@ -357,7 +362,13 @@ export class FeedService {
     // against the wall clock.
     // An active Quiet word (find 149) is a post filter like any other:
     // it takes the collect path, never a post-hoc trim of one page.
-    const filtered = hasPostFilters(definition.filters) || quiet
+    // Find 401: topic rests hold posts back from the ranked For You feed
+    // only. Chronological modes never read them, and the same filter-proof
+    // scan carries the rule so a rested page cannot read as end-of-feed.
+    const rested = ranked
+      ? await new QuietRulesService(this.db).activeRestedTagsForActor(options.viewerActorId)
+      : new Set<string>()
+    const filtered = hasPostFilters(definition.filters) || quiet || rested.size > 0
       ? await this.collectFilteredPosts(
           definition.filters,
           (fetchLimit, cursor) =>
@@ -366,6 +377,7 @@ export class FeedService {
           ranked,
           ref,
           quiet,
+          posts => withoutRestedTopics(posts, rested),
         )
       : this.applyPostFilters(
           await this.posts.listHome(mode, options.limit, options.cursor, excluded, options.viewerActorId, {rankedReferenceTime: ref}),
@@ -407,6 +419,7 @@ export class FeedService {
     ranked: boolean,
     ref: Date,
     quiet: QuietWordsFeedContext | null = null,
+    alsoDrop: (posts: SocialPostDto[]) => SocialPostDto[] = posts => posts,
   ): Promise<SocialPostDto[]> {
     const collected: SocialPostDto[] = []
     const seenUpstream = new Set<string>()
@@ -425,7 +438,7 @@ export class FeedService {
       const upstreamHasMore = batch.length > fetchLimit
       const fresh = batch.filter(post => !seenUpstream.has(post.id))
       for (const post of fresh) seenUpstream.add(post.id)
-      collected.push(...this.applyPostFilters(fresh, filters, options.viewerActorId, quiet))
+      collected.push(...alsoDrop(this.applyPostFilters(fresh, filters, options.viewerActorId, quiet)))
       if (!upstreamHasMore) break
       const last = batch[batch.length - 1]
       if (!last) break

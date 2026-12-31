@@ -102,7 +102,7 @@ describeIfDb('Intelligence knowledge integration', () => {
 
   it('runs the migration chain to the tip and requires authentication', async () => {
     const version = await db.selectFrom('schema_metadata').select(['value']).where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('207')
+    expect(version.value).toBe('208')
     expect((await app.inject({method: 'GET', url: base})).statusCode).toBe(401)
   })
 
