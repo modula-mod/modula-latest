@@ -1,4 +1,5 @@
 import {createHash, randomBytes} from 'node:crypto'
+import {mintPrincipalId} from '@modula/greenfield-identity'
 import {GREENFIELD_INITIAL_COLLECTIONS} from '@modula/greenfield-protocol'
 import type {Transaction} from 'kysely'
 import type {AppConfig} from '../config/index.js'
@@ -131,6 +132,10 @@ export class AccountService {
         .insertInto('greenfield_accounts')
         .values({
           account_id: accountId,
+          // M1: the portable principal, minted fresh alongside (never
+          // derived from) the node-local account id. Internal only: no
+          // DTO carries it until a node identity can resolve it.
+          principal_id: mintPrincipalId(),
           primary_handle: handle,
           status: 'pendingVerification',
           date_of_birth: dateOfBirth,

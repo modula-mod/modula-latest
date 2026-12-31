@@ -28,11 +28,26 @@ const contentItems = {type: 'array', maxItems: 10, uniqueItems: false, items: {
     attachmentId: {type: 'string', format: 'uuid'}, caption: {type: 'string', maxLength: 1000},
   },
 }}
+// A-S1: the article payload gate. Coarse on purpose — the deep block
+// validation lives in the service (normalizeArticleInput), the same
+// split POST /v1/posts uses (no route schema there at all).
+const articlePayload = {type: 'object', additionalProperties: false, required: ['title', 'body'], properties: {
+  title: {type: 'string', minLength: 1, maxLength: 200},
+  subtitle: {type: ['string', 'null'], maxLength: 280},
+  headerImageAttachmentId: {type: ['string', 'null'], format: 'uuid'},
+  body: {type: 'array', minItems: 1, maxItems: 500, items: {type: 'object'}},
+}}
 const draftProperties = {
-  text: {type: 'string', maxLength: 5000}, feed: {type: 'string', enum: ['following', 'forYou', 'modules']},
+  // 10,000 is the long-post cap; the service enforces the per-kind cap
+  // (5,000 text / 10,000 long / article body rules) exactly.
+  text: {type: 'string', maxLength: 10000}, feed: {type: 'string', enum: ['following', 'forYou', 'modules']},
   audience: {type: 'string', enum: ['public', 'followers', 'private']},
   replyPermission: {type: 'string', enum: ['everyone', 'followers', 'mentioned', 'none']},
   content: contentItems, publishToAtproto: {type: 'boolean'},
+  kind: {type: 'string', enum: ['long']},
+  article: articlePayload,
+  disclosures: {type: 'object', additionalProperties: false, required: ['aiMade', 'paidPartnership'],
+    properties: {aiMade: {type: 'boolean'}, paidPartnership: {type: 'boolean'}}},
 }
 
 function sendError(reply: FastifyReply, code: any, message: string, requestId: string) {
@@ -188,6 +203,56 @@ export async function registerCollectionsDraftsRoutes(
     } catch (error) { return mapError(reply, error, request.id, 'Unable to remove collection item') }
   })
 
+  // Find 135: the full ordered set plus the version the caller saw, so a
+  // stale drag conflicts instead of silently dropping an item.
+  app.put('/v1/me/collections/:collectionId/items/order', {
+    ...writeConfig, preValidation: rejectUnknownBody(['expectedVersion', 'itemIds']),
+    schema: {params: collectionParams, body: {type: 'object', additionalProperties: false,
+      required: ['expectedVersion', 'itemIds'], properties: {
+        expectedVersion: {type: 'integer', minimum: 1},
+        itemIds: {type: 'array', maxItems: 1000, uniqueItems: true, items: {type: 'string', format: 'uuid'}},
+      }}},
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireCapability(request, reply, 'saved:manage')
+    if (!auth) return
+    try {
+      const {collectionId} = request.params as {collectionId: string}
+      const outcome = await collections.reorderItems(auth.actorId, collectionId,
+        request.body as {expectedVersion: number; itemIds: string[]}, contextFor(request))
+      return reply.send(successEnvelope(outcome, request.id))
+    } catch (error) { return mapError(reply, error, request.id, 'Unable to reorder collection items') }
+  })
+
+  // Find 135: atomic multi-item move/copy. Every rule is checked before
+  // anything is written, so an invalid drop changes nothing.
+  app.post('/v1/me/collections/:collectionId/items/transfer', {
+    ...writeConfig,
+    preValidation: rejectUnknownBody(['targetCollectionId', 'itemIds', 'mode', 'expectedSourceVersion', 'expectedTargetVersion', 'targetIndex']),
+    schema: {params: collectionParams, body: {type: 'object', additionalProperties: false,
+      required: ['targetCollectionId', 'itemIds', 'mode', 'expectedSourceVersion', 'expectedTargetVersion'],
+      properties: {
+        targetCollectionId: {type: 'string', format: 'uuid'},
+        itemIds: {type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: {type: 'string', format: 'uuid'}},
+        mode: {type: 'string', enum: ['move', 'copy']},
+        expectedSourceVersion: {type: 'integer', minimum: 1},
+        expectedTargetVersion: {type: 'integer', minimum: 1},
+        targetIndex: {type: 'integer', minimum: 0, maximum: 1000},
+      }}},
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireCapability(request, reply, 'saved:manage')
+    if (!auth) return
+    try {
+      const {collectionId} = request.params as {collectionId: string}
+      const outcome = await collections.transferItems(auth.actorId, collectionId,
+        request.body as {targetCollectionId: string; itemIds: string[]; mode: 'move' | 'copy';
+          expectedSourceVersion: number; expectedTargetVersion: number; targetIndex?: number},
+        contextFor(request))
+      return reply.send(successEnvelope(outcome, request.id))
+    } catch (error) { return mapError(reply, error, request.id, 'Unable to transfer collection items') }
+  })
+
   app.get('/v1/me/drafts', {...profileConfig, schema: {querystring: pageQuery}}, async (request, reply) => {
     const auth = requireCapability(request, reply, 'post:create')
     if (!auth) return
@@ -228,6 +293,10 @@ export async function registerCollectionsDraftsRoutes(
     schema: {params: draftParams, body: {type: 'object', additionalProperties: false,
       required: ['expectedVersion'], minProperties: 2, properties: {
         expectedVersion: {type: 'integer', minimum: 1}, ...draftProperties,
+        // A-S1: article: null clears the article payload (turning an
+        // article draft back into a text/long draft); the create schema
+        // only accepts a real payload.
+        article: {...articlePayload, type: ['object', 'null']},
       }}},
   }, async (request, reply) => {
     if (!mutationGate(reply, request.id)) return

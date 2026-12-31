@@ -99,6 +99,15 @@ const REFILLED_TOKENS = `LEAST(
  * Single conditional statement: insert a fresh bucket (one token spent)
  * or, on conflict, spend one refilled token — but only when at least one
  * is available. Zero rows returned means refused.
+ *
+ * The refill and last-seen marks never move backwards, matching the
+ * in-process TokenBucket: clamping the refill interval at zero is not
+ * enough on its own, because a wall-clock step backwards that also
+ * rewound last_refill_at would pay the same interval out a second time
+ * when the clock returned, and a rewound last_seen_at could let the
+ * reaper sweep a bucket that was just used. Tokens already present may
+ * still spend during the step. updated_at is diagnostics only, but it
+ * takes the same guard so it never rewinds either.
  */
 const CLAIM_SQL = `
   INSERT INTO federation_quota_buckets
@@ -106,9 +115,9 @@ const CLAIM_SQL = `
   VALUES ($1, $2, $3 - 1, $3, $4, $5, $5, $5, $5)
   ON CONFLICT (scope, peer_node_id) DO UPDATE SET
     tokens = ${REFILLED_TOKENS} - 1,
-    last_refill_at = $5,
-    last_seen_at = $5,
-    updated_at = $5
+    last_refill_at = GREATEST(federation_quota_buckets.last_refill_at, $5::timestamptz),
+    last_seen_at = GREATEST(federation_quota_buckets.last_seen_at, $5::timestamptz),
+    updated_at = GREATEST(federation_quota_buckets.updated_at, $5::timestamptz)
   WHERE ${REFILLED_TOKENS} >= 1
   RETURNING tokens
 `

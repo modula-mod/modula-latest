@@ -97,8 +97,7 @@ Notes deliberately not fixed in this slice: pinned roots are compared
 as written, so non-canonical base64 could pin one key twice, and any
 pinned root may verify a document (`keyId` is not yet bound); the key
 file's owner, directory permissions and symlink/TOCTOU state are not
-checked beyond the target's mode and size; a previous manifest file is
-ignored when `previous_manifest_hash` is null; peer-resolution crypto
+checked beyond the target's mode and size; peer-resolution crypto
 runs per request before any quota, which is why edge rate limiting
 stays a mount blocker below.
 

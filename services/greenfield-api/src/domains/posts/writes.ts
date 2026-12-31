@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
-import type {CreatePostInput, PostEditDto, SocialPostDto, TightenReplyPermissionInput, UpdatePostInput} from '@modula/api-contracts'
-import {sql, type Transaction} from 'kysely'
+import type {CreatePostInput, PostEditHistoryDto, SocialPostDto, TightenReplyPermissionInput, UpdatePostInput} from '@modula/api-contracts'
+import {sql, type Kysely, type Transaction} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
@@ -9,8 +9,11 @@ import {AuditRepository} from '../audit/repository.js'
 import {PostMediaStorage} from '../media/post-media-storage.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
-import {ARTICLE_BODY_TEXT_MAX, LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput} from './article-content.js'
-import {persistArticle} from './articles.js'
+import {wordChanges} from '../../lib/word-diff.js'
+import {ARTICLE_BODY_TEXT_MAX, LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput, type NormalizedArticleInput} from './article-content.js'
+import {assertEmbedsReadable, persistArticle} from './articles.js'
+import {normalizeDisclosures} from './disclosures.js'
+import {postReplayMatches, type StoredArticleReplayRow, type StoredPostReplayRow} from './replay-identity.js'
 import {PostRepository} from './repository.js'
 
 /** P13: a post can be edited within 1 hour of posting, at most 5 times. Modula's edit is free (unlike X Premium). */
@@ -26,6 +29,25 @@ export type PostWriteContext = {
   draftId?: string | null
   /** Trusted same-transaction finalizer for server-owned workflows such as draft publication. */
   transactionalFinalize?: (trx: Transaction<Database>, postId: string, now: Date) => Promise<void>
+}
+
+/**
+ * The stored article a replay must be compared against, fetched only
+ * when both sides are articles: a kind mismatch already conflicts in
+ * postReplayMatches, and a missing article row for an article post
+ * conflicts there too rather than replaying blind.
+ */
+async function storedArticleForReplay(
+  exec: Kysely<Database> | Transaction<Database>,
+  existing: StoredPostReplayRow & {id: string},
+  articleInput: NormalizedArticleInput | null,
+): Promise<StoredArticleReplayRow | undefined> {
+  if (!articleInput || existing.kind !== 'article') return undefined
+  return exec
+    .selectFrom('greenfield_post_articles')
+    .select(['title', 'header_image_attachment_id', 'body'])
+    .where('post_id', '=', existing.id)
+    .executeTakeFirst()
 }
 
 export class PostWriteService {
@@ -90,12 +112,18 @@ export class PostWriteService {
     if (input.replyPermission !== undefined && !['everyone', 'followers', 'mentioned', 'none'].includes(input.replyPermission)) {
       throw Object.assign(new Error('Invalid reply permission'), {code: 'VALIDATION_FAILED'})
     }
+    const disclosures = normalizeDisclosures(input.disclosures)
+    // Find 414: the author must be able to read every post they embed,
+    // checked through the same visibility/block policy as a read. This
+    // stops a known private post id being planted in a public article;
+    // readers are still rechecked individually at read time.
+    if (articleInput) await assertEmbedsReadable(this.posts, articleInput.body, actorId)
     const feed = input.feed ?? 'following'
     const idempotencyKey = input.idempotencyKey ?? null
     if (idempotencyKey) {
       const existing = await this.db
         .selectFrom('posts')
-        .select(['id', 'community_id', 'text'])
+        .select(['id', 'community_id', 'text', 'kind', 'disclosure_ai_made', 'disclosure_paid_partnership'])
         .where('author_actor_id', '=', actorId)
         .where('idempotency_key', '=', idempotencyKey)
         .where('deleted_at', 'is', null)
@@ -104,7 +132,9 @@ export class PostWriteService {
         if ((existing.community_id ?? null) !== (context.communityId ?? null)) {
           throw Object.assign(new Error('Idempotency key is already bound to another post context'), {code: 'CONFLICT'})
         }
-        if ((existing.text ?? '') !== effectiveText) {
+        if (!postReplayMatches(existing, await storedArticleForReplay(this.db, existing, articleInput), {
+          communityId: context.communityId ?? null, effectiveText, disclosures, article: articleInput,
+        })) {
           throw Object.assign(new Error('Idempotency key was reused with a different post payload'), {code: 'CONFLICT'})
         }
         const post = await this.posts.getById(existing.id, actorId)
@@ -122,11 +152,13 @@ export class PostWriteService {
       await this.db.transaction().execute(async trx => {
         if (idempotencyKey) {
           await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`post-create:${actorId}:${idempotencyKey}`}, 0))`.execute(trx)
-          const existing = await trx.selectFrom('posts').select(['id', 'community_id', 'text'])
+          const existing = await trx.selectFrom('posts').select(['id', 'community_id', 'text', 'kind', 'disclosure_ai_made', 'disclosure_paid_partnership'])
             .where('author_actor_id', '=', actorId).where('idempotency_key', '=', idempotencyKey)
             .where('deleted_at', 'is', null).executeTakeFirst()
           if (existing) {
-            if ((existing.community_id ?? null) !== (context.communityId ?? null) || (existing.text ?? '') !== effectiveText) {
+            if (!postReplayMatches(existing, await storedArticleForReplay(trx, existing, articleInput), {
+              communityId: context.communityId ?? null, effectiveText, disclosures, article: articleInput,
+            })) {
               throw Object.assign(new Error('Idempotency key was reused with a different post payload or context'), {code: 'CONFLICT'})
             }
             replayedPostId = existing.id
@@ -223,6 +255,8 @@ export class PostWriteService {
             feed,
             audience,
             reply_permission: input.replyPermission ?? 'everyone',
+            disclosure_ai_made: disclosures.aiMade,
+            disclosure_paid_partnership: disclosures.paidPartnership,
             idempotency_key: idempotencyKey,
             link_domain: null,
             link_title: null,
@@ -369,10 +403,15 @@ export class PostWriteService {
     } catch (error) {
       await this.mediaStorage.removePersistedMedia(persistedMedia)
       if (idempotencyKey && (error as {code?: string})?.code === '23505') {
-        const existing = await this.db.selectFrom('posts').select(['id', 'community_id', 'text'])
+        const existing = await this.db.selectFrom('posts').select(['id', 'community_id', 'text', 'kind', 'disclosure_ai_made', 'disclosure_paid_partnership'])
           .where('author_actor_id', '=', actorId).where('idempotency_key', '=', idempotencyKey)
           .where('deleted_at', 'is', null).executeTakeFirst()
-        if (existing && (existing.community_id ?? null) === (context.communityId ?? null) && (existing.text ?? '') === effectiveText) {
+        if (existing) {
+          if (!postReplayMatches(existing, await storedArticleForReplay(this.db, existing, articleInput), {
+            communityId: context.communityId ?? null, effectiveText, disclosures, article: articleInput,
+          })) {
+            throw Object.assign(new Error('Idempotency key was reused with a different post payload or context'), {code: 'CONFLICT'})
+          }
           const post = await this.posts.getById(existing.id, actorId)
           if (post) return post
         }
@@ -579,17 +618,81 @@ export class PostWriteService {
     return post
   }
 
-  /** Edit history for anyone who can read the post (GET /v1/posts/:postId/edits). */
-  async listEdits(viewerActorId: string, postId: string): Promise<PostEditDto[]> {
+  /**
+   * Edit history for anyone who can read the post (GET /v1/posts/:postId/edits,
+   * finds 105/288). Reading the post is decided by the same policy as the
+   * post itself, rechecked on every request, so an audience the viewer has
+   * left takes the history with it. One exception on top: a community post
+   * a moderator has hidden or removed does not hand its earlier texts to
+   * anyone but its author, even where the post row itself is still
+   * reachable - suppression must not be undone by the history route.
+   * Deleted posts are already unreachable through getById.
+   *
+   * Each entry carries who edited it (author, or 'other' for any row that
+   * is not the author), when, and the exact word-level changes. The
+   * correction block states the window and cap the write path enforces
+   * (1 hour from creation, 5 edits) so a client can show the remaining
+   * limit instead of discovering it from a refusal; it is not a promise
+   * a write will be accepted. Only text revisions are recorded, and the
+   * response says so.
+   */
+  async editHistory(viewerActorId: string, postId: string): Promise<PostEditHistoryDto> {
     const post = await this.posts.getById(postId, viewerActorId)
     if (!post) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    const row = await this.db.selectFrom('posts')
+      .select(['author_actor_id', 'created_at', 'edit_count', 'community_moderation_state', 'kind'])
+      .where('id', '=', postId).where('deleted_at', 'is', null).executeTakeFirst()
+    if (!row) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    const viewerIsAuthor = row.author_actor_id === viewerActorId
+    if (!viewerIsAuthor && row.community_moderation_state !== null && row.community_moderation_state !== 'visible') {
+      throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    }
+    if (row.kind === 'article') {
+      // Articles are edited through PATCH /v1/posts/:postId/article, which
+      // records no greenfield_post_edits revision, does not increment
+      // edit_count, and enforces neither the 1-hour window nor the 5-edit
+      // cap below. The ordinary block would present that unrecorded
+      // history as complete, with zero edits used and (after an hour) a
+      // closed window the write path never applies. Say unavailable with
+      // no window and no cap instead: the nulls are "none enforced" for
+      // the window and cap, and "not recorded, not zero" for the count.
+      return {
+        edits: [],
+        correction: {
+          viewerIsAuthor,
+          windowEndsAt: null,
+          windowOpen: null,
+          maxEdits: null,
+          editsUsed: null,
+          editsRemaining: null,
+        },
+        included: {text: false, audience: false, media: false, replyPermission: false},
+        unavailableReason: 'article-revisions-not-recorded',
+      }
+    }
     const rows = await this.db.selectFrom('greenfield_post_edits').selectAll()
       .where('post_id', '=', postId).orderBy('edit_number', 'asc').execute()
-    return rows.map(row => ({
-      id: row.edit_id, postId: row.post_id, editorActorId: row.editor_actor_id,
-      previousText: row.previous_text, newText: row.new_text,
-      editNumber: row.edit_number, createdAt: row.created_at.toISOString(),
-    }))
+    const windowEndsAt = new Date(row.created_at.getTime() + POST_EDIT_WINDOW_MS)
+    return {
+      edits: rows.map(edit => ({
+        id: edit.edit_id, postId: edit.post_id, editorActorId: edit.editor_actor_id,
+        editorRole: edit.editor_actor_id === row.author_actor_id ? 'author' as const : 'other' as const,
+        previousText: edit.previous_text, newText: edit.new_text,
+        changes: wordChanges(edit.previous_text, edit.new_text),
+        editNumber: edit.edit_number, createdAt: edit.created_at.toISOString(),
+      })),
+      correction: {
+        viewerIsAuthor,
+        windowEndsAt: windowEndsAt.toISOString(),
+        // The write path refuses only past the end, so the end instant
+        // itself is still open here too.
+        windowOpen: Date.now() <= windowEndsAt.getTime(),
+        maxEdits: POST_EDIT_MAX_COUNT,
+        editsUsed: row.edit_count,
+        editsRemaining: Math.max(0, POST_EDIT_MAX_COUNT - row.edit_count),
+      },
+      included: {text: true, audience: false, media: false, replyPermission: false},
+    }
   }
 
   async delete(actorId: string, postId: string, context: PostWriteContext = {}): Promise<void> {
@@ -746,7 +849,8 @@ export class PostWriteService {
   }
 }
 
-function containsBlockedCommunityWord(text: string, blockedWords: string[]): boolean {
+/** The one blocked-word rule, shared by post creation and find 839 preflight. */
+export function containsBlockedCommunityWord(text: string, blockedWords: string[]): boolean {
   const normalized = text.normalize('NFKC').toLocaleLowerCase()
   return blockedWords.some(value => {
     const word = value.normalize('NFKC').trim().toLocaleLowerCase()

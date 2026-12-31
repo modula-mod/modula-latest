@@ -1,4 +1,4 @@
-import type {ModulaProfileDto, ProfileAffiliationDto, ProfilePageDto} from './profiles.js'
+import type {DeclaredIdentityLabelDto, ModulaProfileDto, ProfileAffiliationDto, ProfilePageDto} from './profiles.js'
 import type {SocialPostDto} from './posts.js'
 
 export type SearchType = 'all' | 'profiles' | 'posts' | 'modules'
@@ -22,6 +22,17 @@ export interface GreenfieldSearchRequest {
   limit?: number
   cursor?: string
   /**
+   * `GET /v1/search` only: run the search without recording the query in
+   * the signed-in account's recent searches. Absent or false keeps the
+   * ordinary behaviour; anything other than a boolean or 'true'/'false'
+   * is rejected rather than guessed. The response echoes `ephemeral` so
+   * a client can tell a server that honoured it from one too old to know
+   * the field (which ignores it and records as usual). Scope: search
+   * history only - query-free metrics, per-result policy audit and
+   * ordinary request logs are unchanged.
+   */
+  ephemeral?: boolean
+  /**
    * Find 406 advanced social filters. All are optional and combine with
    * AND. Post-only filters (mentionedHandles, hasMedia, hasLink,
    * engagement minimums, postKinds) can only match posts, and every one
@@ -42,6 +53,43 @@ export interface GreenfieldSearchRequest {
   postKinds?: Array<'text' | 'media' | 'link' | 'module' | 'long' | 'article'>
 }
 
+/**
+ * Find 987: why this result, from the ranking query itself. Every
+ * factor below is one nonzero component of the SQL score that ordered
+ * a relevance search, with its points; a factor the query did not use
+ * is absent, and a recent/oldest search carries no ranking factors at
+ * all because the score did not order it. There is no followed,
+ * language or location factor because the ranking has none.
+ */
+export type SearchRankingFactorKind =
+  | 'text-match'
+  | 'exact-handle'
+  | 'handle-prefix'
+  | 'exact-title'
+  | 'title-prefix'
+  | 'requested-tags'
+  | 'result-type'
+  | 'recency'
+  | 'publisher-trust'
+
+export interface SearchResultExplanation {
+  sort: GreenfieldSearchSort
+  ordering: 'score-then-updated' | 'updated-desc' | 'updated-asc'
+  /** Present only for relevance, the one sort the score orders. */
+  score?: number
+  rankingFactors: Array<{kind: SearchRankingFactorKind; points: number}>
+  /** Literal fields containing the query, the same list as matchedFields. */
+  matchedFields: string[]
+  /** Requested tags this result actually carries. */
+  matchedTags: string[]
+  /** Concrete next searches the API already supports, built from this request and result. */
+  refinements: Array<
+    | {kind: 'exact-phrase'; exactPhrase: string}
+    | {kind: 'only-type'; entityTypes: GreenfieldSearchEntityType[]}
+    | {kind: 'sort-recent'; sort: 'recent'}
+  >
+}
+
 export interface GreenfieldSearchResult {
   entityType: string
   entityId: string
@@ -49,6 +97,8 @@ export interface GreenfieldSearchResult {
   excerpt?: string
   score?: number
   matchedFields: string[]
+  /** Find 987, additive: the factors the real ranking path used. */
+  explanation?: SearchResultExplanation
   ownerId?: string
   createdAt: string
   updatedAt: string
@@ -57,6 +107,8 @@ export interface GreenfieldSearchResult {
   page?: ProfilePageDto
   /** Company Pages (design sections 2.4/5): only the affiliation rows that pass the full public display rule (active, not hidden on the person's side, page owner organisation-verified) - the same rows the profile DTO carries. Present only when at least one row passes. Additive. */
   affiliations?: ProfileAffiliationDto[]
+  /** Find 423 declared fan/parody label on identity results. Additive. */
+  declaredLabel?: DeclaredIdentityLabelDto
 }
 
 export interface GreenfieldSearchResponse {
@@ -64,6 +116,8 @@ export interface GreenfieldSearchResponse {
   nextCursor?: string
   requestId: string
   tookMs: number
+  /** True only when the request asked for ephemeral and no recent search was recorded. */
+  ephemeral: boolean
 }
 
 export interface GreenfieldSearchSuggestion {

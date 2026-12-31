@@ -58,6 +58,17 @@ export type CustomFeedDefinition = {
   rules: CustomFeedRule[]
   ranking: CustomFeedRanking
   filters?: CustomFeedFilters
+  /**
+   * Find 89, exclusive slice only: when true, the identities named by
+   * this feed's `profiles` rules are removed from the OWNER's Home
+   * following and for-you feeds (they stay in this feed). Only ever
+   * stored when true, and only with at least one `profiles` rule --
+   * there are no members to remove otherwise. This is not a private
+   * list and carries no reply policy: custom feeds are shareable, and
+   * posts have no parent post, so replies never enter these feeds.
+   * The flag itself is owner-only in DTOs (see the feed service).
+   */
+  exclusive?: boolean
 }
 
 /** Stored row shape (see database/types.ts `greenfield_custom_feeds`). */
@@ -104,6 +115,8 @@ export const MAX_CUSTOM_FEED_RULES = 20
 export const MAX_CUSTOM_FEED_RULE_ENTRIES = 20
 export const MAX_CUSTOM_FEED_TITLE_LENGTH = 80
 export const MAX_CUSTOM_FEED_DESCRIPTION_LENGTH = 280
+/** Unique profile ids one exclusive feed may remove from Home (bounded NOT IN). */
+export const MAX_EXCLUSIVE_FEED_MEMBERS = 500
 
 const TAG_PATTERN = /^[\p{L}\p{N}_-]{1,80}$/u
 const ACTOR_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/
@@ -225,7 +238,7 @@ function validateFilters(raw: unknown): CustomFeedFilters | undefined {
  */
 export function validateCustomFeedDefinition(raw: unknown): CustomFeedDefinition {
   if (!isRecord(raw)) throw invalid('definition must be an object')
-  rejectUnknownKeys(raw, ['rules', 'ranking', 'filters'], 'definition')
+  rejectUnknownKeys(raw, ['rules', 'ranking', 'filters', 'exclusive'], 'definition')
   if (!Array.isArray(raw.rules) || raw.rules.length < 1 || raw.rules.length > MAX_CUSTOM_FEED_RULES) {
     throw invalid(`definition.rules must be an array of 1..${MAX_CUSTOM_FEED_RULES} rules`)
   }
@@ -238,7 +251,30 @@ export function validateCustomFeedDefinition(raw: unknown): CustomFeedDefinition
     ranking = raw.ranking
   }
   const filters = validateFilters(raw.filters)
-  return filters ? {rules, ranking, filters} : {rules, ranking}
+  if (raw.exclusive !== undefined && typeof raw.exclusive !== 'boolean') {
+    throw invalid('definition.exclusive must be boolean')
+  }
+  const definition: CustomFeedDefinition = filters ? {rules, ranking, filters} : {rules, ranking}
+  if (raw.exclusive === true) {
+    const members = customFeedProfileIds(definition)
+    if (members.length === 0) {
+      throw invalid('definition.exclusive requires at least one profiles rule')
+    }
+    if (members.length > MAX_EXCLUSIVE_FEED_MEMBERS) {
+      throw invalid(`definition.exclusive allows at most ${MAX_EXCLUSIVE_FEED_MEMBERS} profile ids`)
+    }
+    definition.exclusive = true
+  }
+  return definition
+}
+
+/** Unique ids named by a definition's `profiles` rules, in first-seen order. */
+export function customFeedProfileIds(definition: CustomFeedDefinition): string[] {
+  return [...new Set(
+    definition.rules
+      .filter((rule): rule is {type: 'profiles'; actorIds: string[]} => rule.type === 'profiles')
+      .flatMap(rule => rule.actorIds),
+  )]
 }
 
 /** Validate the create/update title + description + icon fields. */
