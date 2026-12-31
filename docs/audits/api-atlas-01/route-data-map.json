@@ -14641,6 +14641,36 @@
       "services/greenfield-api/src/domains/discovery/algorithm-controls.ts#setControl"
     ]
   },
+  "GET /v1/me/article-co-author-invitations": {
+    "reads": [
+      "greenfield_article_co_authors",
+      "greenfield_post_articles",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/co-authors.ts#identities",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#identityOf",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#listMyInvitations"
+    ]
+  },
+  "GET /v1/me/article-reading-stats": {
+    "reads": [
+      "greenfield_article_reading_progress",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#statsForAuthor"
+    ]
+  },
   "GET /v1/me/audio-rooms": {
     "reads": [
       "greenfield_audio_room_participants",
@@ -21163,6 +21193,7 @@
     "reads": [
       "actors",
       "attachments",
+      "greenfield_article_co_authors",
       "greenfield_article_views",
       "greenfield_post_article_tags",
       "greenfield_post_articles",
@@ -21186,6 +21217,113 @@
       "services/greenfield-api/src/domains/posts/articles.ts#getArticle",
       "services/greenfield-api/src/domains/posts/articles.ts#recordArticleView",
       "services/greenfield-api/src/domains/posts/articles.ts#updateArticle"
+    ]
+  },
+  "GET /v1/posts/:postId/article/co-authors": {
+    "reads": [
+      "attachments",
+      "greenfield_article_co_authors",
+      "greenfield_article_series",
+      "greenfield_article_series_items",
+      "greenfield_post_article_tags",
+      "greenfield_post_articles",
+      "greenfield_quote_posts",
+      "greenfield_reactions",
+      "post_content",
+      "post_media",
+      "post_reposts",
+      "post_saves",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/co-authors.ts#articlePost",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#identities",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#identityOf",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#listForPost",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#toDto",
+      "services/greenfield-api/src/domains/posts/repository.ts#assemblePost",
+      "services/greenfield-api/src/domains/posts/repository.ts#getById",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrateRows"
+    ]
+  },
+  "POST /v1/posts/:postId/article/co-authors": {
+    "reads": [
+      "greenfield_article_co_authors",
+      "posts",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_article_co_authors"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/co-authors.ts#articlePost",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#identityOf",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#invite",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#toDto"
+    ]
+  },
+  "DELETE /v1/posts/:postId/article/co-authors/:actorId": {
+    "reads": [
+      "posts"
+    ],
+    "writes": [
+      "greenfield_article_co_authors"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/co-authors.ts#articlePost",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#remove"
+    ]
+  },
+  "POST /v1/posts/:postId/article/co-authors/accept": {
+    "reads": [
+      "greenfield_article_co_authors",
+      "posts",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_article_co_authors"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/co-authors.ts#articlePost",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#identities",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#identityOf",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#respond",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#toDto"
+    ]
+  },
+  "POST /v1/posts/:postId/article/co-authors/decline": {
+    "reads": [
+      "greenfield_article_co_authors",
+      "posts",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_article_co_authors"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/co-authors.ts#articlePost",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#identities",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#identityOf",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#respond",
+      "services/greenfield-api/src/domains/posts/co-authors.ts#toDto"
     ]
   },
   "GET /v1/posts/:postId/comments": {
@@ -21648,6 +21786,51 @@
     "evidence": [
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost"
+    ]
+  },
+  "GET /v1/posts/:postId/reading-progress": {
+    "reads": [
+      "greenfield_article_reading_progress",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#getOwnProgress",
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#ownRow"
+    ]
+  },
+  "PUT /v1/posts/:postId/reading-progress": {
+    "reads": [
+      "greenfield_article_reading_progress",
+      "greenfield_post_articles",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_article_reading_progress"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#ownRow",
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#recordProgress"
+    ]
+  },
+  "GET /v1/posts/:postId/reading-stats": {
+    "reads": [
+      "greenfield_article_reading_progress",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#assertOwnArticle",
+      "services/greenfield-api/src/domains/posts/reading-progress.ts#statsForArticle"
     ]
   },
   "GET /v1/posts/:postId/related": {
