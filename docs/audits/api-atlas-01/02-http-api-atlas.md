@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-31T15:51:50.693Z for branch `feat/forge-generator-overhaul-1214`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-31T16:35:05.221Z for branch `feat/articles-s3-blocks-1225`; this does not claim deployment.
 
 - Runtime method routes: 2080
 - Application routes: 1471
