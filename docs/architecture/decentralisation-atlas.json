@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "d9142caf768851dbafafd0353eca5ee5cd018b62",
-    "migrationTip": "204_article_co_authors",
-    "migrationCount": 204,
+    "migrationsTreeSha": "1f3def23a235e92c0393e9efd3c90ea93bf7b48c",
+    "migrationTip": "208_quiet_rules",
+    "migrationCount": 208,
     "counts": {
-      "tables": 618,
+      "tables": 621,
       "byPrivacy": {
         "public": 110,
-        "account-private": 305,
+        "account-private": 308,
         "secret": 32,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 169,
+        "replicable": 172,
         "metadata-only": 94,
         "non-replicable": 355
       },
       "byWriter": {
-        "greenfield-api": 482,
+        "greenfield-api": 485,
         "greenfield-worker": 27,
         "api+worker": 70,
         "system": 39
@@ -37,7 +37,7 @@
         "connections": 8,
         "data-platform": 8,
         "developer": 19,
-        "discovery": 7,
+        "discovery": 8,
         "gubic": 11,
         "intelligence": 48,
         "live": 11,
@@ -47,11 +47,11 @@
         "modules": 99,
         "moliboo": 33,
         "newsroom": 3,
-        "notifications": 12,
+        "notifications": 13,
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 116,
+        "social": 117,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -1290,6 +1290,19 @@
       "classificationRule": "R-authentication-methods",
       "classificationSource": "override",
       "notes": "Method metadata only; secrets live in the credential tables."
+    },
+    {
+      "table": "greenfield_author_content_quiet",
+      "introducedIn": "208_quiet_rules.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-author-content-quiet",
+      "classificationSource": "rule",
+      "notes": "Reposts-only quiet rules move with the account, like mutes."
     },
     {
       "table": "greenfield_backup_acl_reconciliation",
@@ -6623,6 +6636,19 @@
       "notes": "Curated topic feeds (P10): STEM/Local — server-curated public feed definitions."
     },
     {
+      "table": "greenfield_topic_rests",
+      "introducedIn": "208_quiet_rules.sql",
+      "source": "migration",
+      "owner": "discovery",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-topic-rests",
+      "classificationSource": "rule",
+      "notes": "24-hour topic rests move with the account; expiry travels with the row."
+    },
+    {
       "table": "greenfield_totp_credentials",
       "introducedIn": "031_phase7i_f5_auth_domain.sql",
       "source": "migration",
@@ -7634,6 +7660,19 @@
       "replication": "metadata-only",
       "classificationRule": "R-notification-rules",
       "classificationSource": "rule"
+    },
+    {
+      "table": "notification_tray_preferences",
+      "introducedIn": "207_notification_tray.sql",
+      "source": "migration",
+      "owner": "notifications",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-notification-tray-prefs",
+      "classificationSource": "rule",
+      "notes": "Whether cleared notifications are kept briefly; the rows themselves stay non-replicable."
     },
     {
       "table": "notifications",
