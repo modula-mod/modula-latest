@@ -2,10 +2,11 @@ import {randomUUID} from 'node:crypto'
 import {badgesForActors, NO_BADGES} from '../../premium/badges.js'
 import {displayableAffiliationsForPeople} from '../company-pages/service.js'
 import {GREENFIELD_REACTION_TYPES} from '@modula/greenfield-contracts'
-import {sql, type Selectable} from 'kysely'
+import {sql, type Selectable, type Transaction} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {AuditRepository} from '../audit/repository.js'
+import {extractMentionHandles} from '../mentions/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import type {ReactionType} from '../reactions/service.js'
@@ -38,7 +39,7 @@ export class CommentService {
     })
     const excluded = viewerActorId ? await this.excludedActors(viewerActorId) : []
     let query = this.db.selectFrom('greenfield_comments').selectAll().where('post_id', '=', postId).where('parent_comment_id', 'is', null)
-      .orderBy(sql`pinned_at IS NULL`).orderBy('created_at', 'asc')
+      .orderBy(sql`(pinned_at IS NULL OR deleted_at IS NOT NULL)`).orderBy('created_at', 'asc')
     if (excluded.length) query = query.where('author_actor_id', 'not in', excluded)
     return this.withAuthors(await query.execute(), viewerActorId)
   }
@@ -120,7 +121,12 @@ export class CommentService {
     const now = new Date()
     await this.db.transaction().execute(async trx => {
       if (pinned) await trx.updateTable('greenfield_comments').set({pinned_at: null}).where('post_id', '=', comment.post_id).where('pinned_at', 'is not', null).execute()
-      await trx.updateTable('greenfield_comments').set({pinned_at: pinned ? now : null}).where('comment_id', '=', commentId).execute()
+      // Find 897: the live check is repeated in the write itself, so a
+      // comment deleted between the read above and this transaction can
+      // never be pinned (or left pinned) by the race.
+      const updated = await trx.updateTable('greenfield_comments').set({pinned_at: pinned ? now : null})
+        .where('comment_id', '=', commentId).where('deleted_at', 'is', null).executeTakeFirst()
+      if (!Number(updated.numUpdatedRows ?? 0)) throw Object.assign(new Error('Comment not found'), {code: 'NOT_FOUND'})
       await new AuditRepository(trx).append(pinned ? 'comment.pinned' : 'comment.unpinned', {postId: comment.post_id}, {type: 'comment', id: commentId, actorId})
     })
     const updated = await this.db.selectFrom('greenfield_comments').selectAll().where('comment_id', '=', commentId).executeTakeFirstOrThrow()
@@ -167,7 +173,7 @@ export class CommentService {
     if (row.deleted_at) return
     const now = new Date()
     await this.db.transaction().execute(async trx => {
-      await trx.updateTable('greenfield_comments').set({text: row.reply_count ? 'Comment deleted' : '', deleted_at: now, deletion_kind: deletionKind, updated_at: now, version: row.version + 1}).where('comment_id', '=', commentId).execute()
+      await trx.updateTable('greenfield_comments').set({text: row.reply_count ? 'Comment deleted' : '', deleted_at: now, deletion_kind: deletionKind, pinned_at: null, updated_at: now, version: row.version + 1}).where('comment_id', '=', commentId).execute()
       await expireUnreferencedCommentAttachments(trx as ModulaDb, commentAttachmentIds(row.media), commentId, now)
       await trx.updateTable('posts').set({reply_count: sql<number>`greatest(reply_count - 1, 0)`, updated_at: now}).where('id', '=', row.post_id).execute()
       if (row.parent_comment_id) {
@@ -194,6 +200,72 @@ export class CommentService {
     else await this.db.insertInto('greenfield_comment_reactions').values({reaction_id: randomUUID(), actor_id: actorId, comment_id: commentId, reaction_type: type, created_at: new Date(), updated_at: new Date()}).execute()
   }
 
+  /**
+   * Find 150a: enforce posts.reply_permission, stored since migration 001
+   * but previously checked only for 'none' (and even that blocked the
+   * author). Both comment and nested-reply routes funnel into create(), so
+   * this one gate covers every API path that inserts a comment.
+   *
+   * - The author may always reply to their own post.
+   * - 'followers': a live follows row (follower = actor, followed = author)
+   *   at gate time, so unfollowing after posting removes the right.
+   * - 'mentioned': resolved from the post text at gate time with the shared
+   *   mention extractor against the ACTING actor's own live profiles.handle
+   *   (profile and actor not deleted, case-insensitive) — never any handle
+   *   of its account. Secondary organisation/team identities and pages have
+   *   their own profiles.handle and no greenfield_handles row, so an
+   *   account/primary-handle match would both refuse a plainly mentioned
+   *   secondary/page identity and admit it (including a page role holder
+   *   from another account) when only the owner's primary was mentioned.
+   *   greenfield_mentions alone cannot answer this: normal post create,
+   *   edits and scheduled publish never store mention rows, so stored rows
+   *   would refuse people the post plainly mentions (and keep admitting a
+   *   mention an edit removed). Consequence, stated honestly: if a handle
+   *   is renamed/released and re-registered, the text then names its
+   *   current live holder.
+   * Refusals are FORBIDDEN with a deterministic details.reason.
+   */
+  private async assertReplyPermission(
+    trx: Transaction<Database>,
+    actorId: string,
+    post: {author_actor_id: string; reply_permission: string; text: string | null},
+  ) {
+    if (actorId === post.author_actor_id || post.reply_permission === 'everyone') return
+    const refuse = (message: string, reason: string) => {
+      throw Object.assign(new Error(message), {code: 'FORBIDDEN', details: {reason, replyPermission: post.reply_permission}})
+    }
+    if (post.reply_permission === 'none') refuse('Replies are turned off for this post', 'reply-permission-none')
+    if (post.reply_permission === 'followers') {
+      const follow = await trx.selectFrom('follows').select('id')
+        .where('follower_actor_id', '=', actorId)
+        .where('followed_actor_id', '=', post.author_actor_id)
+        .where('deleted_at', 'is', null)
+        .executeTakeFirst()
+      if (!follow) refuse('Only people who follow the author can reply to this post', 'reply-permission-followers')
+      return
+    }
+    if (post.reply_permission === 'mentioned') {
+      const handles = extractMentionHandles(post.text ?? '')
+      // The acting identity itself, not its account: profiles.handle is the
+      // one handle every identity (primary, secondary, page) carries.
+      const identity = handles.length
+        ? await trx.selectFrom('profiles')
+            .innerJoin('actors', 'actors.id', 'profiles.actor_id')
+            .select('profiles.handle as handle')
+            .where('profiles.actor_id', '=', actorId)
+            .where('profiles.deleted_at', 'is', null)
+            .where('actors.deleted_at', 'is', null)
+            .executeTakeFirst()
+        : undefined
+      if (!identity || !handles.includes(identity.handle.toLowerCase())) {
+        refuse('Only people mentioned in this post can reply to it', 'reply-permission-mentioned')
+      }
+      return
+    }
+    // The column CHECK makes this unreachable; fail closed if it ever is not.
+    refuse('Replies are turned off for this post', 'reply-permission-none')
+  }
+
   private async create(
     actorId: string,
     postId: string,
@@ -212,12 +284,19 @@ export class CommentService {
       capability: 'post:engage',
       resource: {type: 'post', id: postId, ownerActorId: post.author_actor_id, visibility: post.audience},
     })
-    if (post.reply_permission === 'none') throw Object.assign(new Error('Replies disabled'), {code: 'FORBIDDEN'})
+    // Reply permission (find 150a) is checked inside the insert transaction
+    // below, under the post row lock, so a concurrent tightening cannot be
+    // raced. Policy above ran first: blocks and audience take precedence
+    // over reply permission (a blocked follower/mentioned actor is refused
+    // by policy, never admitted by this gate).
     const id = randomUUID()
     const now = new Date()
     const rootId = parent ? parent.root_comment_id ?? parent.comment_id : null
     const depth = forcedDepth ?? (parent ? Math.min(parent.depth + 1, 4) : 0)
     await this.db.transaction().execute(async trx => {
+      const locked = await trx.selectFrom('posts').selectAll().where('id', '=', postId).where('deleted_at', 'is', null).forUpdate().executeTakeFirst()
+      if (!locked) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+      await this.assertReplyPermission(trx, actorId, locked)
       const attachmentIds = commentAttachmentIds(media)
       if (attachmentIds.length) {
         if (!mediaAccountId) throw Object.assign(new Error('Attachment owner is required'), {code: 'FORBIDDEN'})
@@ -334,7 +413,10 @@ export class CommentService {
       return {
         ...row,
         media,
-        pinned: Boolean(row.pinned_at),
+        // Find 897: a deleted reply is never presented as pinned, even a
+        // legacy row deleted before deletion cleared the pin.
+        pinned_at: row.deleted_at ? null : row.pinned_at ?? null,
+        pinned: Boolean(row.pinned_at && !row.deleted_at),
         reactions: [...counts.entries()].map(([type, count]) => ({type, count})).sort((a, b) => b.count - a.count),
         viewerReaction,
         quotedComment: quoted ? {id: quoted.comment_id, text: quoted.deleted_at ? '' : quoted.text.slice(0, 280), deleted: Boolean(quoted.deleted_at), author: present(quoted.author_actor_id)} : null,

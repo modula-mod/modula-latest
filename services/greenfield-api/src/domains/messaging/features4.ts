@@ -3,7 +3,8 @@ import {sql} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
 import type {TeenSafetyConfig} from '../../config/index.js'
-import {assertConversationAcceptsPlaintext, MESSAGE_MAX, MessagingService, type ExternalSenderDto, type ParticipantDto} from './service.js'
+import {assertConversationAcceptsPlaintext, EDIT_WINDOW_MS, MESSAGE_MAX, MessagingService, type ExternalSenderDto, type ParticipantDto} from './service.js'
+import {wordChanges} from '../../lib/word-diff.js'
 
 /**
  * Messaging features 4 (migration 097): pinned messages, saved messages,
@@ -216,14 +217,39 @@ export class MessagingFeaturesService extends MessagingService {
   // ---- edit history ----------------------------------------------------------
 
   async editHistory(viewer: string, conversationId: string, messageId: string) {
-    const {row} = await this.visibleMessage(viewer, conversationId, messageId)
+    const {member, row} = await this.visibleMessage(viewer, conversationId, messageId)
     const edits = await this.fdb.selectFrom('greenfield_message_edits').select(['previous_body', 'edited_at'])
       .where('message_id', '=', messageId).orderBy('edited_at', 'asc').orderBy('edit_id', 'asc').execute()
     // versions[i] was the text from (i === 0 ? sentAt : edits[i-1].editedAt) until edits[i].editedAt.
+    // Finds 105/288: each version also carries the exact word-level changes
+    // that replaced it, and the correction block states the limits the
+    // write paths actually enforce - a 15-minute edit window from sending
+    // with no edit cap, and an unsend with no window at all (null, never an
+    // invented deadline). Window facts are not a promise a write will be
+    // accepted: sender, membership and encryption are rechecked by the
+    // edit itself, and an encrypted conversation refuses plaintext edits.
+    // Nothing here claims an unsend is guaranteed erasure: copies already
+    // on other devices are outside what the server can state.
+    const editWindowEndsAt = new Date(row.created_at.getTime() + EDIT_WINDOW_MS)
     return {
       messageId,
       current: {text: row.body, editedAt: row.edited_at ? row.edited_at.toISOString() : null},
-      versions: edits.map(e => ({text: e.previous_body, replacedAt: e.edited_at.toISOString()})),
+      versions: edits.map((e, index) => ({
+        text: e.previous_body,
+        replacedAt: e.edited_at.toISOString(),
+        changes: wordChanges(e.previous_body, edits[index + 1]?.previous_body ?? row.body),
+      })),
+      correction: {
+        viewerIsSender: row.sender_actor_id === viewer,
+        encrypted: member.encryption === 'e2ee',
+        editWindowEndsAt: editWindowEndsAt.toISOString(),
+        // The write path refuses only past the end, so the end instant
+        // itself is still open here too.
+        editWindowOpen: Date.now() <= editWindowEndsAt.getTime(),
+        maxEdits: null,
+        recordedEdits: edits.length,
+        unsendWindowEndsAt: null,
+      },
     }
   }
 

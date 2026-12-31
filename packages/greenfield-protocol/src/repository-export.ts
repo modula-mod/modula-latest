@@ -15,8 +15,11 @@ export type GreenfieldRepositoryExport = {
 export function createRepositoryExport(
   input: Omit<GreenfieldRepositoryExport, 'protocolVersion'>,
 ): GreenfieldRepositoryExport {
+  // The version is stamped after the spread: the input type omits it, but
+  // an untyped or JSON-derived caller can still carry one at runtime, and
+  // it must not relabel an export this code wrote under the current version.
   return {
-    protocolVersion: GREENFIELD_PROTOCOL_VERSION,
     ...input,
+    protocolVersion: GREENFIELD_PROTOCOL_VERSION,
   }
 }

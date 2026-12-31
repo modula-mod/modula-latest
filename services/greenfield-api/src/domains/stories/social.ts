@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
-import {derivativeUrlsForAttachments} from '../attachments/service.js'
+import {mediaFactsForAttachments} from '../attachments/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {storyItemLiveCutoff, type StoryService} from './service.js'
 import {StoryStickerService, type StoryMusic, type StoryStickerDto} from './stickers.js'
@@ -30,6 +30,9 @@ export type HighlightItemDto = {
   /** Generated derivatives; omitted until the thumbnail/preview exist. */
   thumbnailUrl?: string
   previewUrl?: string
+  /** Canonical display dimensions of the bound attachment, as a pair; omitted for inline media and unknown sizes. */
+  width?: number
+  height?: number
   caption: string | null
   durationMs: number | null
   createdAt: string
@@ -87,6 +90,83 @@ function clampLimit(raw: unknown, fallback: number, max: number): number {
   const value = typeof raw === 'string' ? Number.parseInt(raw, 10) : typeof raw === 'number' ? raw : Number.NaN
   if (!Number.isFinite(value) || value < 1) return fallback
   return Math.min(Math.floor(value), max)
+}
+
+export type StoryArchiveFilters = {
+  q?: string
+  mediaKind?: 'image' | 'video'
+  visibility?: Visibility
+  state?: 'live' | 'expired'
+  highlighted?: boolean
+  from?: Date
+  to?: Date
+}
+
+export const STORY_ARCHIVE_QUERY_MAX = 100
+
+function archiveDate(raw: unknown, name: string): Date | undefined {
+  if (raw === undefined) return undefined
+  if (typeof raw !== 'string') fail('VALIDATION_FAILED', `Archive ${name} must be an ISO date`)
+  const match = /^(\d{4})-(\d{2})-(\d{2})(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2}))?$/.exec(raw)
+  if (!match) fail('VALIDATION_FAILED', `Archive ${name} must be an ISO date`)
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const calendar = new Date(Date.UTC(year, month - 1, day))
+  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) {
+    fail('VALIDATION_FAILED', `Archive ${name} is not a real date`)
+  }
+  const value = new Date(raw)
+  if (Number.isNaN(value.getTime())) fail('VALIDATION_FAILED', `Archive ${name} must be an ISO date`)
+  return value
+}
+
+/**
+ * Find 152: strict archive search filters. Unknown names and values are
+ * refused rather than silently widened to the whole archive. `from` is
+ * inclusive and `to` exclusive, both on the item's created_at; date-only
+ * values are UTC midnights.
+ */
+export function parseStoryArchiveFilters(raw: Record<string, unknown>): StoryArchiveFilters {
+  for (const name of Object.keys(raw)) {
+    if (!['q', 'mediaKind', 'visibility', 'state', 'highlighted', 'from', 'to'].includes(name)) {
+      fail('VALIDATION_FAILED', `Unknown archive filter ${name}`)
+    }
+  }
+  const filters: StoryArchiveFilters = {}
+  if (raw.q !== undefined) {
+    if (typeof raw.q !== 'string') fail('VALIDATION_FAILED', 'Archive q must be text')
+    const q = raw.q.trim()
+    if ([...q].length > STORY_ARCHIVE_QUERY_MAX) fail('VALIDATION_FAILED', `Archive q must be at most ${STORY_ARCHIVE_QUERY_MAX} characters`)
+    if (q) filters.q = q
+  }
+  if (raw.mediaKind !== undefined) {
+    if (raw.mediaKind !== 'image' && raw.mediaKind !== 'video') fail('VALIDATION_FAILED', 'Archive mediaKind must be image or video')
+    filters.mediaKind = raw.mediaKind
+  }
+  if (raw.visibility !== undefined) {
+    if (raw.visibility !== 'public' && raw.visibility !== 'followers' && raw.visibility !== 'close') {
+      fail('VALIDATION_FAILED', 'Archive visibility must be public, followers or close')
+    }
+    filters.visibility = raw.visibility
+  }
+  if (raw.state !== undefined) {
+    if (raw.state !== 'live' && raw.state !== 'expired') fail('VALIDATION_FAILED', 'Archive state must be live or expired')
+    filters.state = raw.state
+  }
+  if (raw.highlighted !== undefined) {
+    if (raw.highlighted !== 'true' && raw.highlighted !== 'false') fail('VALIDATION_FAILED', 'Archive highlighted must be true or false')
+    filters.highlighted = raw.highlighted === 'true'
+  }
+  filters.from = archiveDate(raw.from, 'from')
+  filters.to = archiveDate(raw.to, 'to')
+  if (filters.from === undefined) delete filters.from
+  if (filters.to === undefined) delete filters.to
+  if (filters.from && filters.to && filters.from >= filters.to) fail('VALIDATION_FAILED', 'Archive from must be before to')
+  return filters
+}
+
+/** Literal ILIKE pattern: user wildcards never widen the search. */
+function archiveLikePattern(q: string): string {
+  return `%${q.replace(/[\\%_]/g, ch => `\\${ch}`)}%`
 }
 
 export class StorySocialService {
@@ -280,10 +360,19 @@ export class StorySocialService {
 
   // ---- archive (source for highlights) -------------------------------------
 
-  /** The owner's own ready items of any age, newest first. */
-  async listArchive(ownerActorId: string, cursorRaw: unknown, limitRaw: unknown) {
+  /**
+   * The owner's own ready items of any age, newest first, optionally
+   * searched (find 152). Text matches the caption or the title of an
+   * active own highlight holding the item; sticker and music text are
+   * not indexed and are not claimed. Every filter only narrows the
+   * owner-scoped query, so search can never surface another identity's
+   * archive or widen an item's original audience.
+   */
+  async listArchive(ownerActorId: string, cursorRaw: unknown, limitRaw: unknown, filtersRaw: Record<string, unknown> = {}) {
     const limit = clampLimit(limitRaw, 50, STORY_ARCHIVE_PAGE_MAX)
     const cursor = decodeCursor(cursorRaw)
+    const filters = parseStoryArchiveFilters(filtersRaw)
+    const liveCutoff = storyItemLiveCutoff()
     let query = this.db.selectFrom('greenfield_story_items as i')
       .innerJoin('greenfield_story_groups as g', 'g.group_id', 'i.group_id')
       .select(['i.item_id', 'i.group_id', 'i.attachment_id', 'i.media_kind', 'i.media_url', 'i.caption', 'i.duration_ms', 'i.music', 'i.edited_at', 'i.created_at', 'g.visibility'])
@@ -291,6 +380,26 @@ export class StorySocialService {
       .where('g.deleted_at', 'is', null)
       .where('i.deleted_at', 'is', null)
       .where('i.status', '=', 'ready')
+    if (filters.mediaKind) query = query.where('i.media_kind', '=', filters.mediaKind)
+    if (filters.visibility) query = query.where('g.visibility', '=', filters.visibility)
+    if (filters.state === 'live') query = query.where('i.created_at', '>', liveCutoff)
+    if (filters.state === 'expired') query = query.where('i.created_at', '<=', liveCutoff)
+    if (filters.from) query = query.where('i.created_at', '>=', filters.from)
+    if (filters.to) query = query.where('i.created_at', '<', filters.to)
+    if (filters.highlighted !== undefined) {
+      const held = sql<boolean>`EXISTS (SELECT 1 FROM greenfield_story_highlight_items hi
+        JOIN greenfield_story_highlights h ON h.highlight_id = hi.highlight_id
+        WHERE hi.item_id = i.item_id AND h.owner_actor_id = g.owner_actor_id AND h.deleted_at IS NULL)`
+      query = query.where(filters.highlighted ? held : sql<boolean>`NOT (${held})`)
+    }
+    if (filters.q) {
+      const pattern = archiveLikePattern(filters.q)
+      query = query.where(sql<boolean>`(i.caption ILIKE ${pattern} ESCAPE '\\'
+        OR EXISTS (SELECT 1 FROM greenfield_story_highlight_items hi
+          JOIN greenfield_story_highlights h ON h.highlight_id = hi.highlight_id
+          WHERE hi.item_id = i.item_id AND h.owner_actor_id = g.owner_actor_id
+            AND h.deleted_at IS NULL AND h.title ILIKE ${pattern} ESCAPE '\\'))`)
+    }
     if (cursor) {
       query = query.where(eb => eb.or([
         eb('i.created_at', '<', cursor.at),
@@ -301,8 +410,7 @@ export class StorySocialService {
     const hasMore = rows.length > limit
     const page = rows.slice(0, limit)
     const last = page.at(-1)
-    const liveCutoff = storyItemLiveCutoff()
-    const derivatives = await derivativeUrlsForAttachments(
+    const derivatives = await mediaFactsForAttachments(
       this.db, this.publicApiUrl, page.map(row => row.attachment_id),
     )
     const stickerMap = await this.stickers.loadForItems(
@@ -316,6 +424,8 @@ export class StorySocialService {
         mediaUrl: row.media_url,
         thumbnailUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.thumbnailURL : undefined,
         previewUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.previewURL : undefined,
+        width: row.attachment_id ? derivatives.get(row.attachment_id)?.width : undefined,
+        height: row.attachment_id ? derivatives.get(row.attachment_id)?.height : undefined,
         caption: row.caption,
         durationMs: row.duration_ms,
         createdAt: row.created_at.toISOString(),
@@ -327,6 +437,15 @@ export class StorySocialService {
       })),
       nextCursor: hasMore && last ? encodeCursor(last.created_at, last.item_id) : null,
       hasMore,
+      filters: {
+        ...(filters.q ? {q: filters.q} : {}),
+        ...(filters.mediaKind ? {mediaKind: filters.mediaKind} : {}),
+        ...(filters.visibility ? {visibility: filters.visibility} : {}),
+        ...(filters.state ? {state: filters.state} : {}),
+        ...(filters.highlighted !== undefined ? {highlighted: filters.highlighted} : {}),
+        ...(filters.from ? {from: filters.from.toISOString()} : {}),
+        ...(filters.to ? {to: filters.to.toISOString()} : {}),
+      },
     }
   }
 
@@ -461,7 +580,7 @@ export class StorySocialService {
     for (const visibility of new Set(rows.map(row => row.visibility))) {
       allowed.set(visibility, await this.stories.canViewGroup(viewerActorId, ownerActorId, visibility))
     }
-    const derivatives = await derivativeUrlsForAttachments(
+    const derivatives = await mediaFactsForAttachments(
       this.db, this.publicApiUrl, rows.map(row => row.attachment_id),
     )
     const stickerMap = await this.stickers.loadForItems(
@@ -474,6 +593,8 @@ export class StorySocialService {
         itemId: row.item_id, groupId: row.group_id, mediaKind: row.media_kind, mediaUrl: row.media_url,
         thumbnailUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.thumbnailURL : undefined,
         previewUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.previewURL : undefined,
+        width: row.attachment_id ? derivatives.get(row.attachment_id)?.width : undefined,
+        height: row.attachment_id ? derivatives.get(row.attachment_id)?.height : undefined,
         caption: row.caption, durationMs: row.duration_ms, createdAt: row.created_at.toISOString(),
         stickers: stickerMap.get(row.item_id) ?? [],
         music: (row.music ?? null) as StoryMusic | null,
@@ -535,6 +656,26 @@ export class StorySocialService {
         .map(row => this.summarize(row, items.get(row.highlight_id) ?? [], viewerActorId))
         .filter(summary => summary.itemCount > 0 || isOwner),
     }
+  }
+
+  /**
+   * The owner may still load their own ready archived inline file after
+   * 24h; without this the archive listed media URLs that always 404ed.
+   * Authenticated owner only, deleted items and groups stay gone, and
+   * no other viewer's access changes.
+   */
+  async canViewOwnArchivedMedia(viewerActorId: string | null, mediaFileName: string): Promise<boolean> {
+    if (!viewerActorId) return false
+    const row = await this.db.selectFrom('greenfield_story_items as i')
+      .innerJoin('greenfield_story_groups as g', 'g.group_id', 'i.group_id')
+      .select('i.item_id')
+      .where('i.media_file_name', '=', mediaFileName)
+      .where('g.owner_actor_id', '=', viewerActorId)
+      .where('i.deleted_at', 'is', null)
+      .where('i.status', '=', 'ready')
+      .where('g.deleted_at', 'is', null)
+      .executeTakeFirst()
+    return Boolean(row)
   }
 
   /**

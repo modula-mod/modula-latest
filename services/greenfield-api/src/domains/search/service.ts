@@ -5,12 +5,13 @@ import {AuditRepository} from '../audit/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import type {SearchActorContext, SearchReindexInput} from './contracts.js'
 import {filtersForPersistence, normalizeSearchQuery, parseSearchRequest, searchLimitsFromConfig, searchValidation} from './query-parser.js'
-import {excerptFor, matchedFieldsFor} from './ranking.js'
+import {excerptFor, explanationFor, matchedFieldsFor} from './ranking.js'
 import {SearchRepository} from './repository.js'
 import {resourceTypeForSearch, toSearchResult} from './visibility.js'
 import {ModuleRecordSearchAccessEvaluator} from './module-record-access.js'
 import {publicIdentitiesForActors, type PublicIdentitySummary} from '../../premium/badges.js'
 import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
+import {TransparencyService, applyRelevanceFeedback, declaredLabelsForActors} from '../transparency/service.js'
 
 export class GreenfieldSearchService {
   private readonly repository: SearchRepository
@@ -33,8 +34,11 @@ export class GreenfieldSearchService {
     const started = Date.now()
     const page = await this.repository.search(parsed, actor, limits)
     const identities = await publicIdentitiesForActors(this.db, page.rows.map(row => row.ownerId ?? '').filter(Boolean))
-    const results = []
+    let results: ReturnType<typeof toSearchResult>[] = []
     const profileHits: {result: ReturnType<typeof toSearchResult>; actorId: string}[] = []
+    // Find 422: only active public rows of public entity types may ever be
+    // re-ranked; private/followers-only rows in the mixed page are anchors.
+    const publicResults = new Set<ReturnType<typeof toSearchResult>>()
     for (const row of page.rows) {
       if (row.entityType === 'module-record') {
         if (!(await this.moduleRecordAccess.canRead(row.metadata, row.accountId, actor.accountId))) continue
@@ -45,7 +49,7 @@ export class GreenfieldSearchService {
           {accountId: actor.accountId, requestId: actor.requestId, correlationId: actor.correlationId},
         )
         const matchedFields = matchedFieldsFor(row, parsed.normalizedQuery, parsed.tags)
-        results.push(withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined))
+        results.push(withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery), explanationFor(row, parsed, matchedFields)), row.ownerId ? identities.get(row.ownerId) : undefined))
         continue
       }
       const decision = await this.policy.evaluateAndAudit({
@@ -63,8 +67,9 @@ export class GreenfieldSearchService {
       })
       if (!decision.allowed) continue
       const matchedFields = matchedFieldsFor(row, parsed.normalizedQuery, parsed.tags)
-      const result = withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined)
+      const result = withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery), explanationFor(row, parsed, matchedFields)), row.ownerId ? identities.get(row.ownerId) : undefined)
       results.push(result)
+      if (row.visibility === 'public' && ['post', 'profile', 'module', 'module-release'].includes(row.entityType)) publicResults.add(result)
       if (row.entityType === 'profile' && row.ownerId) profileHits.push({result, actorId: row.ownerId})
     }
     // Company Pages (design sections 2.4/5): profile results carry the
@@ -73,16 +78,27 @@ export class GreenfieldSearchService {
     // rule suppresses never reach a search result.
     if (profileHits.length > 0) {
       const actorIds = profileHits.map(hit => hit.actorId)
-      const [pageBlocks, affiliationsByPerson] = await Promise.all([
+      const [pageBlocks, affiliationsByPerson, declaredLabels] = await Promise.all([
         pageBlocksForActors(this.db, actorIds),
         displayableAffiliationsForPeople(this.db, actorIds),
+        declaredLabelsForActors(this.db, actorIds),
       ])
       for (const hit of profileHits) {
         const pageBlock = pageBlocks.get(hit.actorId)
         if (pageBlock) hit.result.page = pageBlock
         const affiliations = affiliationsByPerson.get(hit.actorId)
         if (affiliations?.length) hit.result.affiliations = affiliations
+        const declaredLabel = declaredLabels.get(hit.actorId)
+        if (declaredLabel) hit.result.declaredLabel = declaredLabel
       }
+    }
+    // Find 422: the giver's own (primary-identity) relevance feedback
+    // lightly re-ranks relevance-sorted public results, with a hard bound
+    // of two places for every row however judgements combine. Private and
+    // followers-only rows are fixed anchors, chronological sorts are never
+    // re-ranked, and re-ranking is page-local (nothing crosses a cursor).
+    if (actor.actorId && parsed.sort === 'relevance') {
+      results = applyRelevanceFeedback(results, await new TransparencyService(this.db, this.config).feedbackForQuery(actor.actorId, parsed.normalizedQuery), result => publicResults.has(result))
     }
     const tookMs = Date.now() - started
     await this.repository.recordMetric({
@@ -93,16 +109,27 @@ export class GreenfieldSearchService {
       tookMs,
       resultCount: results.length,
     })
-    if (actor.accountId) await this.repository.recordRecent(actor.accountId, parsed, limits)
+    // Ephemeral searches (the chat composer's Moliboo sheet, above all
+    // in an end-to-end encrypted chat) must not leave the typed words
+    // in the account's search history. Recents only ever existed for a
+    // signed-in account, so anonymous ephemeral is a no-op, not an error.
+    // The metric above carries no query text either way.
+    if (actor.accountId && !parsed.ephemeral) await this.repository.recordRecent(actor.accountId, parsed, limits)
     return {
       results,
-      // Totals are pre-policy-filter counts: the SQL visibility predicate
-      // matches the page query, but the per-row policy check above can
-      // still drop individual rows before they reach the page.
+      // Totals share the page query's predicates, which since find 406
+      // include the live block, audience, community and deletion checks,
+      // so a row the viewer may not see is not announced as a number
+      // either. The per-row policy check above stays as the backstop for
+      // documents with no live social row (modules, records).
       totals: page.totals,
       nextCursor: page.nextCursor,
       requestId: actor.requestId,
       tookMs,
+      // Acknowledgement, not decoration: a server too old to know the
+      // field ignores it and records as usual, and the absence of this
+      // echo is how a client can honestly tell the person that happened.
+      ephemeral: parsed.ephemeral,
     }
   }
 
@@ -127,6 +154,7 @@ export class GreenfieldSearchService {
     const accountId = requireAccount(actor)
     const limits = searchLimitsFromConfig(this.config)
     const parsed = parseSearchRequest(body, limits)
+    if (parsed.ephemeral) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'ephemeral cannot be recorded as a recent search')
     await this.repository.recordRecent(accountId, parsed, limits)
     return {stored: true}
   }
@@ -152,6 +180,11 @@ export class GreenfieldSearchService {
     const name = textField(body.name, 120)
     if (!name) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'Saved search name is required')
     const parsed = parseSearchRequest(body, limits)
+    if (parsed.ephemeral) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'ephemeral cannot be saved')
+    // The same account scope rule as running a search: without it a
+    // saved search could carry somebody else's account id and then fail
+    // every time it was opened.
+    this.assertAccountScope(parsed.accountId, actor.accountId)
     return this.repository.createSaved(accountId, {name, query: parsed.query, filters: filtersForPersistence(parsed)})
   }
 
@@ -162,6 +195,8 @@ export class GreenfieldSearchService {
     if (name) patch.name = name
     if (body.query || body.q) {
       const parsed = parseSearchRequest(body, searchLimitsFromConfig(this.config))
+      if (parsed.ephemeral) throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'ephemeral cannot be saved')
+      this.assertAccountScope(parsed.accountId, actor.accountId)
       patch.query = parsed.query
       patch.filters = filtersForPersistence(parsed)
     }

@@ -8,7 +8,7 @@
  * validation over the CRM family (§3) incl. the family-with-tool case,
  * the host-removed case and the standalone published-host case; B5
  * AiBuildPlanV2 fixtures (4-item CRM plan + 1-item Vault Notes plan);
- * B6 template pin v7 + per-type template manifests agree with codegen.
+ * B6 template pin v8 + per-type template manifests agree with codegen.
  *
  * The DB-backed publish loop (R1 kind-aware import incl. tools, the
  * family validate route, the CRM family HTTP loop) lives in

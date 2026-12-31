@@ -38,15 +38,34 @@ export class TokenBucket {
     readonly refillPerSecond: number,
     nowMs: number = Date.now(),
   ) {
+    // tryConsume spends exactly one token and refill is capped at
+    // capacity, so a capacity below one could never admit a delivery:
+    // refuse the misconfiguration instead of rate-limiting a peer forever.
+    if (!Number.isFinite(capacity) || capacity < 1) {
+      throw new RangeError('TokenBucket capacity must be finite and at least one token')
+    }
+    if (!Number.isFinite(refillPerSecond) || refillPerSecond < 0) {
+      throw new RangeError('TokenBucket refillPerSecond must be finite and non-negative')
+    }
+    if (!Number.isFinite(nowMs)) {
+      throw new RangeError('TokenBucket nowMs must be finite')
+    }
     this.tokens = capacity
     this.lastRefillMs = nowMs
   }
 
   /** Consume one token if available; false when the bucket is empty. */
   tryConsume(nowMs: number = Date.now()): boolean {
+    // Fail closed before mutating state: a non-finite clock must neither
+    // spend a token nor poison the refill mark for later finite calls.
+    if (!Number.isFinite(nowMs)) return false
     const elapsedMs = Math.max(0, nowMs - this.lastRefillMs)
-    this.tokens = Math.min(this.capacity, this.tokens + (elapsedMs / 1000) * this.refillPerSecond)
-    this.lastRefillMs = nowMs
+    if (elapsedMs > 0 && this.refillPerSecond > 0) {
+      this.tokens = Math.min(this.capacity, this.tokens + (elapsedMs / 1000) * this.refillPerSecond)
+    }
+    // Never move the refill mark backwards, or a backwards clock could
+    // earn the same interval twice. Tokens already present may still spend.
+    this.lastRefillMs = Math.max(this.lastRefillMs, nowMs)
     if (this.tokens < 1) return false
     this.tokens -= 1
     return true

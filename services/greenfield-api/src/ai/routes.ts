@@ -17,6 +17,7 @@ import {GreenfieldAIStreamingRuntime} from './streaming-runtime.js'
 import {GreenfieldAIToolBroker} from './tool-broker.js'
 import {InFeedAssistantService} from './in-feed-assistant-service.js'
 import {statusForAiError} from './errors.js'
+import {GreenfieldAIQuotaService} from './quota-service.js'
 
 type RouteConfig = Record<string, unknown>
 
@@ -33,6 +34,7 @@ export async function registerAiRoutes(
   const productActions = new GreenfieldAIProductActionService(db, config)
   const credentials = new AIProviderCredentialService(db, config)
   const preferences = new AIAccountPreferencesService(db)
+  const quotas = new GreenfieldAIQuotaService(db)
   const streaming = new GreenfieldAIStreamingRuntime(db)
   const tools = new GreenfieldAIToolBroker(db)
   const inFeed = new InFeedAssistantService(db, config)
@@ -68,6 +70,15 @@ export async function registerAiRoutes(
     const auth = await requireGreenfieldAuth(request, reply, sessions)
     if (!auth) return
     return reply.send(successEnvelope(await preferences.getPreferences(auth.accountId), request.id))
+  })
+
+  // Find 185: your own enforced AI limits, usage, ratio alerts and the
+  // real denied-request count. Account scope only; see quota-service.ts.
+  app.get('/v1/ai/quota', routeConfig.profileConfig, async (request, reply) => {
+    if (!requireGateway(reply, request.id)) return
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    return reply.header('Cache-Control', 'private, no-store').send(successEnvelope(await quotas.accountQuotaSummary(auth.accountId), request.id))
   })
 
   app.post('/v1/ai/preferences', routeConfig.writeConfig, async (request, reply) => {

@@ -103,6 +103,39 @@ export class ProfileTabsService {
     return all.filter(tab => !tab.hidden)
   }
 
+  /**
+   * Batched listForProfile for a page of authors: one rows query, with
+   * the existing per-owner path kept only for owners missing built-ins,
+   * so ensureBuiltins materialisation (canonical positions on a fresh
+   * profile, append-after-max for a partial set) is byte-for-byte the
+   * single-profile behaviour. A common page, where every author already
+   * has their built-ins, costs one query however many authors it holds.
+   */
+  async listForProfiles(
+    ownerActorIds: string[],
+    viewerActorId: string | null = null,
+  ): Promise<Map<string, ProfileTabDto[]>> {
+    const ids = [...new Set(ownerActorIds.filter(Boolean))]
+    const result = new Map<string, ProfileTabDto[]>()
+    if (ids.length === 0) return result
+    const rows = await this.db.selectFrom('greenfield_profile_tabs').selectAll()
+      .where('owner_actor_id', 'in', ids).where('deleted_at', 'is', null)
+      .orderBy('position', 'asc').orderBy('tab_id', 'asc').execute() as TabRow[]
+    const byOwner = new Map<string, TabRow[]>()
+    for (const row of rows) byOwner.set(row.owner_actor_id, [...(byOwner.get(row.owner_actor_id) ?? []), row])
+    for (const actorId of ids) {
+      const owned = byOwner.get(actorId) ?? []
+      const present = new Set(owned.filter(row => row.kind === 'builtin').map(row => row.builtin_key))
+      if (BUILTIN_PROFILE_TABS.some(tab => !present.has(tab.builtinKey))) {
+        result.set(actorId, await this.listForProfile(actorId, viewerActorId))
+        continue
+      }
+      const all = owned.map(tabDto)
+      result.set(actorId, viewerActorId === actorId ? all : all.filter(tab => !tab.hidden))
+    }
+    return result
+  }
+
   async create(
     actorId: string,
     accountId: string | null,
