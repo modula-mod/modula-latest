@@ -6,10 +6,11 @@ import {
   type GreenfieldModuleMonetisation,
 } from '@modula/greenfield-module-manifest'
 import type {MpsFrontendArtifactMetadata} from './frontend.js'
+import {validateReactNativeFrontend, type ReactNativeFrontend} from './react-native.js'
 
 const PRODUCT_ID_PATTERN = /^(?=.{3,128}$)[a-z][a-z0-9]*(\.[a-z0-9]+(?:-[a-z0-9]+)*)+$/
 const PROTOCOL_PATTERN = /^greenfield\.v[1-9][0-9]*$/
-const FRONTEND_MODES = new Set(['none', 'declarative', 'host-contribution'])
+const FRONTEND_MODES = new Set(['none', 'declarative', 'host-contribution', 'react-native'])
 const BACKEND_MODES = new Set(['none', 'greenfield-records', 'service', 'engine-backed'])
 const SECRET_ID_PATTERN = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+){1,8}$/
 const ENTITLEMENT_ID_PATTERN = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/
@@ -25,8 +26,10 @@ export type NormalizedMpsProduct = {
   familyRole: 'root' | 'member' | null
   aliases: string[]
   relationships: Array<{type: string; productId: string; versionRange?: string}>
-  frontendMode: 'none' | 'declarative' | 'host-contribution'
+  frontendMode: 'none' | 'declarative' | 'host-contribution' | 'react-native'
   frontendArtifact: MpsFrontendArtifactMetadata | null
+  /** The validated RN platform bundle inventory; only for react-native. */
+  reactNative: ReactNativeFrontend | null
   backendMode: 'none' | 'greenfield-records' | 'service' | 'engine-backed'
   greenfieldBackendMode: 'frontend-only' | 'greenfield-managed' | 'module-managed'
   storageMode: string | null
@@ -143,7 +146,31 @@ export function ingestProductManifest(input: {
     diagnostics.push(ingestError('MPS-FRONTEND-001', 'frontend.mode', `Unsupported frontend mode "${frontendMode}".`))
   }
   const frontendArtifact = isRecord(frontend.artifact) ? frontend.artifact : null
-  if (format === 'modula.product.json' && frontendMode !== 'none' && !frontendArtifact) {
+  // React Native (2026-12-15, the one contract): one full Metro
+  // plain-JS bundle per platform, never a single declarative artifact.
+  // The inventory is validated exactly here; storage is a separate,
+  // migration-gated step the API refuses by name.
+  let reactNative: ReactNativeFrontend | null = null
+  if (frontendMode === 'react-native') {
+    if (format !== 'modula.product.json') {
+      diagnostics.push(ingestError('MPS-FRONTEND-020', 'frontend.mode', 'react-native is only declared in modula.product.json.'))
+    }
+    if (frontendArtifact) {
+      diagnostics.push(ingestError('MPS-FRONTEND-021', 'frontend.artifact', 'A react-native frontend declares platform bundles, not a declarative artifact.'))
+    }
+    const validated = validateReactNativeFrontend(frontend.reactNative)
+    for (const message of validated.errors) diagnostics.push(ingestError('MPS-FRONTEND-022', 'frontend.reactNative', message))
+    reactNative = validated.frontend
+    if (reactNative && kindRaw === 'panel' && reactNative.placement !== 'panel') {
+      diagnostics.push(ingestError('MPS-FRONTEND-023', 'frontend.reactNative.placement', 'A panel product mounts as a panel.'))
+    }
+    if (reactNative && kindRaw === 'module' && reactNative.placement === 'panel') {
+      diagnostics.push(ingestError('MPS-FRONTEND-023', 'frontend.reactNative.placement', 'A module product mounts as a module or a tab, not a panel.'))
+    }
+  } else if (frontend.reactNative !== undefined) {
+    diagnostics.push(ingestError('MPS-FRONTEND-024', 'frontend.reactNative', 'Only frontend.mode react-native may declare React Native bundles.'))
+  }
+  if (format === 'modula.product.json' && frontendMode !== 'none' && frontendMode !== 'react-native' && !frontendArtifact) {
     diagnostics.push(ingestError('MPS-FRONTEND-010', 'frontend.artifact', 'Product-owned frontend modes require an immutable frontend artifact.'))
   }
   if (frontendMode === 'none' && frontendArtifact) {
@@ -243,6 +270,7 @@ export function ingestProductManifest(input: {
       : [],
     frontendMode: frontendMode as NormalizedMpsProduct['frontendMode'],
     frontendArtifact: frontendArtifactMetadata,
+    reactNative,
     backendMode: backendMode as NormalizedMpsProduct['backendMode'],
     greenfieldBackendMode: greenfieldBackendModeFromMps(backendMode as NormalizedMpsProduct['backendMode']),
     storageMode: storage.mode ? String(storage.mode) : backendMode === 'greenfield-records' ? 'greenfield-records' : null,

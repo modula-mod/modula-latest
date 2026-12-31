@@ -265,6 +265,100 @@ describe('GF-D07-01 reconciliation core', () => {
       .toHaveLength(1)
   })
 
+  it('the same evidence in any row order is the same plan, forks included', () => {
+    // A store owes no row order. Before canonical ordering, whichever
+    // fork copy was read first won the reported state: this sequence
+    // fork read applied-first reported appliedThrough 1, held-first
+    // reported 0 -- first-write-wins for a history with no tiebreak.
+    const fork = [
+      obs(1, 'held'),
+      obs(1, 'applied', {eventId: 'other', digest: digest(99)}),
+      obs(3, 'held'),
+    ]
+    const expected = planAggregateReconciliation(input({observations: fork, headSequence: 3}))
+    expect(expected).toMatchObject({
+      status: 'conflict',
+      action: 'quarantine_aggregate',
+      missingRanges: [],
+      missingCount: 0,
+    })
+    expect(expected.issues.map((i) => i.reason)).toContain('SEQUENCE_FORK')
+    const permutations = [
+      [fork[2]!, fork[1]!, fork[0]!],
+      [fork[1]!, fork[0]!, fork[2]!],
+      [fork[1]!, fork[2]!, fork[0]!],
+      [fork[2]!, fork[0]!, fork[1]!],
+    ]
+    for (const observations of permutations) {
+      expect(planAggregateReconciliation(input({observations, headSequence: 3}))).toEqual(expected)
+    }
+    // The caller's array is evidence, not scratch space.
+    const unsorted = [fork[2]!, fork[1]!, fork[0]!]
+    planAggregateReconciliation(input({observations: unsorted, headSequence: 3}))
+    expect(unsorted).toEqual([fork[2], fork[1], fork[0]])
+
+    // Event forks and multi-issue conflicts are order-free too: issue
+    // order follows sequence, not arrival.
+    const messy = [
+      obs(5),
+      obs(2, 'held', {eventId: 'event-1'}),
+      obs(1),
+      obs(4),
+    ]
+    const messyPlan = planAggregateReconciliation(input({observations: messy, headSequence: 3}))
+    expect(messyPlan.status).toBe('conflict')
+    expect(planAggregateReconciliation(
+      input({observations: [...messy].reverse(), headSequence: 3}),
+    )).toEqual(messyPlan)
+
+    // And a clean repair plan is unchanged by row order.
+    const clean = [obs(6, 'received'), obs(1), obs(4, 'held')]
+    expect(planAggregateReconciliation(input({observations: clean, headSequence: 7}))).toEqual(
+      planAggregateReconciliation(input({observations: [...clean].reverse(), headSequence: 7})),
+    )
+  })
+
+  it('invalid observations in any row order are the same rejection', () => {
+    // Canonical ordering was scoped to valid observations, so a rejected
+    // input still reported its issues in arrival order: the same corrupt
+    // rows read back in a different store order produced a different
+    // plan object, and any caller comparing or logging plans saw row
+    // order as if it were evidence. Rejection is a plan too.
+    const corrupt = [
+      obs(2, 'held', {eventId: ''}),
+      obs(1, 'held', {digest: 'nope'}),
+      obs(2, 'held', {digest: 'also-bad'}),
+      obs(0),
+      {...obs(3, 'held'), status: 'unknown' as unknown as ReconciliationObservation['status']},
+      obs(1, 'held', {payloadDigest: 'bad'}),
+    ]
+    const expected = planAggregateReconciliation(input({observations: corrupt, headSequence: 3}))
+    expect(expected).toMatchObject({
+      status: 'invalid', action: 'reject_input', missingCount: 0, missingRanges: [],
+    })
+    // Every corrupt row is still reported exactly once, duplicates kept:
+    // ordering the issues must not drop or merge any of them.
+    expect(expected.issues).toHaveLength(corrupt.length)
+    expect(expected.issues.every((i) => i.reason === 'INVALID_INPUT')).toBe(true)
+    const permutations = [
+      [...corrupt].reverse(),
+      [corrupt[3]!, corrupt[5]!, corrupt[0]!, corrupt[4]!, corrupt[1]!, corrupt[2]!],
+      [corrupt[4]!, corrupt[2]!, corrupt[5]!, corrupt[3]!, corrupt[0]!, corrupt[1]!],
+    ]
+    for (const observations of permutations) {
+      expect(planAggregateReconciliation(input({observations, headSequence: 3}))).toEqual(expected)
+    }
+    // Header faults keep their fixed field order ahead of the rows, and
+    // the caller's array is not mutated to get there.
+    const unsorted = [...corrupt].reverse()
+    const withHeader = planAggregateReconciliation(
+      input({observations: unsorted, headSequence: 3, maxRepairSequences: 0}),
+    )
+    expect(withHeader.issues[0]?.detail).toContain('maxRepairSequences')
+    expect(withHeader.issues.slice(1)).toEqual(expected.issues)
+    expect(unsorted).toEqual([...corrupt].reverse())
+  })
+
   it('batch planning is deterministic and envelope observations round-trip', () => {
     const plans = planReconciliation([
       input({aggregateId: 'b'}),

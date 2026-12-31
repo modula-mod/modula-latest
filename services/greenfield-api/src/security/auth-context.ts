@@ -67,6 +67,8 @@ export async function attachGreenfieldAccountAuth(
       accountId: string,
     ) => Promise<{actorId: string; handle: string | null} | null>
     adminHandles: string[]
+    /** Handles granted only verification:review; never any admin:* capability. */
+    verificationReviewerHandles?: string[]
   },
 ): Promise<void> {
   if (request.auth) return
@@ -79,9 +81,14 @@ export async function attachGreenfieldAccountAuth(
   if (!actor) return
   const handle = actor.handle?.toLowerCase() ?? ''
   const isAdmin = Boolean(handle) && input.adminHandles.includes(handle)
-  const capabilities: BackendCapability[] = isAdmin
-    ? Array.from(new Set([...STANDARD_SESSION_CAPABILITIES, ...ADMIN_SESSION_CAPABILITIES]))
-    : [...STANDARD_SESSION_CAPABILITIES]
+  // Verification review is a dedicated capability: broad admin handles do
+  // not imply it, and reviewer handles imply no admin:* capability.
+  const isVerificationReviewer = Boolean(handle) && (input.verificationReviewerHandles ?? []).includes(handle)
+  const capabilities: BackendCapability[] = Array.from(new Set([
+    ...STANDARD_SESSION_CAPABILITIES,
+    ...(isAdmin ? ADMIN_SESSION_CAPABILITIES : []),
+    ...(isVerificationReviewer ? ['verification:review' as BackendCapability] : []),
+  ]))
   request.auth = {
     sessionId: resolved.sessionId,
     accountId: resolved.accountId,

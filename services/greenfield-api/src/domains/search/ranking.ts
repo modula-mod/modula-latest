@@ -1,4 +1,5 @@
-import type {GreenfieldSearchEntityType, SearchDocumentRow} from './contracts.js'
+import type {SearchResultExplanation} from '@modula/api-contracts'
+import type {GreenfieldSearchEntityType, ParsedSearchRequest, SearchDocumentRow} from './contracts.js'
 
 export function entityRankingWeight(entityType: GreenfieldSearchEntityType): number {
   if (entityType === 'profile') return 9
@@ -44,4 +45,41 @@ function contains(value: string | null | undefined, query: string): boolean {
 function truncate(value: string, max: number): string {
   if (value.length <= max) return value
   return `${value.slice(0, max - 3).trim()}...`
+}
+
+/**
+ * Find 987: why this result. Ranking factors are the nonzero SQL
+ * components of the score itself (see SearchRepository.searchRows),
+ * and only a relevance search carries them: recent and oldest are
+ * ordered by updated_at, so naming score factors there would describe
+ * a ranking that did not happen. Refinements are only searches the
+ * parser already accepts, built from this request and this result.
+ */
+export function explanationFor(row: SearchDocumentRow, parsed: ParsedSearchRequest, matchedFields: string[]): SearchResultExplanation {
+  const components = row.scoreComponents
+  const factors: SearchResultExplanation['rankingFactors'] = parsed.sort !== 'relevance' ? [] : ([
+    {kind: 'text-match', points: components.textMatch},
+    {kind: 'exact-handle', points: components.exactHandle},
+    {kind: 'handle-prefix', points: components.handlePrefix},
+    {kind: 'exact-title', points: components.exactTitle},
+    {kind: 'title-prefix', points: components.titlePrefix},
+    {kind: 'requested-tags', points: components.requestedTags},
+    {kind: 'result-type', points: components.resultType},
+    {kind: 'recency', points: components.recency},
+    {kind: 'publisher-trust', points: components.publisherTrust},
+  ] as SearchResultExplanation['rankingFactors']).filter(factor => factor.points > 0)
+  const rowTags = new Set(row.tags.map(tag => tag.toLowerCase()))
+  const refinements: SearchResultExplanation['refinements'] = []
+  if (!parsed.exactPhrase && parsed.query.includes(' ') && parsed.query.length <= 200) refinements.push({kind: 'exact-phrase', exactPhrase: parsed.query})
+  if (parsed.entityTypes.length > 1) refinements.push({kind: 'only-type', entityTypes: [row.entityType]})
+  if (parsed.sort !== 'recent') refinements.push({kind: 'sort-recent', sort: 'recent'})
+  return {
+    sort: parsed.sort,
+    ordering: parsed.sort === 'relevance' ? 'score-then-updated' : parsed.sort === 'recent' ? 'updated-desc' : 'updated-asc',
+    ...(parsed.sort === 'relevance' ? {score: row.score} : {}),
+    rankingFactors: factors,
+    matchedFields,
+    matchedTags: parsed.tags.filter(tag => rowTags.has(tag)),
+    refinements,
+  }
 }

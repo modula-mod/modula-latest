@@ -123,20 +123,26 @@ export type CanonicalProductRating = {
  * account who rated 5 bare, then reviewed 2, counts once, as 2 — never
  * as two ratings, and never as 5 on the detail page and 2 under reviews.
  */
-export function aggregateRatingSignals(signals: RatingSignal[]): CanonicalProductRating {
-  const byAccount = new Map<string, {rating: number; updatedAt: number; review: boolean}>()
+export function chooseRatingSignals(signals: RatingSignal[]): RatingSignal[] {
+  const byAccount = new Map<string, {signal: RatingSignal; updatedAt: number}>()
   for (const signal of signals) {
     if (!Number.isInteger(signal.rating) || signal.rating < 1 || signal.rating > 5) continue
     const updatedAt = signal.updatedAt instanceof Date ? signal.updatedAt.getTime() : new Date(signal.updatedAt).getTime()
     if (!Number.isFinite(updatedAt)) continue
-    const candidate = {rating: signal.rating, updatedAt, review: signal.source === 'review'}
     const existing = byAccount.get(signal.accountId)
-    if (!existing || candidate.updatedAt > existing.updatedAt
-      || (candidate.updatedAt === existing.updatedAt && candidate.review && !existing.review)) {
-      byAccount.set(signal.accountId, candidate)
+    if (!existing || updatedAt > existing.updatedAt
+      || (updatedAt === existing.updatedAt && signal.source === 'review' && existing.signal.source !== 'review')) {
+      byAccount.set(signal.accountId, {signal, updatedAt})
     }
   }
-  const chosen = [...byAccount.values()]
+  return [...byAccount.values()].map(item => item.signal)
+}
+
+export function aggregateRatingSignals(signals: RatingSignal[]): CanonicalProductRating {
+  const chosen = chooseRatingSignals(signals).map(signal => ({
+    rating: signal.rating,
+    updatedAt: signal.updatedAt instanceof Date ? signal.updatedAt.getTime() : new Date(signal.updatedAt).getTime(),
+  }))
   const distribution = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
   for (const item of chosen) distribution[item.rating as 1 | 2 | 3 | 4 | 5] += 1
   return {

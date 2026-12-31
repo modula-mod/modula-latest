@@ -127,6 +127,20 @@ describe('GreenField Child node package invariants', () => {
       MODULA_AI_PROVIDER_CREDENTIAL_ENCRYPTION_KEY: 'fake-ai',
       MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY: 'fake-mailbox',
     }
+    // A value missing for a later service must refuse before any
+    // per-service secret file is written, not leave a partial split.
+    const incomplete = temp()
+    const withoutMailbox = {...values}
+    delete withoutMailbox.MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY
+    writeFileSync(join(incomplete, 'node.env'),
+      Object.entries(withoutMailbox).map(([k, v]) => k + '=' + v).join('\n') + '\n')
+    const refused = state('ensure-env', incomplete)
+    expect(refused.status).not.toBe(0)
+    expect(refused.stderr).toContain('MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY')
+    expect(existsSync(join(incomplete, 'node.env'))).toBe(true)
+    for (const service of ['postgres', 'api', 'worker', 'migrate']) {
+      expect(existsSync(join(incomplete, service + '.env')), service).toBe(false)
+    }
     writeFileSync(join(dir, 'node.env'),
       Object.entries(values).map(([k, v]) => k + '=' + v).join('\n') + '\n')
     const result = state('ensure-env', dir)
