@@ -118,7 +118,7 @@ describe('find 187 Forge deep links', () => {
       context: {recordId: '{record.id}'},
     })
     expect(generated.templatePin).toBe(FORGE_TEMPLATE_PIN)
-    expect(FORGE_TEMPLATE_PIN.startsWith('v8:')).toBe(true)
+    expect(FORGE_TEMPLATE_PIN.startsWith('v9:')).toBe(true)
   })
 
   it('navigation registry items (module, plugin, tool) carry the same link', () => {

@@ -40,8 +40,11 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * leaves context placeholders as declared metadata beside the link.
  * Package bytes and hashes change for every draft with links, so v7
  * drafts stale once and regenerate, re-validate and re-submit.
+ * v9: support optional module surfaces and regenerate accessible panels.
+ * v8 drafts must be regenerated to bind the updated panel and plugin
+ * bytes. Preserve native module links and the v8 route grammar.
  */
-export const FORGE_TEMPLATE_PIN = `v8:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v9:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'
