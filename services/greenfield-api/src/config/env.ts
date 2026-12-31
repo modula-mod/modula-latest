@@ -402,6 +402,13 @@ const envSchema = z.object({
   MODULA_MONETISATION_ENABLED: z.string().optional(),
   /** Payment provider for creator monetisation. Only 'stripe' is implemented; anything else fails boot. */
   MODULA_MONETISATION_PROVIDER: z.enum(['stripe']).optional(),
+  /** DIMON devnet developer surface master switch. Off by default; the /v1/dev/dimon routes are not registered until it is on. */
+  MODULA_DIMON_SURFACE_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** Base URL of the DIMON chain CometBFT-style RPC, read server-side only. Must be plain loopback http (validated in dimonConfig). */
+  MODULA_DIMON_RPC_URL: z.string().optional(),
   /** Single settlement currency (3-letter code, default USD). */
   MODULA_MONETISATION_CURRENCY: z.string().optional(),
   /** Creator share of a gross payment, 0-1 (default 0.70). Business decision, not code. */
@@ -478,6 +485,12 @@ export type MonetisationConfig = {
     webhookSecret: string | null
     configured: boolean
   }
+}
+
+/** DIMON devnet developer surface (activation prep). Read-only chain status proxy; tDIM is a valueless test asset. */
+export type DimonConfig = {
+  enabled: boolean
+  rpcUrl: string
 }
 
 export type AppConfig = {
@@ -643,6 +656,7 @@ export type AppConfig = {
     }
   }
   monetisation: MonetisationConfig
+  dimon: DimonConfig
 }
 
 /**
@@ -1038,6 +1052,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     ads: adsConfig(raw),
     premium: premiumConfig(raw),
     monetisation: monetisationConfig(raw),
+    dimon: dimonConfig(raw),
   }
 }
 
@@ -1326,6 +1341,39 @@ function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig 
       webhookSecret,
       configured: stripeConfigured(secretKey, webhookSecret),
     },
+  }
+}
+
+/** Default DIMON RPC: the dedicated Cordon anchor chain endpoint on loopback. */
+const DEFAULT_DIMON_RPC_URL = 'http://127.0.0.1:26661'
+
+function dimonConfig(raw: z.infer<typeof envSchema>): DimonConfig {
+  const rpcUrl = (raw.MODULA_DIMON_RPC_URL ?? DEFAULT_DIMON_RPC_URL).replace(/\/+$/, '')
+  let target: URL
+  try {
+    target = new URL(rpcUrl)
+  } catch {
+    refuse('MODULA_DIMON_RPC_URL must be a valid loopback http URL for the DIMON chain RPC')
+  }
+  // The chain RPC is a trusted loopback neighbour only: the same
+  // discipline as the DIMON live viewer — plain http, literal loopback
+  // host, an explicit port, and no credentials, path, query or fragment
+  // that could move the appended /status path or leak a secret in a URL.
+  if (
+    target!.protocol !== 'http:' ||
+    !['127.0.0.1', '::1', 'localhost'].includes(target!.hostname) ||
+    !target!.port ||
+    target!.username ||
+    target!.password ||
+    (target!.pathname !== '/' && target!.pathname !== '') ||
+    target!.search ||
+    target!.hash
+  ) {
+    refuse('MODULA_DIMON_RPC_URL must be a plain loopback http URL (http://127.0.0.1:<port>) with no credentials, path, query or fragment')
+  }
+  return {
+    enabled: raw.MODULA_DIMON_SURFACE_ENABLED === true,
+    rpcUrl,
   }
 }
 

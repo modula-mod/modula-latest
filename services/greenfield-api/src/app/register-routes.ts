@@ -178,6 +178,7 @@ import {registerSupportRoutes} from '../support/routes.js'
 import {registerSettingsV2Routes} from '../settings-v2/routes.js'
 import {registerProviderRoutes} from '../providers/routes.js'
 import {registerMonetisationRoutes} from '../domains/monetisation/routes.js'
+import {registerDimonRoutes} from '../domains/dimon/routes.js'
 import {createPaymentProvider} from '../domains/monetisation/providers/index.js'
 import type {PaymentProvider} from '../domains/monetisation/providers/types.js'
 import {registerIntelligenceRoutes} from '../intelligence/index.js'
@@ -4635,6 +4636,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const monetisationProvider = options.monetisationProvider ?? createPaymentProvider(config.monetisation)
   await registerSettingsV2Routes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {monetisationProvider})
   await registerMonetisationRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {provider: monetisationProvider})
+  // DIMON devnet developer surface: registered only when its master
+  // switch is on (MODULA_DIMON_SURFACE_ENABLED, default off) — with the
+  // flag off the route does not exist at all.
+  if (config.dimon.enabled) {
+    await registerDimonRoutes(app, db, config, greenfieldSessions, {profileConfig})
+  }
   await registerFinanceRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed, monetisationProvider})
   await registerProviderRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerHumanReleaseApprovalRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
