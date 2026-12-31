@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-31T15:26:40.374Z",
+  "capturedAt": "2026-12-31T15:53:01.929Z",
   "source": {
-    "branch": "feat/gf-search-feeds-1215-2144",
-    "headAtCapture": "6429e93309dc1db513c230565ad8acea85b1acf4",
+    "branch": "integration/greenfield-reviewed-1231-1534",
+    "headAtCapture": "c292025d0c9c8d8a89ae7e2cc80daabdb0c2e0a3",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9e487eb556fabe21aca09239b8ffd1ec868907acdfe7bd46f581a5804949494d"
+    "apiSourceSha256": "1c440340bdeead2e616f61212dc0bd50b9377c80a04df907d5c8ec5be75f2e17"
   },
   "runtimeRoutes": [
     {
@@ -12694,6 +12694,69 @@
       "handler": ""
     },
     {
+      "method": "PUT",
+      "url": "/v1/posts/:postId/reading-progress",
+      "path": "/v1/posts/:postId/reading-progress",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/reading-progress",
+      "path": "/v1/posts/:postId/reading-progress",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/reading-progress",
+      "path": "/v1/posts/:postId/reading-progress",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/reading-stats",
+      "path": "/v1/posts/:postId/reading-stats",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/reading-stats",
+      "path": "/v1/posts/:postId/reading-stats",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/article-reading-stats",
+      "path": "/v1/me/article-reading-stats",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/article-reading-stats",
+      "path": "/v1/me/article-reading-stats",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "GET",
       "url": "/v1/articles",
       "path": "/v1/articles",
@@ -12778,6 +12841,78 @@
       "method": "HEAD",
       "url": "/v1/profiles/:handle/article-series",
       "path": "/v1/profiles/:handle/article-series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/article/co-authors",
+      "path": "/v1/posts/:postId/article/co-authors",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/article/co-authors",
+      "path": "/v1/posts/:postId/article/co-authors",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/posts/:postId/article/co-authors",
+      "path": "/v1/posts/:postId/article/co-authors",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/posts/:postId/article/co-authors/accept",
+      "path": "/v1/posts/:postId/article/co-authors/accept",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/posts/:postId/article/co-authors/decline",
+      "path": "/v1/posts/:postId/article/co-authors/decline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/posts/:postId/article/co-authors/:actorId",
+      "path": "/v1/posts/:postId/article/co-authors/:actorId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/article-co-author-invitations",
+      "path": "/v1/me/article-co-author-invitations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/article-co-author-invitations",
+      "path": "/v1/me/article-co-author-invitations",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -31892,6 +32027,38 @@
                 }
               }
             },
+            "profileTabs": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "widgets": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "boardSurfaces": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "composerPanels": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
             "blocks": {
               "type": "array",
               "items": {
@@ -33124,6 +33291,38 @@
                     }
                   }
                 }
+              }
+            },
+            "profileTabs": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "widgets": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "boardSurfaces": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "composerPanels": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": true
               }
             },
             "blocks": {
