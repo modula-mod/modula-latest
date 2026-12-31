@@ -253,8 +253,8 @@ type NormalizedDraft = {
   kind: Database['greenfield_post_drafts']['kind']
   /** The canonical article payload (CreateArticleInput shape), or null. */
   article: CreateArticleInput | null
-  /** Every attachment id the article references (header + image blocks). */
-  articleAttachmentIds: string[]
+  articleImageAttachmentIds: string[]
+  articleVideoAttachmentIds: string[]
   disclosures: PostDisclosures
   feed: Database['greenfield_post_drafts']['feed']
   audience: Database['greenfield_post_drafts']['audience']
@@ -313,15 +313,16 @@ function normalizeDraft(input: CreatePostDraftInput | PostDraftDto): NormalizedD
     text: articleInput ? '' : text,
     kind: articleInput ? 'article' : isLong ? 'long' : 'text',
     article: articleInput ? toCreateArticleInput(articleInput) : null,
-    articleAttachmentIds: articleInput ? articleInput.imageAttachmentIds : [],
+    articleImageAttachmentIds: articleInput?.imageAttachmentIds ?? [],
+    articleVideoAttachmentIds: articleInput?.videoAttachmentIds ?? [],
     feed, audience, replyPermission, disclosures: normalizeDisclosures(input.disclosures), content, publishToAtproto,
   }
 }
 
 /**
- * A-S1: an article draft's images are validated at save time with the
- * same rules publication applies (owned, ready, image, unattached), so
- * a draft can never hold an image the publish path would refuse.
+ * A-S1: an article draft's media are validated at save time with the
+ * same rules publication applies (owned, ready, correct kind, unattached), so
+ * a draft can never hold media the publish path would refuse.
  */
 async function assertDraftArticleAttachments(
   trx: Transaction<Database>,
@@ -331,7 +332,8 @@ async function assertDraftArticleAttachments(
   if (!normalized.article) return
   const actor = await trx.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
   if (!actor?.account_id) throw domainError('Draft owner account is unavailable', 'FORBIDDEN')
-  await assertArticleAttachments(trx, normalized.articleAttachmentIds, actor.account_id)
+  await assertArticleAttachments(trx, normalized.articleImageAttachmentIds, actor.account_id, 'image')
+  await assertArticleAttachments(trx, normalized.articleVideoAttachmentIds, actor.account_id, 'video')
 }
 
 function normalizeContent(input: CreatePostContentInput[] | undefined): CreatePostContentInput[] {

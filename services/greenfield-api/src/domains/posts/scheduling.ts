@@ -271,15 +271,16 @@ export class ScheduledPostService {
       }
       const content = await scheduledContent(trx, scheduledPostId)
       await replaceScheduledContent(trx, actorId, scheduledPostId, content, now)
-      // A-S1: a failed scheduled article re-validates its article images
-      // the same way, so a retry whose header or body image is gone is
+      // A-S1: a failed scheduled article re-validates its article media
+      // the same way, so a retry whose header or body attachment is gone is
       // refused here instead of being re-queued to fail at publish.
       if (row.kind === 'article' && row.article) {
         const stored = normalizeArticleInput(row.article)
         if (stored) {
           await assertScheduledArticleAttachments(trx, actorId, {
             article: toCreateArticleInput(stored),
-            articleAttachmentIds: stored.imageAttachmentIds,
+            articleImageAttachmentIds: stored.imageAttachmentIds,
+            articleVideoAttachmentIds: stored.videoAttachmentIds,
           })
         }
       }
@@ -365,8 +366,8 @@ type NormalizedScheduled = {
   kind: Database['greenfield_scheduled_posts']['kind']
   /** The canonical article payload (CreateArticleInput shape), or null. */
   article: CreateArticleInput | null
-  /** Every attachment id the article references (header + image blocks). */
-  articleAttachmentIds: string[]
+  articleImageAttachmentIds: string[]
+  articleVideoAttachmentIds: string[]
   feed: Database['greenfield_scheduled_posts']['feed']
   audience: Database['greenfield_scheduled_posts']['audience']
   replyPermission: Database['greenfield_scheduled_posts']['reply_permission']
@@ -427,25 +428,27 @@ function normalizeScheduled(input: CreateScheduledPostInput | ScheduledPostDto, 
     text: articleInput ? '' : text,
     kind: articleInput ? 'article' : isLong ? 'long' : 'text',
     article: articleInput ? toCreateArticleInput(articleInput) : null,
-    articleAttachmentIds: articleInput ? articleInput.imageAttachmentIds : [],
+    articleImageAttachmentIds: articleInput?.imageAttachmentIds ?? [],
+    articleVideoAttachmentIds: articleInput?.videoAttachmentIds ?? [],
     feed, audience, replyPermission, disclosures: normalizeDisclosures(input.disclosures), content, publishToAtproto, publishAt,
   }
 }
 
 /**
- * A-S1: a scheduled article's images are validated at save time with the
- * same rules publication applies (owned, ready, image, unattached), so
- * a scheduled post can never hold an image the publish would refuse.
+ * A-S1: a scheduled article's media are validated at save time with the
+ * same rules publication applies (owned, ready, correct kind, unattached), so
+ * a scheduled post can never hold media the publish would refuse.
  */
 async function assertScheduledArticleAttachments(
   trx: Transaction<Database>,
   actorId: string,
-  normalized: {article: CreateArticleInput | null; articleAttachmentIds: string[]},
+  normalized: {article: CreateArticleInput | null; articleImageAttachmentIds: string[]; articleVideoAttachmentIds: string[]},
 ): Promise<void> {
   if (!normalized.article) return
   const actor = await trx.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
   if (!actor?.account_id) throw domainError('Scheduled post owner account is unavailable', 'FORBIDDEN')
-  await assertArticleAttachments(trx, normalized.articleAttachmentIds, actor.account_id)
+  await assertArticleAttachments(trx, normalized.articleImageAttachmentIds, actor.account_id, 'image')
+  await assertArticleAttachments(trx, normalized.articleVideoAttachmentIds, actor.account_id, 'video')
 }
 
 function parsePublishAt(raw: unknown, validateLead = true): Date {

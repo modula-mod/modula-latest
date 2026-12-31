@@ -163,3 +163,180 @@ describe('P12 article content', () => {
     expect(html).toContain('<h4>Deep</h4>')
   })
 })
+
+// A-S3 (Articles programme, 2025-12-25): the video block and the
+// link-embed block. Video mirrors the image block's source rules
+// (attachment XOR https URL) against the attachments pipeline's video
+// kind; the link embed is a card built entirely from author-supplied
+// fields — the server never fetches the URL.
+describe('A-S3 video and link-embed blocks', () => {
+  const videoAttachmentId = '123e4567-e89b-12d3-a456-426614174000'
+  const body = [
+    {type: 'paragraph', spans: [{text: 'Watch this first.'}]},
+    {type: 'video', attachmentId: videoAttachmentId, caption: 'The demo video'},
+    {type: 'video', url: 'https://example.com/clip.mp4'},
+    {
+      type: 'linkEmbed',
+      url: 'https://example.com/story',
+      title: 'A Linked Story',
+      description: 'Why it matters',
+      imageUrl: 'https://example.com/story.png',
+      siteName: 'Example News',
+    },
+  ]
+
+  it('normalizes both blocks, collects video attachment ids and derives their text', () => {
+    const normalized = normalizeArticleInput({title: 'With Media', body})
+    expect(normalized).not.toBeNull()
+    expect(normalized!.videoAttachmentIds).toEqual([videoAttachmentId])
+    expect(normalized!.imageAttachmentIds).toEqual([])
+    expect(normalized!.bodyText).toContain('Watch this first.')
+    expect(normalized!.bodyText).toContain('The demo video')
+    expect(normalized!.bodyText).toContain('A Linked Story')
+    expect(normalized!.bodyText).toContain('Why it matters')
+    expect(normalized!.wordCount).toBe(countWords(normalized!.bodyText))
+  })
+
+  it('round-trips the normalized blocks unchanged (the stored shape is canonical)', () => {
+    const once = normalizeArticleInput({title: 'With Media', body})!
+    const twice = normalizeArticleInput({title: 'With Media', body: once.body})!
+    expect(twice.body).toEqual(once.body)
+  })
+
+  it('drops empty optional link-embed fields and trims the url', () => {
+    const normalized = normalizeArticleInput({
+      title: 'T',
+      body: [
+        {type: 'paragraph', spans: [{text: 'Text.'}]},
+        {type: 'linkEmbed', url: '  https://example.com/a  ', title: '  Card  ', description: '   ', siteName: ''},
+      ],
+    })!
+    expect(normalized.body[1]).toEqual({type: 'linkEmbed', url: 'https://example.com/a', title: 'Card'})
+  })
+
+  it('rejects invalid video blocks', () => {
+    const cases: Array<[string, unknown]> = [
+      ['video with neither source', {type: 'video'}],
+      ['video with both sources', {type: 'video', attachmentId: videoAttachmentId, url: 'https://example.com/x.mp4'}],
+      ['video with http url', {type: 'video', url: 'http://example.com/x.mp4'}],
+      ['video with bad attachment id', {type: 'video', attachmentId: 'not-a-uuid'}],
+      ['video caption too long', {type: 'video', url: 'https://example.com/x.mp4', caption: 'c'.repeat(501)}],
+    ]
+    for (const [name, block] of cases) {
+      const input = {title: 'T', body: [{type: 'paragraph', spans: [{text: 'Text.'}]}, block]}
+      expect(() => normalizeArticleInput(input), name).toThrowError()
+      try {
+        normalizeArticleInput(input)
+      } catch (error: any) {
+        expect(error.code, name).toBe('VALIDATION_FAILED')
+      }
+    }
+    const many = {
+      title: 'T',
+      body: [
+        {type: 'paragraph', spans: [{text: 'Text.'}]},
+        ...Array.from({length: 21}, () => ({type: 'video', url: 'https://example.com/x.mp4'})),
+      ],
+    }
+    expect(() => normalizeArticleInput(many), 'too many videos').toThrowError()
+  })
+
+  it('rejects invalid link-embed blocks', () => {
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['missing url', {type: 'linkEmbed', title: 'Card'}],
+      ['javascript url', {type: 'linkEmbed', url: 'javascript:alert(1)', title: 'Card'}],
+      ['ftp url', {type: 'linkEmbed', url: 'ftp://example.com/x', title: 'Card'}],
+      ['url too long', {type: 'linkEmbed', url: `https://example.com/${'x'.repeat(2048)}`, title: 'Card'}],
+      ['missing title', {type: 'linkEmbed', url: 'https://example.com/x'}],
+      ['empty title', {type: 'linkEmbed', url: 'https://example.com/x', title: '   '}],
+      ['title too long', {type: 'linkEmbed', url: 'https://example.com/x', title: 'T'.repeat(301)}],
+      ['description too long', {type: 'linkEmbed', url: 'https://example.com/x', title: 'Card', description: 'd'.repeat(501)}],
+      ['site name too long', {type: 'linkEmbed', url: 'https://example.com/x', title: 'Card', siteName: 's'.repeat(101)}],
+      ['http image url', {type: 'linkEmbed', url: 'https://example.com/x', title: 'Card', imageUrl: 'http://example.com/i.png'}],
+      ['javascript image url', {type: 'linkEmbed', url: 'https://example.com/x', title: 'Card', imageUrl: 'javascript:alert(1)'}],
+    ]
+    for (const [name, block] of cases) {
+      const input = {title: 'T', body: [{type: 'paragraph', spans: [{text: 'Text.'}]}, block]}
+      expect(() => normalizeArticleInput(input), name).toThrowError()
+      try {
+        normalizeArticleInput(input)
+      } catch (error: any) {
+        expect(error.code, name).toBe('VALIDATION_FAILED')
+      }
+    }
+    const many = {
+      title: 'T',
+      body: [
+        {type: 'paragraph', spans: [{text: 'Text.'}]},
+        ...Array.from({length: 21}, () => ({type: 'linkEmbed', url: 'https://example.com/x', title: 'Card'})),
+      ],
+    }
+    expect(() => normalizeArticleInput(many), 'too many link embeds').toThrowError()
+  })
+
+  it('renders a video block as a safe player figure, resolving attachments like images', () => {
+    const html = renderArticleHtml(body as never, id =>
+      id === videoAttachmentId ? 'https://api.example.test/v1/attachments/123e4567-e89b-12d3-a456-426614174000/content' : undefined)
+    expect(html).toContain('<figure><video controls preload="metadata" src="https://api.example.test/v1/attachments/123e4567-e89b-12d3-a456-426614174000/content"></video><figcaption>The demo video</figcaption></figure>')
+    expect(html).toContain('<figure><video controls preload="metadata" src="https://example.com/clip.mp4"></video></figure>')
+  })
+
+  it('degrades an unresolvable video attachment to a captioned figure, like images', () => {
+    const html = renderArticleHtml([
+      {type: 'video', attachmentId: videoAttachmentId, caption: 'Gone'},
+    ] as never, () => undefined)
+    expect(html).toBe('<figure><figcaption>Gone</figcaption></figure>')
+    expect(html).not.toContain('<video')
+  })
+
+  it('renders a link embed as a card from the author-supplied fields only', () => {
+    const html = renderArticleHtml([
+      {
+        type: 'linkEmbed',
+        url: 'https://example.com/story',
+        title: 'A Linked Story',
+        description: 'Why it matters',
+        imageUrl: 'https://example.com/story.png',
+        siteName: 'Example News',
+      },
+      {type: 'linkEmbed', url: 'http://example.com/plain', title: 'Plain Card'},
+    ] as never)
+    expect(html).toContain('<figure class="link-embed"><a href="https://example.com/story" rel="nofollow noopener" target="_blank"><img src="https://example.com/story.png" alt=""><span class="link-embed-site">Example News</span><span class="link-embed-title">A Linked Story</span><span class="link-embed-description">Why it matters</span></a></figure>')
+    expect(html).toContain('<figure class="link-embed"><a href="http://example.com/plain" rel="nofollow noopener" target="_blank"><span class="link-embed-title">Plain Card</span></a></figure>')
+  })
+
+  it('never links a non-http(s) embed url, even in a hand-built body', () => {
+    const html = renderArticleHtml([
+      {type: 'linkEmbed', url: 'javascript:alert(1)', title: 'Card'},
+    ] as never)
+    expect(html).not.toContain('<a ')
+    expect(html).not.toContain('javascript:')
+    expect(html).toContain('<span class="link-embed-title">Card</span>')
+  })
+
+  it('escapes markup and quote breakouts in video captions and every embed field', () => {
+    const normalized = normalizeArticleInput({
+      title: 'T',
+      body: [
+        {type: 'video', url: 'https://example.com/x.mp4', caption: '<script>alert("v")</script>'},
+        {
+          type: 'linkEmbed',
+          url: 'https://example.com/"><script>alert(1)</script>',
+          title: '<b>Title</b>',
+          description: '"><img src=x onerror=alert(1)>',
+          imageUrl: 'https://example.com/i.png" onerror="alert(1)',
+          siteName: '<i>Site</i>',
+        },
+      ],
+    })!
+    const html = renderArticleHtml(normalized.body)
+    expect(html).not.toContain('<script>')
+    expect(html).not.toContain('<b>Title</b>')
+    expect(html).toContain('&lt;script&gt;alert(&quot;v&quot;)&lt;/script&gt;')
+    expect(html).toContain('href="https://example.com/&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"')
+    expect(html).toContain('&lt;b&gt;Title&lt;/b&gt;')
+    expect(html).toContain('&quot;&gt;&lt;img src=x onerror=alert(1)&gt;')
+    expect(html).toContain('src="https://example.com/i.png&quot; onerror=&quot;alert(1)"')
+    expect(html).toContain('&lt;i&gt;Site&lt;/i&gt;')
+  })
+})
