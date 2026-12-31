@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-29T18:17:06.262Z for branch `local/money-failclosed-merge-1229`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-31T10:54:15.491Z for branch `fix/audit-pass1-1230`; this does not claim deployment.
 
 - Runtime method routes: 2062
 - Application routes: 1461
