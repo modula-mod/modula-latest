@@ -786,6 +786,7 @@ await db.destroy()
       MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED: 'true',
       MODULA_VERIFICATION_ENABLED: 'true',
       MODULA_VERIFICATION_QA_REVIEW_ENABLED: 'true',
+      MODULA_DIMON_SURFACE_ENABLED: 'true',
     },
   })
   if (result.status !== 0) throw new Error(`candidate runtime capture failed: ${result.stderr}`)
