@@ -132,6 +132,7 @@ import {registerAccountExportRoutes} from './register-account-export-routes.js'
 import {registerChannelPortableFeedsRoutes} from './register-channel-portable-feeds-routes.js'
 import {registerIdentityStandingRoutes} from './register-identity-standing-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
+import {registerHydratedSearchRoutes} from './register-hydrated-search-routes.js'
 import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
 import {registerFeedRecipeRoutes} from './register-feed-recipe-routes.js'
 import {registerMorningHighlightsRoutes} from './register-morning-highlights-routes.js'
@@ -4592,6 +4593,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerChannelPortableFeedsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityStandingRoutes(app, db, {feedConfig})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
+  await registerHydratedSearchRoutes(app, db, config, {feedConfig, resolveSearchActorContext, mapDomainError})
   await registerRelatedPostsRoutes(app, db, config, {feedConfig})
   await registerFeedRecipeRoutes(app, db, config, {feedConfig})
   await registerMorningHighlightsRoutes(app, db, config, {feedConfig})
