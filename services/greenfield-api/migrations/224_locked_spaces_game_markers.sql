@@ -1,9 +1,4 @@
--- 224_locked_spaces_game_markers (PROVISIONAL number, finds 500-501).
---
--- Many open slices provisionally claim 188 and the fenced CI tip stays
--- 187_founder_signing_approval; this file must be renumbered at merge
--- time in landing order, and no fenced pin is bumped here.
---
+-- 224_locked_spaces_game_markers
 -- Find 500: a locked space that truly stops at the server. The space
 -- owns module membership only -- module data stays in its existing
 -- tables, nothing is copied or moved by this migration. While locked
@@ -25,16 +20,20 @@ CREATE TABLE greenfield_locked_spaces (
   label TEXT NOT NULL CHECK (char_length(label) BETWEEN 1 AND 80),
   state TEXT NOT NULL DEFAULT 'locked' CHECK (state IN ('locked', 'unlocked')),
   unlocked_until TIMESTAMPTZ,
+  unlocked_session_id TEXT,
   locked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (account_id, space_id),
+  CHECK ((state = 'unlocked') = (unlocked_session_id IS NOT NULL)),
   CHECK ((state = 'unlocked') = (unlocked_until IS NOT NULL))
 );
 CREATE INDEX greenfield_locked_spaces_account_idx
   ON greenfield_locked_spaces(account_id, created_at, space_id);
 
 CREATE TABLE greenfield_locked_space_modules (
-  space_id TEXT NOT NULL REFERENCES greenfield_locked_spaces(space_id) ON DELETE CASCADE,
+  space_id TEXT NOT NULL,
+  FOREIGN KEY (account_id, space_id) REFERENCES greenfield_locked_spaces(account_id, space_id) ON DELETE CASCADE,
   account_id TEXT NOT NULL REFERENCES greenfield_accounts(account_id),
   module_id TEXT NOT NULL CHECK (char_length(module_id) BETWEEN 1 AND 128),
   added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

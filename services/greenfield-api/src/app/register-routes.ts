@@ -166,6 +166,7 @@ import {registerEntityReferenceRoutes} from './register-entity-reference-routes.
 import {registerQuietWordsRoutes} from './register-quiet-words-routes.js'
 import {registerConversationMuteRoutes} from './register-conversation-mute-routes.js'
 import {registerSwitchingRoutes} from './register-switching-routes.js'
+import {lockedModule} from '../domains/locked-spaces/service.js'
 import {registerLockedSpacesRoutes} from './register-locked-spaces-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
@@ -439,6 +440,14 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       adminHandles: config.adminHandles,
       verificationReviewerHandles: config.premium.verificationReviewerHandles,
     })
+    const route = request.routeOptions.url ?? ''
+    if (request.auth && (route.startsWith('/v1/modules/') || route.startsWith('/v1/module-host/'))) {
+      const params = request.params as {moduleId?: string; targetProductId?: string}
+      const id = params.moduleId ?? params.targetProductId
+      if (id && await lockedModule(db, request.auth.accountId, request.auth.sessionId, id)) {
+        return reply.code(403).send(failureEnvelope('FORBIDDEN', 'Unlock this module on this device', request.id))
+      }
+    }
   })
 
   const healthConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 120, timeWindow: '1 minute'}}} : {}

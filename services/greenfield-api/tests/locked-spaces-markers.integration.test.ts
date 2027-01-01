@@ -15,7 +15,7 @@ describeIfDb('locked spaces and game markers (finds 500-501)', () => {
   let db: Awaited<ReturnType<typeof createServer>>['db']
   const suffix = Date.now().toString(36)
   const databaseName = `modula_x500_${process.pid}_${Date.now()}`
-  let me: {accountId: string; accessToken: string}
+  let me: {accountId: string; accessToken: string; email: string; password: string}
   let other: {accountId: string; accessToken: string}
   const sessionId = `marker-session-${suffix}`
 
@@ -84,6 +84,24 @@ describeIfDb('locked spaces and game markers (finds 500-501)', () => {
     expect(unlocked.statusCode, unlocked.body).toBe(200)
     expect(unlocked.json().data).toMatchObject({locked: false, label: 'Quiet things', modules: ['digital.modula.vault-notes']})
 
+    const second = await app.inject({method: 'POST', url: '/v1/sessions', payload: {email: me.email, password: me.password}})
+    expect(second.statusCode).toBe(200)
+    const secondToken = second.json().data.accessToken
+    const hidden = await call('GET', '/v1/me/locked-spaces', secondToken)
+    expect(hidden.json().data.spaces[0]).toMatchObject({locked: true, label: null, modules: null})
+    expect((await call('DELETE', `/v1/me/locked-spaces/${spaceId}`, secondToken)).statusCode).toBe(403)
+    for (const id of ['digital.modula.other', 'digital.modula.vault-notes']) {
+      const probe = await call('POST', '/v1/me/locked-spaces', secondToken, {label: 'Probe', moduleIds: [id]})
+      expect(probe.statusCode).toBe(403)
+    }
+    const records = '/v1/modules/digital.modula.vault-notes/records'
+    for (const [method, suffix, body] of [['GET', '/notes', undefined], ['GET', '/sync', undefined], ['POST', '/notes', {}]] as const) {
+      const denied = await call(method, records + suffix, secondToken, body)
+      expect(denied.statusCode, denied.body).toBe(403)
+      expect(denied.json().error.message).toBe('Unlock this module on this device')
+    }
+    expect((await call('GET', records + '/notes', me.accessToken)).body).not.toContain('Unlock this module on this device')
+
     // An expired window is locked on read, with no sweeper involved.
     await db.updateTable('greenfield_locked_spaces').set({unlocked_until: new Date(Date.now() - 1000)})
       .where('space_id', '=', spaceId).execute()
@@ -117,6 +135,6 @@ describeIfDb('locked spaces and game markers (finds 500-501)', () => {
     expect(register.statusCode, register.body).toBe(201)
     await app.inject({method: 'POST', url: '/v1/accounts/verify-email', payload: {token: register.json().data.verificationToken}})
     const session = await app.inject({method: 'POST', url: '/v1/sessions', payload: {email, password}})
-    return {accountId: register.json().data.accountId as string, accessToken: session.json().data.accessToken as string}
+    return {email, password, accountId: register.json().data.accountId as string, accessToken: session.json().data.accessToken as string}
   }
 })

@@ -29,7 +29,7 @@ export async function isSuppressedByLockedSpace(
   db: ModulaWorkerDb,
   recipientActorId: string,
   data: unknown,
-  now = new Date(),
+  _now = new Date(),
 ): Promise<boolean> {
   const {moduleId, lockedSpaceId} = lockedSpaceTags(data)
   if (!moduleId && !lockedSpaceId) return false
@@ -40,7 +40,7 @@ export async function isSuppressedByLockedSpace(
       JOIN greenfield_locked_spaces s ON s.account_id = a.account_id
       LEFT JOIN greenfield_locked_space_modules m ON m.space_id = s.space_id
       WHERE a.id = ${recipientActorId}
-        AND (s.state <> 'unlocked' OR s.unlocked_until IS NULL OR s.unlocked_until <= ${now})
+        -- Push fans out to devices without the unlocking session. Suppress every member.
         AND ((${lockedSpaceId}::text IS NOT NULL AND s.space_id = ${lockedSpaceId})
           OR (${moduleId}::text IS NOT NULL AND m.module_id = ${moduleId}))
     ) AS locked

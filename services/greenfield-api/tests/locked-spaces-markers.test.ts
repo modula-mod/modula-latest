@@ -73,10 +73,10 @@ describe('migration 188 (provisional)', () => {
   const down = readFileSync(new URL('../migrations/224_locked_spaces_game_markers.down.sql', import.meta.url), 'utf8')
 
   it('is labelled provisional, references real sessions and holds no recording', () => {
-    expect(sql).toContain('PROVISIONAL')
+    expect(sql).toContain('unlocked_session_id')
     expect(sql).toContain('REFERENCES greenfield_gubic_play_sessions(session_id) ON DELETE CASCADE')
     expect(sql).toContain('UNIQUE (account_id, module_id)')
     expect(sql).not.toMatch(/recording_url|media_id|clip_|share_link/i)
-    expect(down).toContain("'187'")
+    expect(down).toContain("'223'")
   })
 })

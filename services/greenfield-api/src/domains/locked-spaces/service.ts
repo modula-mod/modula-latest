@@ -1,3 +1,5 @@
+import {sql} from 'kysely'
+import {resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import type {ModulaDb} from '../../database/client.js'
 import {uuidv7} from '../../lib/uuidv7.js'
 
@@ -34,6 +36,9 @@ export const LOCKED_SPACE_MAX_MODULES = 100
 export const LOCKED_SPACE_CAPABILITIES = {
   osInvisibility: false,
   serverEnforcedLock: true,
+  scope: 'session_and_module_routes',
+  sessionBound: true,
+  encryptedStorage: false,
   stepUpUnlock: true,
   pushSuppressionForTaggedDeliveries: true,
   isolatedLocalStores: false,
@@ -50,6 +55,7 @@ export type LockedSpaceRow = {
   label: string
   state: 'locked' | 'unlocked'
   unlocked_until: Date | null
+  unlocked_session_id: string | null
   locked_at: Date
   created_at: Date
   updated_at: Date
@@ -72,14 +78,42 @@ export function cleanModuleId(value: unknown): string {
   if (typeof value !== 'string') fail('VALIDATION_FAILED', 'A module id is required')
   const moduleId = value.trim()
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(moduleId)) fail('VALIDATION_FAILED', 'Module id is not valid')
-  return moduleId
+  return resolveCanonicalModuleId(moduleId)
+}
+
+// The caller authenticates the session. A space never lends its window to another device.
+export async function lockedModule(db: ModulaDb, accountId: string, sessionId: string, moduleId: string) {
+  const row = await db.selectFrom('greenfield_locked_space_modules as m')
+    .innerJoin('greenfield_locked_spaces as s', 's.space_id', 'm.space_id')
+    .select(['s.state', 's.unlocked_until', 's.unlocked_session_id'])
+    .where('m.account_id', '=', accountId).where('m.module_id', '=', resolveCanonicalModuleId(moduleId))
+    .executeTakeFirst()
+  return Boolean(row && (row.unlocked_session_id !== sessionId || isSpaceLocked(row)))
 }
 
 export class LockedSpacesService {
-  constructor(private readonly db: ModulaDb) {}
+  constructor(private readonly db: ModulaDb, private readonly sessionId: string) {}
+
+  private locked(row: LockedSpaceRow, now: Date) {
+    return row.unlocked_session_id !== this.sessionId || isSpaceLocked(row, now)
+  }
+
+  // Serialise membership, ownership and state checks with every update on this account.
+  private change<T>(accountId: string, fn: (service: LockedSpacesService) => Promise<T>) {
+    return this.db.transaction().execute(async trx => {
+      await sql`SELECT pg_advisory_xact_lock(hashtext('locked-space'), hashtext(${accountId}))`.execute(trx)
+      return fn(new LockedSpacesService(trx, this.sessionId))
+    })
+  }
+
+  private async requireVisibleMembership(accountId: string) {
+    const rows = await this.db.selectFrom('greenfield_locked_spaces').selectAll()
+      .where('account_id', '=', accountId).execute()
+    if (rows.some(row => this.locked(row, new Date()))) fail('FORBIDDEN', 'Unlock your spaces before assigning modules')
+  }
 
   private present(row: LockedSpaceRow, now: Date, modules?: string[]) {
-    const locked = isSpaceLocked(row, now)
+    const locked = this.locked(row, now)
     return {
       spaceId: row.space_id,
       // The label is content too: a locked space does not say what it is.
@@ -111,7 +145,7 @@ export class LockedSpacesService {
       .where('account_id', '=', accountId).orderBy('created_at').orderBy('space_id').execute()
     return {
       spaces: await Promise.all(rows.map(async row =>
-        this.present(row as LockedSpaceRow, now, isSpaceLocked(row as LockedSpaceRow, now) ? undefined : await this.modules(row.space_id)))),
+        this.present(row as LockedSpaceRow, now, this.locked(row as LockedSpaceRow, now) ? undefined : await this.modules(row.space_id)))),
       capabilities: LOCKED_SPACE_CAPABILITIES,
     }
   }
@@ -125,6 +159,8 @@ export class LockedSpacesService {
     const moduleIds = [...new Set(raw.map(cleanModuleId))]
     const spaceId = uuidv7()
     await this.db.transaction().execute(async trx => {
+      await sql`SELECT pg_advisory_xact_lock(hashtext('locked-space'), hashtext(${accountId}))`.execute(trx)
+      if (moduleIds.length) await new LockedSpacesService(trx, this.sessionId).requireVisibleMembership(accountId)
       const existing = await trx.selectFrom('greenfield_locked_spaces').select('space_id')
         .where('account_id', '=', accountId).execute()
       if (existing.length >= LOCKED_SPACE_MAX_PER_ACCOUNT) {
@@ -142,7 +178,7 @@ export class LockedSpacesService {
       }
       await trx.insertInto('greenfield_locked_spaces').values({
         space_id: spaceId, account_id: accountId, label, state: 'locked',
-        unlocked_until: null, locked_at: now, created_at: now, updated_at: now,
+        unlocked_until: null, unlocked_session_id: null, locked_at: now, created_at: now, updated_at: now,
       }).execute()
       if (moduleIds.length > 0) {
         await trx.insertInto('greenfield_locked_space_modules')
@@ -154,27 +190,40 @@ export class LockedSpacesService {
   }
 
   /** Step-up is enforced at the route before this is called. */
-  async unlock(accountId: string, spaceId: string, now = new Date()) {
+  async unlock(accountId: string, spaceId: string) {
+    return this.change(accountId, service => service.unlockInTransaction(accountId, spaceId))
+  }
+
+  private async unlockInTransaction(accountId: string, spaceId: string, now = new Date()) {
     await this.owned(accountId, spaceId)
     const until = new Date(now.getTime() + LOCKED_SPACE_UNLOCK_WINDOW_MS)
     await this.db.updateTable('greenfield_locked_spaces')
-      .set({state: 'unlocked', unlocked_until: until, updated_at: now})
+      .set({state: 'unlocked', unlocked_until: until, unlocked_session_id: this.sessionId, updated_at: now})
       .where('space_id', '=', spaceId).where('account_id', '=', accountId).execute()
     return this.present(await this.owned(accountId, spaceId), now, await this.modules(spaceId))
   }
 
-  async lock(accountId: string, spaceId: string, now = new Date()) {
+  async lock(accountId: string, spaceId: string) {
+    return this.change(accountId, service => service.lockInTransaction(accountId, spaceId))
+  }
+
+  private async lockInTransaction(accountId: string, spaceId: string, now = new Date()) {
     await this.owned(accountId, spaceId)
     await this.db.updateTable('greenfield_locked_spaces')
-      .set({state: 'locked', unlocked_until: null, locked_at: now, updated_at: now})
+      .set({state: 'locked', unlocked_until: null, unlocked_session_id: null, locked_at: now, updated_at: now})
       .where('space_id', '=', spaceId).where('account_id', '=', accountId).execute()
     return this.present(await this.owned(accountId, spaceId), now)
   }
 
-  async addModule(accountId: string, spaceId: string, moduleIdInput: unknown, now = new Date()) {
+  async addModule(accountId: string, spaceId: string, moduleIdInput: unknown) {
+    return this.change(accountId, service => service.addModuleInTransaction(accountId, spaceId, moduleIdInput))
+  }
+
+  private async addModuleInTransaction(accountId: string, spaceId: string, moduleIdInput: unknown, now = new Date()) {
     const moduleId = cleanModuleId(moduleIdInput)
     const row = await this.owned(accountId, spaceId)
-    if (isSpaceLocked(row, now)) fail('FORBIDDEN', 'Unlock the space before changing what is in it')
+    if (this.locked(row, now)) fail('FORBIDDEN', 'Unlock the space before changing what is in it')
+    await this.requireVisibleMembership(accountId)
     const claimed = await this.db.selectFrom('greenfield_locked_space_modules')
       .innerJoin('greenfield_locked_spaces', 'greenfield_locked_spaces.space_id', 'greenfield_locked_space_modules.space_id')
       .select(['greenfield_locked_space_modules.space_id as space_id'])
@@ -191,19 +240,27 @@ export class LockedSpacesService {
     return this.present(row, now, await this.modules(spaceId))
   }
 
-  async removeModule(accountId: string, spaceId: string, moduleIdInput: unknown, now = new Date()) {
+  async removeModule(accountId: string, spaceId: string, moduleIdInput: unknown) {
+    return this.change(accountId, service => service.removeModuleInTransaction(accountId, spaceId, moduleIdInput))
+  }
+
+  private async removeModuleInTransaction(accountId: string, spaceId: string, moduleIdInput: unknown, now = new Date()) {
     const moduleId = cleanModuleId(moduleIdInput)
     const row = await this.owned(accountId, spaceId)
-    if (isSpaceLocked(row, now)) fail('FORBIDDEN', 'Unlock the space before changing what is in it')
+    if (this.locked(row, now)) fail('FORBIDDEN', 'Unlock the space before changing what is in it')
     await this.db.deleteFrom('greenfield_locked_space_modules')
       .where('space_id', '=', spaceId).where('module_id', '=', moduleId).execute()
     return this.present(row, now, await this.modules(spaceId))
   }
 
   /** Deleting needs the space open, so a borrowed session cannot erase it blind. */
-  async delete(accountId: string, spaceId: string, now = new Date()) {
+  async delete(accountId: string, spaceId: string) {
+    return this.change(accountId, service => service.deleteInTransaction(accountId, spaceId))
+  }
+
+  private async deleteInTransaction(accountId: string, spaceId: string, now = new Date()) {
     const row = await this.owned(accountId, spaceId)
-    if (isSpaceLocked(row, now)) fail('FORBIDDEN', 'Unlock the space before deleting it')
+    if (this.locked(row, now)) fail('FORBIDDEN', 'Unlock the space before deleting it')
     await this.db.deleteFrom('greenfield_locked_spaces')
       .where('space_id', '=', spaceId).where('account_id', '=', accountId).execute()
     return {deleted: true, spaceId}

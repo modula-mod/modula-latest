@@ -719,6 +719,11 @@ function searchPredicates(input: ParsedSearchRequest, actor: SearchActorContext)
   return sql`
     status = 'active'
           AND ${notDelistedCatalogueDocument()}
+          AND (entity_type <> 'module-record' OR NOT EXISTS (
+            SELECT 1 FROM greenfield_locked_space_modules locked
+            WHERE locked.account_id IN (search_documents.account_id, ${actor.accountId}::text)
+              AND locked.module_id = search_documents.metadata->>'moduleId'
+          ))
           AND NOT EXISTS (
             SELECT 1
             FROM greenfield_accounts

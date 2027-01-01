@@ -26,7 +26,6 @@ export async function registerLockedSpacesRoutes(
   db: ModulaDb,
   options: {feedConfig: Record<string, any>; writeConfig: Record<string, any>},
 ): Promise<void> {
-  const spaces = new LockedSpacesService(db)
   const spaceParams = {
     type: 'object', additionalProperties: false, required: ['spaceId'],
     properties: {spaceId: {type: 'string', minLength: 1, maxLength: 64}},
@@ -36,7 +35,7 @@ export async function registerLockedSpacesRoutes(
     const auth = requireCapability(request, reply, 'locked-spaces:manage')
     if (!auth) return
     try {
-      return reply.send(successEnvelope(await spaces.list(auth.accountId), request.id))
+      return reply.send(successEnvelope(await new LockedSpacesService(db, auth.sessionId).list(auth.accountId), request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to load locked spaces')
     }
@@ -50,9 +49,9 @@ export async function registerLockedSpacesRoutes(
     },
   }}}, async (request: any, reply: any) => {
     const auth = requireCapability(request, reply, 'locked-spaces:manage')
-    if (!auth) return
+    if (!auth || !requireStepUp('locked_space_unlock', auth, reply, request.id)) return
     try {
-      return reply.code(201).send(successEnvelope(await spaces.create(auth.accountId, request.body ?? {}), request.id))
+      return reply.code(201).send(successEnvelope(await new LockedSpacesService(db, auth.sessionId).create(auth.accountId, request.body ?? {}), request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to create locked space')
     }
@@ -63,7 +62,7 @@ export async function registerLockedSpacesRoutes(
     if (!auth) return
     if (!requireStepUp('locked_space_unlock', auth, reply, request.id)) return
     try {
-      return reply.send(successEnvelope(await spaces.unlock(auth.accountId, String(request.params.spaceId)), request.id))
+      return reply.send(successEnvelope(await new LockedSpacesService(db, auth.sessionId).unlock(auth.accountId, String(request.params.spaceId)), request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to unlock locked space')
     }
@@ -73,7 +72,7 @@ export async function registerLockedSpacesRoutes(
     const auth = requireCapability(request, reply, 'locked-spaces:manage')
     if (!auth) return
     try {
-      return reply.send(successEnvelope(await spaces.lock(auth.accountId, String(request.params.spaceId)), request.id))
+      return reply.send(successEnvelope(await new LockedSpacesService(db, auth.sessionId).lock(auth.accountId, String(request.params.spaceId)), request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to lock locked space')
     }
@@ -88,7 +87,7 @@ export async function registerLockedSpacesRoutes(
     if (!auth) return
     try {
       return reply.send(successEnvelope(
-        await spaces.addModule(auth.accountId, String(request.params.spaceId), request.body?.moduleId), request.id))
+        await new LockedSpacesService(db, auth.sessionId).addModule(auth.accountId, String(request.params.spaceId), request.body?.moduleId), request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to change locked space')
     }
@@ -105,7 +104,7 @@ export async function registerLockedSpacesRoutes(
     if (!auth) return
     try {
       return reply.send(successEnvelope(
-        await spaces.removeModule(auth.accountId, String(request.params.spaceId), request.params.moduleId), request.id))
+        await new LockedSpacesService(db, auth.sessionId).removeModule(auth.accountId, String(request.params.spaceId), request.params.moduleId), request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to change locked space')
     }
@@ -115,7 +114,7 @@ export async function registerLockedSpacesRoutes(
     const auth = requireCapability(request, reply, 'locked-spaces:manage')
     if (!auth) return
     try {
-      return reply.send(successEnvelope(await spaces.delete(auth.accountId, String(request.params.spaceId)), request.id))
+      return reply.send(successEnvelope(await new LockedSpacesService(db, auth.sessionId).delete(auth.accountId, String(request.params.spaceId)), request.id))
     } catch (error) {
       return mapError(reply, error, request.id, 'Unable to delete locked space')
     }
