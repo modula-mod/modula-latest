@@ -21,6 +21,9 @@ export type MessagingRealtimeEvent =
   | {type: 'message.saved'; conversationId: string; messageId: string; saved: boolean; at: string}
   | {type: 'message.expired'; conversationId: string; messageIds: string[]}
   | {type: 'checklist.updated'; conversationId: string; messageId: string; revision: number}
+  | {type: 'conversation.tempo.expiring'; conversationId: string; expiresAt: string}
+  | {type: 'conversation.tempo.expired'; conversationId: string}
+  | {type: 'conversation.tempo.keep'; conversationId: string; keepRequestedByActorId: string | null; converted: boolean}
   | {type: 'scheduled.updated'; conversationId: string; scheduledId: string; state: string; messageId: string | null}
   | {type: 'messaging.folders.updated'; at: string}
   | {type: 'messaging.inmail.folders.updated'; at: string}

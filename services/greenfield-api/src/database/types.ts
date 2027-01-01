@@ -1671,7 +1671,7 @@ export interface Database {
   greenfield_account_deletion_tombstones: {account_id: string; data_request_id: string; retained_domains: unknown; deletion_manifest_sha256: string; completed_at: Date}
   greenfield_conversations: {
     conversation_id: string
-    kind: 'direct' | 'inmail' | 'group' | 'call_room'
+    kind: 'direct' | 'inmail' | 'group' | 'call_room' | 'tempo'
     subject: string | null
     title: string | null
     description: string | null
@@ -1684,6 +1684,10 @@ export interface Database {
     theme: Generated<string | null>
     encryption: Generated<'plaintext' | 'e2ee'>
     topics_enabled: Generated<boolean>
+    tempo_expires_at: Generated<Date | null>
+    tempo_warning_sent_at: Generated<Date | null>
+    tempo_keep_requested_by_actor_id: Generated<string | null>
+    tempo_keep_requested_at: Generated<Date | null>
   }
   greenfield_conversation_topics: {topic_id: string; conversation_id: string; name: string; icon: string | null; pinned_at: Generated<Date | null>; closed_at: Generated<Date | null>; created_by_actor_id: string; created_at: Generated<Date>; updated_at: Generated<Date>}
   greenfield_conversation_topic_state: {conversation_id: string; topic_id: string | null; actor_id: string; last_read_at: Date | null; notify_level: 'all' | 'mentions' | 'none' | null; updated_at: Generated<Date>}

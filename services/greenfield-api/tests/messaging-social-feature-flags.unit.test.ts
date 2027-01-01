@@ -47,14 +47,15 @@ const MESSAGING_FLAGS: Record<string, Exclude<keyof MessagingFeaturesConfig, 'sc
   MODULA_MESSAGING_QUICK_REPLIES_ENABLED: 'quickReplies',
   MODULA_MESSAGING_FORWARDING_ENABLED: 'forwarding',
   MODULA_MESSAGING_CHAT_THEMES_ENABLED: 'chatThemes',
+  MODULA_MESSAGING_TEMPO_CHAT_ENABLED: 'tempoChat',
 }
 
 const NOT_EXACTLY_TRUE = ['', 'false', 'TRUE', 'True', '1', 'yes', 'on', ' true', 'true ']
 
 describe('social gaps v1 and messaging features 4 flags default OFF', () => {
-  it('covers all 16 new flags', () => {
+  it('covers all 17 new flags', () => {
     expect(Object.keys(SOCIAL_FLAGS)).toHaveLength(5)
-    expect(Object.keys(MESSAGING_FLAGS)).toHaveLength(11)
+    expect(Object.keys(MESSAGING_FLAGS)).toHaveLength(12)
   })
 
   it('leaves every switch off when no flag is set', () => {
