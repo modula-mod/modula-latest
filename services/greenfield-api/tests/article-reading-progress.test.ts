@@ -209,7 +209,19 @@ describeIfDb('Articles A-S5 reading progress + author stats', () => {
     // nothing in it carries A's numbers.
     const bRead = await authed(readerB, 'GET', `/v1/posts/${postId}/reading-progress`)
     expect(bRead.statusCode).toBe(404)
-    expect(bRead.body).not.toContain('0.8')
+    // A server timestamp such as 02:10:20.869Z contains "0.8". Check the
+    // complete error envelope so no progress data can ride along with it.
+    const response = bRead.json()
+    expect(response).toStrictEqual({
+      ok: false,
+      error: {
+        code: 'NOT_FOUND',
+        message: 'No reading progress recorded for this article',
+        requestId: expect.any(String),
+        retryable: false,
+      },
+      meta: {requestId: response.error.requestId, serverTime: expect.any(String)},
+    })
 
     // B's own write creates B's row only; A's row is untouched.
     await report(readerB, postId, {progress: 0.2, furthestBlockIndex: 0, readingTimeDeltaSeconds: 5})
