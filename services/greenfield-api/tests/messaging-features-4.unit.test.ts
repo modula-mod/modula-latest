@@ -24,7 +24,7 @@ describe('messaging features 4 config and capabilities', () => {
     expect(Object.keys(caps).sort()).toEqual([
       'chatFolders', 'chatPins', 'chatThemes', 'disappearingMessages', 'editHistory', 'forwarding',
       'inMailFolders', 'notificationLevels', 'pinnedMessages', 'quickReplies', 'savedMessages',
-      'scheduledMessages',
+      'scheduledMessages', 'tempoChat',
     ])
   })
 })

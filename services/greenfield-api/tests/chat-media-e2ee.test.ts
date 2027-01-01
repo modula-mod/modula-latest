@@ -156,6 +156,15 @@ describeIfDb('Chat photo, video, file and E2EE media', () => {
     } as never).execute()
     const conversationId = await direct(a, b)
 
+    const gifId = await upload(a, 'profile.gif', 'image/gif',
+      Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'))
+    const rejected = await authed(a, 'POST', `/v1/conversations/${conversationId}/messages`,
+      {kind: 'media', attachments: [{attachmentId: gifId}]})
+    expect(rejected.statusCode, rejected.body).toBe(400)
+    const unused = await db.selectFrom('attachments').select('attached_at')
+      .where('attachment_id', '=', gifId).executeTakeFirstOrThrow()
+    expect(unused.attached_at).toBeNull()
+
     const pdfId = await upload(a, 'secret plans.pdf', 'application/pdf', PDF)
     // Waveform is a voice-note rule; the attachment stays unclaimed after it.
     expect((await authed(a, 'POST', `/v1/conversations/${conversationId}/messages`, {kind: 'media', attachments: [{attachmentId: pdfId, waveform: [0.5]}]})).statusCode).toBe(400)

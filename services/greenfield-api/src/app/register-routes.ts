@@ -131,10 +131,13 @@ import {registerAudioRoomsRoutes} from './register-audio-rooms-routes.js'
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
 import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js'
 import {registerMolibooCelebrationRoutes} from './register-moliboo-celebration-routes.js'
+import {registerMolibooPresenceRoutes} from './register-moliboo-presence-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
+import {registerMolibooInventoryRoutes} from './register-moliboo-inventory-routes.js'
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
 import {registerChannelPortableFeedsRoutes} from './register-channel-portable-feeds-routes.js'
 import {registerIdentityStandingRoutes} from './register-identity-standing-routes.js'
+import {registerSafetyReviewRoutes} from './register-safety-review-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerHydratedSearchRoutes} from './register-hydrated-search-routes.js'
 import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
@@ -155,12 +158,16 @@ import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-r
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerHintsPlacementsRoutes} from './register-hints-placements-routes.js'
+import {registerReleaseTruthRoutes} from './register-release-truth-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
 import {registerQuietRegistryRoutes} from './register-quiet-registry-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
 import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
 import {registerQuietWordsRoutes} from './register-quiet-words-routes.js'
 import {registerConversationMuteRoutes} from './register-conversation-mute-routes.js'
+import {registerSwitchingRoutes} from './register-switching-routes.js'
+import {lockedModule} from '../domains/locked-spaces/service.js'
+import {registerLockedSpacesRoutes} from './register-locked-spaces-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
 import {registerAdsRoutes} from '../domains/ads/routes.js'
@@ -189,6 +196,7 @@ import {createPaymentProvider} from '../domains/monetisation/providers/index.js'
 import type {PaymentProvider} from '../domains/monetisation/providers/types.js'
 import {registerIntelligenceRoutes} from '../intelligence/index.js'
 import {registerNodusKaizenRoutes} from '../intelligence/kaizen/routes.js'
+import {registerMolibooCoreRoutes} from '../domains/moliboo-core/routes.js'
 import {registerFoundryRoutes} from '../intelligence/foundry/routes.js'
 import {registerIntelligenceKnowledgeRoutes} from '../intelligence/knowledge/routes.js'
 import {registerIntelligenceCircuitRoutes} from '../intelligence/circuits/routes.js'
@@ -205,9 +213,17 @@ import {registerCollectionsDraftsRoutes} from './register-collections-drafts-rou
 import {registerExplainableDiscoveryRoutes} from './register-explainable-discovery-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
 import {registerGoalsRoutes} from './register-goals-routes.js'
+import {registerDistributionRoutes} from './register-distribution-routes.js'
+import {registerReviewLinksRoutes} from './register-review-links-routes.js'
+import {registerEventQuestionsRoutes} from './register-event-questions-routes.js'
+import {registerSurveysEventChangesRoutes} from './register-surveys-event-changes-routes.js'
+import {registerThoughtsRoutes} from './register-thoughts-routes.js'
 import {registerHandlesRoutes} from './register-handles-routes.js'
+import {registerTrustRoutes} from './register-trust-routes.js'
 import {registerFinanceRoutes} from './register-finance-routes.js'
 import {registerProfileTabsRoutes} from './register-profile-tabs-routes.js'
+import {registerIdentityMediaRoutes} from './register-identity-media-routes.js'
+import {IDENTITY_MEDIA_MAX_VIDEO_SECONDS} from '../domains/profiles/identity-media.js'
 import {registerProfilePackagesRoutes} from './register-profile-packages-routes.js'
 import {registerPostComposerRoutes} from './register-post-composer-routes.js'
 import {registerMolibooRoutes} from './register-moliboo-routes.js'
@@ -424,6 +440,17 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       adminHandles: config.adminHandles,
       verificationReviewerHandles: config.premium.verificationReviewerHandles,
     })
+    const route = request.routeOptions.url ?? ''
+    if (route.startsWith('/v1/modules/') || route.startsWith('/v1/module-host/')) {
+      const params = request.params as {moduleId?: string; targetProductId?: string}
+      const id = params.moduleId ?? params.targetProductId
+      const token = request.headers.authorization
+      const auth = request.auth ?? (id && token?.startsWith('Bearer ')
+        ? await greenfieldSessions.resolveAccess(token.slice(7).trim()) : null)
+      if (id && auth && await lockedModule(db, auth.accountId, auth.sessionId, id)) {
+        return reply.code(403).send(failureEnvelope('FORBIDDEN', 'Unlock this module on this device', request.id))
+      }
+    }
   })
 
   const healthConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 120, timeWindow: '1 minute'}}} : {}
@@ -470,9 +497,16 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerExplainableDiscoveryRoutes(app, db, {feedConfig})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerReviewLinksRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerEventQuestionsRoutes(app, db, {profileConfig, writeConfig, mutationsAllowed})
+  await registerSurveysEventChangesRoutes(app, db, {profileConfig, writeConfig, mutationsAllowed})
+  await registerThoughtsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerLegalPolicyRoutes(app, {feedConfig})
+  await registerDistributionRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerHandlesRoutes(app, db, {profileConfig, writeConfig, handleCheckConfig, mutationsAllowed})
+  await registerTrustRoutes(app, db, {profileConfig, writeConfig, mutationsAllowed})
   await registerProfileTabsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerIdentityMediaRoutes(app, db, config, {profileConfig, feedConfig, writeConfig, mutationsAllowed})
   await registerProfilePackagesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerPostComposerRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
 
@@ -524,6 +558,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       e2eePq: config.e2eePq ?? {enabled: false, kem: 'ML-KEM-1024'},
       modulaMail: true,
       savedItems: true,
+      identityMedia: {enabled: true, maxVideoSeconds: IDENTITY_MEDIA_MAX_VIDEO_SECONDS},
       molibooBonding: true,
       inviteOnly: config.inviteOnly,
       atproto: config.atprotoEnabled,
@@ -873,6 +908,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerModuleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerIntelligenceRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig}, config)
   await registerNodusKaizenRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig})
+  await registerMolibooCoreRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig}, config)
   await registerFoundryRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerIntelligenceKnowledgeRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig}, {enabled: config.intelligence.knowledgeEnabled})
   await registerIntelligenceCircuitRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig}, {enabled: config.intelligence.circuitsEnabled, config})
@@ -3557,12 +3593,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const auth = requireCapability(request, reply, 'profile:update')
       if (!auth) return
       try {
-        const attachmentId = (request.body as {attachmentId?: unknown} | undefined)?.attachmentId
+        const body = request.body as {attachmentId?: unknown; altText?: unknown} | undefined
+        const attachmentId = body?.attachmentId
         if (typeof attachmentId !== 'string') {
           return sendError(reply, 'VALIDATION_FAILED', 'attachmentId is required', request.id)
         }
         const updated = await profileWrites.updateMedia(auth.actorId, auth.accountId, mediaKind, attachmentId, config.publicApiUrl, {
-          requestId: request.id, correlationId: request.id,
+          requestId: request.id, correlationId: request.id, altText: body?.altText,
         })
         return reply.send(successEnvelope(updated, request.id))
       } catch (error: any) {
@@ -4805,11 +4842,14 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerPremiumRoutes(app, db, config, {profileConfig, writeConfig}, {appleVerifier: options.premiumAppleVerifier})
   await registerMolibooGameRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooGenesisRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerMolibooInventoryRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooCelebrationRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerMolibooPresenceRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerAccountExportRoutes(app, db, config, {feedConfig})
   await registerChannelPortableFeedsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityStandingRoutes(app, db, {feedConfig})
+  await registerSafetyReviewRoutes(app, db, {feedConfig, writeConfig, mutationsAllowed})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
   await registerHydratedSearchRoutes(app, db, config, {feedConfig, resolveSearchActorContext, mapDomainError})
   await registerRelatedPostsRoutes(app, db, config, {feedConfig})
@@ -4832,11 +4872,14 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
   await registerHintsPlacementsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerReleaseTruthRoutes(app, db, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
   await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerConversationMuteRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerQuietRegistryRoutes(app, db, {feedConfig, writeConfig, mutationsAllowed, publicApiUrl: config.publicApiUrl})
+  await registerSwitchingRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerLockedSpacesRoutes(app, db, {feedConfig, writeConfig})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 

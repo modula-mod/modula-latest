@@ -18,6 +18,7 @@ import {AuditRepository} from '../domains/audit/repository.js'
 import {OutboxRepository} from '../domains/outbox/repository.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from './module-errors.js'
+import {delistedCatalogueIds, isCatalogueDelisted} from './catalogue-delisting.js'
 import type {GreenfieldModuleReleaseRecord} from './module-domain.js'
 
 const jsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`
@@ -607,7 +608,9 @@ export class GreenfieldExtensionFabricService {
   }
 
   async relationships(productId: string) {
-    const [targets, extensions] = await Promise.all([
+    const delisted = await delistedCatalogueIds(this.db)
+    if (isCatalogueDelisted(delisted, productId)) return {productId, targets: [], extensions: []}
+    const [allTargets, allExtensions] = await Promise.all([
       this.db
         .selectFrom('greenfield_extension_targets')
         .innerJoin('greenfield_module_releases', 'greenfield_module_releases.release_id', 'greenfield_extension_targets.release_id')
@@ -627,6 +630,8 @@ export class GreenfieldExtensionFabricService {
         .orderBy('greenfield_module_releases.module_id')
         .execute(),
     ])
+    const targets = allTargets.filter((row: any) => !isCatalogueDelisted(delisted, row.target_product_id))
+    const extensions = allExtensions.filter((row: any) => !isCatalogueDelisted(delisted, row.module_id))
     const presentExtension = (row: any) => ({
       productId: row.module_id,
       productKind: row.product_kind,

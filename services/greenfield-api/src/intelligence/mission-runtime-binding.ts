@@ -19,6 +19,7 @@ import {IntelligenceActionBoundary} from './action-boundary.js'
 import {IntelligenceGovernanceService} from './governance/service.js'
 import {GreenfieldMissionRuntimeStore} from './mission-runtime-store.js'
 import type {GatewayModelCompletionPort, ModelCompletionTrace} from './model-completion-port.js'
+import {assertDispatchNotPaused} from './control.js'
 
 /**
  * Supported blocked-state catalog entry. MissionRuntime's assessProposal will
@@ -235,6 +236,9 @@ export function createGreenfieldMissionRuntimePorts(
       execute: async input => {
         trace.execute += 1
         await testHooks.get(db)?.beforeExecute?.(input)
+        // Fresh pause check immediately before the tool runs (find 478):
+        // pausing mid-mission stops the next dispatch, not just new starts.
+        await assertDispatchNotPaused(db, input.accountId)
         if (input.signal.aborted) {
           throw new IntelligenceError('INVALID_MISSION_STATE', 'Mission was cancelled', {status: 'cancelled'})
         }

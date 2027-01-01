@@ -18,12 +18,32 @@ describe('P19 verification similarity + billing seam (unit)', () => {
     expect(handleDistance('andrei', 'marcel')).toBeGreaterThan(2)
   })
 
-  it('flags near-identical handles and exact display-name matches', () => {
+  it('flags near-identical handles; a shared name alone is not impersonation', () => {
     expect(impersonationSignal('andrei', 'Andrei Milea', 'andrej', 'Andrej Other')?.signal).toBe('handle_similarity')
-    expect(impersonationSignal('andrei', 'Andrei Milea', 'someone_else', 'andrei milea')?.signal).toBe('display_name_match')
+    // Modula 16: common names are common. The same display name on an
+    // unrelated handle is a neighbour, not an alert.
+    expect(impersonationSignal('andrei', 'Andrei Milea', 'someone_else', 'andrei milea')).toBeNull()
     expect(impersonationSignal('andrei', 'Andrei Milea', 'someone_else', 'Someone Else')).toBeNull()
+    // The name corroborates a handle that contains the verified one.
+    expect(impersonationSignal('andrei', 'Andrei Milea', 'andrei.official', 'Andrei Milea')?.signal).toBe('display_name_match')
     // Same handle, different case: not impersonation, it is the same account.
     expect(impersonationSignal('andrei', 'Andrei Milea', 'ANDREI', 'Andrei Milea')).toBeNull()
+  })
+
+  it('a separator or leet variant is the strongest signal, never the same account', () => {
+    // The old code returned null here: normalised-equal was read as the
+    // same account, so the textbook impersonation could never alert.
+    expect(impersonationSignal('andrei.modula', 'Andrei', 'andreimodula', 'Someone')).toMatchObject({signal: 'handle_similarity', distance: 0})
+    expect(impersonationSignal('modula', 'Modula', 'm0dula', 'Someone')).toMatchObject({signal: 'handle_similarity', distance: 0})
+    expect(impersonationSignal('andrei', 'Andrei', 'andre1', 'Someone')?.signal).toBe('handle_similarity')
+  })
+
+  it('short handles get a shorter leash, and diacritics fold in names', () => {
+    // Distance 2 on a short handle is a different word without a name match.
+    expect(impersonationSignal('andrei', 'Andrei Pop', 'andrxj', 'Other Person')).toBeNull()
+    expect(impersonationSignal('andrei', 'Andrei Pop', 'andrxj', 'Andrei Pop')?.signal).toBe('handle_similarity')
+    expect(impersonationSignal('stefanpop', 'Stefan Pop', 'stefanpopp', 'Stefan Pop')?.displayNameMatch).toBe(true)
+    expect(impersonationSignal('stefanpop', '\u0218tefan Pop', 'stefanpopp', 'Stefan Pop')?.displayNameMatch).toBe(true)
   })
 
   it('fails closed on billing until P2 wires a provider', async () => {

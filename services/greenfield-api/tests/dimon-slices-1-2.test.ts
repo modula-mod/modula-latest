@@ -5,6 +5,7 @@ import {DIMON_ASSET_KINDS, DIMON_CAPABILITIES} from '@modula/dimon-contracts'
 import {RESERVED_DIMON_PERMISSIONS, validatePermissionRequest} from '@modula/greenfield-module-manifest'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
+import {deriveDna, generateDnaSeed} from '../src/domains/moliboo-genesis/dna.js'
 import {GreenfieldAccountDataService} from '../src/account-data/service.js'
 import {AccountExportService} from '../src/domains/account-export/service.js'
 import {GreenfieldPolicyEngine} from '../src/domains/policy/engine.js'
@@ -62,7 +63,9 @@ const suffix = randomUUID().replaceAll('-', '').slice(0, 10)
 const accountA = `dimon12-a-${suffix}`
 const accountB = `dimon12-b-${suffix}`
 const jsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`
-const dnaSeed = 'deadbeef'.repeat(8)
+// Each run needs a fresh identity because deletion retains the uniqueness claims.
+const dnaSeed = generateDnaSeed()
+const dna = deriveDna(dnaSeed)
 const eventKey = `idem-secret-${suffix}`
 const instanceId = randomUUID()
 const itemId = `moliboo.item.dim12_${suffix}`
@@ -110,8 +113,8 @@ describeIfDb('DIMON slice 1 Moliboo export and deletion', () => {
     }).execute()
     await db.insertInto('greenfield_moliboo_genesis_dna').values({
       instance_id: instanceId, dna_version: 1, dna_seed: dnaSeed,
-      appearance: jsonb({coat: 'fixture'}), temperament: jsonb({}), personality: jsonb({}),
-      aptitudes: jsonb([]), lineage: jsonb({}), created_at: now, updated_at: now,
+      appearance: jsonb(dna.appearance), temperament: jsonb(dna.temperament), personality: jsonb(dna.personality),
+      aptitudes: jsonb(dna.aptitudes), lineage: jsonb(dna.lineage), created_at: now, updated_at: now,
     }).execute()
     const instance = await db.selectFrom('greenfield_moliboo_genesis_instances').select('registry_id')
       .where('instance_id', '=', instanceId).executeTakeFirstOrThrow()

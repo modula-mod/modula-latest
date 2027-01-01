@@ -10,6 +10,7 @@ import {GaiaQueryService} from './gaia-query-service.js'
 import {installGovernedModelPlanner} from './mission-runtime-binding.js'
 import {createGatewayModelCompletionPort} from './model-completion-port.js'
 import {GovernedIntelligenceService} from './service.js'
+import {IntelligenceControlService} from './control.js'
 
 type RouteConfig = Record<string, unknown>
 
@@ -24,6 +25,7 @@ export async function registerIntelligenceRoutes(app: FastifyInstance, db: Modul
   const gaiaQuery = new GaiaQueryService(db, config)
   const gaiaMemory = new GaiaMemoryService(db)
   const cancelRuntime = createGreenfieldCancelRuntime(db)
+  const control = new IntelligenceControlService(db, (accountId, missionId) => cancelRuntime.cancel(sessionPrincipal(accountId), missionId))
 
   // The GAIA query loop: one message, one governed mission, and the
   // projection of its record. Confirmation/execution of anything it
@@ -207,6 +209,45 @@ export async function registerIntelligenceRoutes(app: FastifyInstance, db: Modul
     const auth = await requireGreenfieldAuth(request, reply, sessions)
     if (!auth) return
     try { return reply.send(successEnvelope(await intelligence.execute(auth.accountId, param(request, 'missionId'), param(request, 'proposalId')), request.id)) }
+    catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
+  // Stop ladder (find 478). Stop this is the cancel route above; these are
+  // Steer (draft only, honestly), Answer now, and Pause/Resume everything.
+  // No check-in preference: nothing emits check-ins, and approvals are
+  // never weakened by any of this.
+  app.post('/v1/intelligence/missions/:missionId/steer', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try { return reply.send(successEnvelope(await control.steer(auth.accountId, param(request, 'missionId'), record(request.body)), request.id)) }
+    catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
+  app.post('/v1/intelligence/missions/:missionId/answer-now', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try { return reply.send(successEnvelope(await control.answerNow(auth.accountId, param(request, 'missionId')), request.id)) }
+    catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
+  app.get('/v1/intelligence/dispatch-control', routeConfig.profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try { return reply.send(successEnvelope(await control.status(auth.accountId), request.id)) }
+    catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
+  app.post('/v1/intelligence/pause-everything', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try { return reply.send(successEnvelope(await control.pauseEverything(auth.accountId), request.id)) }
+    catch (error) { return sendIntelligenceError(reply, error, request.id) }
+  })
+
+  app.post('/v1/intelligence/resume-everything', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try { return reply.send(successEnvelope(await control.resumeEverything(auth.accountId), request.id)) }
     catch (error) { return sendIntelligenceError(reply, error, request.id) }
   })
 }

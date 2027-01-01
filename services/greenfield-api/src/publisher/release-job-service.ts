@@ -20,6 +20,7 @@ import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import type {Database} from '../database/types.js'
 import {DeveloperService} from '../developers/service.js'
+import {mainPrefix} from './studio-main-source.js'
 import {normalizeRepository, normalizeTag, type GithubReleaseSource} from '../modules/github-release-sync-service.js'
 import {GreenfieldPublisherSigningKeyService} from '../modules/release-signing.js'
 import {
@@ -237,6 +238,15 @@ export class PublisherReleaseConsoleService {
 
   async createJob(accountId: string, moduleId: string, body: Partial<CreatePublisherReleaseJobRequest> | undefined,
     idempotencyKey: string | null, onCreated?: (trx: Transaction<Database>, jobId: string) => Promise<void>): Promise<{job: PublisherReleaseJob; replayed: boolean}> {
+    return this.createSourceJob(accountId, moduleId, body, idempotencyKey, false, onCreated)
+  }
+
+  async createMainJob(accountId: string, moduleId: string, sourceRepository: string, releaseTag: string, key: string) {
+    return this.createSourceJob(accountId, moduleId, {sourceRepository, releaseTag}, key, true)
+  }
+
+  private async createSourceJob(accountId: string, moduleId: string, body: Partial<CreatePublisherReleaseJobRequest> | undefined,
+    idempotencyKey: string | null, fromMain: boolean, onCreated?: (trx: Transaction<Database>, jobId: string) => Promise<void>): Promise<{job: PublisherReleaseJob; replayed: boolean}> {
     const owned = await this.requireOwnedModule(accountId, moduleId)
     let repository: string
     let releaseTag: string
@@ -245,6 +255,9 @@ export class PublisherReleaseConsoleService {
       releaseTag = normalizeTag(body?.releaseTag)
     } catch (error) {
       consoleError('INVALID_SOURCE_RELEASE', (error as Error).message)
+    }
+    if (fromMain !== releaseTag.startsWith(mainPrefix)) {
+      consoleError('INVALID_SOURCE_RELEASE', 'Use Studio to prepare a release from main')
     }
     if (!owned.repositories.some(repo => repo.toLowerCase() === repository.toLowerCase())) {
       consoleError('INVALID_SOURCE_RELEASE', 'sourceRepository is not a registered source repository for this module', {registeredRepositories: owned.repositories})

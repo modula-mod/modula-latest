@@ -3,6 +3,9 @@ import type {FastifyInstance} from 'fastify'
 import type {AppConfig} from '../config/env.js'
 import type {ModulaDb} from '../database/client.js'
 import {MolibooGenesisService} from '../domains/moliboo-genesis/service.js'
+import {MolibooInventoryService} from '../domains/moliboo-inventory/service.js'
+import {GameRuleError} from '../domains/moliboo-game/rules.js'
+import {MolibooGenesisWardrobeService} from '../domains/moliboo-genesis/wardrobe.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -11,7 +14,9 @@ function mapError(reply: any, error: any, requestId: string, fallback: string) {
   const allowed = new Set(['VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT', 'FORBIDDEN'])
   const publicCode = allowed.has(code) ? code : 'SERVER_ERROR'
   return reply.code(statusForError(publicCode as any)).send(failureEnvelope(publicCode as any,
-    publicCode === 'SERVER_ERROR' ? fallback : error instanceof Error ? error.message : fallback, requestId))
+    publicCode === 'SERVER_ERROR' ? fallback : error instanceof Error ? error.message : fallback, requestId,
+    error instanceof GameRuleError && publicCode === 'CONFLICT' && error.detail
+      ? {details: error.detail as Record<string, unknown>} : undefined))
 }
 
 const certificateIdParam = {type: 'string', pattern: '^MLB-CERT-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'}
@@ -40,6 +45,8 @@ export async function registerMolibooGenesisRoutes(
   options: {feedConfig: Record<string, any>; writeConfig: Record<string, any>},
 ): Promise<void> {
   const genesis = new MolibooGenesisService(db)
+  const inventory = new MolibooInventoryService(db)
+  const wardrobe = new MolibooGenesisWardrobeService(db)
   const read = (extra: Record<string, any> = {}) => ({...options.feedConfig, ...extra})
   const write = (extra: Record<string, any> = {}) => ({...options.writeConfig, ...extra})
   const handle = (
@@ -66,6 +73,10 @@ export async function registerMolibooGenesisRoutes(
     }
   }))
 
+  // I1: first naming free, configured free correction(s), then a Name
+  // Change Scroll through its own use route. This route never spends a
+  // scroll silently; the safety rename lives in the inventory routes and
+  // is always free. Response shape is the same companion as before.
   app.post('/v1/me/moliboo/genesis/name', write({
     schema: {
       body: {
@@ -74,7 +85,7 @@ export async function registerMolibooGenesisRoutes(
       },
     },
   }), handle('profile:customize', 'Unable to name your Moliboo', (accountId, request) =>
-    genesis.nameCompanion(accountId, (request.body as any)?.name)))
+    inventory.nameCompanion(accountId, (request.body as any)?.name)))
 
   // The reveal acknowledgement: the FirstRun reveal flow calls this when
   // the owner has seen their companion. It stamps revealed_at exactly
@@ -89,6 +100,32 @@ export async function registerMolibooGenesisRoutes(
       reveal: {isNew: revealed, bornAt: companion.bornAt, certificateRegistryId: companion.certificate.registryId, revealedAt: companion.revealedAt},
     }
   }))
+
+  // Canonical Personal wardrobe: the caller's own Genesis instance only,
+  // resolved server-side. Free or owned fenced cosmetics; no premium,
+  // prices or client-supplied identity. PUT replays idempotently and a
+  // stale revision conflicts.
+  app.get('/v1/me/moliboo/genesis/wardrobe', read(), handle('social:read', 'Unable to load your Moliboo wardrobe', accountId =>
+    wardrobe.wardrobe(accountId)))
+
+  app.put('/v1/me/moliboo/genesis/wardrobe', write({
+    // Reject foreign identity fields before the validator strips unknown keys.
+    preValidation: async (request: any, reply: any) => {
+      if (Object.keys(request.body ?? {}).some(key => !['itemIds', 'revision'].includes(key))) {
+        return reply.code(400).send(failureEnvelope('VALIDATION_FAILED', 'Only itemIds and revision are accepted', request.id))
+      }
+    },
+    schema: {
+      body: {
+        type: 'object', additionalProperties: false, required: ['itemIds'],
+        properties: {
+          itemIds: {type: 'array', maxItems: 10, items: {type: 'string', minLength: 1, maxLength: 96}},
+          revision: {type: 'integer', minimum: 0},
+        },
+      },
+    },
+  }), handle('profile:customize', 'Unable to dress your Moliboo', (accountId, request) =>
+    wardrobe.equip(accountId, request.body ?? {})))
 
   app.get('/v1/me/moliboo/certificates', read(), handle('social:read', 'Unable to load your certificates', accountId =>
     genesis.listCertificatesForAccount(accountId).then(certificates => ({certificates}))))

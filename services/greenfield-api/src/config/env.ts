@@ -98,6 +98,7 @@ const envSchema = z.object({
   MODULA_TEST_INBAND_AUTH_TOKENS: z.string().optional(),
   MODULA_MINIMUM_CLIENT_VERSION: z.string().default('0.1.0'),
   MODULA_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(720),
+  MODULA_WANT_BOARD_ENABLED: z.string().optional().transform(value => value === 'true'),
   MODULA_ATPROTO_ENABLED: z
     .string()
     .optional()
@@ -311,6 +312,11 @@ const envSchema = z.object({
     .transform(v => v === 'true'),
   /** Shared chat themes. Off by default; enabled only when set to exactly 'true'. */
   MODULA_MESSAGING_CHAT_THEMES_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** Tempo Chat (migration 188). Off by default; enabled only when set to exactly 'true'. */
+  MODULA_MESSAGING_TEMPO_CHAT_ENABLED: z
     .string()
     .optional()
     .transform(v => v === 'true'),
@@ -570,6 +576,7 @@ export type AppConfig = {
   minimumClientVersion: string
   /** Derived: true when the explicit write gate for the current environment is enabled. */
   mutationsEnabled: boolean
+  wantBoardEnabled?: boolean
   sessionTtlHours: number
   atprotoEnabled: boolean
   registrationMode: RegistrationMode
@@ -990,6 +997,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     environment,
     minimumClientVersion: raw.MODULA_MINIMUM_CLIENT_VERSION,
     mutationsEnabled,
+    wantBoardEnabled: raw.MODULA_WANT_BOARD_ENABLED,
     sessionTtlHours: raw.MODULA_SESSION_TTL_HOURS,
     atprotoEnabled: raw.MODULA_ATPROTO_ENABLED === true,
     registrationMode,
@@ -1061,6 +1069,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       quickReplies: raw.MODULA_MESSAGING_QUICK_REPLIES_ENABLED === true,
       forwarding: raw.MODULA_MESSAGING_FORWARDING_ENABLED === true,
       chatThemes: raw.MODULA_MESSAGING_CHAT_THEMES_ENABLED === true,
+      tempoChat: raw.MODULA_MESSAGING_TEMPO_CHAT_ENABLED === true,
       schedulerIntervalMs: raw.MODULA_MESSAGING_SCHEDULER_INTERVAL_MS ?? 15_000,
     },
     /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. Default 60s so scheduled editions fire within a minute. */
@@ -1085,16 +1094,17 @@ export type MessagingFeaturesConfig = {
   quickReplies: boolean
   forwarding: boolean
   chatThemes: boolean
+  tempoChat: boolean
   schedulerIntervalMs: number
 }
 
 export const MESSAGING_FEATURES_ALL_ON: MessagingFeaturesConfig = {
-  pinnedMessages: true, savedMessages: true, editHistory: true, scheduledMessages: true, disappearingMessages: true, chatFolders: true, inMailFolders: true, chatPins: true, notificationLevels: true, quickReplies: true, forwarding: true, chatThemes: true, schedulerIntervalMs: 15_000,
+  pinnedMessages: true, savedMessages: true, editHistory: true, scheduledMessages: true, disappearingMessages: true, chatFolders: true, inMailFolders: true, chatPins: true, notificationLevels: true, quickReplies: true, forwarding: true, chatThemes: true, tempoChat: true, schedulerIntervalMs: 15_000,
 }
 
 /** Default for every messaging features 4 switch: off. Each is enabled only by its MODULA_*_ENABLED flag set to exactly 'true'. */
 export const MESSAGING_FEATURES_ALL_OFF: MessagingFeaturesConfig = {
-  pinnedMessages: false, savedMessages: false, editHistory: false, scheduledMessages: false, disappearingMessages: false, chatFolders: false, inMailFolders: false, chatPins: false, notificationLevels: false, quickReplies: false, forwarding: false, chatThemes: false, schedulerIntervalMs: 15_000,
+  pinnedMessages: false, savedMessages: false, editHistory: false, scheduledMessages: false, disappearingMessages: false, chatFolders: false, inMailFolders: false, chatPins: false, notificationLevels: false, quickReplies: false, forwarding: false, chatThemes: false, tempoChat: false, schedulerIntervalMs: 15_000,
 }
 
 /** Effective messaging feature switches; hand-built configs without `messagingFeatures` get the defaults (all off). */

@@ -183,6 +183,11 @@ export interface Database {
     goal_id: string
     deleted_at: Date | null
   }
+  greenfield_thoughts: {
+    thought_id: string
+    expires_at: Date
+    deleted_at: Date | null
+  }
   greenfield_post_edits: {
     edit_id: string
     post_id: string
@@ -412,7 +417,7 @@ export interface Database {
   }
   greenfield_conversations: {
     conversation_id: string
-    kind: 'direct' | 'inmail' | 'group'
+    kind: 'direct' | 'inmail' | 'group' | 'call_room' | 'tempo'
     subject: string | null
     title: string | null
     description: string | null
@@ -423,6 +428,10 @@ export interface Database {
     last_message_at: Date
     disappearing_ttl_seconds: Generated<number | null>
     theme: Generated<string | null>
+    tempo_expires_at: Generated<Date | null>
+    tempo_warning_sent_at: Generated<Date | null>
+    tempo_keep_requested_by_actor_id: Generated<string | null>
+    tempo_keep_requested_at: Generated<Date | null>
   }
   greenfield_conversation_members: {
     conversation_id: string
@@ -1255,6 +1264,16 @@ export interface Database {
     status: string
     created_at: Date
     updated_at: Date
+  }
+  greenfield_catalogue_delistings: {
+    delisting_id: string
+    extension_id: string
+    reason: string
+    delisted_by_account_id: string
+    delisted_at: Date
+    relist_reason: string | null
+    relisted_by_account_id: string | null
+    relisted_at: Date | null
   }
   greenfield_extension_lifecycle_events: {
     event_id: string

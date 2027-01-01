@@ -1,4 +1,5 @@
 import {resolveCanonicalModuleId} from '@modula/greenfield-contracts'
+import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import {NOT_INSTALLED_STATUSES} from '../../modules/installation-status.js'
 import {readMolibooAccountData, type MolibooAccountData} from './moliboo-data.js'
@@ -103,6 +104,7 @@ export type AccountExport = {
   following: Record<string, unknown>[]
   followers: Record<string, unknown>[]
   followRequests: Record<string, unknown>[]
+  introductions: Record<string, unknown>[]
   blocks: Record<string, unknown>[]
   mutes: Record<string, unknown>[]
   conversations: Record<string, unknown>[]
@@ -303,7 +305,7 @@ export class AccountExportService {
         .execute(),
     ])
 
-    const [followingRows, followerRows, followRequests, blocks, mutes, authorContentQuiet] = await Promise.all([
+    const [followingRows, followerRows, followRequests, blocks, mutes, authorContentQuiet, introductionRows] = await Promise.all([
       actorIds.length === 0 ? Promise.resolve([]) : this.db
         .selectFrom('follows')
         .select(['id', 'follower_actor_id', 'followed_actor_id', 'created_at', 'updated_at', 'deleted_at'])
@@ -351,6 +353,19 @@ export class AccountExportService {
         .where('viewer_actor_id', 'in', actorIds)
         .orderBy('created_at', 'asc')
         .execute(),
+      // Introductions (migration 212): the rows this account is part of,
+      // with the decisions selected only to present the exporter's own.
+      actorIds.length === 0 ? Promise.resolve([]) : this.db
+        .selectFrom('introductions')
+        .select(['id', 'introducer_actor_id', 'party_a_actor_id', 'party_b_actor_id', 'note', 'state',
+          'party_a_decision', 'party_b_decision', 'expires_at', 'resolved_at', 'created_at'])
+        .where(eb => eb.or([
+          eb('introducer_actor_id', 'in', actorIds),
+          eb('party_a_actor_id', 'in', actorIds),
+          eb('party_b_actor_id', 'in', actorIds),
+        ]))
+        .orderBy('created_at', 'desc')
+        .execute(),
     ])
     await resolveHandles([
       ...followingRows.map(row => row.followed_actor_id),
@@ -360,6 +375,7 @@ export class AccountExportService {
       ...blocks.map(row => row.blocked_actor_id),
       ...mutes.map(row => row.muted_actor_id),
       ...authorContentQuiet.map(row => row.author_actor_id),
+      ...introductionRows.flatMap(row => [row.introducer_actor_id, row.party_a_actor_id, row.party_b_actor_id]),
     ])
 
     const conversationMemberships = actorIds.length === 0 ? [] : await this.db
@@ -468,7 +484,23 @@ export class AccountExportService {
     // with the Greenfield core data-request artifact).
     const molibooRead = await readMolibooAccountData(this.db, accountId, ACCOUNT_EXPORT_SECTION_LIMIT)
     Object.assign(truncated, molibooRead.truncated)
-    const {genesis: moliboo, ...molibooData} = molibooRead.data
+    const {genesis, ...molibooData} = molibooRead.data
+    const inventory = await this.readMolibooInventory(accountId)
+    const hasItems = Object.values(inventory.inventory as Record<string, unknown[]>).some(rows => rows.length > 0)
+    // Presence 4-8 (214): own passport, dictionary and presence rows.
+    const [passport, dictionary, presence] = await Promise.all([
+      sql<any>`SELECT language, plain_language, pace, verbosity, captions, humour, literal_first, updated_at
+        FROM greenfield_moliboo_communication_passport WHERE account_id = ${accountId}`.execute(this.db),
+      sql<any>`SELECT entry_id, term, meaning, note, use_in_chat, created_at, updated_at
+        FROM greenfield_moliboo_dictionary_entries WHERE account_id = ${accountId} ORDER BY lower(term) LIMIT ${ACCOUNT_EXPORT_SECTION_LIMIT + 1}`.execute(this.db),
+      sql<any>`SELECT last_active_at, quiet_started_at, quiet_until
+        FROM greenfield_moliboo_presence_state WHERE account_id = ${accountId}`.execute(this.db),
+    ])
+    const presenceExport = {communicationPassport: passport.rows[0] ?? null,
+      dictionary: dictionary.rows.slice(0, ACCOUNT_EXPORT_SECTION_LIMIT), presence: presence.rows[0] ?? null}
+    if (dictionary.rows.length > ACCOUNT_EXPORT_SECTION_LIMIT) truncated.molibooDictionary = true
+    const moliboo = genesis || hasItems || passport.rows.length || dictionary.rows.length || presence.rows.length
+      ? {...genesis, ...inventory, ...presenceExport} : null
 
     const [appPreferences, notificationPreferences, pushNotificationPreferences, callSettings, kaizenSettings, atprotoPreferences] = await Promise.all([
       this.db
@@ -808,6 +840,20 @@ export class AccountExportService {
         createdAt: iso(row.created_at),
         updatedAt: iso(row.updated_at),
         resolvedAt: iso(row.resolved_at),
+      })),
+      // Only the exporter's own decision: an export must not become the
+      // way to learn who declined an introduction.
+      introductions: introductionRows.map(row => ({
+        id: row.id,
+        introducerHandle: handleByActorId.get(row.introducer_actor_id) ?? null,
+        partyHandles: [handleByActorId.get(row.party_a_actor_id) ?? null, handleByActorId.get(row.party_b_actor_id) ?? null],
+        note: row.note,
+        state: row.state,
+        yourDecision: actorIds.includes(row.party_a_actor_id) ? row.party_a_decision
+          : actorIds.includes(row.party_b_actor_id) ? row.party_b_decision : null,
+        expiresAt: iso(row.expires_at),
+        resolvedAt: iso(row.resolved_at),
+        createdAt: iso(row.created_at),
       })),
       blocks: blocks.map(row => ({
         id: row.id,
@@ -1202,5 +1248,59 @@ export class AccountExportService {
       out[key] = value instanceof Date ? value.toISOString() : value
     }
     return out
+  }
+
+  /**
+   * I1 inventory read for the export: stacks, instances, grants, the
+   * append-only ledger, entitlements and private name history. Plain
+   * selects scoped to the account; the ledger carries no names by design
+   * and the history is the owner's own.
+   */
+  private async readMolibooInventory(accountId: string): Promise<Record<string, unknown>> {
+    const [stacks, instances, grants, ledger, entitlements, nameHistory] = await Promise.all([
+      this.db.selectFrom('greenfield_moliboo_inventory_stacks').selectAll()
+        .where('account_id', '=', accountId).orderBy('item_id', 'asc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_instances').selectAll()
+        .where('account_id', '=', accountId).orderBy('acquired_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_grants').selectAll()
+        .where('account_id', '=', accountId).orderBy('created_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_ledger').selectAll()
+        .where('account_id', '=', accountId).orderBy('created_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_entitlements').selectAll()
+        .where('account_id', '=', accountId).orderBy('entitlement_key', 'asc').execute(),
+      this.db.selectFrom('greenfield_moliboo_name_history').selectAll()
+        .where('account_id', '=', accountId).orderBy('created_at', 'asc').execute(),
+    ])
+    return {
+      inventory: {
+        stacks: stacks.map(row => ({
+          itemId: row.item_id, bound: row.bound, quantity: row.quantity,
+          createdAt: iso(row.created_at), updatedAt: iso(row.updated_at),
+        })),
+        instances: instances.map(row => ({
+          inventoryInstanceId: row.inventory_instance_id, itemId: row.item_id, bound: row.bound,
+          enhancementLevel: row.enhancement_level, provenance: row.provenance,
+          acquiredAt: iso(row.acquired_at), consumedAt: iso(row.consumed_at), revokedAt: iso(row.revoked_at),
+        })),
+        grants: grants.map(row => ({
+          grantId: row.grant_id, itemId: row.item_id, quantity: row.quantity, bound: row.bound,
+          source: row.source, sourceRef: row.source_ref, createdAt: iso(row.created_at),
+        })),
+        ledger: ledger.map(row => ({
+          ledgerId: row.ledger_id, itemId: row.item_id, entryType: row.entry_type,
+          effectKind: row.effect_kind, quantityDelta: row.quantity_delta, bound: row.bound,
+          inventoryInstanceId: row.inventory_instance_id, undoesLedgerId: row.undoes_ledger_id,
+          undoUntil: iso(row.undo_until), createdAt: iso(row.created_at),
+        })),
+        entitlements: entitlements.map(row => ({
+          entitlementKey: row.entitlement_key, version: row.version, sourceItemId: row.source_item_id,
+          grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at),
+        })),
+      },
+      nameHistory: nameHistory.map(row => ({
+        historyId: row.history_id, kind: row.kind, previousName: row.previous_name,
+        newName: row.new_name, createdAt: iso(row.created_at),
+      })),
+    }
   }
 }

@@ -6,6 +6,7 @@ import {OutboxRepository} from '../domains/outbox/repository.js'
 import {isBrowserExtensionManifest} from './browser-extensions.js'
 import {InstallationService} from './installation-service.js'
 import {trustAllowsExecution} from './trust-policy.js'
+import {delistedCatalogueIds, isCatalogueDelisted} from '../modules/catalogue-delisting.js'
 
 /**
  * Catalogue-aware extension lifecycle. Plugin hooks run asynchronously via
@@ -30,7 +31,13 @@ export class ExtensionLifecycleService {
   }
 
   async listCatalogue() {
-    return this.db.selectFrom('greenfield_extension_catalogue').selectAll().orderBy('name').execute()
+    // The legacy catalogue was unfiltered; delisting applies here too,
+    // or the oldest surface would keep advertising what the Hub removed.
+    const [rows, delisted] = await Promise.all([
+      this.db.selectFrom('greenfield_extension_catalogue').selectAll().orderBy('name').execute(),
+      delistedCatalogueIds(this.db),
+    ])
+    return rows.filter(row => !isCatalogueDelisted(delisted, row.slug) && !delisted.has(row.extension_id))
   }
 
   async getCatalogueItem(extensionId: string) {
@@ -43,6 +50,11 @@ export class ExtensionLifecycleService {
 
   async install(accountId: string, extensionId: string) {
     const item = await this.requireCatalogueItem(extensionId)
+    // New installs stop; enable/disable/uninstall of an existing
+    // installation deliberately do not (delisting is not revocation).
+    if (isCatalogueDelisted(await delistedCatalogueIds(this.db), item.slug)) {
+      throw Object.assign(new Error('Extension not found'), {code: 'NOT_FOUND'})
+    }
     if (item.catalogue_status === 'unavailable' || item.catalogue_status === 'incompatible') {
       throw Object.assign(new Error('Extension is incompatible'), {code: 'VALIDATION_FAILED'})
     }

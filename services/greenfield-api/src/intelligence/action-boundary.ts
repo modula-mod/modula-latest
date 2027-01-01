@@ -6,6 +6,7 @@ import type {AppConfig} from '../config/index.js'
 import {GreenfieldModuleRecordService, type ModuleRecordQuery} from '../modules/record-service.js'
 import {collectionPermission, GreenfieldModuleRuntimeAccessService} from '../modules/runtime-access.js'
 import {GreenfieldModuleViewService} from '../modules/view-service.js'
+import {MolibooCoreService} from '../domains/moliboo-core/service.js'
 
 const EXECUTABLE_FAMILIES = ['record.query', 'record.create'] as const
 type ExecutableFamily = (typeof EXECUTABLE_FAMILIES)[number]
@@ -37,11 +38,13 @@ export class IntelligenceActionBoundary {
   private readonly access: GreenfieldModuleRuntimeAccessService
   private readonly views: GreenfieldModuleViewService
   private readonly records: GreenfieldModuleRecordService
+  private readonly molibooCore: MolibooCoreService
 
   constructor(private readonly db: ModulaDb, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'>) {
     this.access = new GreenfieldModuleRuntimeAccessService(db, config)
     this.views = new GreenfieldModuleViewService(db, config)
     this.records = new GreenfieldModuleRecordService(db, config)
+    this.molibooCore = new MolibooCoreService(db, config)
   }
 
   async availableActions(accountId: string): Promise<GaiaAvailableAction[]> {
@@ -59,12 +62,16 @@ export class IntelligenceActionBoundary {
       try {
         const context = await this.access.resolve(accountId, module.module_id, {requireEnabled: true})
         const collections = await this.views.collectionsForRelease(context)
+        // Trust Ladder (187): a blocked capability and, at observe, every
+        // write are not even advertised to the planner.
+        const policy = await this.molibooCore.policyFor(accountId, context.moduleId)
         result.push(...projectAiCallableAvailableActions({
           moduleId: context.moduleId,
           manifest: context.manifest,
           collections,
           grantedPermissions: context.grantedPermissions,
-        }))
+        }).filter(action => !policy.blocked.has(action.capability)
+          && !(policy.level === 'observe' && action.family === 'record.create')))
       } catch {
         // A disabled, untrusted, or unreviewed installation contributes no
         // actions; one invalid module must not hide unrelated valid modules.
@@ -91,10 +98,16 @@ export class IntelligenceActionBoundary {
         grantedPermissions: context.grantedPermissions,
       }).find(action => actionMatchesProposal(action, proposal, collectionName))
       const registered = Boolean(declared) && Boolean(collection) && proposal.capability === expected
+      // Trust Ladder + prevention rules (187) narrow here, fresh on every
+      // revalidation: observe/suggest never execute a write, and an exact
+      // blocked capability executes nothing. They can only narrow.
+      const policy = await this.molibooCore.policyFor(accountId, context.moduleId)
+      const trustAllows = !policy.blocked.has(proposal.capability)
+        && !(proposal.family === 'record.create' && (policy.level === 'observe' || policy.level === 'suggest'))
       return {
         registered,
         schemaValid: Boolean(declared) && Boolean(collection) && validateProposalInput(proposal, collection!, declared),
-        permissionGranted: context.grantedPermissions.includes(proposal.capability),
+        permissionGranted: context.grantedPermissions.includes(proposal.capability) && trustAllows,
         workspaceAccess: await this.hasWorkspaceAccess(accountId, workspaceId),
         collection,
         ...(registered && declared ? {descriptor: declared, descriptorHash: descriptorHash(declared)} : {}),
@@ -107,6 +120,23 @@ export class IntelligenceActionBoundary {
   async execute(accountId: string, proposal: ModulaActionProposal): Promise<unknown> {
     const input = record(proposal.input)
     const collection = String(input.collection ?? '')
+    if (proposal.moduleId) {
+      // Re-checked at dispatch, not trusted from authorisation: a demotion
+      // or prevention rule added after approval still holds.
+      const policy = await this.molibooCore.policyFor(accountId, proposal.moduleId)
+      if (policy.blocked.has(proposal.capability)) {
+        throw new Error('A prevention rule blocks this capability')
+      }
+      if (proposal.family === 'record.create' && (policy.level === 'observe' || policy.level === 'suggest')) {
+        throw new Error(`Trust level ${policy.level} does not execute writes`)
+      }
+      if (proposal.family === 'record.create' && policy.level === 'draft') {
+        return this.molibooCore.createDraft(accountId, {
+          proposalId: proposal.id, moduleId: proposal.moduleId, collection,
+          capability: proposal.capability, input,
+        })
+      }
+    }
     if (proposal.family === 'record.query' && proposal.moduleId) {
       const query = {...input}
       delete query.collection

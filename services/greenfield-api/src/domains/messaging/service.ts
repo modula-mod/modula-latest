@@ -1,5 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto'
 import {sql, type Transaction} from 'kysely'
+import type {ThoughtMessageContext} from '@modula/api-contracts'
 import {badgesForActors, NO_BADGES, type PublicBadgeFields} from '../../premium/badges.js'
 
 import {TEEN_SAFETY_DEFAULTS, type TeenSafetyConfig} from '../../config/index.js'
@@ -26,7 +27,7 @@ export type MessagePreviewDto = {id: string; body: string; sentAt: string; sende
 export type ConversationDto = {
   id: string
   /** `group` conversations carry `group`; pending invites and DM requests are `request`. */
-  kind: 'direct' | 'request' | 'group'
+  kind: 'direct' | 'request' | 'group' | 'tempo'
   /**
    * Viewer-relative request state (C17). `pending` when the viewer is
    * still pending, or when the other side of a direct conversation is
@@ -66,6 +67,10 @@ export type ConversationDto = {
   encryption?: 'plaintext' | 'e2ee'
   /** Group topics turned on (find 503). Absent or false is one stream. */
   topicsEnabled?: boolean
+  /** Tempo Chat (kind 'tempo'): the hard expiry instant; null for other kinds and once kept. */
+  tempoExpiresAt?: string | null
+  /** Tempo Chat: the actor whose keep request is waiting for the other party, null when none. */
+  tempoKeepRequestedByActorId?: string | null
 }
 export type StartConversationResult = {conversation: ConversationDto; created: boolean}
 export type MessageDto = {
@@ -88,6 +93,8 @@ export type MessageDto = {
   editedAt?: string | null
   deleted?: boolean
   storyContext?: StoryMessageContext
+  /** Set when this message was sent as a reply to a thought; identifiers only, never a content snapshot. */
+  thoughtContext?: ThoughtMessageContext
   /** Send-as delivery state (DESIGN.md §3). Only outbound external messages carry it. */
   sendStatus?: 'queued' | 'sending' | 'sent' | 'failed'
   /** Short user-facing reason for a failed send; never a credential or SMTP transcript. */
@@ -125,7 +132,7 @@ export type StoryMessageContext = {
 export type MessageRequestDto = {
   id: string
   conversationId: string
-  kind?: 'direct' | 'group'
+  kind?: 'direct' | 'group' | 'tempo'
   group?: GroupSummaryDto | null
   sender: ParticipantDto
   preview: string
@@ -198,6 +205,12 @@ export type MessageAttachmentDto = {
   /** Generated derivatives; omitted until the thumbnail/preview exist. */
   thumbnailUrl?: string
   previewUrl?: string
+  /**
+   * Whether clients may offer save/export for this media. False inside a
+   * Tempo Chat (spec decision 4: media is viewable in-chat only). Absent on
+   * older payloads, which read as saveable.
+   */
+  saveable?: boolean
 }
 export type MentionDto = {actorId: string; handle: string}
 export type GroupSummaryDto = {title: string; description: string | null; memberCount: number; myRole: GroupRole}
@@ -254,6 +267,8 @@ export const REACTION_MAX = 16
 export type Page<T> = {items: T[]; nextCursor: string | null; hasMore: boolean}
 
 export const MESSAGE_MAX = 5_000
+/** Tempo Chat lifetimes (spec v1): exactly these, in seconds — 1 hour, 3 hours, 24 hours. */
+export const TEMPO_LIFETIME_OPTIONS_SECONDS = [3600, 10800, 86400] as const
 export const INMAIL_BODY_MAX = 20_000
 export const SUBJECT_MAX = 180
 /** Send-as caps, v1 (DESIGN.md §8 Q3, implemented as proposed). */
@@ -269,6 +284,8 @@ export const MESSAGE_ATTACHMENTS_MAX = 4
 export const VOICE_NOTE_MAX_MS = 5 * 60 * 1000
 /** DB bound on greenfield_message_attachments.duration_ms (migration 089). Media duration is not a voice note, so it gets the full DB range. */
 export const MEDIA_DURATION_MAX_MS = 900_000
+// Animated profile uploads use the shared attachment store. Chat GIFs use the provider flow.
+export const MESSAGE_EXCLUDED_MIME_TYPES: readonly string[] = ['image/gif']
 export const MESSAGE_MEDIA_ATTACHMENT_KINDS = ['image', 'video', 'audio', 'pdf', 'document'] as const
 
 /**
@@ -772,19 +789,19 @@ export class MessagingService {
   }
 
   /**
-   * Membership gate for every conversation route. `chat` admits direct and
-   * group conversations. Declined, left and removed members are treated as
+   * Membership gate for every conversation route. `chat` admits direct,
+   * group and tempo conversations. Declined, left and removed members are treated as
    * strangers (404) so conversation ids never confirm existence.
    */
   protected async membership(conversationId: string, actorId: string, kind: 'chat' | 'inmail') {
     const row = await this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'c.topics_enabled', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
+      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'c.topics_enabled', 'c.tempo_expires_at', 'c.tempo_keep_requested_by_actor_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
       .where('m.conversation_id', '=', conversationId)
       .where('m.actor_id', '=', actorId)
       .executeTakeFirst()
-    const kindOk = row && (kind === 'chat' ? row.kind === 'direct' || row.kind === 'group' : row.kind === kind)
+    const kindOk = row && (kind === 'chat' ? row.kind === 'direct' || row.kind === 'group' || row.kind === 'tempo' : row.kind === kind)
     if (!row || !kindOk || (INACTIVE_MEMBER_STATES as readonly string[]).includes(row.state)) fail('NOT_FOUND', 'Conversation not found')
     return row!
   }
@@ -928,6 +945,24 @@ export class MessagingService {
     return contexts
   }
 
+  private async thoughtContexts(messageIds: string[]): Promise<Map<string, ThoughtMessageContext>> {
+    const contexts = new Map<string, ThoughtMessageContext>()
+    if (messageIds.length === 0) return contexts
+    const rows = await this.db
+      .selectFrom('greenfield_domain_events')
+      .select(['aggregate_id', 'payload'])
+      .where('event_type', '=', 'message.thought-replied')
+      .where('aggregate_type', '=', 'conversation-message')
+      .where('aggregate_id', 'in', messageIds)
+      .execute()
+    for (const row of rows) {
+      const payload = asRecord(row.payload)
+      const context = thoughtMessageContext(payload.thoughtContext)
+      if (context) contexts.set(row.aggregate_id, context)
+    }
+    return contexts
+  }
+
   private async unreadCounts(rows: {conversation_id: string; last_read_at: Date | null; kind?: string}[], viewer: string) {
     const map = new Map<string, number>()
     const hidden = rows.some(row => row.kind === 'group') ? [...await this.blockedSet(viewer)] : []
@@ -1018,6 +1053,7 @@ export class MessagingService {
           .set({attached_at: now, updated_at: now})
           .where('attachment_id', '=', item.attachmentId)
           .where('owner_account_id', '=', extra.senderAccountId ?? '')
+          .where('mime_type', 'not in', MESSAGE_EXCLUDED_MIME_TYPES)
           .where('status', '=', 'ready')
           .where('attached_at', 'is', null)
           .executeTakeFirst()
@@ -1130,10 +1166,10 @@ export class MessagingService {
     let query = this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'c.topics_enabled', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at'])
+      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'c.topics_enabled', 'c.tempo_expires_at', 'c.tempo_keep_requested_by_actor_id', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at'])
       .where('m.actor_id', '=', viewer)
       .where('m.state', '=', state)
-      .where('c.kind', 'in', kind === 'chat' ? ['direct', 'group'] : ['inmail'])
+      .where('c.kind', 'in', kind === 'chat' ? ['direct', 'group', 'tempo'] : ['inmail'])
     if (archived === true) query = query.where('m.archived_at', 'is not', null)
     if (archived === false) query = query.where('m.archived_at', 'is', null)
     if (kind === 'inmail') {
@@ -1239,7 +1275,7 @@ export class MessagingService {
       const isGroup = row.kind === 'group'
       return {
         id: row.conversation_id,
-        kind: isGroup ? 'group' as const : 'direct' as const,
+        kind: isGroup ? 'group' as const : row.kind === 'tempo' ? 'tempo' as const : 'direct' as const,
         requestState: isGroup ? 'active' as const : requestStates.get(row.conversation_id) ?? 'pending' as const,
         participants: (others.get(row.conversation_id) ?? []).map(id => people.get(id)!),
         group: isGroup ? {title: row.title ?? 'Group', description: row.description ?? null, memberCount: counts.get(row.conversation_id) ?? 1, myRole: row.role} : null,
@@ -1258,6 +1294,8 @@ export class MessagingService {
         disappearingTtlSeconds: row.disappearing_ttl_seconds,
         encryption: row.encryption,
         topicsEnabled: row.topics_enabled,
+        tempoExpiresAt: row.kind === 'tempo' ? row.tempo_expires_at?.toISOString() ?? null : null,
+        tempoKeepRequestedByActorId: row.kind === 'tempo' ? row.tempo_keep_requested_by_actor_id : null,
       }
     })
     return {items, nextCursor, hasMore}
@@ -1270,7 +1308,7 @@ export class MessagingService {
       .select(['m.conversation_id', 'm.last_read_at', 'm.marked_unread_at'])
       .where('m.actor_id', '=', viewer)
       .where('m.state', '=', 'active')
-      .where('c.kind', 'in', ['direct', 'group'])
+      .where('c.kind', 'in', ['direct', 'group', 'tempo'])
       .select('c.kind')
       .execute()
     const counts = await this.unreadCounts(rows, viewer)
@@ -1303,6 +1341,77 @@ export class MessagingService {
       return ensured
     })
     return {conversation: await this.conversationFor(viewer, result.conversationId), created: result.created}
+  }
+
+  /**
+   * Tempo Chat creation (spec v1, migration 188): a brand-new 1:1
+   * conversation of kind `tempo` carrying a hard expiry picked from
+   * TEMPO_LIFETIME_OPTIONS_SECONDS. Every creation is its own conversation
+   * (direct_key stays NULL — a tempo chat never reuses or merges into the
+   * canonical direct conversation for the pair), and it runs exactly the
+   * direct-message gates: the recipient must be a live active account,
+   * blocks refuse both ways, and the teen-safety DM policy decides. The
+   * recipient joins as `pending` unless they already follow the creator,
+   * exactly like a direct conversation, so an unaccepted tempo chat lands
+   * in message requests while its clock runs.
+   */
+  async startTempoConversation(viewer: string, input: {handle?: unknown; lifetimeSeconds?: unknown; text?: unknown}): Promise<StartConversationResult> {
+    const recipient = await this.resolveHandle(input.handle)
+    const lifetime = input.lifetimeSeconds
+    if (typeof lifetime !== 'number' || !(TEMPO_LIFETIME_OPTIONS_SECONDS as readonly number[]).includes(lifetime)) {
+      fail('VALIDATION_FAILED', `lifetimeSeconds must be one of ${TEMPO_LIFETIME_OPTIONS_SECONDS.join(', ')}`)
+    }
+    if (recipient === viewer) fail('VALIDATION_FAILED', 'You cannot message yourself')
+    const text = input.text === undefined || input.text === '' ? null : cleanText(input.text, MESSAGE_MAX, 'Message')
+    const result = await this.db.transaction().execute(async trx => {
+      // Same actor-pair advisory lock as direct creation, so a tempo
+      // creation and a block landing race-free against each other.
+      const directKey = [viewer, recipient].sort().join(':')
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${directKey}, 0))`.execute(trx)
+      const activeRecipient = await trx
+        .selectFrom('actors as a')
+        .innerJoin('greenfield_accounts as ga', 'ga.account_id', 'a.account_id')
+        .select('a.id')
+        .where('a.id', '=', recipient)
+        .where('a.deleted_at', 'is', null)
+        .where('ga.status', '=', 'active')
+        .executeTakeFirst()
+      if (!activeRecipient) fail('NOT_FOUND', 'Recipient not found')
+      if (await this.isBlockedEitherWayWith(trx, viewer, recipient)) {
+        fail('FORBIDDEN', 'You cannot message this account')
+      }
+      await this.teenSafetyService.assertDirectMessageAllowed(viewer, recipient, trx)
+      const follows = await trx
+        .selectFrom('follows')
+        .select('id')
+        .where('follower_actor_id', '=', recipient)
+        .where('followed_actor_id', '=', viewer)
+        .where('deleted_at', 'is', null)
+        .executeTakeFirst()
+      const conversationId = randomUUID()
+      const now = new Date()
+      const expiresAt = new Date(now.getTime() + lifetime * 1000)
+      await trx
+        .insertInto('greenfield_conversations')
+        .values({
+          conversation_id: conversationId, kind: 'tempo', subject: null, direct_key: null,
+          created_by_actor_id: viewer, created_at: now, updated_at: now, last_message_at: now,
+          tempo_expires_at: expiresAt,
+        })
+        .execute()
+      await trx
+        .insertInto('greenfield_conversation_members')
+        .values([
+          {conversation_id: conversationId, actor_id: viewer, state: 'active', last_read_at: now, joined_at: now, updated_at: now},
+          {conversation_id: conversationId, actor_id: recipient, state: follows ? 'active' : 'pending', last_read_at: null, joined_at: now, updated_at: now},
+        ])
+        .execute()
+      if (text) {
+        await this.insertDirectMessageInTransaction(trx, conversationId, viewer, text)
+      }
+      return {conversationId}
+    })
+    return {conversation: await this.conversationFor(viewer, result.conversationId), created: true}
   }
 
   /**
@@ -1402,7 +1511,7 @@ export class MessagingService {
         : (await this.directRequestStates([conversationId], viewer)).get(conversationId) ?? 'pending' as const
     return {
       id: conversationId,
-      kind: member.state === 'pending' ? 'request' : isGroup ? 'group' : 'direct',
+      kind: member.kind === 'tempo' ? 'tempo' : member.state === 'pending' ? 'request' : isGroup ? 'group' : 'direct',
       requestState,
       participants: (others.get(conversationId) ?? []).map(id => people.get(id)!),
       group: isGroup ? {title: member.title ?? 'Group', description: member.description ?? null, memberCount: counts.get(conversationId) ?? 1, myRole: member.role} : null,
@@ -1419,6 +1528,8 @@ export class MessagingService {
       disappearingTtlSeconds: member.disappearing_ttl_seconds,
       encryption: member.encryption,
       topicsEnabled: member.topics_enabled,
+      tempoExpiresAt: member.kind === 'tempo' ? member.tempo_expires_at?.toISOString() ?? null : null,
+      tempoKeepRequestedByActorId: member.kind === 'tempo' ? member.tempo_keep_requested_by_actor_id : null,
     }
   }
 
@@ -1466,13 +1577,14 @@ export class MessagingService {
     const oldest = page.at(-1)
     const others = await this.otherMembers([conversationId], viewer)
     const othersReadAt = await this.visibleReadTimes(viewer, conversationId)
-    const [people, contexts, extras] = await Promise.all([
+    const [people, contexts, thoughtContexts, extras] = await Promise.all([
       this.participants([viewer, ...(others.get(conversationId) ?? []), ...page.map(r => r.sender_actor_id).filter((id): id is string => id !== null), ...page.flatMap(r => r.forwarded_from_actor_id ? [r.forwarded_from_actor_id] : [])]),
       this.storyContexts(page.map(row => row.message_id)),
+      this.thoughtContexts(page.map(row => row.message_id)),
       this.messageExtras(page, viewer),
     ])
     if (page.some(row => row.forwarded_from_actor_id)) extras.hiddenForwardSenders = await this.blockedSet(viewer)
-    const items = page.reverse().map(row => this.messageDto(row, viewer, people, othersReadAt, extras, contexts.get(row.message_id)))
+    const items = page.reverse().map(row => this.messageDto(row, viewer, people, othersReadAt, extras, contexts.get(row.message_id), undefined, undefined, thoughtContexts.get(row.message_id)))
     return {items, nextCursor: hasMore && oldest ? encodeCursor(oldest.created_at, oldest.message_id) : null, hasMore}
   }
 
@@ -1607,6 +1719,7 @@ export class MessagingService {
     storyContext?: StoryMessageContext,
     mail?: Map<string, MailMessageSummary>,
     fullBodies?: Map<string, string | null>,
+    thoughtContext?: ThoughtMessageContext,
   ): MessageDto {
     const isOwn = row.sender_actor_id === viewer
     const read = isOwn && othersReadAt.length > 0 && othersReadAt.every(t => t >= row.created_at.getTime())
@@ -1644,6 +1757,7 @@ export class MessagingService {
       deleted,
       ...(row.send_status ? {sendStatus: row.send_status, sendError: row.send_error ?? null} : {}),
       ...(storyContext ? {storyContext} : {}),
+      ...(thoughtContext && !deleted ? {thoughtContext} : {}),
       ...(row.forwarded_from_actor_id && !deleted
         ? {forwardedFrom: {
           sender: extras?.hiddenForwardSenders?.has(row.forwarded_from_actor_id) ? null : (people.get(row.forwarded_from_actor_id) ?? null),
@@ -1797,7 +1911,7 @@ export class MessagingService {
     if (new Set(parsed.map(p => p.attachmentId)).size !== parsed.length) fail('VALIDATION_FAILED', 'Duplicate attachment')
     const rows = await this.db
       .selectFrom('attachments')
-      .select(['attachment_id', 'owner_account_id', 'kind', 'status', 'attached_at'])
+      .select(['attachment_id', 'owner_account_id', 'kind', 'mime_type', 'status', 'attached_at'])
       .where('attachment_id', 'in', parsed.map(p => p.attachmentId))
       .execute()
     for (const item of parsed) {
@@ -1806,6 +1920,7 @@ export class MessagingService {
       if (!row || row.owner_account_id !== context.accountId) fail('NOT_FOUND', 'Attachment not found')
       if (row!.status !== 'ready') fail('CONFLICT', 'Attachment is not ready')
       if (row!.attached_at) fail('CONFLICT', 'Attachment is already used')
+      if (MESSAGE_EXCLUDED_MIME_TYPES.includes(row!.mime_type)) fail('VALIDATION_FAILED', 'Unsupported chat attachment format')
       const allowed: readonly string[] = kind === 'voice' ? ['audio'] : MESSAGE_MEDIA_ATTACHMENT_KINDS
       if (!allowed.includes(String(row!.kind))) fail('VALIDATION_FAILED', kind === 'voice' ? 'Voice messages need an audio attachment' : 'Unsupported attachment kind')
       if (kind === 'voice' && item.durationMs === null) fail('VALIDATION_FAILED', 'Voice messages need durationMs')
@@ -1890,7 +2005,9 @@ export class MessagingService {
       const files = await this.db
         .selectFrom('greenfield_message_attachments as ma')
         .innerJoin('attachments as a', 'a.attachment_id', 'ma.attachment_id')
-        .select(['ma.message_id', 'ma.attachment_id', 'ma.position', 'ma.duration_ms', 'ma.waveform', 'a.kind', 'a.mime_type', 'a.original_filename', 'a.byte_size', 'a.checksum', 'a.duration_seconds', 'a.width', 'a.height', 'a.thumbnail_key', 'a.preview_key'])
+        .innerJoin('greenfield_conversation_messages as cm', 'cm.message_id', 'ma.message_id')
+        .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'cm.conversation_id')
+        .select(['ma.message_id', 'ma.attachment_id', 'ma.position', 'ma.duration_ms', 'ma.waveform', 'a.kind', 'a.mime_type', 'a.original_filename', 'a.byte_size', 'a.checksum', 'a.duration_seconds', 'a.width', 'a.height', 'a.thumbnail_key', 'a.preview_key', 'c.kind as conversation_kind'])
         .where('ma.message_id', 'in', ids)
         .orderBy('ma.position')
         .execute()
@@ -1911,6 +2028,7 @@ export class MessagingService {
           url: `${this.publicApiUrl}/v1/attachments/${f.attachment_id}/content`,
           thumbnailUrl: f.thumbnail_key ? `${this.publicApiUrl}/v1/attachments/${f.attachment_id}/thumbnail` : undefined,
           previewUrl: f.preview_key ? `${this.publicApiUrl}/v1/attachments/${f.attachment_id}/preview` : undefined,
+          saveable: f.conversation_kind !== 'tempo',
         })
         attachments.set(f.message_id, list)
       }
@@ -2476,7 +2594,7 @@ export class MessagingService {
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'msg.conversation_id')
       .select(['msg.message_id', 'msg.conversation_id', 'msg.sender_actor_id', 'msg.body', 'msg.created_at', 'msg.message_kind', 'msg.topic_id', 'c.kind', 'c.title'])
       .where('m.state', '=', 'active')
-      .where('c.kind', 'in', ['direct', 'group'])
+      .where('c.kind', 'in', ['direct', 'group', 'tempo'])
       // Find 181a: plaintext only — see the doc comment above.
       .where('c.encryption', '=', 'plaintext')
       .where('msg.deleted_at', 'is', null)
@@ -2792,7 +2910,7 @@ export class MessagingService {
       return {
         id: row.conversation_id,
         conversationId: row.conversation_id,
-        kind: isGroup ? 'group' as const : 'direct' as const,
+        kind: isGroup ? 'group' as const : row.kind === 'tempo' ? 'tempo' as const : 'direct' as const,
         group: isGroup ? {title: row.title ?? 'Group', description: row.description ?? null, memberCount: counts.get(row.conversation_id) ?? 1, myRole: row.role} : null,
         sender: people.get(senderId) ?? {id: senderId, handle: '', displayName: 'Member', avatarUrl: null},
         preview: isGroup ? `Invited you to ${row.title ?? 'a group'}` : latest.get(row.conversation_id)?.preview || 'Wants to send you a message.',
@@ -2826,7 +2944,7 @@ export class MessagingService {
       .where('m.conversation_id', '=', requestId)
       .where('m.actor_id', '=', viewer)
       .executeTakeFirst()
-    if (!member || (member.kind !== 'direct' && member.kind !== 'group') || member.state === 'left' || member.state === 'removed') {
+    if (!member || (member.kind !== 'direct' && member.kind !== 'group' && member.kind !== 'tempo') || member.state === 'left' || member.state === 'removed') {
       fail('NOT_FOUND', 'Request not found')
     }
     if (member!.state !== 'pending') fail('CONFLICT', 'This request has already been answered')
@@ -3551,6 +3669,24 @@ function storyMessageContext(value: unknown): StoryMessageContext | null {
     groupId: context.groupId,
     ownerActorId: context.ownerActorId,
     mediaKind: context.mediaKind,
+    createdAt: context.createdAt,
+    expiresAt: context.expiresAt,
+  }
+}
+
+function thoughtMessageContext(value: unknown): ThoughtMessageContext | null {
+  const context = asRecord(value)
+  if (
+    context.type !== 'thought' ||
+    typeof context.thoughtId !== 'string' ||
+    typeof context.ownerActorId !== 'string' ||
+    typeof context.createdAt !== 'string' ||
+    typeof context.expiresAt !== 'string'
+  ) return null
+  return {
+    type: 'thought',
+    thoughtId: context.thoughtId,
+    ownerActorId: context.ownerActorId,
     createdAt: context.createdAt,
     expiresAt: context.expiresAt,
   }

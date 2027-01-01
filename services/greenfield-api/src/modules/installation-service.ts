@@ -17,6 +17,7 @@ import {GreenfieldModuleDependencyResolutionService} from './dependency-resoluti
 import {GreenfieldModuleLicenseService, normalizeModuleLicense} from './license-service.js'
 import {INSTALLED_MODULE_STATES, type GreenfieldModuleInstallationRow, type GreenfieldModuleReleaseRecord} from './module-domain.js'
 import {moduleError} from './module-errors.js'
+import {isDelistedCatalogueId} from './catalogue-delisting.js'
 import {GreenfieldModulePermissionService} from './permission-service.js'
 import {GreenfieldModuleRegistryService} from './registry-service.js'
 import {allRuntimePermissionKeys, GreenfieldModuleRuntime2Service} from './runtime2-service.js'
@@ -158,6 +159,13 @@ export class GreenfieldModuleInstallationService {
   }
 
   async installPreview(accountId: string, moduleId: string, version?: string, platform: 'ios' | 'android' | 'web' | 'desktop' | 'server' = 'web', hostVersion?: string | null): Promise<GreenfieldModuleInstallPreview> {
+    // A direct install call must not bypass the catalogue: delisted is
+    // missing for new installs. install() runs this preview, and its
+    // already-installed idempotent return happens before it, so existing
+    // installations are untouched.
+    if (await isDelistedCatalogueId(this.db, moduleId)) {
+      throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)
+    }
     const release = version ? await this.registry.getVersion(moduleId, version) : await this.registry.latestPublished(moduleId)
     this.assertExecutableTrust(await this.trust.forRelease(release, {platform, hostVersion}))
     // GF-MOD-01: fail closed when the immutable package bytes are absent or no

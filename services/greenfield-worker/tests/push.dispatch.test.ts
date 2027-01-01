@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto'
+import {randomBytes, randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {migrateUp} from '../../greenfield-api/src/database/migrate.js'
@@ -38,8 +38,8 @@ describeLive('push dispatch (live Postgres)', () => {
   const recipient = `push-actor-${suffix}`
   const senderAccount = `push-sender-acct-${suffix}`
   const sender = `push-sender-${suffix}`
-  const goodToken = 'a'.repeat(64)
-  const deadToken = 'b'.repeat(64)
+  const goodToken = randomBytes(32).toString('hex')
+  const deadToken = randomBytes(32).toString('hex')
 
   const adminSendId = randomUUID()
 
@@ -178,7 +178,7 @@ describeLive('push dispatch (live Postgres)', () => {
     } as any).execute()
     if (withDevice) {
       await db.insertInto('push_device_tokens').values({
-        id: randomUUID(), account_id: account, actor_id: actor, token: 'd'.repeat(64), platform: 'ios', environment: 'development',
+        id: randomUUID(), account_id: account, actor_id: actor, token: randomBytes(32).toString('hex'), platform: 'ios', environment: 'development',
         bundle_id: 'digital.modula.app.native', created_at: now, updated_at: now, last_seen_at: now,
       } as any).execute()
     }
@@ -240,6 +240,29 @@ describeLive('push dispatch (live Postgres)', () => {
       expect(sub.disabled_reason).toBe('subscription gone')
     } finally {
       await cleanupWebRecipient(rec)
+    }
+  })
+
+  it('suppresses care muted after enqueue on the worker connection', async () => {
+    const worker = process.env.MODULA_TEST_WORKER_DATABASE_URL
+      ? createDb(process.env.MODULA_TEST_WORKER_DATABASE_URL) : db
+    const id = randomUUID()
+    try {
+      await sql`INSERT INTO push_deliveries
+        (id, recipient_actor_id, category, title, body, data, status, next_attempt_at, created_at, updated_at)
+        VALUES (${id}, ${recipient}, 'moliboo_care', 'Care', 'Check in', '{}', 'queued', NOW(), NOW(), NOW())`.execute(db)
+      await sql`INSERT INTO greenfield_moliboo_presence_state (account_id, quiet_started_at, quiet_until)
+        VALUES (${recipientAccount}, NOW(), NOW() + INTERVAL '1 hour')`.execute(db)
+      const apns = new FakeSender()
+      await runPushPass(worker, apns)
+      const delivery = await db.selectFrom('push_deliveries').select(['status', 'last_error'])
+        .where('id', '=', id).executeTakeFirstOrThrow()
+      expect(delivery).toEqual({status: 'suppressed', last_error: 'care paused'})
+      expect(apns.sent).toHaveLength(0)
+    } finally {
+      if (worker !== db) await worker.destroy()
+      await sql`DELETE FROM greenfield_moliboo_presence_state WHERE account_id = ${recipientAccount}`.execute(db)
+      await db.deleteFrom('push_deliveries').where('id', '=', id).execute()
     }
   })
 

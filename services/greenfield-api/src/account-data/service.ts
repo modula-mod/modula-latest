@@ -217,6 +217,8 @@ export class GreenfieldAccountDataService {
     if (core.state === 'SUCCEEDED') return
     const now = new Date(), actorIds = (await this.db.selectFrom('actors').select('id').where('account_id', '=', accountId).execute()).map(row => row.id)
     await this.db.transaction().execute(async trx => {
+      await trx.deleteFrom('greenfield_locked_spaces').where('account_id', '=', accountId).execute()
+      await trx.deleteFrom('greenfield_gubic_session_markers').where('account_id', '=', accountId).execute()
       if (actorIds.length) {
         await trx.updateTable('posts').set({text: null, deleted_at: now, updated_at: now}).where('author_actor_id', 'in', actorIds).execute()
         await trx.updateTable('profiles').set({display_name: 'Deleted account', bio: '', avatar_url: null, cover_url: null, location_label: null, website_label: null, website_url: null, website_domain: null, deleted_at: now, updated_at: now}).where('actor_id', 'in', actorIds).execute()

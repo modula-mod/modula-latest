@@ -258,6 +258,24 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '207_notification_tray',
       '208_quiet_rules',
       '209_group_topics',
+      '210_moliboo_inventory_scrolls',
+      '211_moliboo_doors_trust_repair',
+      '212_double_opt_in_introductions',
+      '213_distribution_public_identity',
+      '214_moliboo_presence',
+      '215_switching_importers_wants_things',
+      '216_catalogue_delisting',
+      '217_moliboo_genesis_wardrobe',
+      '218_release_diagnostics_compatibility_game_length',
+      '219_safety_review_burst_calming_stop_ladder',
+      '220_review_links_list_progress',
+      '221_creator_surveys_event_changes',
+      '222_identity_media',
+      '223_thoughts',
+      '224_locked_spaces_game_markers',
+      '225_tempo_chat',
+      '226_studio_rn_packages',
+      '227_moliboo_genesis_uniqueness',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -265,7 +283,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('209')
+    expect(version.rows[0]?.value).toBe('227')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -812,6 +830,24 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '207_notification_tray',
       '208_quiet_rules',
       '209_group_topics',
+      '210_moliboo_inventory_scrolls',
+      '211_moliboo_doors_trust_repair',
+      '212_double_opt_in_introductions',
+      '213_distribution_public_identity',
+      '214_moliboo_presence',
+      '215_switching_importers_wants_things',
+      '216_catalogue_delisting',
+      '217_moliboo_genesis_wardrobe',
+      '218_release_diagnostics_compatibility_game_length',
+      '219_safety_review_burst_calming_stop_ladder',
+      '220_review_links_list_progress',
+      '221_creator_surveys_event_changes',
+      '222_identity_media',
+      '223_thoughts',
+      '224_locked_spaces_game_markers',
+      '225_tempo_chat',
+      '226_studio_rn_packages',
+      '227_moliboo_genesis_uniqueness',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -826,7 +862,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('209')
+    expect(version.rows[0]?.value).toBe('227')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

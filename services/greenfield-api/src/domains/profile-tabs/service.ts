@@ -21,6 +21,7 @@ export const MAX_CUSTOM_PROFILE_TABS = 20
 export const BUILTIN_PROFILE_TABS: Array<{builtinKey: ProfileTabBuiltinKey; title: string; icon: string}> = [
   {builtinKey: 'posts', title: 'Posts', icon: 'square.grid.2x2'},
   {builtinKey: 'media', title: 'Media', icon: 'photo'},
+  {builtinKey: 'pictures', title: 'Pictures', icon: 'photo.on.rectangle'},
   {builtinKey: 'video', title: 'Video', icon: 'play.rectangle'},
   {builtinKey: 'modules', title: 'Modules', icon: 'square.grid.3x3'},
   {builtinKey: 'saved', title: 'Saved', icon: 'bookmark'},
@@ -399,7 +400,7 @@ export class ProfileTabsService {
     const max = await this.db.selectFrom('greenfield_profile_tabs')
       .select(sql<number>`coalesce(max(position), -1)::int`.as('position'))
       .where('owner_actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirstOrThrow()
-    // On a fresh profile the built-ins take the canonical positions 0..4;
+    // On a fresh profile the built-ins take the canonical positions 0..5;
     // a built-in restored later appends after the current max.
     const base = existing.length === 0 ? -1 : Number(max.position)
     const now = new Date()

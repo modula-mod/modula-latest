@@ -83,6 +83,7 @@ export const greenfieldEventSchemas: readonly GreenfieldEventSchemaDefinition[] 
   event('follow.created', 'social', 'follow', 'internal', 'safe-idempotent'),
   event('follow.removed', 'social', 'follow', 'internal', 'safe-idempotent'),
   event('message.story-replied', 'messaging', 'conversation-message', 'private', 'safe-idempotent', 'messaging-retention'),
+  event('message.thought-replied', 'messaging', 'conversation-message', 'private', 'safe-idempotent', 'messaging-retention'),
 
   event('community.created', 'communities', 'community', 'internal'),
   event('community.updated', 'communities', 'community', 'internal'),

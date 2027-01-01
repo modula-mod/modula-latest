@@ -17,6 +17,8 @@ export type ApiCapabilities = {
   atprotoPublishing: boolean
   atprotoImport: boolean
   pdsPilot: boolean
+  /** Identity picture/cover history (188). Additive; absent on older servers. */
+  identityMedia?: {enabled: boolean; maxVideoSeconds: number}
 }
 
 export type ApiMetadata = {

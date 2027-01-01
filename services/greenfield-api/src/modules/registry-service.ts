@@ -20,6 +20,7 @@ import {GreenfieldRegistryPresentationService} from './registry-presentation-ser
 import {GreenfieldRegistryTrustService, productProjection, type RegistryTrustOptions} from './registry-trust-service.js'
 import {GreenfieldModuleDependencyResolver} from './dependency-resolver.js'
 import {catalogueLimit, cataloguePage, compareText, decodeCatalogueCursor, isPublicRelease, publicReleaseRank, selectPublicRelease} from './catalogue-truth.js'
+import {delistedCatalogueIds, isCatalogueDelisted, isDelistedCatalogueId} from './catalogue-delisting.js'
 
 export type RegistryListLog = {
   warn(fields: Record<string, unknown>, message: string): void
@@ -47,6 +48,11 @@ export class GreenfieldModuleRegistryService {
       throw moduleError('VALIDATION_FAILED', `productKind must be one of ${GREENFIELD_REGISTRY_PRODUCT_KINDS.join(', ')}, all`)
     }
     const cursor = decodeCatalogueCursor(filters.cursor, 'registry')
+    // Delisting is read once per listing and applied to both halves of
+    // the catalogue: a delisted published product must not list through
+    // its releases, and a delisted placeholder must not list at all.
+    // Gubic and the Product Hub build on this listing, so they inherit it.
+    const delisted = await delistedCatalogueIds(this.db)
     const releases = await this.db
       .selectFrom('greenfield_module_releases')
       .innerJoin('greenfield_module_versions', 'greenfield_module_versions.module_version_id', 'greenfield_module_releases.module_version_id')
@@ -89,6 +95,7 @@ export class GreenfieldModuleRegistryService {
       // Planned products are extension-catalogue placeholders below, not
       // release rows.
       if (!isPublicRelease({releaseState: row.release_state, publishedAt: row.published_at})) continue
+      if (isCatalogueDelisted(delisted, row.module_id)) continue
       const manifest = row.manifest as GreenfieldModuleManifest
       const canonicalId = resolveCanonicalModuleId(row.module_id)
       // MPS is canonical for product identity. The extension-product kind in
@@ -163,6 +170,7 @@ export class GreenfieldModuleRegistryService {
       .$if((filters.productKind ?? 'module') !== 'all', qb => qb.where('kind', '=', filters.productKind ?? 'module'))
       .execute()
     for (const row of placeholders) {
+      if (isCatalogueDelisted(delisted, row.slug) || delisted.has(row.extension_id)) continue
       const manifest = (row.manifest ?? {}) as any
       const moduleId = resolveCanonicalModuleId(manifest.moduleId ?? row.slug)
       const status = (manifest.state === 'planned' ? 'planned' : row.catalogue_status) as GreenfieldRegistryModuleSummary['status']
@@ -245,6 +253,11 @@ export class GreenfieldModuleRegistryService {
 
   async getModule(moduleId: string, trustOptions: RegistryTrustOptions = {}) {
     const canonicalId = resolveCanonicalModuleId(moduleId)
+    // A delisted product is indistinguishable from a missing one on
+    // public reads, whether it has releases or is only a placeholder.
+    if (await isDelistedCatalogueId(this.db, canonicalId)) {
+      throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)
+    }
     // Unpublished work neither shows nor shadows: a pendingReview — or
     // never-published quarantined — stable release must not 404 a product
     // whose published beta is live, and its manifest must never be the one
@@ -462,11 +475,15 @@ export class GreenfieldModuleRegistryService {
 
   /** Public versions: published release history only (see catalogue-truth.ts). */
   async listPublicVersions(moduleId: string): Promise<GreenfieldModuleReleaseRecord[]> {
+    if (await isDelistedCatalogueId(this.db, moduleId)) return []
     return (await this.listVersions(moduleId)).filter(item => isPublicRelease(item))
   }
 
   /** Public version detail. An unpublished version is indistinguishable from a missing one. */
   async getPublicVersionDetail(moduleId: string, version: string, trustOptions: RegistryTrustOptions = {}) {
+    if (await isDelistedCatalogueId(this.db, moduleId)) {
+      throw moduleError('NOT_FOUND', `Module release ${moduleId}@${version} not found`)
+    }
     const release = await this.getVersion(moduleId, version)
     if (!isPublicRelease(release)) {
       throw moduleError('NOT_FOUND', `Module release ${moduleId}@${version} not found`)
