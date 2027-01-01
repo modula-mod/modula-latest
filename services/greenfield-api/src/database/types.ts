@@ -825,6 +825,13 @@ export interface Database {
     priority_scope: string | null
     digest_due_at: Date | null
     digest_bundled_at: Date | null
+    dismissed_at: Generated<Date | null>
+    snoozed_until: Generated<Date | null>
+  }
+  notification_tray_preferences: {
+    recipient_actor_id: string
+    history_enabled: boolean
+    updated_at: Date
   }
   push_device_tokens: {
     id: string
@@ -1366,6 +1373,8 @@ export interface Database {
   greenfield_topic_feeds: {slug: string; title: string; description: string; icon: string | null; kind: 'hashtag' | 'local'; tags: string[]; sort_order: number; enabled: boolean; created_at: Generated<Date>; updated_at: Generated<Date>; deleted_at: Date | null}
   greenfield_hashtag_follows: {account_id: string; tag: string; created_at: Generated<Date>}
   greenfield_algorithm_topic_controls: {account_id: string; tag: string; preference: 'more' | 'less' | 'muted'; updated_at: Generated<Date>}
+  greenfield_topic_rests: {account_id: string; tag: string; rests_until: Date; created_at: Generated<Date>; updated_at: Generated<Date>}
+  greenfield_author_content_quiet: {viewer_actor_id: string; author_actor_id: string; content_type: 'reposts'; created_at: Generated<Date>}
   greenfield_starter_packs: {id: string; owner_account_id: string; title: string; description: string; icon: string | null; created_at: Date; updated_at: Date}
   greenfield_starter_pack_members: {pack_id: string; member_actor_id: string; position: number}
   greenfield_starter_pack_feeds: {pack_id: string; feed_id: string; position: number}
@@ -1571,7 +1580,7 @@ export interface Database {
   greenfield_identity_transfers: {transfer_id: string; actor_id: string; from_account_id: string; to_account_id: string; state: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired'; summary: unknown; moved_summary: unknown; expires_at: Date; created_at: Date; updated_at: Date; completed_at: Date | null}
   greenfield_badge_definitions: {badge_id: string; label: string; icon: string; kind: 'granted' | 'earned'; criteria: unknown; description: string; active: boolean; created_at: Date; updated_at: Date}
   greenfield_identity_badges: {badge_row_id: string; subject_actor_id: string; badge_id: string; state: 'active' | 'revoked'; source: 'grant' | 'earned'; basis_actor_id: string | null; granted_by_account_id: string | null; evidence: unknown; awarded_at: Date; revoked_at: Date | null; revoke_reason: string | null; revision: number; created_at: Date; updated_at: Date}
-  greenfield_pages: {actor_id: string; category: 'company' | 'brand' | 'publication' | 'community' | 'creator'; about: string | null; links: unknown; created_at: Date; updated_at: Date}
+  greenfield_pages: {actor_id: string; category: 'company' | 'brand' | 'publication' | 'community' | 'creator'; about: string | null; links: unknown; hours: unknown; away_message: string | null; created_at: Date; updated_at: Date}
   greenfield_page_roles: {page_actor_id: string; person_actor_id: string; role: 'admin' | 'editor'; granted_by_account_id: string; created_at: Date}
   greenfield_page_affiliations: {affiliation_id: string; page_actor_id: string; person_actor_id: string; title: string; state: 'invited' | 'active' | 'declined' | 'revoked'; invited_by: 'page' | 'person'; person_hidden: boolean; page_hidden: boolean; created_at: Date; updated_at: Date; accepted_at: Date | null}
   greenfield_developer_agreements: {agreement_id: string; version: string; document_hash: string; effective_at: Date; superseded_at: Date | null; created_at: Date}
@@ -1619,7 +1628,10 @@ export interface Database {
     disappearing_ttl_seconds: Generated<number | null>
     theme: Generated<string | null>
     encryption: Generated<'plaintext' | 'e2ee'>
+    topics_enabled: Generated<boolean>
   }
+  greenfield_conversation_topics: {topic_id: string; conversation_id: string; name: string; icon: string | null; pinned_at: Generated<Date | null>; closed_at: Generated<Date | null>; created_by_actor_id: string; created_at: Generated<Date>; updated_at: Generated<Date>}
+  greenfield_conversation_topic_state: {conversation_id: string; topic_id: string | null; actor_id: string; last_read_at: Date | null; notify_level: 'all' | 'mentions' | 'none' | null; updated_at: Generated<Date>}
   greenfield_conversation_members: {
     conversation_id: string
     actor_id: string
@@ -1634,7 +1646,7 @@ export interface Database {
     added_by_actor_id: Generated<string | null>
     marked_unread_at: Generated<Date | null>
     pinned_at: Generated<Date | null>
-    notify_level: Generated<'all' | 'mentions' | 'none'>
+    notify_level: Generated<'all' | 'mentions' | 'generic' | 'none'>
     inmail_folder: Generated<string>
     inmail_category: Generated<'primary' | 'social' | 'promotions' | 'updates' | 'forums' | null>
     inmail_important: Generated<boolean>
@@ -1715,6 +1727,7 @@ export interface Database {
     forwarded_from_actor_id: Generated<string | null>
     forwarded_from_sent_at: Generated<Date | null>
     expires_at: Generated<Date | null>
+    topic_id: Generated<string | null>
   }
   greenfield_message_pins: {conversation_id: string; message_id: string; pinned_by_actor_id: string; pinned_at: Generated<Date>}
   greenfield_saved_messages: {actor_id: string; message_id: string; conversation_id: string; saved_at: Generated<Date>}
@@ -2112,6 +2125,8 @@ export interface Database {
     option_id: string
     position: number
     text: string
+    image_attachment_id: string | null
+    image_alt_text: string | null
   }
   greenfield_post_poll_votes: {
     poll_id: string
@@ -2380,6 +2395,18 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_article_reading_progress: {
+    reader_actor_id: string
+    post_id: string
+    furthest_progress: number
+    furthest_block_index: number
+    block_count: number
+    finished: boolean
+    finished_at: Date | null
+    reading_seconds: number
+    created_at: Date
+    updated_at: Date
+  }
   greenfield_article_views: {
     view_id: string
     post_id: string
@@ -2407,6 +2434,15 @@ export interface Database {
     post_id: string
     position: number
     created_at: Date
+  }
+  greenfield_article_co_authors: {
+    post_id: string
+    co_author_actor_id: string
+    invited_by_actor_id: string
+    status: 'invited' | 'accepted' | 'declined'
+    created_at: Date
+    updated_at: Date
+    responded_at: Date | null
   }
   greenfield_saved_collections: {
     collection_id: string

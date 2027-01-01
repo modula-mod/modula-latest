@@ -1,3 +1,4 @@
+import {MessagingService} from '../src/domains/messaging/service.js'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
@@ -90,7 +91,7 @@ describeIfDb('Messaging features 4', () => {
       disappearingMessages: {enabled: true, ttlOptionsSeconds: [3600, 86400, 604800, 7776000]},
       chatFolders: {enabled: true, maxFolders: 20, maxChatsPerFolder: 200},
       chatPins: {enabled: true, max: 10},
-      notificationLevels: {enabled: true, levels: ['all', 'mentions', 'none']},
+      notificationLevels: {enabled: true, levels: ['all', 'mentions', 'generic', 'none']},
       quickReplies: {enabled: true, max: 50},
       forwarding: {enabled: true, maxTargets: 5, kinds: ['text']},
       chatThemes: {enabled: true},
@@ -526,6 +527,71 @@ describeIfDb('Messaging features 4', () => {
   })
 
   // ---- helpers -----------------------------------------------------------------
+
+  it('scopes topic reads, messages and delivery choices through on, off and back on', async () => {
+    const [owner, member, outsider] = [await user('tgo'), await user('tgm'), await user('tgn')]
+    await follow(member, owner)
+    const group = (await authed(owner.accessToken, 'POST', '/v1/groups', {title: 'Plans', handles: [member.handle]})).json().data.conversation
+    const base = `/v1/conversations/${group.id}`
+    const topics = base + '/topics'
+    const toggle = (enabled: boolean) => authed(owner.accessToken, 'PUT', topics, {enabled})
+    const level = (topicId: string | null, notificationLevel: string) =>
+      authed(member.accessToken, 'PUT', topics + '/notifications', {topicId, notificationLevel})
+    const state = async () => (await authed(member.accessToken, 'GET', topics)).json().data.topics
+    expect((await authed(outsider.accessToken, 'GET', topics)).statusCode).toBe(404)
+    expect((await authed(member.accessToken, 'PUT', topics, {enabled: true})).statusCode).toBe(403)
+    expect((await toggle(true)).statusCode).toBe(200)
+    const created = await authed(owner.accessToken, 'POST', topics, {name: 'Food', icon: '   '})
+    expect(created.statusCode, created.body).toBe(201)
+    const topicId = created.json().data.topic.id
+    expect(created.json().data.topic.icon).toBeNull()
+    expect((await authed(owner.accessToken, 'POST', topics, {name: 'FOOD'})).statusCode).toBe(409)
+    const post = async (text: string, id: string | null) => {
+      const res = await authed(owner.accessToken, 'POST', base + '/messages', {text, topicId: id})
+      expect(res.statusCode, res.body).toBe(201)
+      return res.json().data.message
+    }
+    const general = await post('General news', null)
+    const message = await post('Menu', topicId)
+    expect(message.topicId).toBe(topicId)
+    const filtered = await authed(member.accessToken, 'GET', base + '/messages?topicId=' + topicId)
+    expect(filtered.json().data.items.map((row: any) => row.id)).toEqual([message.id])
+    expect(await state()).toContainEqual(expect.objectContaining({id: topicId, unreadCount: 1}))
+    expect((await authed(member.accessToken, 'POST', topics + '/read', {topicId})).statusCode).toBe(200)
+    expect(await state()).toContainEqual(expect.objectContaining({id: topicId, unreadCount: 0}))
+    expect((await level(null, 'none')).statusCode).toBe(200)
+    expect((await level(topicId, 'all')).statusCode).toBe(200)
+    const service = new MessagingService(db)
+    const plan = (msg: typeof message) => service.pushPlan(group.id, owner.actorId, msg)
+    expect(await plan(general)).toHaveLength(0)
+    expect(await plan(message)).toHaveLength(1)
+    expect((await authed(member.accessToken, 'POST', base + '/notifications', {level: 'generic'})).statusCode).toBe(200)
+    expect(await plan(message)).toMatchObject([{title: 'Modula', body: 'New message', generic: true, mention: false}])
+    expect((await toggle(false)).statusCode).toBe(200)
+    expect(await plan(general)).toHaveLength(1)
+    expect((await level(null, 'all')).statusCode).toBe(409)
+    expect((await authed(member.accessToken, 'POST', topics + '/read', {topicId})).statusCode).toBe(409)
+    expect((await toggle(true)).statusCode).toBe(200)
+    expect(await plan(general)).toHaveLength(0)
+    expect(await state()).toContainEqual(expect.objectContaining({id: topicId, notificationLevel: 'all'}))
+    expect(await state()).toContainEqual(expect.objectContaining({id: null, notificationLevel: 'none'}))
+    const other = (await authed(owner.accessToken, 'POST', '/v1/groups', {title: 'Other', handles: [member.handle]})).json().data.conversation
+    const otherBase = `/v1/conversations/${other.id}`
+    expect((await authed(owner.accessToken, 'PUT', otherBase + '/topics', {enabled: true})).statusCode).toBe(200)
+    expect((await authed(owner.accessToken, 'POST', otherBase + '/messages', {text: 'out of scope', topicId})).statusCode).toBe(404)
+    await expect(db.updateTable('greenfield_conversation_messages')
+      .set({conversation_id: other.id}).where('message_id', '=', message.id).execute()).rejects.toMatchObject({code: '23503'})
+    // Leave one slot, then race two real creates against the per-group cap.
+    const now = new Date()
+    await db.insertInto('greenfield_conversation_topics').values(Array.from({length: 48}, (_, index) => ({
+      topic_id: group.id + '-' + index, conversation_id: group.id, name: 'Existing ' + index,
+      icon: null, closed_at: null, pinned_at: null, created_by_actor_id: owner.actorId, created_at: now, updated_at: now,
+    }))).execute()
+    const attempts = await Promise.all(['One', 'Two'].map(name => authed(owner.accessToken, 'POST', topics, {name})))
+    expect(attempts.map(r => r.statusCode).sort()).toEqual([201, 409])
+    expect(await state()).toHaveLength(51) // General plus 50 named topics.
+
+  })
 
   async function dm(prefix: string) {
     const [a, b] = [await user(`${prefix}a`), await user(`${prefix}b`)]

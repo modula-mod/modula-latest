@@ -20,6 +20,8 @@ import {FeedService} from '../src/domains/feeds/service.js'
 // tab UUIDs and wall-clock times of materialised built-in tabs (their key, title, icon, position, hidden
 // flag, version and target are still asserted). Set COUNCIL_GOLDEN_OUT to
 // recapture; normal runs compare against the committed golden.
+// #671 adds coAuthors to both article views. Neither fixture has
+// accepted co-authors. The only two changes are empty byline arrays.
 // 2026-12-15 merge train: find 196 intentionally adds the badge claim
 // record (description, awardedAt, issuerLabel, status, expiresAt) to
 // every badge DTO, so the golden badge objects were updated with exactly

@@ -1,7 +1,7 @@
 # Extension skill — digital DNA
 
 Machine-readable capability declaration for GAIA, AKI, and the AGI Governor.
-Companion to `manifest.json` (Forge codegen, template pin v8).
+Companion to `manifest.json` (Forge codegen, template pin v9).
 
 > Forge codegen consumes this template: the generator records the template
 > commit pin on every draft, and a pin change forces regeneration before the

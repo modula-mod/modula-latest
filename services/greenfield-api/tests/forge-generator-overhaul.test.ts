@@ -1,5 +1,5 @@
 /**
- * Forge generator overhaul (v8) — module surfaces and the panel fixes.
+ * Forge generator overhaul (v9) — module surfaces and the panel fixes.
  *
  * Pure, no DB. Surfaces: a module draft declares profile tabs, widgets,
  * board surfaces and composer panels, they survive into the Standard
@@ -67,7 +67,7 @@ const SURFACES = {
   }],
 }
 
-describe('v8 module surfaces', () => {
+describe('v9 module surfaces', () => {
   it('declares tabs, widgets, board surfaces and composer panels into the live manifest', () => {
     const {generated} = roundTrip(moduleDraft(SURFACES))
     const contributions = generated.manifest.contributions as Record<string, Array<Record<string, unknown>>>
@@ -83,7 +83,7 @@ describe('v8 module surfaces', () => {
       capabilities: ['composer.insertText'],
     })
     expect(generated.templatePin).toBe(FORGE_TEMPLATE_PIN)
-    expect(FORGE_TEMPLATE_PIN.startsWith('v8:')).toBe(true)
+    expect(FORGE_TEMPLATE_PIN.startsWith('v9:')).toBe(true)
   })
 
   it('a draft with no surfaces emits none, and empty lists change nothing', () => {
@@ -193,7 +193,7 @@ function showNumberOf(source: string): (value: number, digits?: number) => strin
   return runInContext(`${js}\nshowNumber`, createContext({})) as (value: number, digits?: number) => string
 }
 
-describe('v8 panel fixes', () => {
+describe('v9 panel fixes', () => {
   it('the calculator parses, never evaluates text as code, and honours its operations', () => {
     const source = sourceOf(panelDraft({
       utility: {kind: 'calculator', spec: {operations: ['add', 'subtract', 'multiply', 'divide', 'percent', 'sqrt', 'power', 'memory']}},

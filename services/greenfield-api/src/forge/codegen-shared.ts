@@ -33,17 +33,6 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * third-party ad SDK scan) together with the P9 effects contribution
  * group. The merged scaffold differs from both v6 lineages, so the pin
  * bumps again: v6 drafts of either lineage stale once and regenerate.
- * v8: generator overhaul. A module draft may declare surfaces
- * (profileTabs / widgets / boardSurfaces / composerPanels, the live
- * Standard 2.1.0 contribution groups it could never reach before), and
- * the generated panel source is fixed where it was wrong: the calculator
- * no longer evaluates through Function(), the converter covers every
- * unit the draft parser allows (temperature included, whose keys never
- * matched), the timer honours its stopwatch, scratchpad fields are
- * controlled and actually saved, and every panel carries accessibility
- * roles, labels, empty states and 44pt targets. Panel bytes change, so
- * v7 drafts stale once and regenerate; a module draft with no surfaces
- * generates the bytes it always had.
  * v8: Forge cross-links emit the link form the native route parser
  * actually accepts (find 187). v7 emitted modula://<contribution-id>
  * <route>, whose host matched no parser case, plus a context query the
@@ -51,8 +40,11 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * leaves context placeholders as declared metadata beside the link.
  * Package bytes and hashes change for every draft with links, so v7
  * drafts stale once and regenerate, re-validate and re-submit.
+ * v9: support optional module surfaces and regenerate accessible panels.
+ * v8 drafts must be regenerated to bind the updated panel and plugin
+ * bytes. Preserve native module links and the v8 route grammar.
  */
-export const FORGE_TEMPLATE_PIN = `v8:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v9:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'

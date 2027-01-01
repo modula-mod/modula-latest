@@ -3,7 +3,7 @@
   "findings": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 247,
+      "line": 253,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -759,7 +759,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/messaging/features4.ts",
-      "line": 121,
+      "line": 122,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
@@ -1158,14 +1158,14 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 223,
+      "line": 215,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* slash, percent-encoding or {placeholder} segment can pass that"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 283,
+      "line": 275,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"
@@ -4534,7 +4534,7 @@
   "productionReview": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 247,
+      "line": 253,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -5290,7 +5290,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/messaging/features4.ts",
-      "line": 121,
+      "line": 122,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
@@ -5689,14 +5689,14 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 223,
+      "line": 215,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* slash, percent-encoding or {placeholder} segment can pass that"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen-shared.ts",
-      "line": 283,
+      "line": 275,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"

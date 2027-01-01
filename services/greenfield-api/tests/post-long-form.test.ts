@@ -167,7 +167,7 @@ describeIfDb('Posts P12 long-form posts', () => {
 
   it('applies migration 156 (tip 198) and creates greenfield_post_articles', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('202')
+    expect(version.value).toBe('209')
     const table = await db.selectFrom('greenfield_post_articles').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })
@@ -544,6 +544,21 @@ describeIfDb('Posts P12 long-form posts', () => {
       feed: 'forYou',
       idempotencyKey: `s3kind-${suffix}-${randomUUID()}`,
     })
+    // Drafts and scheduled posts must check video ownership and media kind
+    // before saving, just as direct publication does.
+    for (const route of ['/v1/me/drafts', '/v1/me/scheduled-posts']) {
+      const saveVideo = (attachmentId: string) => authed(author, 'POST', route, {
+        text: '',
+        article: withBlock({type: 'video', attachmentId}).article,
+        ...(route.endsWith('scheduled-posts') ? {publishAt: new Date(Date.now() + 3600000).toISOString()} : {}),
+      })
+      const foreign = await saveVideo(otherVideoId)
+      expect(foreign.statusCode, foreign.body).toBe(403)
+      const wrongKind = await saveVideo(imageId)
+      expect(wrongKind.statusCode, wrongKind.body).toBe(400)
+      const accepted = await saveVideo(await uploadReadyVideo(author))
+      expect(accepted.statusCode, accepted.body).toBe(201)
+    }
     // A video block cannot bind an image attachment, and vice versa.
     const videoWithImage = await authed(author, 'POST', '/v1/posts', withBlock({type: 'video', attachmentId: imageId}))
     expect(videoWithImage.statusCode, videoWithImage.body).toBe(400)

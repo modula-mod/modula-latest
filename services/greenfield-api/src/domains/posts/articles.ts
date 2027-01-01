@@ -15,6 +15,7 @@ import {
   type NormalizedArticleInput,
 } from './article-content.js'
 import {normalizeArticleTags} from './article-tags.js'
+import {ArticleCoAuthorService} from './co-authors.js'
 import {PostRepository} from './repository.js'
 import {ArticleSeriesService} from './series.js'
 import type {PostWriteContext} from './writes.js'
@@ -38,8 +39,11 @@ function domainError(code: string, message: string): Error & {code: string} {
 /**
  * Post articles (P12, migration 156). The article itself is created
  * inline with its post (POST /v1/posts with `article`); this service
- * owns the read and the author-only update. Creation inserts from the
- * post write service, inside the same transaction, via persistArticle.
+ * owns the read and the update. Since A-S6 (migration 204) the update
+ * is open to the author and to ACCEPTED co-authors; publishing,
+ * audience changes and deletion remain owner-only. Creation inserts
+ * from the post write service, inside the same transaction, via
+ * persistArticle.
  *
  * An article edit updates the article row AND posts.text (the derived
  * plain-text body) in one transaction, bumps both versions, and publishes
@@ -54,6 +58,7 @@ function domainError(code: string, message: string): Error & {code: string} {
 export class PostArticleService {
   private readonly posts: PostRepository
   private readonly series: ArticleSeriesService
+  private readonly coAuthors: ArticleCoAuthorService
   private readonly publicApiUrl: string
 
   constructor(
@@ -62,6 +67,7 @@ export class PostArticleService {
   ) {
     this.posts = new PostRepository(db, config.publicApiUrl)
     this.series = new ArticleSeriesService(db, config)
+    this.coAuthors = new ArticleCoAuthorService(db)
     this.publicApiUrl = config.publicApiUrl
   }
 
@@ -181,11 +187,18 @@ export class PostArticleService {
       .where('deleted_at', 'is', null)
       .executeTakeFirst()
     if (!post) throw domainError('NOT_FOUND', 'Post not found')
-    if (post.author_actor_id !== actorId) {
-      throw domainError('FORBIDDEN', 'Only the post author can edit its article')
-    }
     if (post.kind !== 'article') {
       throw domainError('VALIDATION_FAILED', 'Only article posts carry an article')
+    }
+    // A-S6 co-authoring: the author and ACCEPTED co-authors may edit the
+    // article content. Publishing, audience changes and deletion stay
+    // owner-only in PostWriteService — co-authorship grants no access
+    // to those paths.
+    if (post.author_actor_id !== actorId && !(await this.coAuthors.isAcceptedCoAuthor(postId, actorId))) {
+      throw domainError('FORBIDDEN', 'Only the post author or an accepted co-author can edit its article')
+    }
+    if (post.author_actor_id !== actorId && !(await this.posts.getById(postId, actorId))) {
+      throw domainError('NOT_FOUND', 'Post article not found')
     }
     const row = await this.db
       .selectFrom('greenfield_post_articles')
@@ -234,6 +247,12 @@ export class PostArticleService {
         .flatMap(block => (block.attachmentId ? [block.attachmentId] : [])),
     ])
     await this.db.transaction().execute(async trx => {
+      if (post.author_actor_id !== actorId) {
+        const accepted = await trx.selectFrom('greenfield_article_co_authors').select('post_id')
+          .where('post_id', '=', postId).where('co_author_actor_id', '=', actorId)
+          .where('status', '=', 'accepted').forShare().executeTakeFirst()
+        if (!accepted) throw domainError('FORBIDDEN', 'Co-author access ended')
+      }
       await assertArticleAttachments(trx, normalized.imageAttachmentIds, accountId, 'image', alreadyAttached)
       await assertArticleAttachments(trx, normalized.videoAttachmentIds, accountId, 'video', alreadyAttached)
       await markArticleAttachmentsAttached(trx, normalized.imageAttachmentIds, accountId, now)
@@ -352,6 +371,7 @@ export class PostArticleService {
     const embedById = new Map(embeds.map(embed => [embed.postId, embed]))
     return {
       postId: row.post_id,
+      coAuthors: await this.coAuthors.acceptedByline(row.post_id),
       title: row.title,
       ...(row.subtitle ? {subtitle: row.subtitle} : {}),
       headerImageUrl,
@@ -455,7 +475,11 @@ export async function assertArticleAttachments(
     throw domainError('VALIDATION_FAILED', `One or more article ${noun} are unavailable`)
   }
   for (const row of rows) {
-    if (row.owner_account_id !== accountId) throw domainError('FORBIDDEN', 'Cross-account attachment binding denied')
+    // A collaborator may keep an already bound attachment from this exact
+    // article. Every new binding still requires the editor's own media.
+    if (row.owner_account_id !== accountId && !(row.attached_at && alreadyAttachedIds.has(row.attachment_id))) {
+      throw domainError('FORBIDDEN', 'Cross-account attachment binding denied')
+    }
     if (row.kind !== kind) throw domainError('VALIDATION_FAILED', `Article ${noun} must be ${noun}`)
     if (row.status !== 'ready') throw domainError('CONFLICT', 'Attachment is not ready for publication')
     if (row.attached_at && !alreadyAttachedIds.has(row.attachment_id)) {

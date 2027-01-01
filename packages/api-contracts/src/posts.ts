@@ -238,12 +238,29 @@ export type TightenReplyPermissionInput = {
   replyPermission: PostReplyPermission
 }
 
+export type PostPollOptionImageDto = {
+  attachmentId: string
+  url: string
+  altText: string
+}
+
 export type PostPollOptionDto = {
   id: string
   position: number
   text: string
   voteCount: number | null
+  /** Choice image (find 405); null/absent on text-only choices. */
+  image?: PostPollOptionImageDto | null
 }
+
+/**
+ * Poll choice on create (find 405). The plain string is the original
+ * shape and keeps working; the object adds at most one image, which
+ * requires 1-500 characters of alt text.
+ */
+export type PostPollOptionCreateInput =
+  | string
+  | {text: string; imageAttachmentId?: string | null; imageAltText?: string | null}
 
 export type PostPollResultsVisibility = 'always' | 'afterVote' | 'afterClose'
 
@@ -402,6 +419,13 @@ export type PostArticleSummaryDto = {
   excerpt: string
   readingTimeMinutes: number
   wordCount: number
+  /**
+   * A-S6 co-authoring (migration 204): the article byline — ACCEPTED
+   * co-authors only, in acceptance order. Pending (invited) and declined
+   * invitees never appear here. Empty when the article has no accepted
+   * co-authors; the post author is `SocialPostDto.author`, not an entry.
+   */
+  coAuthors: ArticleAuthorIdentityDto[]
   /** A-S2: the article's author-supplied tags (normalised). Always present on article posts, empty when the author set none. */
   tags: string[]
   /**
@@ -529,4 +553,114 @@ export type PostArticlePatchInput = {
   body?: ArticleBlock[]
   /** A-S2: replace the article's tags (normalised like create). Pass an empty array to clear them; omit to leave them unchanged. */
   tags?: string[]
+}
+
+/**
+ * Article reading progress (A-S5, migration 203). This reverses the
+ * finds 425/426 decision not to record reading progress, on Andrei's
+ * explicit instruction of 2026-12-25. Signed-in readers only: there is
+ * no anonymous progress. A reader can only ever write or read back
+ * their OWN progress; authors see aggregates only, never per-reader
+ * rows.
+ */
+export type ArticleReadingProgressInput = {
+  /** Furthest progress reached in the article, 0..1. */
+  progress: number
+  /** Furthest block index reached (0-based). Optional; progress alone is enough. */
+  furthestBlockIndex?: number
+  /** Reading time to add, in whole seconds (0..3600 per report). */
+  readingTimeDeltaSeconds?: number
+}
+
+export type ArticleReadingProgressDto = {
+  postId: string
+  /** Furthest progress reached, 0..1. Only ever moves forward. */
+  progress: number
+  furthestBlockIndex: number
+  /** Block count of the article body as stored server-side. */
+  blockCount: number
+  /** Finished = progress >= 0.95, or the final block was reached. */
+  finished: boolean
+  /** First time the read became finished; null until then. */
+  finishedAt: string | null
+  /** Accumulated reading time in seconds. */
+  readingSeconds: number
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * Author-only reading stats for one article. Aggregates only: counts,
+ * a rate and averages over all readers. No reader identity, no
+ * per-reader row, ever. The author's own reads are excluded.
+ */
+export type ArticleReadingStatsDto = {
+  postId: string
+  uniqueReaders: number
+  readsFinished: number
+  /** readsFinished / uniqueReaders; 0 when there are no readers. */
+  finishRate: number
+  averageFurthestProgress: number
+  averageReadingSeconds: number
+  totalReadingSeconds: number
+  /** Earliest recorded progress for this article; null until the first read. */
+  progressTrackingSince: string | null
+}
+
+/** Author-only reading stats across all of the author's articles. */
+export type AuthorArticleReadingStatsDto = {
+  articles: ArticleReadingStatsDto[]
+  totals: {
+    /** Distinct readers across all of the author's articles. */
+    uniqueReaders: number
+    readsFinished: number
+    /** Fraction of distinct readers who finished at least one article. */
+    finishRate: number
+    averageFurthestProgress: number
+    averageReadingSeconds: number
+    totalReadingSeconds: number
+  }
+}
+
+/**
+ * Article co-authoring (A-S6, migration 204). The compact identity shape
+ * used wherever an article names a person other than the post author —
+ * the same fields the parent-post preview uses for its author (profile
+ * id is deliberately absent: authorship in this codebase is keyed on the
+ * actor id, so `actorId` is the identifier).
+ */
+export type ArticleAuthorIdentityDto = {
+  actorId: string
+  handle: string
+  displayName: string
+  avatarUrl?: string
+}
+
+export type ArticleCoAuthorStatus = 'invited' | 'accepted' | 'declined'
+
+/**
+ * One co-author row as the owner and the participants see it (the
+ * management list). The public byline is the accepted-only projection of
+ * this shape onto ArticleAuthorIdentityDto.
+ */
+export type ArticleCoAuthorDto = ArticleAuthorIdentityDto & {
+  postId: string
+  status: ArticleCoAuthorStatus
+  invitedByActorId: string
+  invitedAt: string
+  /** When the invitee accepted or declined; null while invited. */
+  respondedAt: string | null
+}
+
+/** Invite a co-author by handle — the codebase's public identity key. */
+export type InviteArticleCoAuthorInput = {
+  handle: string
+}
+
+/** One pending invitation as the invitee sees it (GET /v1/me/article-co-author-invitations). */
+export type ArticleCoAuthorInvitationDto = {
+  postId: string
+  articleTitle: string
+  owner: ArticleAuthorIdentityDto
+  invitedAt: string
 }

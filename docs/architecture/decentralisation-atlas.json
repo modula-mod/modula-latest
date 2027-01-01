@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "dc5e86a7cb5c1c9dd34b30a31acb775e87639796",
-    "migrationTip": "202_community_rules_search_feedback_declared_labels",
-    "migrationCount": 202,
+    "migrationsTreeSha": "99d67ea38bc1dde5ddf7f618f7e03c79e8caefa6",
+    "migrationTip": "209_group_topics",
+    "migrationCount": 209,
     "counts": {
-      "tables": 616,
+      "tables": 623,
       "byPrivacy": {
         "public": 110,
-        "account-private": 303,
+        "account-private": 310,
         "secret": 32,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 169,
+        "replicable": 172,
         "metadata-only": 94,
-        "non-replicable": 353
+        "non-replicable": 357
       },
       "byWriter": {
-        "greenfield-api": 480,
+        "greenfield-api": 487,
         "greenfield-worker": 27,
         "api+worker": 70,
         "system": 39
@@ -37,21 +37,21 @@
         "connections": 8,
         "data-platform": 8,
         "developer": 19,
-        "discovery": 7,
+        "discovery": 8,
         "gubic": 11,
         "intelligence": 48,
         "live": 11,
         "mail": 11,
         "media": 4,
-        "messaging": 26,
+        "messaging": 28,
         "modules": 99,
         "moliboo": 33,
         "newsroom": 3,
-        "notifications": 12,
+        "notifications": 13,
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 114,
+        "social": 117,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -1070,6 +1070,32 @@
       "notes": "Preferences move with the account."
     },
     {
+      "table": "greenfield_article_co_authors",
+      "introducedIn": "204_article_co_authors.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-article-co-authors",
+      "classificationSource": "rule",
+      "notes": "Article invitations and edit authority remain local. Only accepted bylines appear with a readable post."
+    },
+    {
+      "table": "greenfield_article_reading_progress",
+      "introducedIn": "203_article_reading_progress.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-article-reading-progress",
+      "classificationSource": "rule",
+      "notes": "Article reading-progress rows (migration 203, Articles A-S5): one row per reader/article holding furthest progress, furthest block reached and accumulated reading seconds. A reader reads back only their own row (for resume); authors see aggregates only, never per-reader rows. The rows describe the reader behaviour, not the content owner data, so they move with neither account: the on-device reading position (native ArticleReadingStore) is the fallback and the destination recomputes from new client reports (same reasoning as R-article-views)."
+    },
+    {
       "table": "greenfield_article_series",
       "introducedIn": "197_article_tags_series.sql",
       "source": "migration",
@@ -1264,6 +1290,19 @@
       "classificationRule": "R-authentication-methods",
       "classificationSource": "override",
       "notes": "Method metadata only; secrets live in the credential tables."
+    },
+    {
+      "table": "greenfield_author_content_quiet",
+      "introducedIn": "208_quiet_rules.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-author-content-quiet",
+      "classificationSource": "rule",
+      "notes": "Reposts-only quiet rules move with the account, like mutes."
     },
     {
       "table": "greenfield_backup_acl_reconciliation",
@@ -2094,6 +2133,32 @@
       "source": "migration",
       "owner": "messaging",
       "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-conversations",
+      "classificationSource": "rule",
+      "notes": "Private messages incl. In-Mail threads. V2 explicit-separate-approval only; never auto-transfer."
+    },
+    {
+      "table": "greenfield_conversation_topic_state",
+      "introducedIn": "209_group_topics.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-conversations",
+      "classificationSource": "rule",
+      "notes": "Private messages incl. In-Mail threads. V2 explicit-separate-approval only; never auto-transfer."
+    },
+    {
+      "table": "greenfield_conversation_topics",
+      "introducedIn": "209_group_topics.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
       "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "non-replicable",
@@ -6597,6 +6662,19 @@
       "notes": "Curated topic feeds (P10): STEM/Local — server-curated public feed definitions."
     },
     {
+      "table": "greenfield_topic_rests",
+      "introducedIn": "208_quiet_rules.sql",
+      "source": "migration",
+      "owner": "discovery",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-topic-rests",
+      "classificationSource": "rule",
+      "notes": "24-hour topic rests move with the account; expiry travels with the row."
+    },
+    {
       "table": "greenfield_totp_credentials",
       "introducedIn": "031_phase7i_f5_auth_domain.sql",
       "source": "migration",
@@ -7608,6 +7686,19 @@
       "replication": "metadata-only",
       "classificationRule": "R-notification-rules",
       "classificationSource": "rule"
+    },
+    {
+      "table": "notification_tray_preferences",
+      "introducedIn": "207_notification_tray.sql",
+      "source": "migration",
+      "owner": "notifications",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-notification-tray-prefs",
+      "classificationSource": "rule",
+      "notes": "Whether cleared notifications are kept briefly; the rows themselves stay non-replicable."
     },
     {
       "table": "notifications",

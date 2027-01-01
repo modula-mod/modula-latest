@@ -19,6 +19,7 @@ import {
   type MessageDto,
 } from '../domains/messaging/service.js'
 import {enqueuePush} from '../domains/push/service.js'
+import {messagePushDelivery} from '../domains/messaging/push-copy.js'
 import {AttachmentPolicy} from '../domains/attachments/policy.js'
 import {E2EE_MEDIA_MAX_ATTACHMENTS, E2EE_MEDIA_MAX_BLOB_BYTES} from '../domains/e2ee/service.js'
 import {requireCapability} from '../security/auth-context.js'
@@ -202,9 +203,9 @@ export async function registerMessagingRoutes(
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     const {id} = request.params as {id: string}
-    const q = request.query as {cursor?: string; limit?: string}
+    const q = request.query as {cursor?: string; limit?: string; topicId?: string}
     try {
-      return reply.send(successEnvelope(await messaging.listMessages(auth.actorId, id, q.cursor, q.limit), request.id))
+      return reply.send(successEnvelope(await messaging.listMessages(auth.actorId, id, q.cursor, q.limit, q.topicId), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to load messages')
     }
@@ -214,7 +215,7 @@ export async function registerMessagingRoutes(
     const auth = requireCapability(request, reply, 'post:engage')
     if (!auth) return
     const {id} = request.params as {id: string}
-    const body = (request.body ?? {}) as {text?: unknown; replyToMessageId?: unknown; clientMessageId?: unknown; kind?: unknown; attachments?: unknown}
+    const body = (request.body ?? {}) as {text?: unknown; replyToMessageId?: unknown; clientMessageId?: unknown; kind?: unknown; attachments?: unknown; topicId?: unknown}
     try {
       const result = await messaging.sendDetailed(auth.actorId, id, body, {accountId: auth.accountId, mediaEnabled, disappearingEnabled: messagingFeatures.disappearingMessages})
       if (!result.created) return reply.code(200).send(successEnvelope({message: result.message, duplicate: true}, request.id))
@@ -429,6 +430,8 @@ export async function registerMessagingRoutes(
       },
       reactionDetails: true,
       groupReadReceipts: true,
+      // Find 503: opt-in topics on a plaintext group, General is the un-topiced stream.
+      groupTopics: {enabled: true, maxTopics: 50, adminsOnly: true, generalTopicId: null, deletion: false},
       historySearch: true,
       presence: true,
       presenceFocus: true,
@@ -954,15 +957,12 @@ async function notifyConversationMembers(
 ): Promise<void> {
   const plan = await messaging.pushPlan(conversationId, senderActorId, message, mentionedActorIds)
   for (const item of plan) {
+    // Generic items strip every sender/chat/message field here, before
+    // the row exists; only the recipient addressing remains.
     await enqueuePush(db, {
       recipientActorId: item.recipientActorId,
       category: 'messages',
-      actorId: senderActorId,
-      title: item.title,
-      body: item.body,
-      deepLink: `modula://messages/${conversationId}`,
-      threadId: `messages:${conversationId}`,
-      data: {conversationId, messageId: message.id, type: item.mention ? 'mention' : 'message', preview: item.preview},
+      ...messagePushDelivery(item, {senderActorId, conversationId, messageId: message.id}),
     })
   }
 }

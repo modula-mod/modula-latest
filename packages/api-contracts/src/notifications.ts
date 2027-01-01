@@ -104,7 +104,26 @@ export type NotificationDto = {
   fallback?: NotificationFallbackDto
   /** Present only on grouped reaction summaries (find 450). */
   group?: NotificationGroupDto
+  /** Find 488: when the recipient cleared this row (tray rows only). */
+  dismissedAt?: string
+  /** Find 488: this one row is snoozed until then (not a source rule). */
+  snoozedUntil?: string
   createdAt: string
+}
+
+/**
+ * Find 488: the recipient's own short-lived tray. Recently cleared rows
+ * are kept for `retentionHours` and then deleted; turning history off
+ * deletes them immediately and future dismissals are deleted at once.
+ * Snoozed rows are active rows held out of the list until their time,
+ * so they stay visible here either way. Blocked/muted actors are
+ * re-checked at read time, exactly as in the main list.
+ */
+export type NotificationTrayDto = {
+  historyEnabled: boolean
+  retentionHours: number
+  recentlyCleared: NotificationDto[]
+  snoozed: NotificationDto[]
 }
 
 export type NotificationPreferencesDto = {

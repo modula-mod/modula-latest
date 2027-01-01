@@ -9,6 +9,7 @@ import {
   type CreatePostInput,
   type CreateReportInput,
   type ModerationActionType,
+  type ArticleReadingProgressInput,
   type PostArticlePatchInput,
   type ReportStatus,
   type SearchType,
@@ -68,6 +69,8 @@ import {parseIdentityPostSort, parseIdentityPostView, PostRepository} from '../d
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostArticleService} from '../domains/posts/articles.js'
+import {ArticleCoAuthorService} from '../domains/posts/co-authors.js'
+import {ArticleReadingProgressService} from '../domains/posts/reading-progress.js'
 import {normalizeArticleTagQuery} from '../domains/posts/article-tags.js'
 import {ArticleSeriesService} from '../domains/posts/series.js'
 import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelNotificationPreferenceInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
@@ -122,6 +125,7 @@ import {socialFeatures} from '../config/env.js'
 import {callsCapabilities, registerCallsRoutes, type CallPolicyHooks} from './register-calls-routes.js'
 import {registerLiveRoutes} from './register-live-routes.js'
 import {registerCallLinksChecklistsRoutes} from './register-call-links-checklists-routes.js'
+import {registerGroupTopicsRoutes} from './register-group-topics-routes.js'
 import {LiveService} from '../domains/live/service.js'
 import {registerAudioRoomsRoutes} from './register-audio-rooms-routes.js'
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
@@ -152,6 +156,7 @@ import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerHintsPlacementsRoutes} from './register-hints-placements-routes.js'
 import {registerLegalPolicyRoutes} from './register-legal-policy-routes.js'
+import {registerQuietRegistryRoutes} from './register-quiet-registry-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
 import {registerEntityReferenceRoutes} from './register-entity-reference-routes.js'
 import {registerQuietWordsRoutes} from './register-quiet-words-routes.js'
@@ -341,7 +346,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
   const postArticles = new PostArticleService(db, config)
+  const articleReadingProgress = new ArticleReadingProgressService(db, config.publicApiUrl)
   const articleSeries = new ArticleSeriesService(db, config)
+  const articleCoAuthors = new ArticleCoAuthorService(db)
   const channels = new BroadcastChannelService(db, config)
   const communityNotes = new CommunityNoteService(db, config)
   const reactions = new ReactionService(db)
@@ -3078,6 +3085,64 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Articles A-S5 (migration 203): reading progress + author stats.
+  // This reverses the finds 425/426 decision not to record reading
+  // progress, on Andrei's explicit instruction of 2026-12-25. Signed-in
+  // readers only — there is no anonymous progress. A reader writes and
+  // reads back only their own progress; the author stats routes answer
+  // aggregates only and only to the article's author.
+  app.put('/v1/posts/:postId/reading-progress', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const progress = await articleReadingProgress.recordProgress(
+        auth.actorId,
+        postId,
+        request.body as ArticleReadingProgressInput,
+      )
+      return reply.send(successEnvelope(progress, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to record reading progress')
+    }
+  })
+
+  app.get('/v1/posts/:postId/reading-progress', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const progress = await articleReadingProgress.getOwnProgress(auth.actorId, postId)
+      return reply.send(successEnvelope(progress, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load reading progress')
+    }
+  })
+
+  app.get('/v1/posts/:postId/reading-stats', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const stats = await articleReadingProgress.statsForArticle(auth.actorId, postId)
+      return reply.send(successEnvelope(stats, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article reading stats')
+    }
+  })
+
+  app.get('/v1/me/article-reading-stats', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const stats = await articleReadingProgress.statsForAuthor(auth.actorId)
+      return reply.send(successEnvelope(stats, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article reading stats')
+    }
+  })
+
   // Articles A-S2 (migration 197): browse articles by one author-supplied
   // tag. A dedicated listing rather than a parameter on the home feeds:
   // the feeds are ranked/curated surfaces with their own cursor schemes,
@@ -3172,6 +3237,78 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope({items: series}, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load article series')
+    }
+  })
+
+  // Articles A-S6 co-authoring (migration 204): the owner invites by
+  // handle, the invitee accepts or declines, the owner removes a
+  // co-author and a co-author can remove themselves. Accepted
+  // co-authors can edit the article via the PATCH route above; only
+  // the owner can publish, change the audience or delete the post.
+  app.get('/v1/posts/:postId/article/co-authors', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const viewer = request.auth?.actorId ?? null
+      const post = await posts.getById(postId, viewer)
+      if (!post || post.kind !== 'article') return sendError(reply, 'NOT_FOUND', 'Post article not found', request.id)
+      const coAuthors = await articleCoAuthors.listForPost(viewer, postId)
+      return reply.send(successEnvelope(coAuthors, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load article co-authors')
+    }
+  })
+
+  app.post('/v1/posts/:postId/article/co-authors', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const invited = await articleCoAuthors.invite(auth.actorId, postId, (request.body as {handle?: unknown}) ?? {})
+      return reply.code(201).send(successEnvelope(invited, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to invite article co-author')
+    }
+  })
+
+  for (const action of ['accept', 'decline'] as const) {
+    app.post(`/v1/posts/:postId/article/co-authors/${action}`, writeConfig, async (request, reply) => {
+      if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+      const auth = requireCapability(request, reply, 'post:engage')
+      if (!auth) return
+      try {
+        const {postId} = request.params as {postId: string}
+        const responded = await articleCoAuthors.respond(auth.actorId, postId, action)
+        return reply.send(successEnvelope(responded, request.id))
+      } catch (error: any) {
+        return mapDomainError(reply, error, request.id, 'Failed to respond to co-author invitation')
+      }
+    })
+  }
+
+  app.delete('/v1/posts/:postId/article/co-authors/:actorId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {postId, actorId} = request.params as {postId: string; actorId: string}
+      await articleCoAuthors.remove(auth.actorId, postId, actorId)
+      return reply.send(successEnvelope({removed: true, postId, actorId}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to remove article co-author')
+    }
+  })
+
+  app.get('/v1/me/article-co-author-invitations', profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'UNAUTHENTICATED', 'Active actor is required', request.id)
+      const invitations = await articleCoAuthors.listMyInvitations(actorId)
+      return reply.send(successEnvelope(invitations, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load co-author invitations')
     }
   })
 
@@ -3674,6 +3811,86 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load notification actors')
     }
+  })
+
+  // Find 488: recently cleared + snoozed tray, recipient-scoped.
+  // Clearing keeps the row for the short retention window unless
+  // history is off, when it is deleted at once; snoozing holds this
+  // one row out of the list (the find-30 rule holds future ones).
+  app.get('/v1/notifications/tray', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const query = request.query as Record<string, unknown>
+      const supportedTypes = parseSupportedNotificationTypes(query.supportedTypes)
+      const locale = resolveNotificationLocale(query.locale, request.headers['accept-language'])
+      const tray = await notifications.tray(auth.actorId)
+      const project = (item: (typeof tray.snoozed)[number]) => applyNotificationFallback(item, supportedTypes, locale)
+      return reply.send(successEnvelope({
+        ...tray,
+        recentlyCleared: tray.recentlyCleared.map(project),
+        snoozed: tray.snoozed.map(project),
+      }, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load notification tray')
+    }
+  })
+
+  app.post('/v1/notifications/:notificationId/dismiss', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const {notificationId} = request.params as {notificationId: string}
+    const result = await notifications.dismiss(auth.actorId, notificationId)
+    if (!result) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+    return reply.send(successEnvelope({dismissed: true, retained: result.retained}, request.id))
+  })
+
+  app.post('/v1/notifications/:notificationId/restore', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const {notificationId} = request.params as {notificationId: string}
+    const ok = await notifications.restore(auth.actorId, notificationId)
+    if (!ok) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+    return reply.send(successEnvelope({restored: true}, request.id))
+  })
+
+  app.post('/v1/notifications/:notificationId/snooze', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const {notificationId} = request.params as {notificationId: string}
+    const raw = (request.body as any)?.hours
+    const hours = raw === undefined ? 24 : Number(raw)
+    if (!Number.isInteger(hours) || hours < 1 || hours > 24 * 30) {
+      return sendError(reply, 'VALIDATION_FAILED', 'hours must be a whole number between 1 and 720', request.id)
+    }
+    const snoozedUntil = await notifications.snooze(auth.actorId, notificationId, hours)
+    if (!snoozedUntil) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+    return reply.send(successEnvelope({snoozedUntil}, request.id))
+  })
+
+  app.post('/v1/notifications/:notificationId/unsnooze', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const {notificationId} = request.params as {notificationId: string}
+    const ok = await notifications.unsnooze(auth.actorId, notificationId)
+    if (!ok) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+    return reply.send(successEnvelope({snoozed: false}, request.id))
+  })
+
+  app.patch('/v1/notifications/tray/preferences', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const enabled = (request.body as any)?.historyEnabled
+    if (typeof enabled !== 'boolean') {
+      return sendError(reply, 'VALIDATION_FAILED', 'historyEnabled must be true or false', request.id)
+    }
+    const historyEnabled = await notifications.setHistoryEnabled(auth.actorId, enabled)
+    return reply.send(successEnvelope({historyEnabled}, request.id))
   })
 
   // Find 30: explicit per-identity corrections. The scope comes from the
@@ -4562,6 +4779,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     feedConfig, writeConfig, callsEnabled: config.calls.enabled,
     groupMaxParticipants: config.calls.groupMaxParticipants, hub: messagingHub,
   })
+  registerGroupTopicsRoutes(app, db, {feedConfig, writeConfig})
   await registerLiveRoutes(app, db, {
     config: config.live, feedConfig, writeConfig, messagingHub, live: liveService,
   })
@@ -4618,6 +4836,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerEntityReferenceRoutes(app, db, {feedConfig, writeConfig})
   await registerQuietWordsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerConversationMuteRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerQuietRegistryRoutes(app, db, {feedConfig, writeConfig, mutationsAllowed, publicApiUrl: config.publicApiUrl})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 

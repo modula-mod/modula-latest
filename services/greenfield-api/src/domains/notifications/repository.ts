@@ -1,5 +1,5 @@
 import {sql} from 'kysely'
-import type {NotificationChannel, NotificationDto, NotificationGroupActorDto, NotificationGroupDto} from '@modula/api-contracts'
+import type {NotificationChannel, NotificationDto, NotificationGroupActorDto, NotificationGroupDto, NotificationTrayDto} from '@modula/api-contracts'
 import type {ModulaDb} from '../../database/client.js'
 import {mutedPostIdsForActor} from './conversation-mute.js'
 
@@ -41,10 +41,21 @@ function reactionGroupBody(count: number): string {
   return count === 1 ? 'reacted to your post' : `${count} people reacted to your post`
 }
 
+/** Find 488: cleared rows live this long, then are deleted, not archived. */
+export const NOTIFICATION_HISTORY_RETENTION_HOURS = 24
+const TRAY_LIMIT = 50
+
 export class NotificationRepository {
   constructor(private readonly db: ModulaDb) {}
 
   async listForActor(actorId: string, limit: number, cursor: string | null): Promise<NotificationDto[]> {
+    await this.purgeExpiredHistory(actorId)
+    return this.visibleRows(actorId, 'inbox', limit + 1, cursor)
+  }
+
+  // Grouped actor counts, actor exclusions and muted conversations
+  // have to agree between the inbox and both tray sections.
+  private async visibleRows(actorId: string, view: 'inbox' | 'cleared' | 'snoozed', limit: number, cursor: string | null): Promise<NotificationDto[]> {
     const [excludedActorIds, mutedPostIds] = await Promise.all([
       this.excludedActorIds(actorId),
       mutedPostIdsForActor(this.db, actorId),
@@ -65,9 +76,19 @@ export class NotificationRepository {
       ])
       .where('notifications.recipient_actor_id', '=', actorId)
       .where('notifications.deleted_at', 'is', null)
-      .orderBy('notifications.created_at', 'desc')
-      .orderBy('notifications.id', 'desc')
-      .limit(limit + 1)
+    if (view === 'cleared') {
+      query = query.where('notifications.dismissed_at', 'is not', null).orderBy('notifications.dismissed_at', 'desc')
+    } else if (view === 'snoozed') {
+      query = query.where('notifications.dismissed_at', 'is', null).where('notifications.snoozed_until', '>', new Date()).orderBy('notifications.snoozed_until', 'asc')
+    } else {
+      query = query.where('notifications.dismissed_at', 'is', null)
+        .where(({eb, or}) => or([
+          eb('notifications.snoozed_until', 'is', null),
+          eb('notifications.snoozed_until', '<=', new Date()),
+        ]))
+        .orderBy('notifications.created_at', 'desc')
+    }
+    query = query.orderBy('notifications.id', 'desc').limit(limit)
     if (excludedActorIds.length > 0) {
       // A reaction group survives its latest actor being blocked or muted:
       // the group is the subject's, not that actor's. The excluded actor is
@@ -140,6 +161,8 @@ export class NotificationRepository {
         priorityTier: row.priority_tier ?? undefined,
         priorityReason: row.priority_reason ?? undefined,
         digestDueAt: row.digest_due_at?.toISOString() ?? undefined,
+        dismissedAt: row.dismissed_at?.toISOString() ?? undefined,
+        snoozedUntil: row.snoozed_until?.toISOString() ?? undefined,
         ...(groupPostId && actorCount !== null ? {group: groupDto(row.id, groupPostId, actorCount)} : {}),
         createdAt: row.created_at.toISOString(),
       }
@@ -294,8 +317,102 @@ export class NotificationRepository {
       .where('recipient_actor_id', '=', actorId)
       .where('read_at', 'is', null)
       .where('deleted_at', 'is', null)
+      .where('dismissed_at', 'is', null)
+      .where(({eb, or}) => or([eb('snoozed_until', 'is', null), eb('snoozed_until', '<=', new Date())]))
       .executeTakeFirst()
     return Number(result.numUpdatedRows ?? 0)
+  }
+  // Find 488: recently cleared + snoozed tray. Every read and write is
+  // scoped to the recipient actor, blocked/muted actors are re-checked
+  // at read time (the same exclusion as the main list), and cleared
+  // rows are deleted after the retention window rather than kept as a
+  // quiet archive. This is Modula's own notification centre only; no
+  // claim is made over notifications outside it.
+
+  async tray(actorId: string): Promise<NotificationTrayDto> {
+    await this.purgeExpiredHistory(actorId)
+    const historyEnabled = await this.historyEnabled(actorId)
+    const [recentlyCleared, snoozed] = await Promise.all([
+      historyEnabled ? this.visibleRows(actorId, 'cleared', TRAY_LIMIT, null) : Promise.resolve([]),
+      this.visibleRows(actorId, 'snoozed', TRAY_LIMIT, null),
+    ])
+    return {historyEnabled, retentionHours: NOTIFICATION_HISTORY_RETENTION_HOURS, recentlyCleared, snoozed}
+  }
+
+  /** Clear one row. With history on it moves to Recently cleared for
+   *  the retention window; with history off it is deleted at once.
+   *  Clearing an already cleared row keeps its original time. */
+  async dismiss(actorId: string, notificationId: string): Promise<{retained: boolean} | null> {
+    await this.purgeExpiredHistory(actorId)
+    return this.db.transaction().execute(async trx => {
+      // Serialize against history changes even before a preference exists.
+      await trx.insertInto('notification_tray_preferences')
+        .values({recipient_actor_id: actorId, history_enabled: true, updated_at: new Date()})
+        .onConflict(oc => oc.column('recipient_actor_id').doNothing()).execute()
+      const {history_enabled: retained} = await trx.selectFrom('notification_tray_preferences')
+        .select('history_enabled').where('recipient_actor_id', '=', actorId).forUpdate().executeTakeFirstOrThrow()
+      const now = new Date()
+      const row = await trx.updateTable('notifications')
+        .set({dismissed_at: sql`COALESCE(dismissed_at, NOW())`, snoozed_until: null, updated_at: now})
+        .where('id', '=', notificationId).where('recipient_actor_id', '=', actorId)
+        .where('deleted_at', 'is', null).returning('id').executeTakeFirst()
+      if (!row) return null
+      if (!retained) await this.purgeExpiredHistory(actorId, trx)
+      return {retained}
+    })
+  }
+
+  async restore(actorId: string, notificationId: string): Promise<boolean> {
+    await this.purgeExpiredHistory(actorId)
+    const result = await this.db.updateTable('notifications')
+      .set({dismissed_at: null, updated_at: new Date()})
+      .where('id', '=', notificationId).where('recipient_actor_id', '=', actorId)
+      .where('deleted_at', 'is', null).where('dismissed_at', 'is not', null)
+      .executeTakeFirst()
+    return Number(result.numUpdatedRows ?? 0) > 0
+  }
+
+  /** Snooze this one row, distinct from the find-30 source rule that
+   *  holds future notifications like it. */
+  async snooze(actorId: string, notificationId: string, hours: number): Promise<string | null> {
+    const until = new Date(Date.now() + hours * 3_600_000)
+    const result = await this.db.updateTable('notifications')
+      .set({snoozed_until: until, updated_at: new Date()})
+      .where('id', '=', notificationId).where('recipient_actor_id', '=', actorId)
+      .where('deleted_at', 'is', null).where('dismissed_at', 'is', null)
+      .executeTakeFirst()
+    return Number(result.numUpdatedRows ?? 0) > 0 ? until.toISOString() : null
+  }
+
+  async unsnooze(actorId: string, notificationId: string): Promise<boolean> {
+    const result = await this.db.updateTable('notifications')
+      .set({snoozed_until: null, updated_at: new Date()})
+      .where('id', '=', notificationId).where('recipient_actor_id', '=', actorId)
+      .where('deleted_at', 'is', null).where('snoozed_until', 'is not', null)
+      .executeTakeFirst()
+    return Number(result.numUpdatedRows ?? 0) > 0
+  }
+
+  async setHistoryEnabled(actorId: string, enabled: boolean): Promise<boolean> {
+    return this.db.transaction().execute(async trx => {
+      await trx.insertInto('notification_tray_preferences')
+        .values({recipient_actor_id: actorId, history_enabled: enabled, updated_at: new Date()})
+        .onConflict(oc => oc.column('recipient_actor_id')
+          .doUpdateSet({history_enabled: enabled, updated_at: new Date()}))
+        .execute()
+      if (!enabled) await this.purgeExpiredHistory(actorId, trx)
+      return enabled
+    })
+  }
+
+  private async historyEnabled(actorId: string): Promise<boolean> {
+    const row = await this.db.selectFrom('notification_tray_preferences').select('history_enabled')
+      .where('recipient_actor_id', '=', actorId).executeTakeFirst()
+    return row?.history_enabled ?? true
+  }
+
+  private async purgeExpiredHistory(actorId: string, db: ModulaDb = this.db): Promise<void> {
+    await sql`SELECT public.greenfield_purge_notification_tray(${actorId})`.execute(db)
   }
 }
 
