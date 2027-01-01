@@ -11,6 +11,7 @@ import {messagingFeaturesCapabilities, registerMessagingFeaturesRoutes, type Mes
 import {
   GROUP_MAX_MEMBERS,
   MESSAGE_ATTACHMENTS_MAX,
+  MESSAGE_EXCLUDED_MIME_TYPES,
   MESSAGE_MEDIA_ATTACHMENT_KINDS,
   MessagingService,
   PRESENCE_ONLINE_MS,
@@ -129,6 +130,7 @@ export async function registerMessagingRoutes(
   const mediaEnabled = options.mediaEnabled === true
   const e2eeEnabled = options.e2eeEnabled === true
   const mediaDefinitions = AttachmentPolicy.definitionsForKinds(MESSAGE_MEDIA_ATTACHMENT_KINDS)
+    .filter(item => !MESSAGE_EXCLUDED_MIME_TYPES.includes(item.mimeType))
   const attachmentMaxBytesByKind = Object.fromEntries(
     MESSAGE_MEDIA_ATTACHMENT_KINDS.map(kind => [kind, Math.max(...mediaDefinitions.filter(item => item.kind === kind).map(item => item.maxBytes))]),
   )

@@ -284,6 +284,8 @@ export const MESSAGE_ATTACHMENTS_MAX = 4
 export const VOICE_NOTE_MAX_MS = 5 * 60 * 1000
 /** DB bound on greenfield_message_attachments.duration_ms (migration 089). Media duration is not a voice note, so it gets the full DB range. */
 export const MEDIA_DURATION_MAX_MS = 900_000
+// Animated profile uploads use the shared attachment store. Chat GIFs use the provider flow.
+export const MESSAGE_EXCLUDED_MIME_TYPES: readonly string[] = ['image/gif']
 export const MESSAGE_MEDIA_ATTACHMENT_KINDS = ['image', 'video', 'audio', 'pdf', 'document'] as const
 
 /**
@@ -1051,6 +1053,7 @@ export class MessagingService {
           .set({attached_at: now, updated_at: now})
           .where('attachment_id', '=', item.attachmentId)
           .where('owner_account_id', '=', extra.senderAccountId ?? '')
+          .where('mime_type', 'not in', MESSAGE_EXCLUDED_MIME_TYPES)
           .where('status', '=', 'ready')
           .where('attached_at', 'is', null)
           .executeTakeFirst()
@@ -1908,7 +1911,7 @@ export class MessagingService {
     if (new Set(parsed.map(p => p.attachmentId)).size !== parsed.length) fail('VALIDATION_FAILED', 'Duplicate attachment')
     const rows = await this.db
       .selectFrom('attachments')
-      .select(['attachment_id', 'owner_account_id', 'kind', 'status', 'attached_at'])
+      .select(['attachment_id', 'owner_account_id', 'kind', 'mime_type', 'status', 'attached_at'])
       .where('attachment_id', 'in', parsed.map(p => p.attachmentId))
       .execute()
     for (const item of parsed) {
@@ -1917,6 +1920,7 @@ export class MessagingService {
       if (!row || row.owner_account_id !== context.accountId) fail('NOT_FOUND', 'Attachment not found')
       if (row!.status !== 'ready') fail('CONFLICT', 'Attachment is not ready')
       if (row!.attached_at) fail('CONFLICT', 'Attachment is already used')
+      if (MESSAGE_EXCLUDED_MIME_TYPES.includes(row!.mime_type)) fail('VALIDATION_FAILED', 'Unsupported chat attachment format')
       const allowed: readonly string[] = kind === 'voice' ? ['audio'] : MESSAGE_MEDIA_ATTACHMENT_KINDS
       if (!allowed.includes(String(row!.kind))) fail('VALIDATION_FAILED', kind === 'voice' ? 'Voice messages need an audio attachment' : 'Unsupported attachment kind')
       if (kind === 'voice' && item.durationMs === null) fail('VALIDATION_FAILED', 'Voice messages need durationMs')
