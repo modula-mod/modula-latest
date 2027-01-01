@@ -320,7 +320,7 @@ export async function registerPremiumRoutes(
     // and fail-closed: only the dedicated verification:review capability
     // (MODULA_VERIFICATION_REVIEWER_HANDLES) reaches any of these routes,
     // broad admin handles included. Transitions additionally need recent
-    // medium authentication. Appeals are explicitly out of v1, and no
+    // strong authentication. Appeals are explicitly out of v1, and no
     // notification is sent on a decision yet.
     app.get('/v1/admin/verification/applications', {
       ...routeConfig.profileConfig,

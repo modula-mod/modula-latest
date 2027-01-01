@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2027-01-01T12:15:43.376Z for branch `integration/greenfield-queue-0101-0317`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2027-01-01T22:21:12.125Z for branch `fix/greenfield-vault-restart-20270101`; this does not claim deployment.
 
 - Runtime method routes: 2334
 - Application routes: 1660
@@ -17947,7 +17947,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `scripts/verify-phase7i-f5-auth-foundation.mjs`, `services/greenfield-api/tests/greenfield.accounts.test.ts`
+- Tests: `scripts/verify-phase7i-f5-auth-foundation.mjs`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/premium.verification-review.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -18045,7 +18045,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `scripts/verify-phase7i-f5-auth-foundation.mjs`, `services/greenfield-api/tests/gf-auth-flows-01a.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`
+- Tests: `scripts/verify-phase7i-f5-auth-foundation.mjs`, `services/greenfield-api/tests/gf-auth-flows-01a.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/premium.verification-review.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -18143,7 +18143,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: `SMTP/Modula Mail`
 - Known clients: none observed
-- Tests: `scripts/verify-phase7i-f5-auth-foundation.mjs`, `services/greenfield-api/tests/greenfield.accounts.test.ts`
+- Tests: `scripts/verify-phase7i-f5-auth-foundation.mjs`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/premium.verification-review.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed

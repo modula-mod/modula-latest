@@ -1,5 +1,6 @@
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import pg from 'pg'
+import {generate} from 'otplib'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
@@ -60,10 +61,22 @@ describeIfDb('Production verification review API', () => {
   })
 
   type User = Awaited<ReturnType<typeof createUser>>
-  let setup: {reviewer: User; admin: User; a: User; b: User; c: User; ids: Record<string, string>} | null = null
+  let setup: {stepUp: () => Promise<void>; reviewer: User; admin: User; a: User; b: User; c: User; ids: Record<string, string>} | null = null
   async function ready() {
     if (setup) return setup
     const reviewer = await createUser(reviewerHandle, 'Reviewer')
+    const enrollment = await authed(reviewer, 'POST', '/v1/auth/totp/enroll', {label: 'Review test'})
+    expect(enrollment.statusCode).toBe(200)
+    const {challengeId, provisioningUri} = enrollment.json().data
+    const secret = new URL(provisioningUri).searchParams.get('secret')
+    if (!secret) throw new Error('Missing test TOTP enrollment')
+    const code = () => generate({secret, algorithm: 'sha1', digits: 6, period: 30})
+    expect((await authed(reviewer, 'POST', '/v1/auth/totp/verify', {challengeId, code: await code()})).statusCode).toBe(200)
+    async function stepUp() {
+      const result = await authed(reviewer, 'POST', '/v1/auth/step-up/totp', {code: await code()})
+      expect(result.statusCode).toBe(200)
+    }
+    await stepUp()
     const admin = await createUser(adminHandle, 'Broad Admin')
     const a = await createUser(`vapa${suffix}`.slice(0, 20), 'Applicant A')
     const b = await createUser(`vapb${suffix}`.slice(0, 20), 'Applicant B')
@@ -73,7 +86,7 @@ describeIfDb('Production verification review API', () => {
     ids.a = await apply(a, {type: 'person', statement: 'I am applicant A'})
     ids.b = await apply(b, {type: 'organization'})
     ids.c = await apply(c, {type: 'person', statement: 'Applicant C'})
-    setup = {reviewer, admin, a, b, c, ids}
+    setup = {stepUp, reviewer, admin, a, b, c, ids}
     return setup
   }
 
@@ -157,22 +170,26 @@ describeIfDb('Production verification review API', () => {
     expect(missing.headers['cache-control']).toBe('no-store')
   })
 
-  it('needs recent authentication for transitions, but not for reads', async () => {
-    const {reviewer, ids} = await ready()
+  it.each([
+    {strength: 'medium' as const, ageMinutes: 0},
+    {strength: 'strong' as const, ageMinutes: 16},
+  ])('refuses a $strength session aged $ageMinutes minutes for decisions while allowing reads', async ({strength, ageMinutes}) => {
+    const {reviewer, ids, stepUp} = await ready()
     await db.updateTable('greenfield_sessions')
-      .set({recent_authentication_at: new Date(Date.now() - 16 * 60_000), authentication_strength: 'medium'})
+      .set({recent_authentication_at: new Date(Date.now() - ageMinutes * 60_000), authentication_strength: strength})
       .where('account_id', '=', reviewer.accountId).execute()
-    const refused = await transition(reviewer, ids.a, {action: 'start_review', expectedRevision: 1})
-    expect(refused.statusCode, refused.body).toBe(401)
-    expect(refused.json().error.code).toBe('STEP_UP_REQUIRED')
-    expect(refused.headers['cache-control']).toBe('no-store')
-    expect((await authed(reviewer, 'GET', '/v1/admin/verification/applications')).statusCode).toBe(200)
-    const row = await db.selectFrom('greenfield_verification_applications').select(['state', 'revision'])
-      .where('application_id', '=', ids.a).executeTakeFirstOrThrow()
-    expect(row).toEqual({state: 'pending', revision: 1})
-    await db.updateTable('greenfield_sessions')
-      .set({recent_authentication_at: new Date(), authentication_strength: 'medium'})
-      .where('account_id', '=', reviewer.accountId).execute()
+    try {
+      const refused = await transition(reviewer, ids.a, {action: 'start_review', expectedRevision: 1})
+      expect(refused.statusCode, refused.body).toBe(401)
+      expect(refused.json().error.code).toBe('STEP_UP_REQUIRED')
+      expect(refused.headers['cache-control']).toBe('no-store')
+      expect((await authed(reviewer, 'GET', '/v1/admin/verification/applications')).statusCode).toBe(200)
+      const row = await db.selectFrom('greenfield_verification_applications').select(['state', 'revision'])
+        .where('application_id', '=', ids.a).executeTakeFirstOrThrow()
+      expect(row).toEqual({state: 'pending', revision: 1})
+    } finally {
+      await stepUp()
+    }
   })
 
   it('checks expectedRevision, the state machine and reasons, and audits truthfully', async () => {

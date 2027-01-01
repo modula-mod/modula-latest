@@ -78,13 +78,9 @@ const ACTION_POLICIES: Record<SensitiveAuthAction, ActionPolicy> = {
   // every account without TOTP/passkey from ever changing its handle. The
   // 30-day cooldown and 90-day release hold carry the rest. Flagged default.
   change_handle: RECENT_MEDIUM_POLICY,
-  // Production verification review transitions: recent MEDIUM (password,
-  // passkey or apple sign-in / password step-up within 15 minutes), not
-  // strong, on purpose: strong would require TOTP or a passkey and could
-  // lock the only reviewer out of the console. Flagged default — raising
-  // this to strong is a one-line policy change once the reviewer account
-  // is known to hold TOTP/a passkey. Reads need no step-up.
-  verification_review: RECENT_MEDIUM_POLICY,
+  // Real identity decisions require the same recent strong sign-in as publisher governance.
+  // The reviewer capability is checked separately, including on read-only routes.
+  verification_review: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
   // Safety Review reset/revoke (find 471): recent MEDIUM, like revoke_all_sessions.
   // Strong would lock someone without TOTP/passkey out of an emergency stop.
   safety_sharing_reset: RECENT_MEDIUM_POLICY,
