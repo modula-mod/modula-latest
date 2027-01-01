@@ -5,60 +5,60 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "99d67ea38bc1dde5ddf7f618f7e03c79e8caefa6",
-    "migrationTip": "209_group_topics",
-    "migrationCount": 209,
+    "migrationsTreeSha": "41c5e15140016839d7a2dc6b8e3f1f4b9bc310a3",
+    "migrationTip": "227_moliboo_genesis_uniqueness",
+    "migrationCount": 227,
     "counts": {
-      "tables": 623,
+      "tables": 680,
       "byPrivacy": {
-        "public": 110,
-        "account-private": 310,
-        "secret": 32,
-        "internal": 171
+        "public": 116,
+        "account-private": 357,
+        "secret": 33,
+        "internal": 174
       },
       "byReplication": {
-        "replicable": 172,
-        "metadata-only": 94,
-        "non-replicable": 357
+        "replicable": 183,
+        "metadata-only": 96,
+        "non-replicable": 401
       },
       "byWriter": {
-        "greenfield-api": 487,
+        "greenfield-api": 542,
         "greenfield-worker": 27,
-        "api+worker": 70,
-        "system": 39
+        "api+worker": 71,
+        "system": 40
       },
       "byOwner": {
-        "accounts": 29,
+        "accounts": 36,
         "ai": 22,
         "atproto": 8,
         "auth": 17,
         "billing": 28,
         "calls": 10,
         "connections": 8,
-        "data-platform": 8,
+        "data-platform": 10,
         "developer": 19,
         "discovery": 8,
-        "gubic": 11,
-        "intelligence": 48,
+        "gubic": 14,
+        "intelligence": 50,
         "live": 11,
         "mail": 11,
-        "media": 4,
+        "media": 9,
         "messaging": 28,
-        "modules": 99,
-        "moliboo": 33,
+        "modules": 103,
+        "moliboo": 51,
         "newsroom": 3,
-        "notifications": 13,
+        "notifications": 15,
         "platform": 26,
-        "registry": 47,
+        "registry": 48,
         "search": 7,
-        "social": 117,
-        "safety": 3,
+        "social": 129,
+        "safety": 4,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 55,
+      "withRowLevel": 61,
       "withNeedsDecision": 8,
-      "writerFromFallback": 67
+      "writerFromFallback": 69
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -671,6 +671,19 @@
       "classificationRule": "R-follows",
       "classificationSource": "rule",
       "notes": "The social graph moves with the account (in-app MX-00 copy; V3 EXT-018)."
+    },
+    {
+      "table": "forge_diagnostic_runs",
+      "introducedIn": "218_release_diagnostics_compatibility_game_length.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-forge-diagnostics",
+      "classificationSource": "rule",
+      "notes": "Owner-private static diagnostics and renders of an unpublished draft (473); never approval and never replicated."
     },
     {
       "table": "forge_draft_assets",
@@ -1715,6 +1728,19 @@
       "classificationSource": "rule"
     },
     {
+      "table": "greenfield_catalogue_delistings",
+      "introducedIn": "216_catalogue_delisting.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-catalogue-delistings",
+      "classificationSource": "rule",
+      "notes": "Operator delisting episodes with actor and reason; local catalogue governance, never public catalogue content."
+    },
+    {
       "table": "greenfield_chat_folder_items",
       "introducedIn": "097_messaging_features_4.sql",
       "source": "migration",
@@ -1873,6 +1899,58 @@
       "rowLevel": "only rows with visibility public replicate"
     },
     {
+      "table": "greenfield_community_event_change_policies",
+      "introducedIn": "221_creator_surveys_event_changes.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-community-event-change-policies",
+      "classificationSource": "rule",
+      "rowLevel": "only policies of public-community events replicate"
+    },
+    {
+      "table": "greenfield_community_event_form_exports",
+      "introducedIn": "220_review_links_list_progress.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-community-event-forms",
+      "classificationSource": "rule",
+      "notes": "Event question versions, personal answers and export log stay on the home node."
+    },
+    {
+      "table": "greenfield_community_event_form_submissions",
+      "introducedIn": "220_review_links_list_progress.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-community-event-forms",
+      "classificationSource": "rule",
+      "notes": "Event question versions, personal answers and export log stay on the home node."
+    },
+    {
+      "table": "greenfield_community_event_form_versions",
+      "introducedIn": "220_review_links_list_progress.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-community-event-forms",
+      "classificationSource": "rule",
+      "notes": "Event question versions, personal answers and export log stay on the home node."
+    },
+    {
       "table": "greenfield_community_event_responses",
       "introducedIn": "086_greenfield_communities.sql",
       "source": "migration",
@@ -1884,6 +1962,19 @@
       "classificationRule": "R-community-event-responses",
       "classificationSource": "rule",
       "notes": "RSVP existence may move as metadata; responses never move as rows."
+    },
+    {
+      "table": "greenfield_community_event_transfers",
+      "introducedIn": "221_creator_surveys_event_changes.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-community-event-transfers",
+      "classificationSource": "rule",
+      "notes": "Who moved between which events is private attendance history."
     },
     {
       "table": "greenfield_community_events",
@@ -2273,6 +2364,19 @@
       "notes": "Per-viewer view rows (one row per viewer/target/UTC day; viewer_actor_id stored only for dedup + distinct-viewer reach, never returned by any endpoint). Rows describe the viewer's behaviour, not the content owner's data, so they move with neither account; the destination recomputes from new views. Aggregates (counts, reach) are derived at read time on the home node. Retention past the 90-day insights window is an open follow-up (migration 134)."
     },
     {
+      "table": "greenfield_creator_subscription_surveys",
+      "introducedIn": "221_creator_surveys_event_changes.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-creator-general",
+      "classificationSource": "rule",
+      "notes": "Per-viewer view rows (one row per viewer/target/UTC day; viewer_actor_id stored only for dedup + distinct-viewer reach, never returned by any endpoint). Rows describe the viewer's behaviour, not the content owner's data, so they move with neither account; the destination recomputes from new views. Aggregates (counts, reach) are derived at read time on the home node. Retention past the 90-day insights window is an open follow-up (migration 134)."
+    },
+    {
       "table": "greenfield_creator_subscriptions",
       "introducedIn": "147_creator_monetisation.sql",
       "source": "migration",
@@ -2626,6 +2730,19 @@
       "replication": "metadata-only",
       "classificationRule": "R-dev-general",
       "classificationSource": "override"
+    },
+    {
+      "table": "greenfield_device_compatibility_tests",
+      "introducedIn": "218_release_diagnostics_compatibility_game_length.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "metadata-only",
+      "classificationRule": "R-device-compatibility-tests",
+      "classificationSource": "rule",
+      "notes": "Exact-version device test records (474); the API serves outcome, reasons and date, not tester identity or evidence notes. Absence is Not tested yet."
     },
     {
       "table": "greenfield_digest_deliveries",
@@ -3466,6 +3583,43 @@
       "classificationSource": "rule"
     },
     {
+      "table": "greenfield_gubic_played_marks",
+      "introducedIn": "220_review_links_list_progress.sql",
+      "source": "migration",
+      "owner": "gubic",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-gubic-played-marks",
+      "classificationSource": "rule",
+      "notes": "The private played-at-some-point mark moves with the account."
+    },
+    {
+      "table": "greenfield_gubic_playtime_submissions",
+      "introducedIn": "218_release_diagnostics_compatibility_game_length.sql",
+      "source": "migration",
+      "owner": "gubic",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-gubic-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_gubic_session_markers",
+      "introducedIn": "224_locked_spaces_game_markers.sql",
+      "source": "migration",
+      "owner": "gubic",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-gubic-general",
+      "classificationSource": "rule"
+    },
+    {
       "table": "greenfield_gubic_submissions",
       "introducedIn": "082_gubic_play_platform.sql",
       "source": "migration",
@@ -3568,6 +3722,19 @@
       "notes": "Per-identity badge rows (migration 168): grant/earn audit trail stays on the home node; only active badge summaries are projected onto profile DTOs."
     },
     {
+      "table": "greenfield_identity_embed_tokens",
+      "introducedIn": "213_distribution_public_identity.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "secret",
+      "replication": "non-replicable",
+      "classificationRule": "R-identity-embed-tokens",
+      "classificationSource": "rule",
+      "notes": "Scoped identity-card embed token hashes, origin allowlists and expiry (migration 187 provisional): token material, never exported or replicated."
+    },
+    {
       "table": "greenfield_identity_transfers",
       "introducedIn": "168_identity_transfer_badges.sql",
       "source": "migration",
@@ -3579,6 +3746,32 @@
       "classificationRule": "R-identity-transfers",
       "classificationSource": "rule",
       "notes": "Identity transfer deeds (migration 168): the deed is a private record between the two accounts; only the parties can read it, via the /v1/me/identity-transfers routes."
+    },
+    {
+      "table": "greenfield_import_batches",
+      "introducedIn": "215_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "data-platform",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-import-batches",
+      "classificationSource": "rule",
+      "notes": "Import provenance (migration 187): filename, file hash, parser version, counts; survives undo as a tombstone and moves with the account."
+    },
+    {
+      "table": "greenfield_imported_records",
+      "introducedIn": "215_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "data-platform",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-imported-records",
+      "classificationSource": "rule",
+      "notes": "Imported contacts/events/notes (migration 187): the person own file content, account-private, moves with the account and never federates."
     },
     {
       "table": "greenfield_inmail_draft_attachments",
@@ -3656,6 +3849,32 @@
       "classificationRule": "R-link-previews",
       "classificationSource": "rule",
       "notes": "Cached previews of public URLs."
+    },
+    {
+      "table": "greenfield_locked_space_modules",
+      "introducedIn": "224_locked_spaces_game_markers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-locked-spaces",
+      "classificationSource": "rule",
+      "notes": "Lock state and space membership stay on the home node; replicating what a locked space holds would defeat it."
+    },
+    {
+      "table": "greenfield_locked_spaces",
+      "introducedIn": "224_locked_spaces_game_markers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-locked-spaces",
+      "classificationSource": "rule",
+      "notes": "Lock state and space membership stay on the home node; replicating what a locked space holds would defeat it."
     },
     {
       "table": "greenfield_mail_identities",
@@ -4619,6 +4838,18 @@
       "notes": "Canonical character registry (seeded)."
     },
     {
+      "table": "greenfield_moliboo_communication_passport",
+      "introducedIn": "214_moliboo_presence.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
       "table": "greenfield_moliboo_creator_characters",
       "introducedIn": "112_moliboo_marketplace.sql",
       "source": "migration",
@@ -4631,6 +4862,18 @@
       "classificationSource": "override",
       "rowLevel": "only approved creator characters replicate",
       "notes": "Creator-submitted characters; status-gated."
+    },
+    {
+      "table": "greenfield_moliboo_dictionary_entries",
+      "introducedIn": "214_moliboo_presence.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
     },
     {
       "table": "greenfield_moliboo_equipped",
@@ -4697,6 +4940,18 @@
       "notes": "Holds dna_seed. The account export deliberately excludes it; it must never move."
     },
     {
+      "table": "greenfield_moliboo_genesis_equipped",
+      "introducedIn": "217_moliboo_genesis_wardrobe.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
       "table": "greenfield_moliboo_genesis_instances",
       "introducedIn": "099_moliboo_genesis_registry.sql",
       "source": "migration",
@@ -4711,6 +4966,20 @@
       "notes": "Moliboo identity moves with the account (V3 EXT-040). Appearance, memory, capabilities, assets and certificates are separate domains (V3 section 6), each under its own rule."
     },
     {
+      "table": "greenfield_moliboo_genesis_trait_claims",
+      "introducedIn": "227_moliboo_genesis_uniqueness.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Written only by the migration 187 legacy backfill and the DB trigger greenfield_moliboo_genesis_dna_claim on DNA insert; no application write site in api/worker source. modula_api holds INSERT only so the trigger can claim inside the birth transaction; no UPDATE or DELETE grant.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-genesis-trait-claims",
+      "classificationSource": "rule",
+      "notes": "Hash-only Genesis uniqueness claim registry (migration 187 provisional): seed and exact-DNA fingerprints only, no account or instance id, no traits, no raw seed. Tombstones survive account deletion so a Moliboo is never reissued on this node. Cross-node uniqueness would need a dedicated claim protocol, not row replication; seed fingerprints never move."
+    },
+    {
       "table": "greenfield_moliboo_inventory",
       "introducedIn": "083_moliboo_game_systems.sql",
       "source": "migration",
@@ -4722,6 +4991,67 @@
       "classificationRule": "R-moliboo-general",
       "classificationSource": "override",
       "notes": "Wardrobe/inventory moves with the account (in-app MX-00 copy: module-supported items; V3 EXT-042)."
+    },
+    {
+      "table": "greenfield_moliboo_inventory_entitlements",
+      "introducedIn": "210_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "fallback",
+      "writerFallbackReason": "I1 inventory unlock entitlements (migration 187); the only I1 effect is an act (name_change), so no application write site exists yet. I2/I3 unlock scrolls write here through domains/moliboo-inventory; API reads and exports.",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_inventory_grants",
+      "introducedIn": "210_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_inventory_instances",
+      "introducedIn": "210_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_inventory_ledger",
+      "introducedIn": "210_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_inventory_stacks",
+      "introducedIn": "210_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
     },
     {
       "table": "greenfield_moliboo_items",
@@ -4840,6 +5170,30 @@
       "notes": "Transfer history asserted as metadata only."
     },
     {
+      "table": "greenfield_moliboo_name_history",
+      "introducedIn": "210_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_naming_state",
+      "introducedIn": "210_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
       "table": "greenfield_moliboo_outfit_sets",
       "introducedIn": "083_moliboo_game_systems.sql",
       "source": "migration",
@@ -4874,6 +5228,18 @@
       "privacy": "public",
       "replication": "replicable",
       "classificationRule": "R-moliboo-packs",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_presence_state",
+      "introducedIn": "214_moliboo_presence.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
       "classificationSource": "rule"
     },
     {
@@ -5521,6 +5887,46 @@
       "notes": "Assembly profiles (migration 163, Profile Packages): named arrangements of the shell owned by an account - tabs, Board layout, installed references, shareable settings, identity suggestions. Arrangement only, never content: no credentials, messages, drafts or Nodus/Moliboo state can be stored here (package validator allowlist + denylist). Like the Board layout store, it moves with the account."
     },
     {
+      "table": "greenfield_profile_media_comments",
+      "introducedIn": "222_identity_media.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-profile-media-comments",
+      "classificationSource": "rule",
+      "rowLevel": "only non-deleted comments on non-deleted items of public profiles replicate"
+    },
+    {
+      "table": "greenfield_profile_media_items",
+      "introducedIn": "222_identity_media.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-profile-media-items",
+      "classificationSource": "rule",
+      "rowLevel": "only non-deleted items of public profiles replicate",
+      "notes": "Identity picture/cover history (migration 188, provisional): one item per bound attachment; profile_media stays the current pointer and an item inherits its profile viewer rule and blocks at read time."
+    },
+    {
+      "table": "greenfield_profile_media_reactions",
+      "introducedIn": "222_identity_media.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-profile-media-reactions",
+      "classificationSource": "rule",
+      "rowLevel": "only reactions on non-deleted items of public profiles replicate"
+    },
+    {
       "table": "greenfield_profile_tabs",
       "introducedIn": "164_profile_tabs.sql",
       "source": "migration",
@@ -5532,7 +5938,7 @@
       "classificationRule": "R-profile-tabs",
       "classificationSource": "rule",
       "rowLevel": "only non-hidden tabs of public profiles are visible to visitors; the full set incl. hidden tabs moves with the owner",
-      "notes": "Custom profile tabs (migration 164): the ordered tab set on a social profile page - built-ins (posts/media/video/modules/saved, reorderable and hideable, never deletable) plus owner-created collection/module/feed/link tabs. Targets are references re-pointed at the importer's own content on fork/import, never the source owner's content."
+      "notes": "Custom profile tabs (migration 164): the ordered tab set on a social profile page - built-ins (posts/media/pictures/video/modules/saved, reorderable and hideable, never deletable) plus owner-created collection/module/feed/link tabs. Targets are references re-pointed at the importer's own content on fork/import, never the source owner's content."
     },
     {
       "table": "greenfield_programme_governance_events",
@@ -5546,6 +5952,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-programme-governance",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_public_identity_settings",
+      "introducedIn": "213_distribution_public_identity.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-public-identity-settings",
+      "classificationSource": "rule",
+      "notes": "Search-indexing opt-in for the public identity page (migration 187 provisional): consent state, node-local, never inferred from public visibility."
     },
     {
       "table": "greenfield_publication_failure_events",
@@ -6174,6 +6593,19 @@
       "classificationSource": "rule"
     },
     {
+      "table": "greenfield_review_approvals",
+      "introducedIn": "220_review_links_list_progress.sql",
+      "source": "migration",
+      "owner": "media",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-review-links",
+      "classificationSource": "rule",
+      "notes": "Review rooms for unpublished video, hashed link tokens, notes and approvals stay on the home node."
+    },
+    {
       "table": "greenfield_review_developer_responses",
       "introducedIn": "182_product_page_metadata.sql",
       "source": "migration",
@@ -6185,6 +6617,58 @@
       "classificationRule": "R-review-developer-responses",
       "classificationSource": "rule",
       "notes": "Developer responses to public reviews (182); hidden rows are moderated out at read time, like greenfield_module_reviews."
+    },
+    {
+      "table": "greenfield_review_links",
+      "introducedIn": "220_review_links_list_progress.sql",
+      "source": "migration",
+      "owner": "media",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-review-links",
+      "classificationSource": "rule",
+      "notes": "Review rooms for unpublished video, hashed link tokens, notes and approvals stay on the home node."
+    },
+    {
+      "table": "greenfield_review_notes",
+      "introducedIn": "220_review_links_list_progress.sql",
+      "source": "migration",
+      "owner": "media",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-review-links",
+      "classificationSource": "rule",
+      "notes": "Review rooms for unpublished video, hashed link tokens, notes and approvals stay on the home node."
+    },
+    {
+      "table": "greenfield_review_room_versions",
+      "introducedIn": "220_review_links_list_progress.sql",
+      "source": "migration",
+      "owner": "media",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-review-links",
+      "classificationSource": "rule",
+      "notes": "Review rooms for unpublished video, hashed link tokens, notes and approvals stay on the home node."
+    },
+    {
+      "table": "greenfield_review_rooms",
+      "introducedIn": "220_review_links_list_progress.sql",
+      "source": "migration",
+      "owner": "media",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-review-links",
+      "classificationSource": "rule",
+      "notes": "Review rooms for unpublished video, hashed link tokens, notes and approvals stay on the home node."
     },
     {
       "table": "greenfield_runtime_session_events",
@@ -6636,6 +7120,73 @@
       "notes": "P17 per-teen limits (screen time, quiet hours, messaging mode). Parental controls stay on the home node."
     },
     {
+      "table": "greenfield_thing_history",
+      "introducedIn": "215_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-thing-history",
+      "classificationSource": "rule",
+      "rowLevel": "chain entries move with the thing; private entries belong to their author only",
+      "notes": "Append-only chain history, self-reported except ownership."
+    },
+    {
+      "table": "greenfield_thing_transfer_offers",
+      "introducedIn": "215_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-thing-transfer-offers",
+      "classificationSource": "rule",
+      "notes": "Pending custody offers between two accounts on the home node."
+    },
+    {
+      "table": "greenfield_things",
+      "introducedIn": "215_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-things",
+      "classificationSource": "rule",
+      "notes": "Identities for things (migration 187): owner-only record, no VIN/plate/serial, no public code."
+    },
+    {
+      "table": "greenfield_thought_reactions",
+      "introducedIn": "223_thoughts.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "metadata-only",
+      "classificationRule": "R-thought-reactions",
+      "classificationSource": "rule",
+      "notes": "Reaction existence may move as metadata; the reaction is visible only to the thought owner and the reactor."
+    },
+    {
+      "table": "greenfield_thoughts",
+      "introducedIn": "223_thoughts.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-thoughts",
+      "classificationSource": "rule",
+      "rowLevel": "only live rows with audience public on a public profile replicate; followers, close and private rows never do",
+      "notes": "One short-lived thought per identity (provisional migration 188): text, feeling, emojis and an optional provider GIF, with an audience intersected against profile visibility at read time. Expired and deleted rows are purged after 30 days."
+    },
+    {
       "table": "greenfield_tools",
       "introducedIn": "004_greenfield_sovereign_core.sql",
       "source": "migration",
@@ -6837,6 +7388,32 @@
       "notes": "Paid verified tier subscription state is billing-adjacent and stays on the home node."
     },
     {
+      "table": "greenfield_want_joins",
+      "introducedIn": "215_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-want-joins",
+      "classificationSource": "rule",
+      "notes": "Who joined a want is a count in the API, never a list."
+    },
+    {
+      "table": "greenfield_wants",
+      "introducedIn": "215_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "non-replicable",
+      "classificationRule": "R-wants",
+      "classificationSource": "rule",
+      "notes": "Want Board (migration 187): authenticated board on the home node; demand is node-local until Forge federation exists. No money fields."
+    },
+    {
       "table": "greenfield_widgets",
       "introducedIn": "004_greenfield_sovereign_core.sql",
       "source": "migration",
@@ -7033,6 +7610,30 @@
     {
       "table": "intelligence_claims",
       "introducedIn": "176_intelligence_knowledge.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_control_events",
+      "introducedIn": "219_safety_review_burst_calming_stop_ladder.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_dispatch_control",
+      "introducedIn": "219_safety_review_burst_calming_stop_ladder.sql",
       "source": "migration",
       "owner": "intelligence",
       "writer": "greenfield-api",
@@ -7246,6 +7847,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-intelligence",
       "classificationSource": "rule"
+    },
+    {
+      "table": "introductions",
+      "introducedIn": "212_double_opt_in_introductions.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-introductions",
+      "classificationSource": "rule",
+      "notes": "Double opt-in introduction consent records, including who declined; the decisions are private even from the other parties, so the row never leaves the home node."
     },
     {
       "table": "job_failures",
@@ -7527,6 +8141,84 @@
       "classificationSource": "override"
     },
     {
+      "table": "moliboo_action_drafts",
+      "introducedIn": "211_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_core_events",
+      "introducedIn": "211_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_doors",
+      "introducedIn": "211_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_prevention_rules",
+      "introducedIn": "211_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_repairs",
+      "introducedIn": "211_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_trust_grants",
+      "introducedIn": "211_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
       "table": "mutes",
       "introducedIn": "002_phase6_social_atproto.sql",
       "source": "migration",
@@ -7636,6 +8328,32 @@
       "replication": "non-replicable",
       "classificationRule": "R-kaizen",
       "classificationSource": "rule"
+    },
+    {
+      "table": "notification_burst_calming",
+      "introducedIn": "219_safety_review_burst_calming_stop_ladder.sql",
+      "source": "migration",
+      "owner": "notifications",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-notification-burst-calming",
+      "classificationSource": "rule",
+      "notes": "Opt-in per-identity burst calming preference (find 472)."
+    },
+    {
+      "table": "notification_burst_windows",
+      "introducedIn": "219_safety_review_burst_calming_stop_ladder.sql",
+      "source": "migration",
+      "owner": "notifications",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-notification-burst-windows",
+      "classificationSource": "rule",
+      "notes": "Live coalescing window pointing at a queued push; node-local delivery state."
     },
     {
       "table": "notification_preferences",
@@ -7946,6 +8664,19 @@
       "classificationRule": "R-reports",
       "classificationSource": "rule",
       "notes": "Abuse reports are node-local; they never move."
+    },
+    {
+      "table": "safety_review_receipts",
+      "introducedIn": "219_safety_review_burst_calming_stop_ladder.sql",
+      "source": "migration",
+      "owner": "safety",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-safety-review-receipts",
+      "classificationSource": "rule",
+      "notes": "What a safety reset stopped and what remains; private safety history stays on the home node."
     },
     {
       "table": "saved_searches",
