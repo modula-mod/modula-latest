@@ -61,6 +61,7 @@ export type MolibooAccountData = {
   inventory: Record<string, unknown>[]
   userOutfits: Record<string, unknown>[]
   equipped: Record<string, unknown>[]
+  genesisEquipped: Record<string, unknown> | null
   activeBuffs: Record<string, unknown>[]
   events: Record<string, unknown>[]
   questProgress: Record<string, unknown>[]
@@ -225,6 +226,10 @@ export async function readMolibooAccountData(
        OR creator_character_id IN (SELECT creator_character_id FROM greenfield_moliboo_creator_characters WHERE creator_account_id = ${accountId})
     ORDER BY issued_at, certificate_id LIMIT ${fetchLimit}`.execute(db)
 
+  const genesisEquippedRow = instance
+    ? (await sql<any>`SELECT item_ids, revision, created_at, updated_at
+        FROM greenfield_moliboo_genesis_equipped WHERE instance_id = ${instance.instance_id}`.execute(db)).rows[0]
+    : undefined
   const mascotRow = mascot.rows[0]
   const data: MolibooAccountData = {
     genesis,
@@ -245,6 +250,10 @@ export async function readMolibooAccountData(
       sourceOutfitId: row.source_outfit_id, revision: row.revision, isActive: row.is_active,
       updatedAt: iso(row.updated_at),
     })),
+    genesisEquipped: genesisEquippedRow ? {
+      itemIds: genesisEquippedRow.item_ids, revision: genesisEquippedRow.revision,
+      createdAt: iso(genesisEquippedRow.created_at), updatedAt: iso(genesisEquippedRow.updated_at),
+    } : null,
     activeBuffs: section('molibooActiveBuffs', buffs.rows).map(row => ({
       characterId: row.character_id, buffId: row.buff_id, stacks: row.stacks, source: row.source,
       startedAt: iso(row.started_at), expiresAt: iso(row.expires_at),
@@ -323,6 +332,8 @@ export async function deleteMolibooPersonalData(
   await sql`DELETE FROM greenfield_moliboo_inventory WHERE account_id = ${accountId}`.execute(trx)
   await sql`DELETE FROM greenfield_moliboo_user_outfits WHERE account_id = ${accountId}`.execute(trx)
   await sql`DELETE FROM greenfield_moliboo_equipped WHERE account_id = ${accountId}`.execute(trx)
+  await sql`DELETE FROM greenfield_moliboo_genesis_equipped
+    WHERE instance_id IN (SELECT instance_id FROM greenfield_moliboo_genesis_instances WHERE account_id = ${accountId})`.execute(trx)
   await sql`DELETE FROM greenfield_moliboo_active_buffs WHERE account_id = ${accountId}`.execute(trx)
   await sql`DELETE FROM greenfield_moliboo_quest_progress WHERE account_id = ${accountId}`.execute(trx)
   await sql`DELETE FROM greenfield_moliboo_friendship WHERE account_id = ${accountId}`.execute(trx)
