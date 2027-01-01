@@ -185,6 +185,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '212_double_opt_in_introductions',
       '213_distribution_public_identity',
       '214_moliboo_presence',
+      '215_switching_importers_wants_things',
     ])
 
     const created = await createServer(loadConfig())
