@@ -127,7 +127,7 @@ describeIfDb('Articles A-S5 reading progress + author stats', () => {
 
   it('applies migration 203 and creates greenfield_article_reading_progress', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('226')
+    expect(version.value).toBe('227')
     const table = await db.selectFrom('greenfield_article_reading_progress').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })

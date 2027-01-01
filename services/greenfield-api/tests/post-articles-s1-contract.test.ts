@@ -132,7 +132,7 @@ describeIfDb('Articles A-S1 contract completion', () => {
   it('keeps the schema version current after the Articles migration', async () => {
     const version = await db.selectFrom('schema_metadata').select('value')
       .where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('226')
+    expect(version.value).toBe('227')
   })
 
   it('carries the subtitle through create, the full read, the summary and a patch', async () => {
