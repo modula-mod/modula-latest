@@ -190,6 +190,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '217_moliboo_genesis_wardrobe',
       '218_release_diagnostics_compatibility_game_length',
       '219_safety_review_burst_calming_stop_ladder',
+      '220_review_links_list_progress',
     ])
 
     const created = await createServer(loadConfig())

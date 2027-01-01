@@ -8,6 +8,7 @@ import {resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import {GubicLobbyHub, type GubicLobbySubscriber} from './lobby-hub.js'
 import {GubicPlayService} from './play-service.js'
 import {GubicHomeService} from './home-service.js'
+import {GubicListProgressService} from './list-progress-service.js'
 
 const KNOWN = new Set(['VALIDATION_FAILED', 'FORBIDDEN', 'CONFLICT', 'NOT_FOUND'])
 
@@ -28,6 +29,7 @@ export async function registerGubicPlayRoutes(
   if (!config.gubic.playEnabled) return
   const play = new GubicPlayService(db, config, hub)
   const home = new GubicHomeService(db, config)
+  const listProgress = new GubicListProgressService(db)
 
   const resolve = async (request: any) => {
     const header = request.headers.authorization
@@ -58,6 +60,8 @@ export async function registerGubicPlayRoutes(
   app.get('/v1/gubic/library', routeConfig.profileConfig, authed('GUBIC library failed', accountId => play.library(accountId)))
   app.put('/v1/gubic/library/:gameId', routeConfig.writeConfig, authed('GUBIC library update failed', (accountId, request) => play.upsertLibraryItem(accountId, gameParam(request), body(request))))
   app.delete('/v1/gubic/library/:gameId', routeConfig.writeConfig, authed('GUBIC library removal failed', (accountId, request) => play.removeLibraryItem(accountId, gameParam(request))))
+  app.get('/v1/gubic/library/progress', routeConfig.profileConfig, authed('GUBIC library progress failed', (accountId, request) => listProgress.libraryProgress(accountId, request.query?.hideDone === 'true')))
+  app.put('/v1/gubic/games/:gameId/played', routeConfig.writeConfig, authed('GUBIC played mark failed', (accountId, request) => listProgress.setPlayed(accountId, gameParam(request), body(request).played)))
 
   app.post('/v1/gubic/games/:gameId/sessions', routeConfig.writeConfig, authed('GUBIC session start failed', (accountId, request) => play.startSession(accountId, gameParam(request), body(request)), true))
   app.post('/v1/gubic/sessions/:sessionId/heartbeat', routeConfig.writeConfig, authed('GUBIC heartbeat failed', (accountId, request) => play.heartbeat(accountId, String(request.params.sessionId))))

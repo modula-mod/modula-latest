@@ -296,6 +296,9 @@ export class AttachmentService {
       const collectReservation = await trx.selectFrom('greenfield_collect_submissions').select('submission_id')
         .where('attachment_id', '=', attachmentId).executeTakeFirst()
       if (collectReservation) throw domainError('Submitted Collect files cannot be removed here', 'CONFLICT')
+      const reviewReservation = await trx.selectFrom('greenfield_review_room_versions').select('room_id')
+        .where('attachment_id', '=', attachmentId).executeTakeFirst()
+      if (reviewReservation) throw domainError('Review room videos cannot be removed here', 'CONFLICT')
       await trx.deleteFrom('attachments').where('attachment_id', '=', attachmentId).execute()
       return {storageKey: row.storage_key, thumbnailKey: row.thumbnail_key, previewKey: row.preview_key}
     })
