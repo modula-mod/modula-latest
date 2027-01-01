@@ -3,7 +3,7 @@
   "findings": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 253,
+      "line": 255,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -290,21 +290,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 713,
+      "line": 720,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 771,
+      "line": 778,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 773,
+      "line": 780,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -360,7 +360,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
-      "line": 316,
+      "line": 325,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md."
@@ -374,21 +374,21 @@
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/derivatives.ts",
-      "line": 50,
+      "line": 53,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "export type DerivativeResult = {thumbnailKey: string; previewKey: string; placeholder: AttachmentPlaceholderDto | null}"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/derivatives.ts",
-      "line": 82,
+      "line": 85,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "return {thumbnailKey, previewKey, placeholder: await generatePlaceholder(stillPath)}"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/derivatives.ts",
-      "line": 106,
+      "line": 109,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "return {thumbnailKey, previewKey, placeholder: await generatePlaceholder(framePath)}"
@@ -514,49 +514,49 @@
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 339,
+      "line": 342,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// duration, so a placeholder can only be the server's own reading"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 341,
+      "line": 344,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "...(result.placeholder ? {"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 342,
+      "line": 345,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 342,
+      "line": 345,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 384,
+      "line": 387,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// already authorised to read: the placeholder is never more public"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 385,
+      "line": 388,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// than the picture, and there is no placeholder endpoint."
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 386,
+      "line": 389,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: row.status === 'ready' && (row.kind === 'image' || row.kind === 'video')"
@@ -759,7 +759,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/messaging/features4.ts",
-      "line": 122,
+      "line": 135,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
@@ -826,6 +826,20 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('bad cursor')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moliboo-inventory/service.ts",
+      "line": 396,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* and inventing a season here would be fake earning. When seasonal"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moliboo-inventory/service.ts",
+      "line": 674,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "// that does not exist yet rather than a fake season."
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
@@ -926,6 +940,27 @@
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
     },
     {
+      "file": "services/greenfield-api/src/domains/release-truth/diagnostics.ts",
+      "line": 119,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "const line = firstText(value, ['title', 'label', 'name', 'heading', 'text', 'description', 'placeholder'])"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/release-truth/diagnostics.ts",
+      "line": 186,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "'accessibilityLabel', 'ariaLabel', 'label', 'title', 'name', 'heading', 'text', 'placeholder',"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/release-truth/diagnostics.ts",
+      "line": 224,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "for (const key of ['title', 'label', 'name', 'heading', 'text', 'description', 'placeholder']) {"
+    },
+    {
       "file": "services/greenfield-api/src/domains/search/advanced-filters.ts",
       "line": 261,
       "marker": "placeholder",
@@ -973,6 +1008,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/things/service.ts",
+      "line": 150,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "ORDER BY h.created_at ASC, h.id ASC LIMIT 501`.execute(this.db)"
     },
     {
       "file": "services/greenfield-api/src/federation/delivery-engine.ts",
@@ -1591,8 +1633,36 @@
       "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
     },
     {
+      "file": "services/greenfield-api/src/gubic/markers-service.ts",
+      "line": 6,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "* Find 501 — game timeline markers before clipping."
+    },
+    {
+      "file": "services/greenfield-api/src/gubic/routes.ts",
+      "line": 71,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "// Find 501: private timeline markers on the real session. Recording is"
+    },
+    {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
-      "line": 123,
+      "line": 128,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('A prevention rule blocks this capability')"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
+      "line": 131,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Trust level ${policy.level} does not execute writes`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
+      "line": 153,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported governed runtime action ${proposal.family}`)"
@@ -1865,84 +1935,98 @@
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 352,
+      "line": 53,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "const placeholder = await this.db"
+      "excerpt": "// its releases, and a delisted placeholder must not list at all."
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 357,
+      "line": 257,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 358,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 359,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 364,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+      "excerpt": "// public reads, whether it has releases or is only a placeholder."
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 365,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+      "excerpt": "const placeholder = await this.db"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 366,
+      "line": 370,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "productKind: placeholder.kind,"
+      "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 367,
+      "line": 371,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "name: placeholder.name,"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 368,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "description: placeholder.description,"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 369,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
+      "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 372,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "trust: placeholder.trust,"
+      "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 377,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 378,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 379,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "productKind: placeholder.kind,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 380,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "name: placeholder.name,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 381,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "description: placeholder.description,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 382,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 385,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "trust: placeholder.trust,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 390,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: manifest,"
@@ -1963,14 +2047,14 @@
     },
     {
       "file": "services/greenfield-api/src/premium/impersonation.ts",
-      "line": 26,
+      "line": 27,
       "marker": "temp",
       "classification": "source-marker-review",
       "excerpt": "const temp = previous[j]!"
     },
     {
       "file": "services/greenfield-api/src/premium/impersonation.ts",
-      "line": 29,
+      "line": 30,
       "marker": "temp",
       "classification": "source-marker-review",
       "excerpt": "diagonal = temp"
@@ -2109,6 +2193,13 @@
       "excerpt": "if (result.rows[0]?.identity_id !== identityId) throw new Error('Signing identity authority returned an inconsistent identity')"
     },
     {
+      "file": "services/greenfield-api/src/publisher/studio-package.ts",
+      "line": 56,
+      "marker": "TODO",
+      "classification": "source-marker-review",
+      "excerpt": "if (input.notes.length < 20 || /generated|not published|TODO|scaffold/i.test(input.notes)) return invalid('Describe this beta in at least 20 characters')"
+    },
+    {
       "file": "services/greenfield-api/src/publisher/trust-verifier-main.ts",
       "line": 6,
       "marker": "throw new Error",
@@ -2236,21 +2327,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 235,
+      "line": 238,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 253,
+      "line": 256,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 255,
+      "line": 258,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -4534,7 +4625,7 @@
   "productionReview": [
     {
       "file": "services/greenfield-api/src/account-data/service.ts",
-      "line": 253,
+      "line": 255,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
@@ -4821,21 +4912,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 713,
+      "line": 720,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 771,
+      "line": 778,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 773,
+      "line": 780,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -4891,7 +4982,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
-      "line": 316,
+      "line": 325,
       "marker": "stub",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md."
@@ -4905,21 +4996,21 @@
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/derivatives.ts",
-      "line": 50,
+      "line": 53,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "export type DerivativeResult = {thumbnailKey: string; previewKey: string; placeholder: AttachmentPlaceholderDto | null}"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/derivatives.ts",
-      "line": 82,
+      "line": 85,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "return {thumbnailKey, previewKey, placeholder: await generatePlaceholder(stillPath)}"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/derivatives.ts",
-      "line": 106,
+      "line": 109,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "return {thumbnailKey, previewKey, placeholder: await generatePlaceholder(framePath)}"
@@ -5045,49 +5136,49 @@
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 339,
+      "line": 342,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// duration, so a placeholder can only be the server's own reading"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 341,
+      "line": 344,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "...(result.placeholder ? {"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 342,
+      "line": 345,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 342,
+      "line": 345,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "metadata: sql<unknown>`(case when jsonb_typeof(metadata) = 'object' then metadata else '{}'::jsonb end) || ${JSON.stringify({placeholder: result.placeholder})}::jsonb`,"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 384,
+      "line": 387,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// already authorised to read: the placeholder is never more public"
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 385,
+      "line": 388,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// than the picture, and there is no placeholder endpoint."
     },
     {
       "file": "services/greenfield-api/src/domains/attachments/service.ts",
-      "line": 386,
+      "line": 389,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: row.status === 'ready' && (row.kind === 'image' || row.kind === 'video')"
@@ -5290,7 +5381,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/messaging/features4.ts",
-      "line": 122,
+      "line": 135,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
@@ -5357,6 +5448,20 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('bad cursor')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moliboo-inventory/service.ts",
+      "line": 396,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* and inventing a season here would be fake earning. When seasonal"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moliboo-inventory/service.ts",
+      "line": 674,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "// that does not exist yet rather than a fake season."
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
@@ -5457,6 +5562,27 @@
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
     },
     {
+      "file": "services/greenfield-api/src/domains/release-truth/diagnostics.ts",
+      "line": 119,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "const line = firstText(value, ['title', 'label', 'name', 'heading', 'text', 'description', 'placeholder'])"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/release-truth/diagnostics.ts",
+      "line": 186,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "'accessibilityLabel', 'ariaLabel', 'label', 'title', 'name', 'heading', 'text', 'placeholder',"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/release-truth/diagnostics.ts",
+      "line": 224,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "for (const key of ['title', 'label', 'name', 'heading', 'text', 'description', 'placeholder']) {"
+    },
+    {
       "file": "services/greenfield-api/src/domains/search/advanced-filters.ts",
       "line": 261,
       "marker": "placeholder",
@@ -5504,6 +5630,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/things/service.ts",
+      "line": 150,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "ORDER BY h.created_at ASC, h.id ASC LIMIT 501`.execute(this.db)"
     },
     {
       "file": "services/greenfield-api/src/federation/delivery-engine.ts",
@@ -6122,8 +6255,36 @@
       "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
     },
     {
+      "file": "services/greenfield-api/src/gubic/markers-service.ts",
+      "line": 6,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "* Find 501 — game timeline markers before clipping."
+    },
+    {
+      "file": "services/greenfield-api/src/gubic/routes.ts",
+      "line": 71,
+      "marker": "501",
+      "classification": "possible-unimplemented-path",
+      "excerpt": "// Find 501: private timeline markers on the real session. Recording is"
+    },
+    {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
-      "line": 123,
+      "line": 128,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('A prevention rule blocks this capability')"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
+      "line": 131,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Trust level ${policy.level} does not execute writes`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
+      "line": 153,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported governed runtime action ${proposal.family}`)"
@@ -6396,84 +6557,98 @@
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 352,
+      "line": 53,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "const placeholder = await this.db"
+      "excerpt": "// its releases, and a delisted placeholder must not list at all."
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 357,
+      "line": 257,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 358,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 359,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 364,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+      "excerpt": "// public reads, whether it has releases or is only a placeholder."
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 365,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+      "excerpt": "const placeholder = await this.db"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 366,
+      "line": 370,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "productKind: placeholder.kind,"
+      "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 367,
+      "line": 371,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "name: placeholder.name,"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 368,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "description: placeholder.description,"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 369,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
+      "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 372,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "trust: placeholder.trust,"
+      "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 377,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 378,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 379,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "productKind: placeholder.kind,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 380,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "name: placeholder.name,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 381,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "description: placeholder.description,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 382,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 385,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "trust: placeholder.trust,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 390,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: manifest,"
@@ -6494,14 +6669,14 @@
     },
     {
       "file": "services/greenfield-api/src/premium/impersonation.ts",
-      "line": 26,
+      "line": 27,
       "marker": "temp",
       "classification": "source-marker-review",
       "excerpt": "const temp = previous[j]!"
     },
     {
       "file": "services/greenfield-api/src/premium/impersonation.ts",
-      "line": 29,
+      "line": 30,
       "marker": "temp",
       "classification": "source-marker-review",
       "excerpt": "diagonal = temp"
@@ -6640,6 +6815,13 @@
       "excerpt": "if (result.rows[0]?.identity_id !== identityId) throw new Error('Signing identity authority returned an inconsistent identity')"
     },
     {
+      "file": "services/greenfield-api/src/publisher/studio-package.ts",
+      "line": 56,
+      "marker": "TODO",
+      "classification": "source-marker-review",
+      "excerpt": "if (input.notes.length < 20 || /generated|not published|TODO|scaffold/i.test(input.notes)) return invalid('Describe this beta in at least 20 characters')"
+    },
+    {
       "file": "services/greenfield-api/src/publisher/trust-verifier-main.ts",
       "line": 6,
       "marker": "throw new Error",
@@ -6767,21 +6949,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 235,
+      "line": 238,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 253,
+      "line": 256,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 255,
+      "line": 258,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
