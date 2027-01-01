@@ -49,12 +49,24 @@ export async function registerSwitchingRoutes(
   config: AppConfig,
   options: {feedConfig: Record<string, any>; writeConfig: Record<string, any>},
 ): Promise<void> {
-  void config
   const imports = new ImportsService(db)
   const wants = new WantsService(db)
   const things = new ThingsService(db)
   const read = (extra: Record<string, any> = {}) => ({...options.feedConfig, ...extra})
-  const write = (extra: Record<string, any> = {}) => ({...options.writeConfig, ...extra})
+  const write = (extra: Record<string, any> = {}) => ({
+    ...options.writeConfig, ...extra,
+    preHandler: async (request: any, reply: any) => {
+      if (!config.mutationsEnabled && request.routeOptions.url !== '/v1/me/imports/dry-run') {
+        return reply.code(403).send(failureEnvelope('FORBIDDEN', 'Writes are disabled', request.id))
+      }
+    },
+  })
+  // Keep the shared board off until its moderation policy is approved.
+  async function boardAllowed(accountId: string, reply: any, requestId: string) {
+    const adult = config.wantBoardEnabled && await wants.isAdult(accountId)
+    if (!adult) reply.code(403).send(failureEnvelope('FORBIDDEN', 'Want Board is unavailable', requestId))
+    return Boolean(adult)
+  }
 
   // --- Importers -----------------------------------------------------------
   app.post('/v1/me/imports/dry-run', write({bodyLimit: 1024 * 1024, schema: {body: importBody}}),
@@ -124,7 +136,7 @@ export async function registerSwitchingRoutes(
     }},
   }), async (request: any, reply: any) => {
     const auth = requireCapability(request, reply, 'wants:manage')
-    if (!auth) return
+    if (!auth || !await boardAllowed(auth.accountId, reply, request.id)) return
     try {
       const result = await wants.create(auth.accountId, request.body ?? {})
       return reply.code(result.created ? 201 : 200).send(successEnvelope(result, request.id))
@@ -139,7 +151,7 @@ export async function registerSwitchingRoutes(
     }}},
   }), async (request: any, reply: any) => {
     const auth = requireCapability(request, reply, 'wants:manage')
-    if (!auth) return
+    if (!auth || !await boardAllowed(auth.accountId, reply, request.id)) return
     try {
       return reply.send(successEnvelope(await wants.list(auth.accountId, {
         status: request.query?.status ?? null,
@@ -151,7 +163,7 @@ export async function registerSwitchingRoutes(
 
   app.get('/v1/wants/:id', read({schema: {params: idParams}}), async (request: any, reply: any) => {
     const auth = requireCapability(request, reply, 'wants:manage')
-    if (!auth) return
+    if (!auth || !await boardAllowed(auth.accountId, reply, request.id)) return
     try {
       return reply.send(successEnvelope(await wants.get(auth.accountId, request.params.id), request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to load that want') }
@@ -160,7 +172,7 @@ export async function registerSwitchingRoutes(
   app.post('/v1/wants/:id/join', write({schema: {params: idParams, body: emptyBody}}),
     async (request: any, reply: any) => {
       const auth = requireCapability(request, reply, 'wants:manage')
-      if (!auth) return
+      if (!auth || !await boardAllowed(auth.accountId, reply, request.id)) return
       try {
         return reply.send(successEnvelope(await wants.join(auth.accountId, request.params.id), request.id))
       } catch (error) { return mapError(reply, error, request.id, 'Unable to join that want') }
@@ -168,7 +180,7 @@ export async function registerSwitchingRoutes(
 
   app.delete('/v1/wants/:id/join', write({schema: {params: idParams}}), async (request: any, reply: any) => {
     const auth = requireCapability(request, reply, 'wants:manage')
-    if (!auth) return
+    if (!auth || !await boardAllowed(auth.accountId, reply, request.id)) return
     try {
       return reply.send(successEnvelope(await wants.leave(auth.accountId, request.params.id), request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to leave that want') }
@@ -180,7 +192,7 @@ export async function registerSwitchingRoutes(
     }},
   }), async (request: any, reply: any) => {
     const auth = requireCapability(request, reply, 'wants:manage')
-    if (!auth) return
+    if (!auth || !await boardAllowed(auth.accountId, reply, request.id)) return
     try {
       return reply.send(successEnvelope(
         await wants.claim(auth.accountId, request.params.id, request.body?.forgeDraftId), request.id))
@@ -190,7 +202,7 @@ export async function registerSwitchingRoutes(
   app.post('/v1/wants/:id/release', write({schema: {params: idParams, body: emptyBody}}),
     async (request: any, reply: any) => {
       const auth = requireCapability(request, reply, 'wants:manage')
-      if (!auth) return
+      if (!auth || !await boardAllowed(auth.accountId, reply, request.id)) return
       try {
         return reply.send(successEnvelope(await wants.release(auth.accountId, request.params.id), request.id))
       } catch (error) { return mapError(reply, error, request.id, 'Unable to release that claim') }
@@ -199,7 +211,7 @@ export async function registerSwitchingRoutes(
   app.post('/v1/wants/:id/close', write({schema: {params: idParams, body: emptyBody}}),
     async (request: any, reply: any) => {
       const auth = requireCapability(request, reply, 'wants:manage')
-      if (!auth) return
+      if (!auth || !await boardAllowed(auth.accountId, reply, request.id)) return
       try {
         return reply.send(successEnvelope(await wants.close(auth.accountId, request.params.id), request.id))
       } catch (error) { return mapError(reply, error, request.id, 'Unable to close that want') }
@@ -235,11 +247,13 @@ export async function registerSwitchingRoutes(
     } catch (error) { return mapError(reply, error, request.id, 'Unable to load your things') }
   })
 
-  app.get('/v1/me/things/:id', read({schema: {params: idParams}}), async (request: any, reply: any) => {
+  app.get('/v1/me/things/:id', read({schema: {
+    params: idParams, querystring: {type: 'object', additionalProperties: false, properties: {after: {type: 'string', maxLength: 36}}},
+  }}), async (request: any, reply: any) => {
     const auth = requireCapability(request, reply, 'things:manage')
     if (!auth) return
     try {
-      return reply.send(successEnvelope(await things.get(auth.accountId, request.params.id), request.id))
+      return reply.send(successEnvelope(await things.get(auth.accountId, request.params.id, request.query?.after), request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to load that thing') }
   })
 

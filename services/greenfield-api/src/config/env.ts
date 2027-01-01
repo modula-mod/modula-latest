@@ -98,6 +98,7 @@ const envSchema = z.object({
   MODULA_TEST_INBAND_AUTH_TOKENS: z.string().optional(),
   MODULA_MINIMUM_CLIENT_VERSION: z.string().default('0.1.0'),
   MODULA_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(720),
+  MODULA_WANT_BOARD_ENABLED: z.string().optional().transform(value => value === 'true'),
   MODULA_ATPROTO_ENABLED: z
     .string()
     .optional()
@@ -575,6 +576,7 @@ export type AppConfig = {
   minimumClientVersion: string
   /** Derived: true when the explicit write gate for the current environment is enabled. */
   mutationsEnabled: boolean
+  wantBoardEnabled?: boolean
   sessionTtlHours: number
   atprotoEnabled: boolean
   registrationMode: RegistrationMode
@@ -995,6 +997,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     environment,
     minimumClientVersion: raw.MODULA_MINIMUM_CLIENT_VERSION,
     mutationsEnabled,
+    wantBoardEnabled: raw.MODULA_WANT_BOARD_ENABLED,
     sessionTtlHours: raw.MODULA_SESSION_TTL_HOURS,
     atprotoEnabled: raw.MODULA_ATPROTO_ENABLED === true,
     registrationMode,

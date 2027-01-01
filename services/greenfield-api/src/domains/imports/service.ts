@@ -126,6 +126,12 @@ export class ImportsService {
       if (existing) return {batch: toBatch(existing), created: false, errors: parsed.errors, warnings: parsed.warnings}
       const present = await this.presentHashes(trx, accountId, parsed.records.map(r => r.contentSha256))
       const fresh = parsed.records.filter(r => !present.has(r.contentSha256))
+      const usage = await sql<{batches: number; records: number}>`
+        SELECT (SELECT count(*)::int FROM greenfield_import_batches WHERE account_id = ${accountId} AND undone_at IS NULL) AS batches,
+               (SELECT count(*)::int FROM greenfield_imported_records WHERE account_id = ${accountId}) AS records`.execute(trx)
+      if (usage.rows[0]!.batches >= 100 || usage.rows[0]!.records + fresh.length > 10000) {
+        fail('CONFLICT', 'Undo an earlier import before adding more records')
+      }
       const id = uuidv7()
       const duplicateCount = present.size + parsed.duplicateCountWithinFile
       const inserted = await sql<BatchRow>`

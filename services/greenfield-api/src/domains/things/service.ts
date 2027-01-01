@@ -64,6 +64,20 @@ function toThing(row: ThingRow) {
   }
 }
 
+// Require both parties to be eligible at offer, inbox and acceptance time.
+function eligiblePair(sender: ReturnType<typeof sql.ref>, receiver: string) {
+  return sql<boolean>`(
+    (SELECT count(*) FROM greenfield_accounts g
+      WHERE g.account_id IN (${sender}, ${receiver}) AND g.status = 'active'
+        AND g.date_of_birth <= CURRENT_DATE - INTERVAL '18 years') = 2
+    AND NOT EXISTS (
+      SELECT 1 FROM blocks b JOIN actors a ON a.id = b.blocker_actor_id
+      JOIN actors z ON z.id = b.blocked_actor_id WHERE b.deleted_at IS NULL
+      AND ((a.account_id = ${sender} AND z.account_id = ${receiver})
+        OR (a.account_id = ${receiver} AND z.account_id = ${sender})))
+  )`
+}
+
 export class ThingsService {
   constructor(private readonly db: ModulaDb) {}
 
@@ -87,6 +101,7 @@ export class ThingsService {
     if (label.length < 2 || label.length > 120) fail('VALIDATION_FAILED', 'A label is 2 to 120 characters')
     if (description.length > 2000) fail('VALIDATION_FAILED', 'Description is too long')
     return this.db.transaction().execute(async trx => {
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${'thing-count:' + accountId}))`.execute(trx)
       const count = await sql<{count: string}>`
         SELECT COUNT(*) AS count FROM greenfield_things WHERE owner_account_id = ${accountId}`.execute(trx)
       if (Number(count.rows[0]!.count) >= MAX_THINGS_PER_ACCOUNT) {
@@ -114,7 +129,7 @@ export class ThingsService {
     return {items: rows.rows.map(toThing)}
   }
 
-  async get(accountId: string, id: string) {
+  async get(accountId: string, id: string, after?: string) {
     const thing = await this.owned(this.db, accountId, id)
     const history = await sql<{
       id: string; author_account_id: string | null; author_handle: string | null
@@ -127,10 +142,16 @@ export class ThingsService {
       LEFT JOIN greenfield_accounts a ON a.account_id = h.author_account_id
       WHERE h.thing_id = ${id}
         AND (h.visibility = 'chain' OR h.author_account_id = ${accountId})
-      ORDER BY h.created_at ASC, h.id ASC LIMIT 500`.execute(this.db)
+        ${after ? sql`AND (h.created_at, h.id) > (
+          SELECT cursor_entry.created_at, cursor_entry.id FROM greenfield_thing_history cursor_entry
+          WHERE cursor_entry.thing_id = h.thing_id AND cursor_entry.id = ${after}
+            AND (cursor_entry.visibility = 'chain' OR cursor_entry.author_account_id = ${accountId})
+        )` : sql``}
+      ORDER BY h.created_at ASC, h.id ASC LIMIT 501`.execute(this.db)
     return {
       ...toThing(thing),
-      history: history.rows.map(h => ({
+      nextHistoryCursor: history.rows.length > 500 ? history.rows[499]!.id : null,
+      history: history.rows.slice(0, 500).map(h => ({
         id: h.id,
         entryType: h.entry_type,
         visibility: h.visibility,
@@ -170,16 +191,18 @@ export class ThingsService {
       }
     }
     const entryId = uuidv7()
-    await sql`
+    const added = await sql`
       INSERT INTO greenfield_thing_history
         (id, thing_id, author_account_id, entry_type, visibility, body, occurred_on)
-      VALUES (${entryId}, ${id}, ${accountId}, ${entryType}, ${visibility}, ${body},
-              ${occurredOn}::date)`.execute(this.db)
+      SELECT ${entryId}, t.id, ${accountId}, ${entryType}, ${visibility}, ${body}, ${occurredOn}::date
+        FROM greenfield_things t WHERE t.id = ${id} AND t.owner_account_id = ${accountId}
+        FOR UPDATE RETURNING id`.execute(this.db)
+    if (!added.rows.length) fail('NOT_FOUND', 'Thing not found')
     return {id: entryId, entryType, visibility, selfReported: true}
   }
 
   async deletePrivateHistory(accountId: string, id: string, entryId: string) {
-    await this.owned(this.db, accountId, id)
+    // The author retains erasure rights after a transfer.
     const deleted = await sql`
       DELETE FROM greenfield_thing_history
       WHERE id = ${entryId} AND thing_id = ${id}
@@ -204,6 +227,17 @@ export class ThingsService {
       }
       const toAccountId = recipient.rows[0].account_id
       if (toAccountId === accountId) fail('VALIDATION_FAILED', 'You already own this')
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${'thing-inbox:' + toAccountId}))`.execute(trx)
+      const eligible = await sql`SELECT 1 FROM greenfield_things t
+        WHERE t.id = ${id} AND t.owner_account_id = ${accountId}
+          AND ${eligiblePair(sql.ref('t.owner_account_id'), toAccountId)}
+          AND NOT EXISTS (SELECT 1 FROM greenfield_thing_transfer_offers
+              WHERE to_account_id = ${toAccountId} AND from_account_id = ${accountId}
+                AND status = 'declined' AND decided_at > NOW() - INTERVAL '30 days')
+          AND (SELECT count(*) FROM greenfield_thing_transfer_offers WHERE to_account_id = ${toAccountId}
+             AND status = 'pending' AND expires_at > NOW()) < 50
+        FOR UPDATE`.execute(trx)
+      if (!eligible.rows.length) fail('NOT_FOUND', 'Transfer unavailable')
       // A lapsed offer is not a pending offer.
       await sql`
         UPDATE greenfield_thing_transfer_offers SET status = 'expired', decided_at = NOW()
@@ -234,6 +268,8 @@ export class ThingsService {
       JOIN greenfield_things t ON t.id = o.thing_id
       LEFT JOIN greenfield_accounts a ON a.account_id = o.from_account_id
       WHERE o.to_account_id = ${accountId} AND o.status = 'pending' AND o.expires_at > NOW()
+        AND t.owner_account_id = o.from_account_id
+        AND ${eligiblePair(sql.ref('o.from_account_id'), accountId)}
       ORDER BY o.created_at DESC LIMIT 50`.execute(this.db)
     // The label and kind only, until they accept: an offer must not be a way
     // to read someone's history by being offered it.
@@ -263,6 +299,11 @@ export class ThingsService {
           SET status = 'declined', decided_at = NOW() WHERE id = ${offerId}`.execute(trx)
         return {id: offerId, status: 'declined'}
       }
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${'thing-count:' + accountId}))`.execute(trx)
+      const eligible = await sql`SELECT 1 FROM greenfield_thing_transfer_offers o
+        WHERE o.id = ${offerId} AND ${eligiblePair(sql.ref('o.from_account_id'), accountId)}
+        AND (SELECT count(*) FROM greenfield_things WHERE owner_account_id = ${accountId}) < ${MAX_THINGS_PER_ACCOUNT}`.execute(trx)
+      if (!eligible.rows.length) fail('CONFLICT', 'Transfer unavailable')
       // Custody flips only if the offerer still owns it at this instant.
       const moved = await sql`
         UPDATE greenfield_things SET owner_account_id = ${accountId}, updated_at = NOW()

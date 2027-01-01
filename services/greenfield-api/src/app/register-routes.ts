@@ -441,10 +441,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       verificationReviewerHandles: config.premium.verificationReviewerHandles,
     })
     const route = request.routeOptions.url ?? ''
-    if (request.auth && (route.startsWith('/v1/modules/') || route.startsWith('/v1/module-host/'))) {
+    if (route.startsWith('/v1/modules/') || route.startsWith('/v1/module-host/')) {
       const params = request.params as {moduleId?: string; targetProductId?: string}
       const id = params.moduleId ?? params.targetProductId
-      if (id && await lockedModule(db, request.auth.accountId, request.auth.sessionId, id)) {
+      const token = request.headers.authorization
+      const auth = request.auth ?? (id && token?.startsWith('Bearer ')
+        ? await greenfieldSessions.resolveAccess(token.slice(7).trim()) : null)
+      if (id && auth && await lockedModule(db, auth.accountId, auth.sessionId, id)) {
         return reply.code(403).send(failureEnvelope('FORBIDDEN', 'Unlock this module on this device', request.id))
       }
     }

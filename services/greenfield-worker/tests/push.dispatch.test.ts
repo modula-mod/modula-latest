@@ -243,6 +243,29 @@ describeLive('push dispatch (live Postgres)', () => {
     }
   })
 
+  it('suppresses care muted after enqueue on the worker connection', async () => {
+    const worker = process.env.MODULA_TEST_WORKER_DATABASE_URL
+      ? createDb(process.env.MODULA_TEST_WORKER_DATABASE_URL) : db
+    const id = randomUUID()
+    try {
+      await sql`INSERT INTO push_deliveries
+        (id, recipient_actor_id, category, title, body, data, status, next_attempt_at, created_at, updated_at)
+        VALUES (${id}, ${recipient}, 'moliboo_care', 'Care', 'Check in', '{}', 'queued', NOW(), NOW(), NOW())`.execute(db)
+      await sql`INSERT INTO greenfield_moliboo_presence_state (account_id, quiet_started_at, quiet_until)
+        VALUES (${recipientAccount}, NOW(), NOW() + INTERVAL '1 hour')`.execute(db)
+      const apns = new FakeSender()
+      await runPushPass(worker, apns)
+      const delivery = await db.selectFrom('push_deliveries').select(['status', 'last_error'])
+        .where('id', '=', id).executeTakeFirstOrThrow()
+      expect(delivery).toEqual({status: 'suppressed', last_error: 'care paused'})
+      expect(apns.sent).toHaveLength(0)
+    } finally {
+      if (worker !== db) await worker.destroy()
+      await sql`DELETE FROM greenfield_moliboo_presence_state WHERE account_id = ${recipientAccount}`.execute(db)
+      await db.deleteFrom('push_deliveries').where('id', '=', id).execute()
+    }
+  })
+
   it('sends an admin-sent row through runPushPass', async () => {
     await db.deleteFrom('push_deliveries').where('recipient_actor_id', '=', recipient).execute()
     await db.insertInto('push_notification_preferences').values({actor_id: recipient, push_enabled: true, quiet_hours_enabled: false} as any)

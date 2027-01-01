@@ -20,6 +20,7 @@ function configEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
     MODULA_DATABASE_MIGRATOR_URL: databaseUrl!,
     MODULA_ALLOWED_ORIGINS: 'http://localhost:8081',
     MODULA_PREVIEW_WRITES_ENABLED: 'true',
+    MODULA_WANT_BOARD_ENABLED: 'true',
     MODULA_ATPROTO_ENABLED: 'false',
     MODULA_RATE_LIMIT_ENABLED: 'false',
     ...overrides,
@@ -65,7 +66,7 @@ describeIfDb('switching: importers, want board, things', () => {
     const email = `${handle}@example.com`
     await db.deleteFrom('greenfield_auth_rate_limits').execute()
     const register = await app.inject({method: 'POST', url: '/v1/accounts/register',
-      payload: {email, password, handle, displayName: 'Switching User', acceptedTerms: true, inviteCode: 'test-invite'}})
+      payload: {email, password, handle, displayName: 'Switching User', dateOfBirth: '1990-01-01', acceptedTerms: true, inviteCode: 'test-invite'}})
     expect(register.statusCode, register.body).toBe(201)
     const verified = await app.inject({method: 'POST', url: '/v1/accounts/verify-email',
       payload: {token: register.json().data.verificationToken}})
@@ -201,6 +202,8 @@ describeIfDb('switching: importers, want board, things', () => {
     expect(claimed.json().data.claim.mine).toBe(true)
     expect(new Date(claimed.json().data.claim.expiresAt).valueOf()).toBeGreaterThan(Date.now())
 
+    const repeated = await authed(builder.accessToken, 'POST', `/v1/wants/${want.id}/claim`, {})
+    expect(repeated.statusCode).toBe(409)
     const rival = await authed(joiner.accessToken, 'POST', `/v1/wants/${want.id}/claim`, {})
     expect(rival.statusCode).toBe(409)
     const closeWhileClaimed = await authed(asker.accessToken, 'POST', `/v1/wants/${want.id}/close`, {})
@@ -308,5 +311,10 @@ describeIfDb('switching: importers, want board, things', () => {
     expect(ownership.every((h: any) => h.selfReported === false)).toBe(true)
     const sellerView = await authed(seller.accessToken, 'GET', `/v1/me/things/${thing.id}`)
     expect(sellerView.statusCode).toBe(404)
+    const privatePath = `/v1/me/things/${thing.id}/history/${priv.json().data.id}`
+    expect((await authed(buyer.accessToken, 'DELETE', privatePath)).statusCode).toBe(409)
+    expect((await authed(seller.accessToken, 'DELETE', privatePath)).statusCode).toBe(200)
+    const next = await authed(buyer.accessToken, 'GET', `/v1/me/things/${thing.id}?after=${chain.json().data.id}`)
+    expect(next.json().data.history.map((entry: any) => entry.entryType)).toEqual(['ownership'])
   })
 })

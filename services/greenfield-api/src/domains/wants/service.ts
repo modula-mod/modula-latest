@@ -44,7 +44,7 @@ export function normaliseWantTitle(title: string): string {
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .trim()
 }
 
@@ -103,7 +103,7 @@ function wantSelect(viewerAccountId: string) {
     SELECT w.id, w.creator_account_id, c.primary_handle AS creator_handle, w.title,
            w.description, w.contribution_type, w.status, w.claimed_by_account_id,
            b.primary_handle AS claimant_handle, w.claimed_at, w.claim_expires_at,
-           w.forge_draft_id, w.created_at, w.updated_at,
+           CASE WHEN w.claimed_by_account_id = ${viewerAccountId} THEN w.forge_draft_id END AS forge_draft_id, w.created_at, w.updated_at,
            (SELECT COUNT(*) FROM greenfield_want_joins j WHERE j.want_id = w.id) AS join_count,
            EXISTS (SELECT 1 FROM greenfield_want_joins j
                    WHERE j.want_id = w.id AND j.account_id = ${viewerAccountId}) AS viewer_joined
@@ -114,6 +114,12 @@ function wantSelect(viewerAccountId: string) {
 
 export class WantsService {
   constructor(private readonly db: ModulaDb) {}
+
+  async isAdult(accountId: string) {
+    const result = await sql`SELECT 1 FROM greenfield_accounts WHERE account_id = ${accountId}
+      AND status = 'active' AND date_of_birth <= CURRENT_DATE - INTERVAL '18 years'`.execute(this.db)
+    return result.rows.length === 1
+  }
 
   private async load(db: Exec, viewerAccountId: string, id: string): Promise<WantRow | null> {
     const rows = await sql<WantRow>`${wantSelect(viewerAccountId)} WHERE w.id = ${id}`.execute(db)
@@ -142,6 +148,7 @@ export class WantsService {
         const row = await this.load(trx, accountId, duplicate.rows[0].id)
         return {want: toWant(row!, accountId), created: false}
       }
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${'want-limit:' + accountId}))`.execute(trx)
       const open = await sql<{count: string}>`
         SELECT COUNT(*) AS count FROM greenfield_wants
         WHERE creator_account_id = ${accountId} AND status IN ('open', 'claimed')`.execute(trx)
@@ -212,7 +219,7 @@ export class WantsService {
       if (!want) fail('NOT_FOUND', 'Want not found')
       if (want.status === 'closed') fail('CONFLICT', 'This want is closed')
       const lapsed = want.claim_expires_at !== null && new Date(want.claim_expires_at).valueOf() <= Date.now()
-      if (want.status === 'claimed' && !lapsed && want.claimed_by_account_id !== accountId) {
+      if (want.status === 'claimed' && !lapsed) {
         fail('CONFLICT', 'Someone is already building this; their claim has an expiry, and you may still build it')
       }
       if (draftId) {
@@ -250,13 +257,14 @@ export class WantsService {
     const row = await this.load(this.db, accountId, id)
     if (!row) fail('NOT_FOUND', 'Want not found')
     if (row.creator_account_id !== accountId) fail('FORBIDDEN', 'Only the person who asked can close this want')
-    const view = toWant(row, accountId)
-    if (view.status === 'claimed') fail('CONFLICT', 'Someone is building this; it closes when their claim lapses or is released')
-    await sql`
+    const closed = await sql`
       UPDATE greenfield_wants
       SET status = 'closed', claimed_by_account_id = NULL, claimed_at = NULL,
           claim_expires_at = NULL, forge_draft_id = NULL, updated_at = NOW()
-      WHERE id = ${id}`.execute(this.db)
+      WHERE id = ${id} AND creator_account_id = ${accountId}
+        AND (status = 'open' OR (status = 'claimed' AND claim_expires_at <= NOW()))
+      RETURNING id`.execute(this.db)
+    if (!closed.rows.length) fail('CONFLICT', 'The request has already closed or has an active claim')
     return this.get(accountId, id)
   }
 }

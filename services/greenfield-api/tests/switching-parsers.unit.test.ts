@@ -169,3 +169,12 @@ describe('want board normalisation', () => {
     expect(wantDedupeKey('module', 'Recipe Box')).not.toBe(wantDedupeKey('module', 'Recipe Boxes'))
   })
 })
+
+it('refuses excess fields and reports dropped contact data', () => {
+  const card = (lines: string[]) => parseImport('vcard', 'person.vcf', ['BEGIN:VCARD', 'FN:Lee', ...lines, 'END:VCARD'].join('\n'))
+  expect(() => card(Array(65).fill('TEL:12345'))).toThrow(/fields/)
+  expect(() => card(['EMAIL' + ';TYPE=HOME'.repeat(9) + ':x@example.org'])).toThrow(/parameters/)
+  const preview = card([...Array(6).fill('EMAIL:a@example.org'), 'BDAY:1990-02-31'])
+  expect(preview.warnings.map(x => x.code)).toEqual(expect.arrayContaining(['FIELD_LIMIT', 'BIRTHDAY_DROPPED']))
+  expect(normaliseWantTitle('時計を作る')).toBe('時計を作る')
+})

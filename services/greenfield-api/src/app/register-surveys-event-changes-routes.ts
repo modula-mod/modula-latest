@@ -53,20 +53,19 @@ export async function registerSurveysEventChangesRoutes(
   app.get('/v1/creator/surveys/summary', profileConfig,
     authed('Survey summary failed', auth => surveys.creatorSummary(auth.accountId), false, false))
 
-  const base = '/v1/communities/:communityId/events/:eventId/changes'
-  app.get(base, profileConfig, authed('Event change policy failed', (auth, request) => {
+  app.get('/v1/communities/:communityId/events/:eventId/changes', profileConfig, authed('Event change policy failed', (auth, request) => {
     const {communityId, eventId} = ids(request)
     return changes.getPolicy(auth.actorId, communityId, eventId)
   }, false, false))
-  app.put(base, writeConfig, authed('Event change policy failed', (auth, request) => {
+  app.put('/v1/communities/:communityId/events/:eventId/changes', writeConfig, authed('Event change policy failed', (auth, request) => {
     const {communityId, eventId} = ids(request)
     return changes.setPolicy(auth.actorId, communityId, eventId, body(request))
   }))
-  app.get(`${base}/options`, profileConfig, authed('Event change options failed', (auth, request) => {
+  app.get('/v1/communities/:communityId/events/:eventId/changes/options', profileConfig, authed('Event change options failed', (auth, request) => {
     const {communityId, eventId} = ids(request)
     return changes.options(auth.actorId, communityId, eventId)
   }, false, false))
-  app.post(`${base}/transfer`, writeConfig, authed('Event transfer failed', (auth, request) => {
+  app.post('/v1/communities/:communityId/events/:eventId/changes/transfer', writeConfig, authed('Event transfer failed', (auth, request) => {
     const {communityId, eventId} = ids(request)
     return changes.transfer(auth.actorId, communityId, eventId, body(request))
   }, true))

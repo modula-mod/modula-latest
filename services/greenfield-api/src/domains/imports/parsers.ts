@@ -230,7 +230,8 @@ function parseProperty(line: string): Property | null {
   const name = (rawName.includes('.') ? rawName.slice(rawName.lastIndexOf('.') + 1) : rawName).toUpperCase()
   if (!/^[A-Z0-9-]+$/.test(name)) return null
   const params: Record<string, string> = {}
-  for (const raw of rawParams.slice(0, 8)) {
+  if (rawParams.length > 8) fail('A field has more than eight parameters')
+  for (const raw of rawParams) {
     const eq = raw.indexOf('=')
     if (eq > 0) params[raw.slice(0, eq).toUpperCase()] = raw.slice(eq + 1).replace(/^"|"$/g, '')
   }
@@ -264,7 +265,8 @@ function components(text: string, begin: string, end: string): Property[][] {
       continue
     }
     const property = parseProperty(line)
-    if (property && current.length < MAX_FIELDS_PER_RECORD) current.push(property)
+    if (property && current.length >= MAX_FIELDS_PER_RECORD) fail(`A record has more than ${MAX_FIELDS_PER_RECORD} fields`)
+    if (property) current.push(property)
   }
   if (current !== null) fail(`Import file has an unterminated ${begin.slice(6)} block`)
   return blocks
@@ -312,6 +314,9 @@ function parseVCard(text: string, c: Collector): void {
         || unescapeText(first('ORG')?.value ?? ''), 200)
       if (!name) return skip(c, sourceIndex, 'NAME_MISSING', 'Contact has no name')
       const emails: string[] = []
+      for (const [field, limit] of [['EMAIL', 5], ['TEL', 5], ['URL', 3]] as const) {
+        if (all(field).length > limit) warn(c, sourceIndex, 'FIELD_LIMIT', `Only the first ${limit} ${field} entries are imported`)
+      }
       for (const p of all('EMAIL').slice(0, 5)) {
         const email = bounded('Email', p.value, 254).toLowerCase()
         if (EMAIL_RE.test(email)) emails.push(email)
@@ -337,7 +342,10 @@ function parseVCard(text: string, c: Collector): void {
       const note = bounded('Note', unescapeText(first('NOTE')?.value ?? ''), 2000)
       if (note) payload.note = note
       const birthday = cleanText(first('BDAY')?.value ?? '')
-      if (/^\d{4}-\d{2}-\d{2}$/.test(birthday)) payload.birthday = birthday
+      if (/^\d{4}-\d{2}-\d{2}$/.test(birthday)
+          && !Number.isNaN(Date.parse(birthday)) && new Date(birthday).toISOString().startsWith(birthday)) {
+        payload.birthday = birthday
+      } else if (birthday) warn(c, sourceIndex, 'BIRTHDAY_DROPPED', 'Birthday was not a complete calendar date')
       const uid = bounded('UID', first('UID')?.value ?? '', 200) || null
       addRecord(c, 'contact', sourceIndex, uid, payload)
     } catch (error) {

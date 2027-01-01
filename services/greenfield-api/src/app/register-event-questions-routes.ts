@@ -43,25 +43,24 @@ export async function registerEventQuestionsRoutes(
       return reply.code(created ? 201 : 200).send(successEnvelope(await handler(auth.actorId, request), request.id))
     } catch (error) { return fail(reply, request, error, fallback) }
   }
-  const base = '/v1/communities/:communityId/events/:eventId/questions'
 
-  app.get(base, profileConfig, authed('Event questions failed', (actorId, request) => {
+  app.get('/v1/communities/:communityId/events/:eventId/questions', profileConfig, authed('Event questions failed', (actorId, request) => {
     const {communityId, eventId} = ids(request)
     return service.currentForm(actorId, communityId, eventId)
   }, false, false))
-  app.post(base, writeConfig, authed('Event questions publish failed', (actorId, request) => {
+  app.post('/v1/communities/:communityId/events/:eventId/questions', writeConfig, authed('Event questions publish failed', (actorId, request) => {
     const {communityId, eventId} = ids(request)
     return service.publishForm(actorId, communityId, eventId, body(request))
   }, true))
-  app.post(`${base}/submissions`, writeConfig, authed('Event answers failed', (actorId, request) => {
+  app.post('/v1/communities/:communityId/events/:eventId/questions/submissions', writeConfig, authed('Event answers failed', (actorId, request) => {
     const {communityId, eventId} = ids(request)
     return service.submit(actorId, communityId, eventId, body(request))
   }, true))
-  app.get(`${base}/host`, profileConfig, authed('Event answers failed', (actorId, request) => {
+  app.get('/v1/communities/:communityId/events/:eventId/questions/host', profileConfig, authed('Event answers failed', (actorId, request) => {
     const {communityId, eventId} = ids(request)
     return service.hostView(actorId, communityId, eventId)
   }, false, false))
-  app.get(`${base}/export.csv`, profileConfig, async (request, reply) => {
+  app.get('/v1/communities/:communityId/events/:eventId/questions/export.csv', profileConfig, async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     try {
