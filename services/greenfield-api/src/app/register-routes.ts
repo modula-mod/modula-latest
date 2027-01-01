@@ -137,6 +137,7 @@ import {registerMolibooInventoryRoutes} from './register-moliboo-inventory-route
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
 import {registerChannelPortableFeedsRoutes} from './register-channel-portable-feeds-routes.js'
 import {registerIdentityStandingRoutes} from './register-identity-standing-routes.js'
+import {registerSafetyReviewRoutes} from './register-safety-review-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerHydratedSearchRoutes} from './register-hydrated-search-routes.js'
 import {registerRelatedPostsRoutes} from './register-related-posts-routes.js'
@@ -4822,6 +4823,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerAccountExportRoutes(app, db, config, {feedConfig})
   await registerChannelPortableFeedsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityStandingRoutes(app, db, {feedConfig})
+  await registerSafetyReviewRoutes(app, db, {feedConfig, writeConfig, mutationsAllowed})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
   await registerHydratedSearchRoutes(app, db, config, {feedConfig, resolveSearchActorContext, mapDomainError})
   await registerRelatedPostsRoutes(app, db, config, {feedConfig})

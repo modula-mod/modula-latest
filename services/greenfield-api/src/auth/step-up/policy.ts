@@ -24,6 +24,7 @@ export type SensitiveAuthAction =
   | 'publisher_governance_admin'
   | 'change_handle'
   | 'verification_review'
+  | 'safety_sharing_reset'
 
 export type StepUpEvaluation = {
   allowed: boolean
@@ -83,6 +84,9 @@ const ACTION_POLICIES: Record<SensitiveAuthAction, ActionPolicy> = {
   // this to strong is a one-line policy change once the reviewer account
   // is known to hold TOTP/a passkey. Reads need no step-up.
   verification_review: RECENT_MEDIUM_POLICY,
+  // Safety Review reset/revoke (find 471): recent MEDIUM, like revoke_all_sessions.
+  // Strong would lock someone without TOTP/passkey out of an emergency stop.
+  safety_sharing_reset: RECENT_MEDIUM_POLICY,
 }
 
 export function evaluateStepUpRequirement(
