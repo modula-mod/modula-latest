@@ -131,6 +131,7 @@ import {registerAudioRoomsRoutes} from './register-audio-rooms-routes.js'
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
 import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js'
 import {registerMolibooCelebrationRoutes} from './register-moliboo-celebration-routes.js'
+import {registerMolibooPresenceRoutes} from './register-moliboo-presence-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
 import {registerMolibooInventoryRoutes} from './register-moliboo-inventory-routes.js'
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
@@ -4815,6 +4816,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooInventoryRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooCelebrationRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerMolibooPresenceRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerAccountExportRoutes(app, db, config, {feedConfig})
   await registerChannelPortableFeedsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityStandingRoutes(app, db, {feedConfig})

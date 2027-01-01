@@ -1,4 +1,5 @@
 import {resolveCanonicalModuleId} from '@modula/greenfield-contracts'
+import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import {NOT_INSTALLED_STATUSES} from '../../modules/installation-status.js'
 import {readMolibooAccountData, type MolibooAccountData} from './moliboo-data.js'
@@ -486,7 +487,20 @@ export class AccountExportService {
     const {genesis, ...molibooData} = molibooRead.data
     const inventory = await this.readMolibooInventory(accountId)
     const hasItems = Object.values(inventory.inventory as Record<string, unknown[]>).some(rows => rows.length > 0)
-    const moliboo = genesis || hasItems ? {...genesis, ...inventory} : null
+    // Presence 4-8 (214): own passport, dictionary and presence rows.
+    const [passport, dictionary, presence] = await Promise.all([
+      sql<any>`SELECT language, plain_language, pace, verbosity, captions, humour, literal_first, updated_at
+        FROM greenfield_moliboo_communication_passport WHERE account_id = ${accountId}`.execute(this.db),
+      sql<any>`SELECT entry_id, term, meaning, note, use_in_chat, created_at, updated_at
+        FROM greenfield_moliboo_dictionary_entries WHERE account_id = ${accountId} ORDER BY lower(term) LIMIT ${ACCOUNT_EXPORT_SECTION_LIMIT + 1}`.execute(this.db),
+      sql<any>`SELECT last_active_at, quiet_started_at, quiet_until
+        FROM greenfield_moliboo_presence_state WHERE account_id = ${accountId}`.execute(this.db),
+    ])
+    const presenceExport = {communicationPassport: passport.rows[0] ?? null,
+      dictionary: dictionary.rows.slice(0, ACCOUNT_EXPORT_SECTION_LIMIT), presence: presence.rows[0] ?? null}
+    if (dictionary.rows.length > ACCOUNT_EXPORT_SECTION_LIMIT) truncated.molibooDictionary = true
+    const moliboo = genesis || hasItems || passport.rows.length || dictionary.rows.length || presence.rows.length
+      ? {...genesis, ...inventory, ...presenceExport} : null
 
     const [appPreferences, notificationPreferences, pushNotificationPreferences, callSettings, kaizenSettings, atprotoPreferences] = await Promise.all([
       this.db
