@@ -102,7 +102,7 @@ CREATE TABLE moliboo_core_events (
     'door.changed','door.evaluated','trust.changed','trust.cleared',
     'draft.created','draft.applied','draft.discarded',
     'repair.created','repair.undone','repair.undo_blocked',
-    'prevention.created','prevention.revoked')),
+    'prevention.created','prevention.revoked','key.revoked')),
   subject TEXT NOT NULL CHECK (char_length(subject) BETWEEN 1 AND 400),
   from_state TEXT,
   to_state TEXT,

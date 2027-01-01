@@ -55,5 +55,10 @@ CREATE INDEX introductions_introducer_idx ON introductions (introducer_actor_id,
 CREATE INDEX introductions_party_a_idx ON introductions (party_a_actor_id, created_at DESC);
 CREATE INDEX introductions_party_b_idx ON introductions (party_b_actor_id, created_at DESC);
 
+REVOKE ALL ON introductions FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT, INSERT ON introductions TO modula_api;
+GRANT UPDATE (state, party_a_decision, party_b_decision, resolved_at, updated_at) ON introductions TO modula_api;
+GRANT SELECT ON introductions TO modula_backup;
+
 INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '212')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

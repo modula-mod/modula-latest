@@ -192,7 +192,7 @@ CREATE TABLE greenfield_moliboo_genesis_trait_claims (
   PRIMARY KEY (claim_kind, fingerprint)
 );
 REVOKE ALL ON greenfield_moliboo_genesis_trait_claims FROM PUBLIC, modula_api, modula_worker;
-GRANT INSERT ON greenfield_moliboo_genesis_trait_claims TO modula_api;
+-- Only the birth trigger can acquire a claim for a new instance.
 GRANT SELECT ON greenfield_moliboo_genesis_trait_claims TO modula_backup;
 
 -- Legacy backfill: derived metadata only. A malformed legacy row makes
@@ -250,18 +250,18 @@ CREATE INDEX greenfield_moliboo_genesis_dna_appearance_fingerprint_idx
 -- the service can tell "reseed" from every other failure. Claims live
 -- in the birth transaction: a conflict rolls back instance, DNA,
 -- certificate and any earlier claim together.
-CREATE FUNCTION greenfield_moliboo_genesis_dna_claim() RETURNS TRIGGER AS $$
+CREATE FUNCTION public.greenfield_moliboo_genesis_dna_claim() RETURNS TRIGGER SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE
   traits JSONB;
   inserted INTEGER;
 BEGIN
-  traits := greenfield_moliboo_genesis_canonical_traits(
+  traits := public.greenfield_moliboo_genesis_canonical_traits(
     NEW.dna_version, NEW.appearance, NEW.temperament, NEW.personality, NEW.aptitudes);
-  NEW.dna_fingerprint := greenfield_moliboo_genesis_fingerprint('dna', traits);
-  NEW.appearance_fingerprint := greenfield_moliboo_genesis_fingerprint('appearance', traits);
+  NEW.dna_fingerprint := public.greenfield_moliboo_genesis_fingerprint('dna', traits);
+  NEW.appearance_fingerprint := public.greenfield_moliboo_genesis_fingerprint('appearance', traits);
 
-  INSERT INTO greenfield_moliboo_genesis_trait_claims (claim_kind, fingerprint, source)
-  VALUES ('seed', greenfield_moliboo_genesis_seed_fingerprint(NEW.dna_seed), 'birth')
+  INSERT INTO public.greenfield_moliboo_genesis_trait_claims (claim_kind, fingerprint, source)
+  VALUES ('seed', public.greenfield_moliboo_genesis_seed_fingerprint(NEW.dna_seed), 'birth')
   ON CONFLICT DO NOTHING;
   GET DIAGNOSTICS inserted = ROW_COUNT;
   IF inserted = 0 THEN
@@ -269,7 +269,7 @@ BEGIN
       USING ERRCODE = '23505', CONSTRAINT = 'moliboo_genesis_seed_claim';
   END IF;
 
-  INSERT INTO greenfield_moliboo_genesis_trait_claims (claim_kind, fingerprint, source)
+  INSERT INTO public.greenfield_moliboo_genesis_trait_claims (claim_kind, fingerprint, source)
   VALUES ('dna', NEW.dna_fingerprint, 'birth')
   ON CONFLICT DO NOTHING;
   GET DIAGNOSTICS inserted = ROW_COUNT;
@@ -280,6 +280,7 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+REVOKE ALL ON FUNCTION public.greenfield_moliboo_genesis_dna_claim() FROM PUBLIC, modula_api, modula_worker;
 CREATE TRIGGER greenfield_moliboo_genesis_dna_claim_on_insert
   BEFORE INSERT ON greenfield_moliboo_genesis_dna
   FOR EACH ROW EXECUTE FUNCTION greenfield_moliboo_genesis_dna_claim();

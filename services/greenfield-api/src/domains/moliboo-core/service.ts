@@ -55,7 +55,7 @@ const record = (v: unknown): Record<string, unknown> =>
 export class MolibooCoreService {
   private readonly records: GreenfieldModuleRecordService
   constructor(private readonly db: ModulaDb,
-    config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'>) {
+    private readonly config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'>) {
     this.records = new GreenfieldModuleRecordService(db, config)
   }
 
@@ -167,6 +167,7 @@ export class MolibooCoreService {
 
   async clearTrust(accountId: string, moduleId: string) {
     await this.db.transaction().execute(async trx => {
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${accountId}), hashtext(${moduleId}))`.execute(trx)
       const before = await trx.selectFrom('moliboo_trust_grants').selectAll()
         .where('account_id', '=', accountId).where('module_id', '=', moduleId).forUpdate().executeTakeFirst()
       if (!before) return
@@ -228,23 +229,23 @@ export class MolibooCoreService {
   }
 
   async resolveDraft(accountId: string, draftId: string, action: 'apply' | 'discard') {
-    const draft = await this.db.selectFrom('moliboo_action_drafts').selectAll()
-      .where('draft_id', '=', draftId).where('account_id', '=', accountId).executeTakeFirst()
-    if (!draft) throw new MolibooCoreError('NOT_FOUND', 'Draft not found')
-    if (draft.status !== 'draft') throw new MolibooCoreError('CONFLICT', `Draft is already ${draft.status}`)
-    let appliedRecordId: string | null = null
-    if (action === 'apply') {
-      const input = record(draft.input)
-      const created = record(await this.records.create(accountId, draft.module_id, draft.collection, {
-        data: input.data,
-        visibility: typeof input.visibility === 'string' ? input.visibility : undefined,
-        recordId: typeof input.recordId === 'string' ? input.recordId : undefined,
-        mutationId: `moliboo-draft:${draft.draft_id}`,
-      }))
-      appliedRecordId = String(created.record_id ?? created.recordId ?? '') || null
-    }
-    const now = new Date()
     const updated = await this.db.transaction().execute(async trx => {
+      const draft = await trx.selectFrom('moliboo_action_drafts').selectAll()
+        .where('draft_id', '=', draftId).where('account_id', '=', accountId).forUpdate().executeTakeFirst()
+      if (!draft) throw new MolibooCoreError('NOT_FOUND', 'Draft not found')
+      if (draft.status !== 'draft') throw new MolibooCoreError('CONFLICT', `Draft is already ${draft.status}`)
+      let appliedRecordId: string | null = null
+      if (action === 'apply') {
+        const input = record(draft.input)
+        const created = record(await new GreenfieldModuleRecordService(trx, this.config).create(accountId, draft.module_id, draft.collection, {
+          data: input.data,
+          visibility: typeof input.visibility === 'string' ? input.visibility : undefined,
+          recordId: typeof input.recordId === 'string' ? input.recordId : undefined,
+          mutationId: `moliboo-draft:${draft.draft_id}`,
+        }))
+        appliedRecordId = String(created.record_id ?? created.recordId ?? '') || null
+      }
+      const now = new Date()
       const row = await trx.updateTable('moliboo_action_drafts')
         .set({status: action === 'apply' ? 'applied' : 'discarded', applied_record_id: appliedRecordId, resolved_at: now})
         .where('draft_id', '=', draftId).where('status', '=', 'draft')
@@ -331,7 +332,9 @@ export class MolibooCoreService {
     try {
       await this.records.delete(accountId, repair.module_id, collection, recordId,
         {expectedRevision: createdRevision, mutationId: `moliboo-repair:${repair.repair_id}`})
-    } catch {
+    } catch (error) {
+      // A stale revision must be rechecked. Leave transient failures retryable.
+      if ((error as {code?: string})?.code !== 'FORBIDDEN') throw error
       return this.setUndo(accountId, repair, 'blocked_permission')
     }
     return this.setUndo(accountId, repair, 'done')
@@ -346,6 +349,9 @@ export class MolibooCoreService {
     if (kind !== 'none' && !repair.module_id) {
       throw new MolibooCoreError('CONFLICT', 'This run had no module to constrain')
     }
+    if (kind === 'none' && repair.prevention && repair.prevention !== 'none') {
+      throw new MolibooCoreError('CONFLICT', 'Revoke the existing prevention explicitly')
+    }
     if (kind === 'block_capability') {
       await this.db.insertInto('moliboo_prevention_rules').values({
         rule_id: uuidv7(), account_id: accountId, module_id: repair.module_id!,
@@ -354,7 +360,7 @@ export class MolibooCoreService {
       await this.event(this.db, accountId, 'prevention.created', repair.capability, null, 'block_capability',
         {moduleId: repair.module_id})
     } else if (kind === 'demote_to_observe' || kind === 'demote_to_draft') {
-      await this.setTrust(accountId, repair.module_id!, kind === 'demote_to_observe' ? 'observe' : 'draft')
+      await this.setTrust(accountId, repair.module_id!, kind === 'demote_to_observe' ? 'observe' : 'draft', true)
     }
     const updated = await this.db.updateTable('moliboo_repairs')
       .set({prevention: kind as Database['moliboo_repairs']['prevention'], updated_at: new Date()})
@@ -382,11 +388,15 @@ export class MolibooCoreService {
     return repairView(updated)
   }
 
-  private async setTrust(accountId: string, moduleId: string, level: TrustLevel) {
+  private async setTrust(accountId: string, moduleId: string, level: TrustLevel, demotionOnly = false) {
     const now = new Date()
     await this.db.transaction().execute(async trx => {
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${accountId}), hashtext(${moduleId}))`.execute(trx)
       const before = await trx.selectFrom('moliboo_trust_grants').selectAll()
         .where('account_id', '=', accountId).where('module_id', '=', moduleId).forUpdate().executeTakeFirst()
+      if (demotionOnly && TRUST_LEVELS.indexOf(level) > TRUST_LEVELS.indexOf(before?.level ?? 'approve')) {
+        throw new MolibooCoreError('CONFLICT', 'Prevention cannot grant additional access')
+      }
       await trx.insertInto('moliboo_trust_grants')
         .values({account_id: accountId, module_id: moduleId, level, updated_at: now})
         .onConflict(oc => oc.columns(['account_id', 'module_id']).doUpdateSet({level, updated_at: now}))

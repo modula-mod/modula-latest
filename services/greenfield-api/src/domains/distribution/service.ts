@@ -31,6 +31,8 @@ export class DistributionService {
     return this.db
       .selectFrom('profiles')
       .innerJoin('actors', 'actors.id', 'profiles.actor_id')
+      .leftJoin('greenfield_accounts as account', 'account.account_id', 'actors.account_id')
+      .where(sql<boolean>`(actors.kind <> 'person' OR account.date_of_birth <= CURRENT_DATE - INTERVAL '18 years')`)
       .leftJoin('greenfield_public_identity_settings', 'greenfield_public_identity_settings.actor_id', 'profiles.actor_id')
       .leftJoin('greenfield_teen_safety_settings', 'greenfield_teen_safety_settings.actor_id', 'profiles.actor_id')
       .select([

@@ -166,6 +166,10 @@ describeIfDb('Trust: introductions + receipts (migration 187)', () => {
     expect(list.json().data.introductions.find((i: any) => i.id === intro.id).state).toBe('expired')
     expect((await authed(one, 'POST', `/v1/me/introductions/${intro.id}/accept`)).statusCode).toBe(409)
 
+    expect((await authed(host, 'POST', '/v1/me/introductions',
+      {firstHandle: one.handle, secondHandle: two.handle})).statusCode).toBe(409)
+    await db.updateTable('introductions').set({resolved_at: new Date(Date.now() - 91 * 86_400_000)})
+      .where('id', '=', intro.id).execute()
     const fresh = await authed(host, 'POST', '/v1/me/introductions',
       {firstHandle: one.handle, secondHandle: two.handle})
     expect(fresh.statusCode, fresh.body).toBe(201)
@@ -230,7 +234,7 @@ describeIfDb('Trust: introductions + receipts (migration 187)', () => {
     const email = `${handle}@example.com`
     await db.deleteFrom('greenfield_auth_rate_limits').execute()
     const register = await app.inject({method: 'POST', url: '/v1/accounts/register',
-      payload: {email, password, handle, displayName, acceptedTerms: true, inviteCode: 'test-invite'}})
+      payload: {email, password, handle, displayName, dateOfBirth: '1990-01-01', acceptedTerms: true, inviteCode: 'test-invite'}})
     expect(register.statusCode, register.body).toBe(201)
     const verified = await app.inject({method: 'POST', url: '/v1/accounts/verify-email',
       payload: {token: register.json().data.verificationToken}})

@@ -200,6 +200,20 @@ describeIfDb('Moliboo doors, trust and repair integration', () => {
     expect((await call('POST', `/v1/me/moliboo/drafts/${result.draftId}/apply`)).statusCode).toBe(409)
   })
 
+  it('serialises apply and discard and leaves no orphan record', async () => {
+    await call('PUT', `/v1/me/moliboo/trust/${moduleId}`, owner.accessToken, {level: 'draft'})
+    const proposal = createProposal()
+    const title = 'Race ' + proposal.id
+    proposal.input.data.title = title
+    const draft: any = await boundary.execute(owner.accountId, proposal)
+    const path = `/v1/me/moliboo/drafts/${draft.draftId}`
+    const [apply, discard] = await Promise.all([call('POST', path + '/apply'), call('POST', path + '/discard')])
+    expect([apply.statusCode, discard.statusCode].sort()).toEqual([200, 409])
+    const created = await sql<{record_id: string}>`SELECT record_id FROM greenfield_module_records
+      WHERE account_id = ${owner.accountId} AND module_id = ${moduleId} AND data->>'title' = ${title}`.execute(db)
+    expect(created.rows).toHaveLength(apply.statusCode === 200 ? 1 : 0)
+  })
+
   it('repair undoes an unchanged created record and prevention blocks the capability', async () => {
     await call('DELETE', `/v1/me/moliboo/trust/${moduleId}`)
     const created: any = await boundary.execute(owner.accountId, createProposal())
@@ -237,6 +251,8 @@ describeIfDb('Moliboo doors, trust and repair integration', () => {
     const demoted = (await call('POST', `/v1/me/moliboo/repairs/${repair.id}/prevention`,
       owner.accessToken, {prevention: 'demote_to_observe'})).json().data
     expect(demoted.prevention).toBe('demote_to_observe')
+    expect((await call('POST', `/v1/me/moliboo/repairs/${repair.id}/prevention`,
+      owner.accessToken, {prevention: 'demote_to_draft'})).statusCode).toBe(409)
     expect((await call('GET', '/v1/me/moliboo/trust')).json().data.grants[0].level).toBe('observe')
 
     const query = await seedRun({records: []}, 'record.query', READ)

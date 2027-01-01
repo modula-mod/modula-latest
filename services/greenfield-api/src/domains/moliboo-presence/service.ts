@@ -120,14 +120,16 @@ export class MolibooPresenceService {
   async recordReturn(accountId: string, now = new Date()) {
     const before = await this.row(accountId)
     const previous = before?.last_active_at ? new Date(before.last_active_at) : null
+    let total = 0
     let jobs: Array<{executionId: string; objective: string; status: string; completedAt: string | null}> = []
     if (previous) {
-      const r = await sql<{execution_id: string; objective: string; status: string; completed_at: Date | null}>`
-        SELECT r.execution_id, m.objective, r.status, r.completed_at
+      const r = await sql<{total: number; execution_id: string; objective: string; status: string; completed_at: Date | null}>`
+        SELECT count(*) OVER ()::int AS total, r.execution_id, m.objective, r.status, r.completed_at
         FROM intelligence_runs r JOIN intelligence_missions m ON m.mission_id = r.mission_id
         WHERE m.owner_account_id = ${accountId}
           AND r.completed_at IS NOT NULL AND r.completed_at > ${previous} AND r.completed_at <= ${now}
         ORDER BY r.completed_at ASC LIMIT 50`.execute(this.db)
+      total = r.rows[0]?.total ?? 0
       jobs = r.rows.map(x => ({executionId: x.execution_id, objective: x.objective, status: x.status, completedAt: iso(x.completed_at)}))
     }
     await sql`
@@ -139,11 +141,11 @@ export class MolibooPresenceService {
       previousActiveAt: iso(previous),
       daysAway,
       wasStill: daysAway !== null && daysAway >= STILL_AFTER_DAYS,
-      jobsWhileAway: jobs,
+      jobsWhileAway: jobs, totalJobsWhileAway: total, truncated: total > jobs.length,
       // Factual only. Nothing happened is a complete and honest answer.
       factualLine: previous === null ? null
         : jobs.length === 0 ? 'Nothing ran while you were away.'
-        : `${jobs.length} job${jobs.length === 1 ? '' : 's'} finished while you were away.`,
+        : `${total} job${total === 1 ? '' : 's'} finished while you were away.`,
     }
   }
 
@@ -268,9 +270,9 @@ export class MolibooPresenceService {
     if (ai.rows[0]?.allow_remote_cloud) {
       keys.push({
         keyId: 'ai-remote-cloud', kind: 'ai-remote-cloud' as any, holder: 'Modula AI',
-        permission: 'ai.remote-cloud', state: 'granted', required: false, risk: 'medium',
-        policyMode: 'observe', exactText: 'Cloud AI providers may be selected for this account.',
-        installationId: null, grantedAt: iso(ai.rows[0].updated_at), revokedAt: null, lastUsedAt: null,
+        permission: 'ai.remote-cloud', state: 'granted', required: false, risk: null,
+        policyMode: null, exactText: 'Cloud AI providers may be selected for this account.',
+        installationId: null, grantedAt: null, revokedAt: null, lastUsedAt: null,
       })
     }
     return {keys, note: 'Only grants that exist as server rows are shown. Moliboo tool grants are not user-held rows yet.'}
@@ -278,6 +280,17 @@ export class MolibooPresenceService {
 
   /** Remove = revoke the underlying row. Required keys say so, and still revoke. */
   async revokeKey(accountId: string, keyId: string) {
+    return this.db.transaction().execute(async trx => {
+      const result = await new MolibooPresenceService(trx).revokeStoredKey(accountId, keyId)
+      await trx.insertInto('moliboo_core_events').values({
+        event_id: randomUUID(), account_id: accountId, event_type: 'key.revoked',
+        subject: keyId, from_state: 'granted', to_state: 'revoked', detail: {}, created_at: new Date(),
+      }).execute()
+      return result
+    })
+  }
+
+  private async revokeStoredKey(accountId: string, keyId: string) {
     if (keyId === 'ai-remote-cloud') {
       const r = await sql`UPDATE greenfield_ai_account_preferences SET allow_remote_cloud = FALSE, updated_at = NOW()
         WHERE account_id = ${accountId} AND allow_remote_cloud = TRUE RETURNING account_id`.execute(this.db)
@@ -313,8 +326,10 @@ export class MolibooPresenceService {
 export async function isActorInQuietCompany(db: ModulaDb, actorId: string): Promise<boolean> {
   const r = await sql<{ok: boolean}>`
     SELECT EXISTS (
-      SELECT 1 FROM actors a JOIN greenfield_moliboo_presence_state p ON p.account_id = a.account_id
-      WHERE a.id = ${actorId} AND p.quiet_until IS NOT NULL AND p.quiet_until > NOW()
+      SELECT 1 FROM actors a
+      LEFT JOIN greenfield_moliboo_presence_state p ON p.account_id = a.account_id
+      LEFT JOIN moliboo_doors d ON d.account_id = a.account_id AND d.domain = 'care'
+      WHERE a.id = ${actorId} AND (p.quiet_until > NOW() OR d.state IN ('never','ask_first'))
     ) AS ok`.execute(db)
   return Boolean(r.rows[0]?.ok)
 }

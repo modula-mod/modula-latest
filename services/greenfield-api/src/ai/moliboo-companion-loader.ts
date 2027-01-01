@@ -50,7 +50,8 @@ export async function loadMolibooIdentityFragment(db: ModulaDb, accountId: strin
   if (!identity) return undefined
   const base = buildMolibooIdentityFragment(molibooIdentityForCompanion(identity))
   // Communication Passport / Quiet Company / Our Dictionary (187):
-  // explicit user-set rows only. A failure here must not lose identity.
-  const extras = await new MolibooPresenceService(db).fragmentExtras(accountId).catch(() => [] as string[])
+  // Without a reliable quiet preference, omit the companion fragment.
+  const extras = await new MolibooPresenceService(db).fragmentExtras(accountId).catch(() => undefined)
+  if (!extras) return undefined
   return extras.length ? `${base} ${extras.join(' ')}` : base
 }

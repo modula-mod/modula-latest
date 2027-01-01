@@ -1,3 +1,4 @@
+REVOKE SELECT (account_id, domain, state) ON moliboo_doors FROM modula_worker;
 ALTER TABLE greenfield_module_permission_states DROP COLUMN IF EXISTS last_used_at;
 DROP TABLE IF EXISTS greenfield_moliboo_dictionary_entries;
 DROP TABLE IF EXISTS greenfield_moliboo_communication_passport;

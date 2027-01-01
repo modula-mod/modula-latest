@@ -1020,18 +1020,17 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
       expect(restoredTip.rows[0]?.id).toBe('132_greenfield_news_items')
       expect(restoredVersion.rows[0]?.value).toBe('132')
       await scratch.end()
-      // Rehearse migrations 188 through 201 with no assigned principals on this scratch database.
+      // Rehearse migrations 188 through 226 with no assigned principals on this scratch database.
       // Exercise their rollback only on this scratch schema and prove that
       // 187 still rejects rollback; the shared primary database is untouched.
       for (const migration of await listMigrationFiles()) {
         const version = Number(migration.id.slice(0, 3))
-        if (version <= 132 || version > 227) continue
+        if (version <= 132 || version > 226) continue
         await fs.copyFile(migration.file, path.join(scratchDir, migration.name))
         await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'),
           path.join(scratchDir, migration.name.replace(/\.sql$/, '.down.sql')))
       }
-      expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('227_moliboo_genesis_uniqueness')
-      expect(await migrateDown(scratchUrl, scratchDir)).toBe('227_moliboo_genesis_uniqueness')
+      expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('226_studio_rn_packages')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('226_studio_rn_packages')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('225_tempo_chat')
       expect(await migrateDown(scratchUrl, scratchDir)).toBe('224_locked_spaces_game_markers')
@@ -1079,7 +1078,12 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary with
           .toBe('187_founder_signing_approval')
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
           .toBe('187')
+        // Apply the one-way claims boundary only after the full reversible chain has been exercised.
+        const claims = (await listMigrationFiles()).find(item => item.id === '227_moliboo_genesis_uniqueness')!
+        await fs.copyFile(claims.file, path.join(scratchDir, claims.name))
+        await fs.copyFile(claims.file.replace(/\.sql$/, '.down.sql'), path.join(scratchDir, claims.name.replace(/\.sql$/, '.down.sql')))
         expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['188_hint_reveals_note_placements', '189_collect_links', '190_taught_routines', '191_channel_message_pin', '192_channel_message_views', '193_channel_notification_preferences', '194_gaia_memory', '195_aki_pipeline_runs', '196_articles_drafts_scheduling_subtitle', '197_article_tags_series', '198_article_view_counts', '199_greenfield_principals', '200_call_links_chat_checklists', '201_post_disclosures', '202_community_rules_search_feedback_declared_labels', '203_article_reading_progress', '204_article_co_authors', '205_page_hours_generic_notifications', '206_poll_choice_images', '207_notification_tray', '208_quiet_rules', '209_group_topics', '210_moliboo_inventory_scrolls', '211_moliboo_doors_trust_repair', '212_double_opt_in_introductions', '213_distribution_public_identity', '214_moliboo_presence', '215_switching_importers_wants_things', '216_catalogue_delisting', '217_moliboo_genesis_wardrobe', '218_release_diagnostics_compatibility_game_length', '219_safety_review_burst_calming_stop_ladder', '220_review_links_list_progress', '221_creator_surveys_event_changes', '222_identity_media', '223_thoughts', '224_locked_spaces_game_markers', '225_tempo_chat', '226_studio_rn_packages', '227_moliboo_genesis_uniqueness'])
+        await expect(migrateDown(scratchUrl, scratchDir)).rejects.toThrow(/unsafe automated downgrade/i)
         expect((await boundary.query("SELECT value FROM schema_metadata WHERE key = 'schema_version'")).rows[0]?.value)
           .toBe('227')
       } finally {

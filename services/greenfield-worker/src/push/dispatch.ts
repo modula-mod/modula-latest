@@ -232,6 +232,21 @@ export async function runPushPass(
         result.suppressed++
         continue
       }
+      // Recheck at delivery because the recipient can mute care after enqueue.
+      if (row.category === 'moliboo_care') {
+        const gate = await sql<{blocked: boolean}>`
+          SELECT coalesce(p.quiet_until > NOW(), false) OR coalesce(d.state <> 'open', false) AS blocked
+          FROM actors a
+          LEFT JOIN greenfield_moliboo_presence_state p ON p.account_id = a.account_id
+          LEFT JOIN moliboo_doors d ON d.account_id = a.account_id AND d.domain = 'care'
+          WHERE a.id = ${row.recipient_actor_id}
+        `.execute(db)
+        if (gate.rows[0]?.blocked !== false) {
+          await finish(db, row.id, row.attempts, {status: 'suppressed', last_error: 'care paused'})
+          result.suppressed++
+          continue
+        }
+      }
       // Find 500: a locked space stops, it does not defer. A delivery
       // tagged with a locked module or space is suppressed outright so
       // its title and body never reach a lock screen, now or later.

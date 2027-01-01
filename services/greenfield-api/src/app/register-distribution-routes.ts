@@ -1,6 +1,7 @@
 import type {FastifyInstance, FastifyReply} from 'fastify'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
+import {resolveManageActingActor} from '../domains/company-pages/service.js'
 import {DistributionService} from '../domains/distribution/service.js'
 import {
   embeddingOrigin,
@@ -19,7 +20,7 @@ function sendError(reply: FastifyReply, code: any, message: string, requestId: s
 
 function mapError(reply: FastifyReply, error: unknown, requestId: string) {
   const code = (error as {code?: string})?.code
-  if (code && ['VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT'].includes(code)) {
+  if (code && ['VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT', 'FORBIDDEN'].includes(code)) {
     return sendError(reply, code, (error as Error).message, requestId)
   }
   return sendError(reply, 'SERVER_ERROR', 'Distribution request failed', requestId)
@@ -46,7 +47,7 @@ export async function registerDistributionRoutes(
     ? {config: {rateLimit: {max: 60, timeWindow: '1 minute'}}}
     : {}
   const canonical = (handle: string) =>
-    `${config.publicApiUrl.replace(/\/$/, '')}/public/identities/${encodeURIComponent(handle)}`
+    `https://modula.digital/@${encodeURIComponent(handle)}`
   const notFound = (reply: FastifyReply) =>
     reply.code(404).header('Cache-Control', 'no-store').type('text/plain; charset=utf-8').send('Not found')
 
@@ -62,7 +63,7 @@ export async function registerDistributionRoutes(
       .header('X-Content-Type-Options', 'nosniff')
       .header('Referrer-Policy', 'no-referrer')
       .header('X-Robots-Tag', identity.indexingOptIn ? 'index' : 'noindex')
-      .header('Cache-Control', 'public, max-age=60')
+      .header('Cache-Control', 'no-store')
       .type('text/html; charset=utf-8')
       .send(renderPublicIdentityPage(identity, canonical(identity.handle)))
   })
@@ -70,7 +71,7 @@ export async function registerDistributionRoutes(
   app.get('/sitemap-identities.xml', publicConfig, async (_request, reply) => {
     const entries = await distribution.sitemapEntries()
     return reply
-      .header('Cache-Control', 'public, max-age=300')
+      .header('Cache-Control', 'no-store')
       .header('X-Content-Type-Options', 'nosniff')
       .type('application/xml; charset=utf-8')
       .send(renderIdentitySitemap(entries.map(e => ({url: canonical(e.handle), lastModified: e.lastModified}))))
@@ -92,7 +93,7 @@ export async function registerDistributionRoutes(
       .header('Content-Security-Policy', `${HTML_CSP}; frame-ancestors ${resolved.allowedOrigins.join(' ')}`)
       .header('X-Content-Type-Options', 'nosniff')
       .header('X-Robots-Tag', 'noindex')
-      .header('Cache-Control', 'private, max-age=60')
+      .header('Cache-Control', 'no-store')
       .type('text/html; charset=utf-8')
       .send(renderIdentityCard(resolved.identity, canonical(resolved.identity.handle)))
   })
@@ -101,7 +102,7 @@ export async function registerDistributionRoutes(
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     try {
-      return reply.send(successEnvelope(await distribution.settings(auth.actorId), request.id))
+      return reply.send(successEnvelope(await distribution.settings(await resolveManageActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)), request.id))
     } catch (error) { return mapError(reply, error, request.id) }
   })
 
@@ -114,7 +115,7 @@ export async function registerDistributionRoutes(
     if (!auth) return
     try {
       const {indexingOptIn} = request.body as {indexingOptIn: boolean}
-      return reply.send(successEnvelope(await distribution.setIndexingOptIn(auth.actorId, indexingOptIn), request.id))
+      return reply.send(successEnvelope(await distribution.setIndexingOptIn(await resolveManageActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId), indexingOptIn), request.id))
     } catch (error) { return mapError(reply, error, request.id) }
   })
 
@@ -130,7 +131,7 @@ export async function registerDistributionRoutes(
     if (!auth) return
     try {
       const body = request.body as {allowedOrigins: string[]; expiresInDays?: number}
-      const embed = await distribution.createEmbed(auth.actorId, body.allowedOrigins, body.expiresInDays ?? 90)
+      const embed = await distribution.createEmbed(await resolveManageActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId), body.allowedOrigins, body.expiresInDays ?? 90)
       return reply.code(201).header('Cache-Control', 'no-store').send(successEnvelope({
         ...embed,
         embedUrl: `${config.publicApiUrl.replace(/\/$/, '')}/public/embeds/identity-card/${embed.token}`,
@@ -141,7 +142,9 @@ export async function registerDistributionRoutes(
   app.get('/v1/me/public-identity/embeds', profileConfig, async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
-    return reply.send(successEnvelope({embeds: await distribution.listEmbeds(auth.actorId)}, request.id))
+    try {
+      return reply.send(successEnvelope({embeds: await distribution.listEmbeds(await resolveManageActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId))}, request.id))
+    } catch (error) { return mapError(reply, error, request.id) }
   })
 
   app.delete('/v1/me/public-identity/embeds/:id', {
@@ -152,7 +155,7 @@ export async function registerDistributionRoutes(
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     try {
-      await distribution.revokeEmbed(auth.actorId, (request.params as {id: string}).id)
+      await distribution.revokeEmbed(await resolveManageActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId), (request.params as {id: string}).id)
       return reply.code(204).send()
     } catch (error) { return mapError(reply, error, request.id) }
   })

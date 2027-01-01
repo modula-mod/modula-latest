@@ -54,5 +54,9 @@ REVOKE ALL ON greenfield_moliboo_presence_state, greenfield_moliboo_communicatio
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_moliboo_presence_state, greenfield_moliboo_communication_passport, greenfield_moliboo_dictionary_entries TO modula_api;
 GRANT SELECT ON greenfield_moliboo_presence_state, greenfield_moliboo_communication_passport, greenfield_moliboo_dictionary_entries TO modula_worker, modula_backup;
 
+-- Push dispatch needs only the account, deadline and care decision.
+GRANT SELECT (account_id, quiet_until) ON greenfield_moliboo_presence_state TO modula_worker;
+GRANT SELECT (account_id, domain, state) ON moliboo_doors TO modula_worker;
+
 INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '214')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

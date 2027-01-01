@@ -131,6 +131,17 @@ export class TrustService {
     await query.execute()
   }
 
+  // Introductions require an adult date of birth on all three accounts. A missing
+  // date or an uninitialised teen-safety row must not provide a way around this.
+  private async adults(ids: string[]) {
+    const rows = await this.db.selectFrom('actors as a')
+      .innerJoin('greenfield_accounts as g', 'g.account_id', 'a.account_id')
+      .select('a.id').where('a.id', 'in', ids).where('a.deleted_at', 'is', null)
+      .where('a.kind', '=', 'person')
+      .where(sql<boolean>`g.date_of_birth <= CURRENT_DATE - INTERVAL '18 years'`).execute()
+    return rows.length === 3
+  }
+
   async createIntroduction(introducerActorId: string, input: {firstHandle?: unknown; secondHandle?: unknown; note?: unknown}) {
     const now = new Date()
     const first = String(input.firstHandle ?? '').trim()
@@ -152,7 +163,7 @@ export class TrustService {
     }
     if (a!.visibility === 'private' || b!.visibility === 'private') ineligible()
     const ids = [introducerActorId, a!.actorId, b!.actorId]
-    if (await this.blockedBetween(ids)) ineligible()
+    if (!(await this.adults(ids)) || await this.blockedBetween(ids)) ineligible()
 
     // The introducer must already know both people, in both directions.
     const edges = await this.db.selectFrom('follows')
@@ -165,42 +176,54 @@ export class TrustService {
       .execute()
     if (new Set(edges.map(e => `${e.follower_actor_id}>${e.followed_actor_id}`)).size < 4) ineligible()
 
-    await this.expireStale(now, introducerActorId)
-    const [partyA, partyB] = [a!.actorId, b!.actorId].sort()
-    const recent = await this.db.selectFrom('introductions').select(['id', 'state', 'created_at', 'resolved_at'])
-      .where('introducer_actor_id', '=', introducerActorId)
-      .execute()
-    if (recent.filter(r => r.state === 'pending').length >= MAX_OPEN) {
-      fail('RATE_LIMITED', 'Too many introductions are already open')
-    }
-    if (recent.filter(r => r.created_at.getTime() > now.getTime() - 7 * DAY_MS).length >= MAX_PER_WEEK) {
-      fail('RATE_LIMITED', 'Too many introductions this week')
-    }
-    const pairRows = await this.db.selectFrom('introductions').select(['state', 'resolved_at'])
-      .where('introducer_actor_id', '=', introducerActorId)
-      .where('party_a_actor_id', '=', partyA!)
-      .where('party_b_actor_id', '=', partyB!)
-      .execute()
-    if (pairRows.some(r => r.state === 'pending')) fail('CONFLICT', 'That introduction is already open')
-    // A decline (or a connection) is not re-asked by the same person.
-    if (pairRows.some(r => (r.state === 'closed' || r.state === 'connected') &&
-      (r.resolved_at?.getTime() ?? 0) > now.getTime() - DECLINE_COOLDOWN_DAYS * DAY_MS)) ineligible()
+    return this.db.transaction().execute(async trx => {
+      for (const id of [...ids].sort()) {
+        await sql`SELECT pg_advisory_xact_lock(hashtext('introductions'), hashtext(${id}))`.execute(trx)
+      }
+      const service = new TrustService(trx)
+      await service.expireStale(now, introducerActorId)
+      const [partyA, partyB] = [a!.actorId, b!.actorId].sort()
+      for (const recipient of [partyA!, partyB!]) {
+        const incoming = await trx.selectFrom('introductions').select('id')
+          .where(eb => eb.or([eb('party_a_actor_id', '=', recipient), eb('party_b_actor_id', '=', recipient)]))
+          .where('created_at', '>', new Date(now.getTime() - 7 * DAY_MS)).limit(MAX_OPEN).execute()
+        if (incoming.length >= MAX_OPEN) ineligible()
+      }
+      const recent = await trx.selectFrom('introductions').select(['id', 'state', 'created_at', 'resolved_at'])
+        .where('introducer_actor_id', '=', introducerActorId)
+        .execute()
+      if (recent.filter(r => r.state === 'pending').length >= MAX_OPEN) {
+        fail('RATE_LIMITED', 'Too many introductions are already open')
+      }
+      if (recent.filter(r => r.created_at.getTime() > now.getTime() - 7 * DAY_MS).length >= MAX_PER_WEEK) {
+        fail('RATE_LIMITED', 'Too many introductions this week')
+      }
+      const pairRows = await trx.selectFrom('introductions').select(['state', 'resolved_at'])
+        .where('introducer_actor_id', '=', introducerActorId)
+        .where('party_a_actor_id', '=', partyA!)
+        .where('party_b_actor_id', '=', partyB!)
+        .execute()
+      if (pairRows.some(r => r.state === 'pending')) fail('CONFLICT', 'That introduction is already open')
+      // A decline (or a connection) is not re-asked by the same person.
+      if (pairRows.some(r => r.state !== 'pending' &&
+        (r.resolved_at?.getTime() ?? 0) > now.getTime() - DECLINE_COOLDOWN_DAYS * DAY_MS)) ineligible()
 
-    const id = uuidv7()
-    try {
-      await this.db.insertInto('introductions').values({
-        id, introducer_actor_id: introducerActorId,
-        party_a_actor_id: partyA!, party_b_actor_id: partyB!, note,
-        state: 'pending', party_a_decision: 'pending', party_b_decision: 'pending',
-        expires_at: new Date(now.getTime() + EXPIRY_DAYS * DAY_MS),
-        resolved_at: null, created_at: now, updated_at: now,
-      }).execute()
-    } catch (error) {
-      // The partial unique index is the race backstop.
-      if ((error as {code?: string})?.code === '23505') fail('CONFLICT', 'That introduction is already open')
-      throw error
-    }
-    return this.present((await this.rowById(id))!, introducerActorId)
+      const id = uuidv7()
+      try {
+        await trx.insertInto('introductions').values({
+          id, introducer_actor_id: introducerActorId,
+          party_a_actor_id: partyA!, party_b_actor_id: partyB!, note,
+          state: 'pending', party_a_decision: 'pending', party_b_decision: 'pending',
+          expires_at: new Date(now.getTime() + EXPIRY_DAYS * DAY_MS),
+          resolved_at: null, created_at: now, updated_at: now,
+        }).execute()
+      } catch (error) {
+        // The partial unique index is the race backstop.
+        if ((error as {code?: string})?.code === '23505') fail('CONFLICT', 'That introduction is already open')
+        throw error
+      }
+      return service.present((await service.rowById(id))!, introducerActorId)
+    })
   }
 
   private async rowById(id: string): Promise<IntroductionRow | undefined> {
@@ -233,7 +256,8 @@ export class TrustService {
     const own = isA ? row!.party_a_decision : row!.party_b_decision
     if (own !== 'pending') fail('CONFLICT', 'You have already answered that introduction')
     // A block placed since the request ends it quietly, either way.
-    const blocked = await this.blockedBetween([row!.introducer_actor_id, row!.party_a_actor_id, row!.party_b_actor_id])
+    const ids = [row!.introducer_actor_id, row!.party_a_actor_id, row!.party_b_actor_id]
+    const blocked = !(await this.adults(ids)) || await this.blockedBetween(ids)
     const effective = blocked ? 'declined' : decision
     const other = isA ? row!.party_b_decision : row!.party_a_decision
     const state = effective === 'declined' ? 'closed' : other === 'accepted' ? 'connected' : 'pending'
@@ -321,7 +345,8 @@ export class TrustService {
       const verification = await this.db.selectFrom('greenfield_verification_statuses')
         .select(['state', 'verification_type', 'effective_at', 'reverification_due_at', 'verified_via'])
         .where('account_id', '=', person!.accountId).executeTakeFirst()
-      if (verification?.state === 'verified') {
+      if (verification?.state === 'verified' && verification.effective_at && verification.effective_at <= new Date(asOf)
+        && (!verification.reverification_due_at || verification.reverification_due_at > new Date(asOf))) {
         receipts.push({
           id: `verification:${person!.handle}`, scope: 'verification', kind: 'verified',
           facts: {
