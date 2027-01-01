@@ -180,6 +180,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '207_notification_tray',
       '208_quiet_rules',
       '209_group_topics',
+      '210_moliboo_inventory_scrolls',
     ])
 
     const created = await createServer(loadConfig())

@@ -258,6 +258,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '207_notification_tray',
       '208_quiet_rules',
       '209_group_topics',
+      '210_moliboo_inventory_scrolls',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -265,7 +266,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('209')
+    expect(version.rows[0]?.value).toBe('210')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -812,6 +813,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '207_notification_tray',
       '208_quiet_rules',
       '209_group_topics',
+      '210_moliboo_inventory_scrolls',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -826,7 +828,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('209')
+    expect(version.rows[0]?.value).toBe('210')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

@@ -468,7 +468,10 @@ export class AccountExportService {
     // with the Greenfield core data-request artifact).
     const molibooRead = await readMolibooAccountData(this.db, accountId, ACCOUNT_EXPORT_SECTION_LIMIT)
     Object.assign(truncated, molibooRead.truncated)
-    const {genesis: moliboo, ...molibooData} = molibooRead.data
+    const {genesis, ...molibooData} = molibooRead.data
+    const inventory = await this.readMolibooInventory(accountId)
+    const hasItems = Object.values(inventory.inventory as Record<string, unknown[]>).some(rows => rows.length > 0)
+    const moliboo = genesis || hasItems ? {...genesis, ...inventory} : null
 
     const [appPreferences, notificationPreferences, pushNotificationPreferences, callSettings, kaizenSettings, atprotoPreferences] = await Promise.all([
       this.db
@@ -1202,5 +1205,59 @@ export class AccountExportService {
       out[key] = value instanceof Date ? value.toISOString() : value
     }
     return out
+  }
+
+  /**
+   * I1 inventory read for the export: stacks, instances, grants, the
+   * append-only ledger, entitlements and private name history. Plain
+   * selects scoped to the account; the ledger carries no names by design
+   * and the history is the owner's own.
+   */
+  private async readMolibooInventory(accountId: string): Promise<Record<string, unknown>> {
+    const [stacks, instances, grants, ledger, entitlements, nameHistory] = await Promise.all([
+      this.db.selectFrom('greenfield_moliboo_inventory_stacks').selectAll()
+        .where('account_id', '=', accountId).orderBy('item_id', 'asc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_instances').selectAll()
+        .where('account_id', '=', accountId).orderBy('acquired_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_grants').selectAll()
+        .where('account_id', '=', accountId).orderBy('created_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_ledger').selectAll()
+        .where('account_id', '=', accountId).orderBy('created_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_entitlements').selectAll()
+        .where('account_id', '=', accountId).orderBy('entitlement_key', 'asc').execute(),
+      this.db.selectFrom('greenfield_moliboo_name_history').selectAll()
+        .where('account_id', '=', accountId).orderBy('created_at', 'asc').execute(),
+    ])
+    return {
+      inventory: {
+        stacks: stacks.map(row => ({
+          itemId: row.item_id, bound: row.bound, quantity: row.quantity,
+          createdAt: iso(row.created_at), updatedAt: iso(row.updated_at),
+        })),
+        instances: instances.map(row => ({
+          inventoryInstanceId: row.inventory_instance_id, itemId: row.item_id, bound: row.bound,
+          enhancementLevel: row.enhancement_level, provenance: row.provenance,
+          acquiredAt: iso(row.acquired_at), consumedAt: iso(row.consumed_at), revokedAt: iso(row.revoked_at),
+        })),
+        grants: grants.map(row => ({
+          grantId: row.grant_id, itemId: row.item_id, quantity: row.quantity, bound: row.bound,
+          source: row.source, sourceRef: row.source_ref, createdAt: iso(row.created_at),
+        })),
+        ledger: ledger.map(row => ({
+          ledgerId: row.ledger_id, itemId: row.item_id, entryType: row.entry_type,
+          effectKind: row.effect_kind, quantityDelta: row.quantity_delta, bound: row.bound,
+          inventoryInstanceId: row.inventory_instance_id, undoesLedgerId: row.undoes_ledger_id,
+          undoUntil: iso(row.undo_until), createdAt: iso(row.created_at),
+        })),
+        entitlements: entitlements.map(row => ({
+          entitlementKey: row.entitlement_key, version: row.version, sourceItemId: row.source_item_id,
+          grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at),
+        })),
+      },
+      nameHistory: nameHistory.map(row => ({
+        historyId: row.history_id, kind: row.kind, previousName: row.previous_name,
+        newName: row.new_name, createdAt: iso(row.created_at),
+      })),
+    }
   }
 }

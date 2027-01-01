@@ -5,7 +5,6 @@ import {uuidv7} from '../../lib/uuidv7.js'
 import {
   buildCertificateStatement,
   certificateStatementHash,
-  cleanCompanionName,
   deriveDna,
   generateDnaSeed,
   isCertificateRegistryId,
@@ -367,25 +366,6 @@ export class MolibooGenesisService {
         .executeTakeFirstOrThrow(),
     ])
     return companionDto(instance, dna as unknown as DnaRow, certificate as unknown as CertificateRow)
-  }
-
-  /**
-   * Name (or rename) the companion. The name is mutable and never affects
-   * the certificate: the birth hash covers immutable fields only. Accounts
-   * born before Genesis shipped are backfilled here — naming births the
-   * companion first, exactly like the GET endpoint does.
-   */
-  async nameCompanion(accountId: string, rawName: unknown): Promise<GenesisCompanion> {
-    const name = cleanCompanionName(rawName)
-    await this.ensureGenesisForAccount(accountId)
-    await this.exec
-      .updateTable('greenfield_moliboo_genesis_instances')
-      .set({name, updated_at: new Date()})
-      .where('account_id', '=', accountId)
-      .execute()
-    const companion = await this.getGenesisForAccount(accountId)
-    if (!companion) fail('SERVER_ERROR', 'Genesis companion could not be loaded after naming')
-    return companion
   }
 
   /**
