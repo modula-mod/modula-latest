@@ -69,11 +69,17 @@ export class MolibooGenesisWardrobeService {
 
   async wardrobe(accountId: string) {
     const companion = await this.instanceFor(accountId)
-    const [row, items] = await Promise.all([
+    const [row, items, owned] = await Promise.all([
       sql<any>`SELECT item_ids, revision, updated_at FROM greenfield_moliboo_genesis_equipped
         WHERE instance_id = ${companion.instanceId}`.execute(this.exec),
       this.catalogue(this.exec),
+      sql<{item_id: string}>`SELECT item_id FROM greenfield_moliboo_inventory
+        WHERE account_id = ${accountId} AND revoked_at IS NULL`.execute(this.exec),
     ])
+    const inventory = new Set(owned.rows.map(item => item.item_id))
+    for (const [id, item] of items) {
+      if (!item.active || (item.access !== 'free' && !(item.access === 'earnable' && inventory.has(id)))) items.delete(id)
+    }
     return this.dto(companion, row.rows[0], items)
   }
 
@@ -100,11 +106,11 @@ export class MolibooGenesisWardrobeService {
       const ids = validateLoadout(body.itemIds, asCatalogue, new Set(owned.rows.map(r => r.item_id)), {premiumEnabled: false})
       const row = current.rows[0]
       const currentRevision: number = row?.revision ?? 0
+      const currentIds: string[] = Array.isArray(row?.item_ids) ? row.item_ids : []
+      if (row && JSON.stringify(currentIds) === JSON.stringify(ids)) return this.dto(companion, row, items)
       if (body.revision !== undefined && body.revision !== currentRevision) {
         throw new GameRuleError('CONFLICT', 'Your Moliboo look changed on another device', {revision: currentRevision})
       }
-      const currentIds: string[] = Array.isArray(row?.item_ids) ? row.item_ids : []
-      if (row && JSON.stringify(currentIds) === JSON.stringify(ids)) return this.dto(companion, row, items)
       const written = await sql<any>`INSERT INTO greenfield_moliboo_genesis_equipped (instance_id, item_ids)
         VALUES (${companion.instanceId}, ${jsonb(ids)})
         ON CONFLICT (instance_id) DO UPDATE SET item_ids = EXCLUDED.item_ids,

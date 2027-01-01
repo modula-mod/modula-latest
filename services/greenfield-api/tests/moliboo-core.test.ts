@@ -134,10 +134,10 @@ describeIfDb('Moliboo doors, trust and repair integration', () => {
   beforeEach(async () => { await db.deleteFrom('greenfield_auth_rate_limits').execute() })
   afterAll(async () => { await app?.close(); await db?.destroy() })
 
-  it('runs to 187, requires auth, and defaults every door open', async () => {
+  it('runs to the current schema, requires auth, and defaults every door open', async () => {
     const version = await db.selectFrom('schema_metadata').select(['value'])
       .where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('187')
+    expect(version.value).toBe('223')
     expect((await app.inject({method: 'GET', url: '/v1/me/moliboo/doors'})).statusCode).toBe(401)
     const doors = (await call('GET', '/v1/me/moliboo/doors')).json().data
     expect(doors.doors.map((d: any) => d.domain)).toEqual(['goals', 'care', 'personal_memory'])

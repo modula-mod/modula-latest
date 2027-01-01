@@ -31,6 +31,7 @@ describeIfDb('distribution: public identity + identity-card embed (migration 187
   })
 
   afterAll(async () => {
+    await db?.deleteFrom('profiles').where('actor_id', '=', actorId).execute()
     await db?.deleteFrom('actors').where('id', '=', actorId).execute()
     await db?.destroy()
   })

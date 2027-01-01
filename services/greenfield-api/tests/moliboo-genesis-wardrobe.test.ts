@@ -71,7 +71,7 @@ describeIfDb('canonical Genesis wardrobe (provisional 187)', () => {
     expect(JSON.stringify(put.json().data)).not.toMatch(/price|rarity/i)
 
     // Replay is idempotent; a stale revision conflicts.
-    const replay = await call(a, 'PUT', '/v1/me/moliboo/genesis/wardrobe', {itemIds: ['moliboo.item.party_cone', 'moliboo.item.cloud_pyjamas']})
+    const replay = await call(a, 'PUT', '/v1/me/moliboo/genesis/wardrobe', {revision: 0, itemIds: ['moliboo.item.party_cone', 'moliboo.item.cloud_pyjamas']})
     expect(replay.json().data.revision).toBe(1)
     expect((await call(a, 'PUT', '/v1/me/moliboo/genesis/wardrobe', {itemIds: [], revision: 0})).statusCode).toBe(409)
 
