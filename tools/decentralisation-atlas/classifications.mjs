@@ -286,6 +286,7 @@ export const RULES = [
   {id: "R-review-links", prefix: "greenfield_review_", owner: "media", privacy: "account-private", replication: "non-replicable", notes: "Review rooms for unpublished video, hashed link tokens, notes and approvals stay on the home node."},
   {id: "R-community-event-forms", prefix: "greenfield_community_event_form_", owner: "communities", privacy: "account-private", replication: "non-replicable", notes: "Event question versions, personal answers and export log stay on the home node."},
   {id: "R-gubic-general", prefix: "greenfield_gubic_", owner: "gubic", privacy: "account-private", replication: "non-replicable"},
+  {id: "R-locked-spaces", prefix: "greenfield_locked_space", owner: "accounts", privacy: "account-private", replication: "non-replicable", notes: "Lock state and space membership stay on the home node; replicating what a locked space holds would defeat it."},
   {id: "R-stickers", prefix: "greenfield_stickers", owner: "moliboo", privacy: "public", replication: "replicable"},
   {id: "R-sticker-packs", prefix: "greenfield_sticker_pack_releases", owner: "moliboo", privacy: "public", replication: "replicable"},
   {id: "R-trusted-verifier-orgs", prefix: "greenfield_trusted_verifier_", owner: "accounts", privacy: "public", replication: "metadata-only", notes: "Approved verifier organisations are listed in the public directory; grants and membership stay account-private."},

@@ -3,6 +3,7 @@ import type {ModulaWorkerDb} from '../database.js'
 import {classifyApnsResponse, type ApnsEnvironment, type PushSender} from './apns.js'
 import {classifyWebPushResponse, type WebPushSender} from './webpush.js'
 import {effectiveQuietHoursEnd} from './quiet-hours.js'
+import {isSuppressedByLockedSpace} from './locked-space.js'
 
 export const PUSH_MAX_ATTEMPTS = 6
 const LEASE_MS = 60_000
@@ -228,6 +229,14 @@ export async function runPushPass(
       const column = PREFERENCE_COLUMN[row.category]
       if (prefs && (!prefs.push_enabled || (column && (prefs as any)[column] === false))) {
         await finish(db, row.id, row.attempts, {status: 'suppressed', last_error: 'disabled by preferences'})
+        result.suppressed++
+        continue
+      }
+      // Find 500: a locked space stops, it does not defer. A delivery
+      // tagged with a locked module or space is suppressed outright so
+      // its title and body never reach a lock screen, now or later.
+      if (await isSuppressedByLockedSpace(db, row.recipient_actor_id, row.data, now())) {
+        await finish(db, row.id, row.attempts, {status: 'suppressed', last_error: 'locked space'})
         result.suppressed++
         continue
       }
