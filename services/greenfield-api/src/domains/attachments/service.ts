@@ -171,7 +171,7 @@ export class AttachmentService {
       const inspectionBytes = opaque ? null : await readPrefix(tempPath, 64 * 1024)
       if (inspectionBytes) verifyAttachmentSignature(definition.mimeType, inspectionBytes)
       const headerDimensions = inspectionBytes ? inspectImageDimensions(definition.mimeType, inspectionBytes) : null
-      if (['image/jpeg', 'image/png', 'image/webp'].includes(definition.mimeType) && !headerDimensions) {
+      if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(definition.mimeType) && !headerDimensions) {
         throw domainError('Image dimensions are missing or outside policy', 'VALIDATION_FAILED')
       }
       await rename(tempPath, finalPath)
@@ -482,6 +482,7 @@ export function verifyAttachmentSignature(mime: string, bytes: Buffer): void {
     (mime === 'image/jpeg' && hex.startsWith('ffd8ff')) ||
     (mime === 'image/png' && hex.startsWith('89504e470d0a1a0a')) ||
     (mime === 'image/webp' && ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP') ||
+    (mime === 'image/gif' && (ascii.startsWith('GIF87a') || ascii.startsWith('GIF89a'))) ||
     (mime === 'image/heic' && ascii.slice(4, 8) === 'ftyp' && /^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(isoBrand)) ||
     (mime === 'video/mp4' && ascii.slice(4, 8) === 'ftyp' && mp4VideoBrands.has(isoBrand)) ||
     (mime === 'video/quicktime' && ascii.slice(4, 8) === 'ftyp' && isoBrand === 'qt  ') ||
@@ -504,6 +505,10 @@ export function verifyAttachmentSignature(mime: string, bytes: Buffer): void {
  * HEIC and applies rotation), with this as its fallback.
  */
 export function inspectImageDimensions(mime: string, bytes: Buffer): {width: number; height: number} | null {
+  if (mime === 'image/gif' && bytes.length >= 10 && (bytes.subarray(0, 6).toString('ascii') === 'GIF87a' || bytes.subarray(0, 6).toString('ascii') === 'GIF89a')) {
+    // Logical screen descriptor: canvas width/height, little-endian.
+    return validDimensions(bytes.readUInt16LE(6), bytes.readUInt16LE(8))
+  }
   if (mime === 'image/png' && bytes.length >= 24 && bytes.subarray(12, 16).toString('ascii') === 'IHDR') {
     return validDimensions(bytes.readUInt32BE(16), bytes.readUInt32BE(20))
   }

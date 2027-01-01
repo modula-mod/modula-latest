@@ -8,6 +8,13 @@ import {OutboxRepository} from '../outbox/repository.js'
 import {TEEN_SAFETY_DEFAULTS, type TeenSafetyConfig} from '../../config/index.js'
 import {TeenSafetyService} from '../teen-safety/service.js'
 import {ProfileRepository} from './repository.js'
+import {
+  assertIdentityMediaAttachment,
+  cleanIdentityMediaAltText,
+  identityMediaStillUrl,
+  publishProfileMediaChange,
+  type ProfileMediaKind,
+} from './identity-media.js'
 import type {ModulaProfileDto} from '@modula/api-contracts'
 
 type ProfileVisibility = 'public' | 'followers' | 'teams' | 'private'
@@ -49,9 +56,11 @@ type ProfilePatch = {
 export type ProfileWriteContext = {
   requestId?: string | null
   correlationId?: string | null
+  /** Identity media (188): alt text for the picture being bound. */
+  altText?: unknown
 }
 
-export type ProfileMediaKind = 'avatar' | 'cover'
+export type {ProfileMediaKind}
 
 export type FollowRelationshipState = 'none' | 'pending' | 'following'
 
@@ -410,6 +419,16 @@ export class ProfileWriteService {
       if (Number(result.numUpdatedRows ?? 0) === 0) {
         throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
       }
+      // Identity media (188): a raw avatarUri/coverUri change (an external
+      // URL, or a clear) unsets the current-picture pointer, so history
+      // never claims a picture is current while the profile shows another.
+      // The item itself stays in history; an unchanged url touches nothing.
+      if (avatarUrl !== row.avatar_url) {
+        await trx.deleteFrom('profile_media').where('profile_id', '=', row.id).where('kind', '=', 'avatar').execute()
+      }
+      if (coverUrl !== row.cover_url) {
+        await trx.deleteFrom('profile_media').where('profile_id', '=', row.id).where('kind', '=', 'cover').execute()
+      }
       await new OutboxRepository(this.db).enqueue(trx, {
         eventType: 'search.index.profile',
         aggregateType: 'profile',
@@ -481,6 +500,7 @@ export class ProfileWriteService {
     if (attachmentId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attachmentId)) {
       throw Object.assign(new Error('Invalid attachment ID'), {code: 'VALIDATION_FAILED'})
     }
+    const altText = cleanIdentityMediaAltText(context.altText)
     await this.db.transaction().execute(async trx => {
       const profile = await trx.selectFrom('profiles').selectAll()
         .where('actor_id', '=', actorId).where('deleted_at', 'is', null).forUpdate().executeTakeFirst()
@@ -496,42 +516,51 @@ export class ProfileWriteService {
         if (attachment.owner_account_id !== accountId) {
           throw Object.assign(new Error('Cross-account profile media binding denied'), {code: 'FORBIDDEN'})
         }
-        if (attachment.kind !== 'image' || attachment.status !== 'ready') {
-          throw Object.assign(new Error('Profile media must be a ready image attachment'), {code: 'CONFLICT'})
-        }
-        if (attachment.attached_at && existing?.attachment_id !== attachmentId) {
+        // Still, GIF (<= 10 MiB, still preview) or probed video
+        // (<= 15s, <= 25 MiB, poster preview). See identity-media.ts.
+        assertIdentityMediaAttachment(attachment)
+        const item = await trx.selectFrom('greenfield_profile_media_items').selectAll()
+          .where('attachment_id', '=', attachmentId).forUpdate().executeTakeFirst()
+        if (item && (item.profile_id !== profile.id || item.kind !== kind || item.deleted_at)) {
           throw Object.assign(new Error('Attachment is already bound'), {code: 'CONFLICT'})
         }
-        mediaUrl = `${publicApiUrl.replace(/\/+$/, '')}/v1/attachments/${attachmentId}/content`
+        if (attachment.attached_at && !item && existing?.attachment_id !== attachmentId) {
+          throw Object.assign(new Error('Attachment is already bound'), {code: 'CONFLICT'})
+        }
+        // Always a still: the preview derivative for a GIF or a video.
+        mediaUrl = identityMediaStillUrl(publicApiUrl, attachment)
+        if (item) {
+          // Binding a picture from history again makes that item current;
+          // no second history row is invented for the same bytes.
+          if (altText !== undefined) {
+            await trx.updateTable('greenfield_profile_media_items').set({alt_text: altText})
+              .where('item_id', '=', item.item_id).execute()
+          }
+        } else {
+          await trx.insertInto('greenfield_profile_media_items').values({
+            item_id: randomUUID(), profile_id: profile.id, kind, attachment_id: attachmentId,
+            alt_text: altText ?? null, created_at: now, deleted_at: null,
+          }).execute()
+        }
         await trx.insertInto('profile_media').values({
           profile_id: profile.id, kind, attachment_id: attachmentId, created_at: now, updated_at: now,
         }).onConflict(conflict => conflict.columns(['profile_id', 'kind']).doUpdateSet({attachment_id: attachmentId, updated_at: now})).execute()
-        await trx.updateTable('attachments').set({attached_at: now, updated_at: now})
+        await trx.updateTable('attachments').set({attached_at: attachment.attached_at ?? now, updated_at: now})
           .where('attachment_id', '=', attachmentId).execute()
       } else {
+        // Unset the current picture only; the history item stays.
         await trx.deleteFrom('profile_media').where('profile_id', '=', profile.id).where('kind', '=', kind).execute()
       }
-      if (existing && existing.attachment_id !== attachmentId) {
-        await trx.updateTable('attachments').set({attached_at: null, updated_at: now})
-          .where('attachment_id', '=', existing.attachment_id).execute()
-      }
+      // The replaced picture keeps its item and its attached_at (188):
+      // orphan cleanup must never take history bytes. Deleting an item
+      // is the separate DELETE /v1/profiles/me/identity-media/:itemId.
       const nextVersion = profile.version + 1
       const changes = kind === 'avatar' ? {avatar_url: mediaUrl} : {cover_url: mediaUrl}
       await trx.updateTable('profiles').set({...changes, updated_at: now, version: nextVersion})
         .where('id', '=', profile.id).execute()
-      await new OutboxRepository(this.db).enqueue(trx, {
-        eventType: 'search.index.profile', aggregateType: 'profile', aggregateId: profile.id,
-        payload: {profileId: profile.id, actorId},
-      })
-      await new AuditRepository(trx).append(`profile.${kind}.updated`, {}, {type: 'profile', id: profile.id, actorId})
-      await new GreenfieldEventBus(trx).publish({
-        eventType: 'profile.updated', aggregateType: 'profile', aggregateId: profile.id,
-        aggregateVersion: nextVersion, accountId, actorId,
-        requestId: context.requestId ?? null,
-        correlationId: context.correlationId ?? context.requestId ?? null,
-        visibility: profile.visibility === 'public' ? 'public' : 'actor', classification: 'internal',
-        payload: {profileId: profile.id, actorId, mediaKind: kind, sourceVersion: nextVersion},
-        metadata: {source: 'greenfield.profiles'}, occurredAt: now,
+      await publishProfileMediaChange({
+        db: this.db, trx, profile, kind, actorId, accountId, nextVersion, now,
+        auditAction: `profile.${kind}.updated`, context,
       })
     })
     const updated = await this.profiles.getByActorId(actorId, actorId)

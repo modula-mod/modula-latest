@@ -47,13 +47,13 @@ describeIfDb('Custom profile tabs (DESIGN.md §10)', () => {
     await rm(mediaRoot, {recursive: true, force: true})
   })
 
-  it('materialises the five built-ins in canonical order on first read', async () => {
+  it('materialises the six built-ins in canonical order on first read', async () => {
     const owner = await createVerifiedUser(`ptb${runSuffix}`.slice(0, 20), 'Tabs Owner')
     const res = await authed(owner.accessToken, 'GET', '/v1/me/profile-tabs')
     expect(res.statusCode, res.body).toBe(200)
     const tabs = res.json().data.tabs
-    expect(tabs.map((t: any) => t.builtinKey)).toEqual(['posts', 'media', 'video', 'modules', 'saved'])
-    expect(tabs.map((t: any) => t.position)).toEqual([0, 1, 2, 3, 4])
+    expect(tabs.map((t: any) => t.builtinKey)).toEqual(['posts', 'media', 'pictures', 'video', 'modules', 'saved'])
+    expect(tabs.map((t: any) => t.position)).toEqual([0, 1, 2, 3, 4, 5])
     expect(tabs.every((t: any) => t.kind === 'builtin' && t.hidden === false)).toBe(true)
     expect((await app.inject({method: 'GET', url: '/v1/me/profile-tabs'})).statusCode).toBe(401)
   })
@@ -149,7 +149,7 @@ describeIfDb('Custom profile tabs (DESIGN.md §10)', () => {
     expect(ordered.statusCode, ordered.body).toBe(200)
     const reread = await authed(owner.accessToken, 'GET', '/v1/me/profile-tabs')
     expect(reread.json().data.tabs.map((t: any) => t.id)).toEqual(reversed)
-    expect(reread.json().data.tabs.map((t: any) => t.position)).toEqual([0, 1, 2, 3, 4, 5])
+    expect(reread.json().data.tabs.map((t: any) => t.position)).toEqual([0, 1, 2, 3, 4, 5, 6])
 
     // Partial / foreign order rewrites are rejected.
     const partial = await authed(owner.accessToken, 'POST', '/v1/me/profile-tabs/order', {tabIds: [linkId]})
@@ -194,14 +194,14 @@ describeIfDb('Custom profile tabs (DESIGN.md §10)', () => {
     const asVisitor = await authed(visitor.accessToken, 'GET', `/v1/profiles/${owner.handle}`)
     expect(asVisitor.statusCode, asVisitor.body).toBe(200)
     const visitorTabs = asVisitor.json().data.tabs
-    expect(visitorTabs.map((t: any) => t.builtinKey ?? t.title)).toEqual(['posts', 'media', 'video', 'modules', 'My Site'])
+    expect(visitorTabs.map((t: any) => t.builtinKey ?? t.title)).toEqual(['posts', 'media', 'pictures', 'video', 'modules', 'My Site'])
     expect(visitorTabs.every((t: any) => t.hidden === false)).toBe(true)
     // The P3 actorId contract is untouched.
     expect(asVisitor.json().data.actorId).toBe(owner.actorId)
 
     const asOwner = await authed(owner.accessToken, 'GET', `/v1/profiles/${owner.handle}`)
     const ownerTabs = asOwner.json().data.tabs
-    expect(ownerTabs.map((t: any) => t.builtinKey ?? t.title)).toEqual(['posts', 'media', 'video', 'modules', 'saved', 'My Site'])
+    expect(ownerTabs.map((t: any) => t.builtinKey ?? t.title)).toEqual(['posts', 'media', 'pictures', 'video', 'modules', 'saved', 'My Site'])
     expect(ownerTabs.find((t: any) => t.builtinKey === 'saved').hidden).toBe(true)
   })
 

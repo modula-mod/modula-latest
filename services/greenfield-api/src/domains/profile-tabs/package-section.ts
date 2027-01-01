@@ -13,13 +13,14 @@
  * hidden + `unresolved: true` in its target, with the source id REMOVED.
  */
 
-export const PROFILE_TAB_BUILTIN_KEYS = ['posts', 'media', 'video', 'modules', 'saved'] as const
+export const PROFILE_TAB_BUILTIN_KEYS = ['posts', 'media', 'pictures', 'video', 'modules', 'saved'] as const
 export type ProfileTabBuiltinKey = (typeof PROFILE_TAB_BUILTIN_KEYS)[number]
 
 export const PROFILE_TAB_KINDS = ['builtin', 'collection', 'module', 'feed', 'link'] as const
 export type ProfileTabKind = (typeof PROFILE_TAB_KINDS)[number]
 
-export const MAX_PROFILE_TABS_SECTION_ENTRIES = 25
+// Twenty custom tabs plus the six built-ins (pictures joined in 188).
+export const MAX_PROFILE_TABS_SECTION_ENTRIES = 26
 export const PROFILE_TAB_ICON_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/
 export const PROFILE_TAB_MODULE_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,199}$/
 

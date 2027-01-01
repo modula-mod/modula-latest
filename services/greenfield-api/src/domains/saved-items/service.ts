@@ -1,6 +1,7 @@
 import type {ModulaDb} from '../../database/client.js'
 import {uuidv7} from '../../lib/uuidv7.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
+import {ProfileRepository} from '../profiles/repository.js'
 
 /**
  * SAVED-ITEMS-01. A real first-party backing store for saved items.
@@ -13,12 +14,14 @@ import {GreenfieldPolicyEngine} from '../policy/index.js'
  * A saved item is a pointer, not content. Saving validates the target
  * exists and the account may see it (posts go through the same policy as
  * SaveService; modules need a published release; records must belong to
- * the account and to the module named in item_context). Unsave is a hard
+ * the account and to the module named in item_context; an identity
+ * picture (188) must be a live item on a profile the actor may see).
+ * Unsave is a hard
  * delete — there is nothing to retain. Saving is idempotent: a re-save
  * returns the original row (and its position in the list) instead of
  * erroring or bumping it.
  */
-export const SAVED_ITEM_TYPES = ['post', 'module', 'record'] as const
+export const SAVED_ITEM_TYPES = ['post', 'module', 'record', 'profile_media'] as const
 export type SavedItemType = (typeof SAVED_ITEM_TYPES)[number]
 
 function fail(code: string, message: string): never {
@@ -26,7 +29,7 @@ function fail(code: string, message: string): never {
 }
 
 export function isValidSavedItemType(value: unknown): value is SavedItemType {
-  return value === 'post' || value === 'module' || value === 'record'
+  return value === 'post' || value === 'module' || value === 'record' || value === 'profile_media'
 }
 
 export function isValidSavedItemId(value: unknown): value is string {
@@ -212,6 +215,24 @@ export class SavedItemsService {
         action: 'post.save',
         resource: {type: 'post', id: itemId, ownerActorId: post.author_actor_id, visibility: post.audience},
       })
+      return
+    }
+    if (itemType === 'profile_media') {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(itemId)) {
+        fail('NOT_FOUND', 'Identity media not found')
+      }
+      const item = await this.db
+        .selectFrom('greenfield_profile_media_items as item')
+        .innerJoin('attachments as attachment', 'attachment.attachment_id', 'item.attachment_id')
+        .select('item.profile_id as profile_id')
+        .where('item.item_id', '=', itemId)
+        .where('item.deleted_at', 'is', null)
+        .where('attachment.status', '=', 'ready')
+        .executeTakeFirst()
+      // Missing, deleted and not-visible answer alike.
+      if (!item || !(await new ProfileRepository(this.db).getById(item.profile_id, actorId))) {
+        fail('NOT_FOUND', 'Identity media not found')
+      }
       return
     }
     if (itemType === 'module') {
