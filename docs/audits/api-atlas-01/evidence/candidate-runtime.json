@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2027-01-01T12:15:43.376Z",
+  "capturedAt": "2027-01-01T22:21:12.125Z",
   "source": {
-    "branch": "integration/greenfield-queue-0101-0317",
-    "headAtCapture": "e5107ac2d295c8d7678b765b99e21d7b442e65e0",
+    "branch": "fix/greenfield-vault-restart-20270101",
+    "headAtCapture": "1b53632c9b37f7ebc2dac6fc8e66a07f9539e21b",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "be0e252c94f7d55f5680d7c1500d8aca0627706dca4d97a40557db09df983903"
+    "apiSourceSha256": "46c8b557d7cc489da99679bcabee04d6f26ff9c023903de4caaf4741ef350973"
   },
   "runtimeRoutes": [
     {

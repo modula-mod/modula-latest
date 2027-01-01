@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "integration/greenfield-queue-0101-0317",
-      "sourceSha256": "be0e252c94f7d55f5680d7c1500d8aca0627706dca4d97a40557db09df983903",
-      "capturedAt": "2027-01-01T12:15:43.376Z",
+      "branch": "fix/greenfield-vault-restart-20270101",
+      "sourceSha256": "46c8b557d7cc489da99679bcabee04d6f26ff9c023903de4caaf4741ef350973",
+      "capturedAt": "2027-01-01T22:21:12.125Z",
       "routeCount": 2334
     },
     "status": "PASS"
@@ -40901,7 +40901,8 @@
         "server": [],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
-          "services/greenfield-api/tests/greenfield.accounts.test.ts"
+          "services/greenfield-api/tests/greenfield.accounts.test.ts",
+          "services/greenfield-api/tests/premium.verification-review.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -41124,7 +41125,8 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
-          "services/greenfield-api/tests/greenfield.accounts.test.ts"
+          "services/greenfield-api/tests/greenfield.accounts.test.ts",
+          "services/greenfield-api/tests/premium.verification-review.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -41340,7 +41342,8 @@
         "server": [],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
-          "services/greenfield-api/tests/greenfield.accounts.test.ts"
+          "services/greenfield-api/tests/greenfield.accounts.test.ts",
+          "services/greenfield-api/tests/premium.verification-review.integration.test.ts"
         ]
       },
       "automatedTest": true,
