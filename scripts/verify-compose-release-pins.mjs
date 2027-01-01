@@ -120,6 +120,19 @@ export function checkComposeReleasePins({root = '.', read = path => readFileSync
     }
   }
 
+  const runner = serviceBlock(production, 'greenfield-signing-runner')
+  const vaultNetwork = 'modula-production-signing-vault_signing_private'
+  if (!runner.includes(`\n      ${vaultNetwork}:\n        ipv4_address: 172.28.171.4\n`)) {
+    fail('signing runner must keep its reserved address outside the Vault and Agent slots')
+  }
+  if (!runner.includes('\n        source: /dev/shm/modula-production-signing-vault/token\n        target: /run/signing-token\n        read_only: true\n        bind:\n          create_host_path: false\n')) {
+    fail('signing runner requires the pre-provisioned read-only Vault Agent directory')
+  }
+  const otherServices = production.split('\nnetworks:\n')[0].replace(runner, '')
+  if (otherServices.includes(vaultNetwork) || otherServices.includes('/dev/shm/modula-production-signing-vault/token')) {
+    fail('only the signing runner may attach to Vault or mount the Agent directory')
+  }
+
   const worker = serviceBlock(production, 'greenfield-worker')
   if (!worker) fail('production compose has no greenfield-worker service')
   else {

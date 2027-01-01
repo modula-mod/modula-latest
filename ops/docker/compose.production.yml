@@ -256,14 +256,24 @@ services:
     command: ['node', 'dist/publisher/release-job-runner-main.js']
     volumes:
       - signing_health:/run/modula-signing-health
-      - /dev/shm/modula-production-signing-vault/token:/run/signing-token:ro
+      # Created by ops/docker/modula-signing-vault.conf before Docker starts.
+      # Never substitute a root-owned directory that Vault Agent cannot write.
+      - type: bind
+        source: /dev/shm/modula-production-signing-vault/token
+        target: /run/signing-token
+        read_only: true
+        bind:
+          create_host_path: false
       - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
     depends_on:
       greenfield-postgres:
         condition: service_healthy
     networks:
-      - greenfield_internal
-      - modula-production-signing-vault_signing_private
+      greenfield_internal: {}
+      # The external /28 reserves .2 for Vault and .3 for Vault Agent.
+      # Dynamic allocation can take either address during a cold restart.
+      modula-production-signing-vault_signing_private:
+        ipv4_address: 172.28.171.4
     healthcheck:
       disable: true
     labels:

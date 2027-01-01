@@ -201,6 +201,30 @@ runner's token-file variable to that file and verify its presence and mode
 without reading or logging the token. Only the signing runner receives this
 mount and the private Vault network.
 
+### Production runner restart checks
+
+The private production signing network reserves addresses ending in .2 for
+Vault, .3 for Vault Agent and .4 for the single signing runner. Confirm the
+external subnet and these reservations before replacing the runner. Dynamic
+allocation can prevent Vault from restarting if the runner comes up first.
+
+On the production host, confirm both the Agent and runner use UID 999 and
+that the sink is a directory on tmpfs. Install the boot-time directory rule
+before recreating the runner. Run each command from the approved checkout.
+
+```sh
+install -m 0644 ops/docker/modula-signing-vault.conf /etc/tmpfiles.d/modula-signing-vault.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/modula-signing-vault.conf
+stat -c '%a %u:%g %n' /dev/shm/modula-production-signing-vault /dev/shm/modula-production-signing-vault/token
+```
+
+Expect mode 0700 on both directories, root ownership of the parent and
+999:999 on the Agent directory. Compose refuses to create the directory.
+The rule restores directory permissions only. A reboot still requires
+custodian recovery and a fresh Agent login. Keep credentials out of the
+checkout and environment files. A file can outlive its lease. Verify the
+public key through the runner after renewal and before the release window.
+
 ### Founder recovery checks
 
 Sign in at [Signing recovery](https://sign.modula.digital/?tab=recovery) with the configured founder account. Confirm your identity and choose **Check status**. Each successful read creates an audit event. The API requires a recent strong session, the bound account ID, active status, the founder handle and configured admin access.

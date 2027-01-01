@@ -106,6 +106,29 @@ test('scaling the worker while its id is fixed fails', () => {
   assert.ok(result.failures.includes('greenfield-worker must stay single-instance while it uses a fixed MODULA_WORKER_ID'), result.failures.join('\n'))
 })
 
+test('runner cannot claim Vault or Agent addresses or fall back to dynamic allocation', () => {
+  for (const address of ['', '172.28.171.2', '172.28.171.3']) {
+    const result = checkComposeReleasePins(variant({[PRODUCTION_COMPOSE]: text => text.replace('172.28.171.4', address)}))
+    assert.ok(result.failures.some(f => f.includes('reserved address')))
+  }
+})
+
+test('runner requires a read-only sink and cannot create it with the wrong owner', () => {
+  for (const flag of ['read_only: true', 'create_host_path: false']) {
+    const result = checkComposeReleasePins(variant({[PRODUCTION_COMPOSE]: text => text.replace(flag, '')}))
+    assert.ok(result.failures.some(f => f.includes('pre-provisioned')))
+  }
+})
+
+test('API and generic worker cannot share the signing network or credential directory', () => {
+  for (const name of ['greenfield-api', 'greenfield-worker']) {
+    for (const value of ['networks: [modula-production-signing-vault_signing_private]', 'volumes: [/dev/shm/modula-production-signing-vault/token:/run/token:ro]']) {
+      const result = checkComposeReleasePins(variant({[PRODUCTION_COMPOSE]: text => text.replace(`  ${name}:\n`, `  ${name}:\n    ${value}\n`)}))
+      assert.ok(result.failures.some(f => f.includes('only the signing runner')))
+    }
+  }
+})
+
 test('a healthcheck that accepts any worker id or release fails', () => {
   const anyWorker = checkComposeReleasePins(variant({[HEALTHCHECK]: text => text.replace('AND worker_id = $2', 'AND ($2::text IS NULL OR worker_id = $2)')}))
   assert.deepEqual(anyWorker.failures, ['worker healthcheck must require an exact worker_id match'])
