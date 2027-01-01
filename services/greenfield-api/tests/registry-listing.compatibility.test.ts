@@ -193,6 +193,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '220_review_links_list_progress',
       '221_creator_surveys_event_changes',
       '222_identity_media',
+      '223_thoughts',
     ])
 
     const created = await createServer(loadConfig())

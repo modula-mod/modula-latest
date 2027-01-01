@@ -215,6 +215,7 @@ import {registerDistributionRoutes} from './register-distribution-routes.js'
 import {registerReviewLinksRoutes} from './register-review-links-routes.js'
 import {registerEventQuestionsRoutes} from './register-event-questions-routes.js'
 import {registerSurveysEventChangesRoutes} from './register-surveys-event-changes-routes.js'
+import {registerThoughtsRoutes} from './register-thoughts-routes.js'
 import {registerHandlesRoutes} from './register-handles-routes.js'
 import {registerTrustRoutes} from './register-trust-routes.js'
 import {registerFinanceRoutes} from './register-finance-routes.js'
@@ -486,6 +487,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerReviewLinksRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerEventQuestionsRoutes(app, db, {profileConfig, writeConfig, mutationsAllowed})
   await registerSurveysEventChangesRoutes(app, db, {profileConfig, writeConfig, mutationsAllowed})
+  await registerThoughtsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerLegalPolicyRoutes(app, {feedConfig})
   await registerDistributionRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerHandlesRoutes(app, db, {profileConfig, writeConfig, handleCheckConfig, mutationsAllowed})
