@@ -116,7 +116,7 @@ describeIfDb('Articles A-S6 co-authoring', () => {
 
   it('applies migration 204 and creates greenfield_article_co_authors', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('220')
+    expect(version.value).toBe('221')
     const table = await db.selectFrom('greenfield_article_co_authors').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })
