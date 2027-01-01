@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto'
+import {randomBytes, randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {migrateUp} from '../../greenfield-api/src/database/migrate.js'
@@ -38,8 +38,8 @@ describeLive('push dispatch (live Postgres)', () => {
   const recipient = `push-actor-${suffix}`
   const senderAccount = `push-sender-acct-${suffix}`
   const sender = `push-sender-${suffix}`
-  const goodToken = 'a'.repeat(64)
-  const deadToken = 'b'.repeat(64)
+  const goodToken = randomBytes(32).toString('hex')
+  const deadToken = randomBytes(32).toString('hex')
 
   const adminSendId = randomUUID()
 
@@ -178,7 +178,7 @@ describeLive('push dispatch (live Postgres)', () => {
     } as any).execute()
     if (withDevice) {
       await db.insertInto('push_device_tokens').values({
-        id: randomUUID(), account_id: account, actor_id: actor, token: 'd'.repeat(64), platform: 'ios', environment: 'development',
+        id: randomUUID(), account_id: account, actor_id: actor, token: randomBytes(32).toString('hex'), platform: 'ios', environment: 'development',
         bundle_id: 'digital.modula.app.native', created_at: now, updated_at: now, last_seen_at: now,
       } as any).execute()
     }

@@ -1,7 +1,7 @@
 // Finds 471/472/478 (migration 188): safety review with an enforced
 // emergency reset and receipt, burst calming in the push-enqueue trigger,
 // and the Moliboo stop ladder against the real mission runtime.
-import {randomUUID} from 'node:crypto'
+import {randomBytes, randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
@@ -81,7 +81,7 @@ describeIf('safety review, burst calming, stop ladder (live Postgres)', () => {
 
   it('472: standard bursts coalesce into one summary; mentions and the inbox are untouched; end-now flushes', async () => {
     await sql`INSERT INTO push_device_tokens (id, account_id, actor_id, token, bundle_id)
-      VALUES (${randomUUID()}, ${alice.accountId}, ${alice.actorId}, ${'a'.repeat(64)}, 'digital.modula.test')`.execute(db)
+      VALUES (${randomUUID()}, ${alice.accountId}, ${alice.actorId}, ${randomBytes(32).toString('hex')}, 'digital.modula.test')`.execute(db)
     expect((await authed(alice, 'PUT', '/v1/notifications/burst-calming', {enabled: true})).statusCode).toBe(200)
     for (let i = 0; i < 5; i++) await insertNotification({})
     await insertNotification({type: 'mention', body: 'mentioned you'})
@@ -120,7 +120,7 @@ describeIf('safety review, burst calming, stop ladder (live Postgres)', () => {
     const shareId = randomUUID()
     await sql`INSERT INTO greenfield_module_record_shares
       (share_id, owner_account_id, recipient_account_id, module_id, record_type, record_id, permission, mutation_id, payload_hash)
-      VALUES (${shareId}, ${alice.accountId}, ${bob.accountId}, 'vault-notes', 'note', 'n1', 'read', ${randomUUID()}, ${'b'.repeat(64)})`.execute(db)
+      VALUES (${shareId}, ${alice.accountId}, ${bob.accountId}, 'vault-notes', 'note', 'n1', 'read', ${randomUUID()}, ${randomBytes(32).toString('hex')})`.execute(db)
     await sql`INSERT INTO greenfield_gubic_activity_sharing (account_id, share_recently_played, share_achievements)
       VALUES (${alice.accountId}, TRUE, TRUE)`.execute(db)
     await sql`INSERT INTO intelligence_autonomy_grants (grant_id, owner_account_id, capabilities, max_tier, max_steps, expires_at)
