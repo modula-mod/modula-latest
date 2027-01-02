@@ -113,6 +113,7 @@ describeIfDb.sequential('GF-D06-01 verification, outage and pull re-check proof 
 
   function makeEngine(overrides: {
     postFrame?: PostFrame
+    now?: () => Date
     senderQuotaStore?: DurableQuotaStore
     recordAuthorityAudit?: (entry: AuthorityAuditEntry) => Promise<void> | void
     retryDelayMs?: (attempt: number) => number | null
@@ -139,6 +140,7 @@ describeIfDb.sequential('GF-D06-01 verification, outage and pull re-check proof 
       discoverHomeNode: principalId => discoveries.get(principalId) ?? null,
       postFrame: overrides.postFrame ?? countingPost,
       retryDelayMs: overrides.retryDelayMs ?? (() => 0),
+      now: overrides.now,
       senderQuotaStore: overrides.senderQuotaStore,
       recordAuthorityAudit: overrides.recordAuthorityAudit,
     })
@@ -485,11 +487,6 @@ describeIfDb.sequential('GF-D06-01 verification, outage and pull re-check proof 
         const result = await pool.query(text, parameters as unknown[])
         return {rows: result.rows as Array<Record<string, unknown>>}
       })
-      // Spend the whole sender burst for peer B.
-      const now = new Date()
-      for (let i = 0; i < 20; i += 1) {
-        expect((await senderStore.tryConsume('sender', nodeBId, now)).allowed).toBe(true)
-      }
       const aggregateId = uuidv7()
       await signFollow(dbA!, outboxStore, deliveryStore, {
         aggregateId,
@@ -498,7 +495,13 @@ describeIfDb.sequential('GF-D06-01 verification, outage and pull re-check proof 
         actorPrincipalId,
         targetPrincipalId,
       })
-      const engine = makeEngine({senderQuotaStore: senderStore})
+      // Queue before fixing the clock so the envelope is due. The real bucket
+      // replenishes a token every 100 ms, including time spent waiting on SQL.
+      const now = new Date()
+      for (let i = 0; i < 20; i += 1) {
+        expect((await senderStore.tryConsume('sender', nodeBId, now)).allowed).toBe(true)
+      }
+      const engine = makeEngine({senderQuotaStore: senderStore, now: () => now})
       const results = await engine.deliverBatch(10)
       expect(results).toHaveLength(1)
       expect(results[0]!.outcome).toBe('retried')
