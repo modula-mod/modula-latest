@@ -439,6 +439,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       },
       adminHandles: config.adminHandles,
       verificationReviewerHandles: config.premium.verificationReviewerHandles,
+      verificationReviewerAccountId: config.premium.verificationReviewerAccountId,
     })
     const route = request.routeOptions.url ?? ''
     if (route.startsWith('/v1/modules/') || route.startsWith('/v1/module-host/')) {

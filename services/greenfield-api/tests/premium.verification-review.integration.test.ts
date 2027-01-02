@@ -16,6 +16,7 @@ const describeIfDb = baseDatabaseUrl && adminDatabaseUrl ? describe : describe.s
  * on purpose, so neither capability can stand in for the other.
  */
 describeIfDb('Production verification review API', () => {
+  let reviewConfig: ReturnType<typeof loadConfig>['premium']
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']
   const suffix = Date.now().toString(36)
@@ -42,7 +43,9 @@ describeIfDb('Production verification review API', () => {
       MODULA_VERIFICATION_REVIEWER_HANDLES: reviewerHandle, MODULA_ADMIN_HANDLES: adminHandle,
     })
     await migrateUp(databaseUrl)
-    const created = await createServer(loadConfig())
+    const config = loadConfig()
+    reviewConfig = config.premium
+    const created = await createServer(config)
     app = created.app
     db = created.db
     await db.deleteFrom('greenfield_auth_rate_limits').where('purpose', '=', 'email_verification').execute()
@@ -65,6 +68,7 @@ describeIfDb('Production verification review API', () => {
   async function ready() {
     if (setup) return setup
     const reviewer = await createUser(reviewerHandle, 'Reviewer')
+    reviewConfig.verificationReviewerAccountId = reviewer.accountId
     const enrollment = await authed(reviewer, 'POST', '/v1/auth/totp/enroll', {label: 'Review test'})
     expect(enrollment.statusCode).toBe(200)
     const {challengeId, provisioningUri} = enrollment.json().data
@@ -106,6 +110,23 @@ describeIfDb('Production verification review API', () => {
     const ok = await authed(reviewer, 'GET', '/v1/admin/verification/applications')
     expect(ok.statusCode, ok.body).toBe(200)
     expect(ok.headers['cache-control']).toBe('no-store')
+  })
+
+  it('checks both bindings on every read and write, even on an already authenticated session', async () => {
+    const {reviewer, admin, ids} = await ready()
+    const path = '/v1/admin/verification/applications'
+    const detail = path + '/' + ids.a
+    try {
+      reviewConfig.verificationReviewerAccountId = admin.accountId
+      for (const actor of [reviewer, admin]) {
+        expect((await authed(actor, 'GET', path)).statusCode).toBe(403)
+        expect((await authed(actor, 'GET', detail)).statusCode).toBe(403)
+        expect((await authed(actor, 'POST', detail + '/transitions', {action: 'start_review', expectedRevision: 1})).statusCode).toBe(403)
+      }
+    } finally {
+      reviewConfig.verificationReviewerAccountId = reviewer.accountId
+    }
+    expect((await authed(reviewer, 'GET', detail)).statusCode).toBe(200)
   })
 
   it('paginates the queue with a keyset cursor and validates every query field', async () => {

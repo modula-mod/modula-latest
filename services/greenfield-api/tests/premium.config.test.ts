@@ -22,6 +22,7 @@ describe('Premium and Verification feature configuration', () => {
       qaAssignmentsEnabled: false,
       verificationEnabled: false,
       verificationReviewerHandles: [],
+      verificationReviewerAccountId: null,
       verificationQaReviewEnabled: false,
       verificationAdminEnabled: false,
       verificationPaidTierBillingEnabled: false,
@@ -38,6 +39,16 @@ describe('Premium and Verification feature configuration', () => {
     const config = loadConfig(configEnv({MODULA_VERIFICATION_REVIEWER_HANDLES: ' @Reviewer.One, reviewer.two ,reviewer.one,'}))
     expect(config.premium.verificationReviewerHandles).toEqual(['reviewer.one', 'reviewer.two'])
     expect(config.adminHandles).toEqual([])
+  })
+
+  it('never grants dedicated production review by a reusable handle alone', () => {
+    const env = configEnv({MODULA_ENVIRONMENT: 'production', MODULA_PREVIEW_WRITES_ENABLED: 'false', MODULA_VERIFICATION_REVIEWER_HANDLES: '@Reviewer'})
+    expect(loadConfig(env).premium.verificationReviewerHandles).toEqual([])
+    const id = '019feda2-3456-700b-a23d-e4981023eda0'
+    const pinned = loadConfig({...env, MODULA_VERIFICATION_REVIEWER_ACCOUNT_ID: id})
+    expect(pinned.premium.verificationReviewerHandles).toEqual(['reviewer'])
+    expect(pinned.premium.verificationReviewerAccountId).toBe(id)
+    expect(() => loadConfig({...env, MODULA_VERIFICATION_REVIEWER_ACCOUNT_ID: '*'})).toThrow()
   })
 
   it('allows the production admin verification gate in production', () => {
