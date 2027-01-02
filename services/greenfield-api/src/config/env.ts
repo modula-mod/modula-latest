@@ -464,6 +464,7 @@ const envSchema = z.object({
    * routes fail closed for every account.
    */
   MODULA_VERIFICATION_REVIEWER_HANDLES: z.string().optional(),
+  MODULA_VERIFICATION_REVIEWER_ACCOUNT_ID: z.string().trim().uuid().optional(),
   /** QA-only synthetic review decisions. Refused in production. */
   MODULA_VERIFICATION_QA_REVIEW_ENABLED: z
     .string()
@@ -668,6 +669,7 @@ export type AppConfig = {
     verificationEnabled: boolean
     /** Lower-cased handles granted only verification:review. */
     verificationReviewerHandles: string[]
+    verificationReviewerAccountId: string | null
     verificationQaReviewEnabled: boolean
     verificationAdminEnabled: boolean
     verificationPaidTierBillingEnabled: boolean
@@ -1295,7 +1297,10 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
     enabled: Boolean(raw.MODULA_PREMIUM_ENTITLEMENTS_ENABLED),
     qaAssignmentsEnabled: Boolean(raw.MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED),
     verificationEnabled: Boolean(raw.MODULA_VERIFICATION_ENABLED),
-    verificationReviewerHandles: Array.from(new Set((raw.MODULA_VERIFICATION_REVIEWER_HANDLES ?? '')
+    // A released handle can be claimed by a new account. Never grant production
+    // access by handle alone, even when upgrading an existing deployment.
+    verificationReviewerAccountId: raw.MODULA_VERIFICATION_REVIEWER_ACCOUNT_ID ?? null,
+    verificationReviewerHandles: production && !raw.MODULA_VERIFICATION_REVIEWER_ACCOUNT_ID ? [] : Array.from(new Set((raw.MODULA_VERIFICATION_REVIEWER_HANDLES ?? '')
       .split(',')
       .map(h => h.trim().toLowerCase().replace(/^@/, ''))
       .filter(Boolean))),

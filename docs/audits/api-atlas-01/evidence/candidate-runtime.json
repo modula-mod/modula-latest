@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2027-01-01T22:21:12.125Z",
+  "capturedAt": "2027-01-02T10:42:32.020Z",
   "source": {
-    "branch": "fix/greenfield-vault-restart-20270101",
-    "headAtCapture": "1b53632c9b37f7ebc2dac6fc8e66a07f9539e21b",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "46c8b557d7cc489da99679bcabee04d6f26ff9c023903de4caaf4741ef350973"
+    "branch": "fix/verification-reviewer-pin-20270101",
+    "headAtCapture": "880fe2cc461166c72ed5fe00d2f64f23832e2cc3",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "e3b7436fc3206526aa04fdece546773ce6d53879c02f1b2f2968b4833146e59e"
   },
   "runtimeRoutes": [
     {
